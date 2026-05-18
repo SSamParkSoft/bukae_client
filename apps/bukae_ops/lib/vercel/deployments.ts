@@ -26,9 +26,9 @@ function getDateFromMillis(value: unknown): string | null {
 }
 
 export async function getLatestProductionDeployment(): Promise<VercelDeploymentSummary | null> {
-  const token = getOptionalEnv('VERCEL_ACCESS_TOKEN')
-  const teamId = getOptionalEnv('VERCEL_TEAM_ID')
-  const projectId = getOptionalEnv('VERCEL_PROJECT_ID')
+  const token = getOptionalEnv('OPS_VERCEL_ACCESS_TOKEN')
+  const teamId = getOptionalEnv('OPS_VERCEL_TEAM_ID')
+  const projectId = getOptionalEnv('OPS_VERCEL_PROJECT_ID')
 
   if (!token || !projectId) return null
 
