@@ -45,10 +45,48 @@ function StatCard({
   )
 }
 
+interface ProjectEventSummary {
+  key: string
+  latestEventId: string
+  latestCreatedAt: string
+  projectId: string | null
+  userEmail: string | null
+  status: string | null
+  logCount: number
+}
+
+function summarizeProjectEvents(events: OpsEventRow[]): ProjectEventSummary[] {
+  const summaryByKey = new Map<string, ProjectEventSummary>()
+
+  events.forEach((event) => {
+    const key = event.project_id ? `project:${event.project_id}` : `event:${event.id}`
+    const existing = summaryByKey.get(key)
+
+    if (existing) {
+      existing.logCount += 1
+      return
+    }
+
+    summaryByKey.set(key, {
+      key,
+      latestEventId: event.id,
+      latestCreatedAt: event.created_at,
+      projectId: event.project_id,
+      userEmail: getOpsEventUserEmail(event),
+      status: event.status,
+      logCount: 1,
+    })
+  })
+
+  return Array.from(summaryByKey.values()).slice(0, 20)
+}
+
 function EventTable({ events }: { events: OpsEventRow[] }) {
   if (events.length === 0) {
     return <p className="px-5 py-8 text-sm text-zinc-500">최근 이벤트가 없습니다.</p>
   }
+
+  const summaries = summarizeProjectEvents(events)
 
   return (
     <div className="overflow-x-auto">
@@ -58,42 +96,41 @@ function EventTable({ events }: { events: OpsEventRow[] }) {
             <th className="px-5 py-3 font-medium">시간</th>
             <th className="px-5 py-3 font-medium">프로젝트 ID</th>
             <th className="px-5 py-3 font-medium">사용자</th>
-            <th className="px-5 py-3 font-medium">소스</th>
             <th className="px-5 py-3 font-medium">상태</th>
+            <th className="px-5 py-3 font-medium">로그</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
-          {events.map((event) => {
-            const href = event.project_id
-              ? `/projects/${encodeURIComponent(event.project_id)}`
-              : `/events/${event.id}`
-            const userEmail = getOpsEventUserEmail(event)
+          {summaries.map((summary) => {
+            const href = summary.projectId
+              ? `/projects/${encodeURIComponent(summary.projectId)}`
+              : `/events/${summary.latestEventId}`
 
             return (
-              <tr key={event.id} className="transition hover:bg-zinc-50">
+              <tr key={summary.key} className="transition hover:bg-zinc-50">
                 <td className="px-5 py-3 text-zinc-500">
                   <Link href={href} className="block">
-                    {formatDate(event.created_at)}
+                    {formatDate(summary.latestCreatedAt)}
                   </Link>
                 </td>
                 <td className="px-5 py-3 font-medium text-zinc-950">
                   <Link href={href} className="block">
-                    {event.project_id ?? '-'}
+                    {summary.projectId ?? '-'}
                   </Link>
                 </td>
                 <td className="px-5 py-3 text-zinc-600">
                   <Link href={href} className="block">
-                    {userEmail ?? '-'}
+                    {summary.userEmail ?? '-'}
                   </Link>
                 </td>
                 <td className="px-5 py-3 text-zinc-600">
                   <Link href={href} className="block">
-                    {event.source ?? '-'}
+                    {summary.status ?? '-'}
                   </Link>
                 </td>
                 <td className="px-5 py-3 text-zinc-600">
                   <Link href={href} className="block">
-                    {event.status ?? '-'}
+                    {summary.logCount}
                   </Link>
                 </td>
               </tr>
