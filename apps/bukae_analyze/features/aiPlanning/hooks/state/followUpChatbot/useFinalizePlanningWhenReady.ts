@@ -89,6 +89,7 @@ export function useFinalizePlanningWhenReady(params: {
         const finalizedProject = await waitFinalizedProject(projectId)
 
         trackVercelEvent('planning_completed', {
+          projectId,
           source: 'follow_up_finalize',
         })
         applyFinalizedProject(finalizedProject)

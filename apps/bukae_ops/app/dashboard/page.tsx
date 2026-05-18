@@ -1,7 +1,9 @@
 import { Activity, AlertTriangle, CheckCircle2, CircleSlash, Rocket } from 'lucide-react'
+import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
+import { getOpsEventUserEmail } from '@/lib/ops/eventMetadata'
 import { getOpsDashboardData } from '@/lib/ops/events'
 import type { OpsEventRow, SentryEventRow } from '@/lib/ops/types'
 import { getLatestProductionDeployment } from '@/lib/vercel/deployments'
@@ -12,6 +14,7 @@ function formatDate(value: string | null): string {
   if (!value) return '-'
 
   return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -53,22 +56,49 @@ function EventTable({ events }: { events: OpsEventRow[] }) {
         <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
           <tr>
             <th className="px-5 py-3 font-medium">시간</th>
-            <th className="px-5 py-3 font-medium">이벤트</th>
-            <th className="px-5 py-3 font-medium">프로젝트</th>
+            <th className="px-5 py-3 font-medium">프로젝트 ID</th>
+            <th className="px-5 py-3 font-medium">사용자</th>
             <th className="px-5 py-3 font-medium">소스</th>
             <th className="px-5 py-3 font-medium">상태</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
-          {events.map((event) => (
-            <tr key={event.id}>
-              <td className="px-5 py-3 text-zinc-500">{formatDate(event.created_at)}</td>
-              <td className="px-5 py-3 font-medium text-zinc-950">{event.event_name}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.project_id ?? '-'}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.source ?? '-'}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.status ?? '-'}</td>
-            </tr>
-          ))}
+          {events.map((event) => {
+            const href = event.project_id
+              ? `/projects/${encodeURIComponent(event.project_id)}`
+              : `/events/${event.id}`
+            const userEmail = getOpsEventUserEmail(event)
+
+            return (
+              <tr key={event.id} className="transition hover:bg-zinc-50">
+                <td className="px-5 py-3 text-zinc-500">
+                  <Link href={href} className="block">
+                    {formatDate(event.created_at)}
+                  </Link>
+                </td>
+                <td className="px-5 py-3 font-medium text-zinc-950">
+                  <Link href={href} className="block">
+                    {event.project_id ?? '-'}
+                  </Link>
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  <Link href={href} className="block">
+                    {userEmail ?? '-'}
+                  </Link>
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  <Link href={href} className="block">
+                    {event.source ?? '-'}
+                  </Link>
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  <Link href={href} className="block">
+                    {event.status ?? '-'}
+                  </Link>
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
@@ -86,30 +116,68 @@ function SentryTable({ events }: { events: SentryEventRow[] }) {
         <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
           <tr>
             <th className="px-5 py-3 font-medium">시간</th>
+            <th className="px-5 py-3 font-medium">이슈 ID</th>
+            <th className="px-5 py-3 font-medium">이벤트 ID</th>
             <th className="px-5 py-3 font-medium">레벨</th>
-            <th className="px-5 py-3 font-medium">제목</th>
             <th className="px-5 py-3 font-medium">환경</th>
-            <th className="px-5 py-3 font-medium">릴리즈</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
-          {events.map((event) => (
-            <tr key={event.id}>
-              <td className="px-5 py-3 text-zinc-500">{formatDate(event.received_at)}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.level ?? '-'}</td>
-              <td className="px-5 py-3 font-medium text-zinc-950">
-                {event.web_url ? (
-                  <a href={event.web_url} target="_blank" rel="noreferrer" className="hover:underline">
-                    {event.title ?? event.issue_id ?? 'Sentry event'}
-                  </a>
-                ) : (
-                  event.title ?? event.issue_id ?? 'Sentry event'
-                )}
-              </td>
-              <td className="px-5 py-3 text-zinc-600">{event.environment ?? '-'}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.release ?? '-'}</td>
-            </tr>
-          ))}
+          {events.map((event) => {
+            const issueHref = event.issue_id
+              ? `/sentry/${encodeURIComponent(event.issue_id)}`
+              : null
+
+            return (
+              <tr key={event.id} className="transition hover:bg-zinc-50">
+                <td className="px-5 py-3 text-zinc-500">
+                  {issueHref ? (
+                    <Link href={issueHref} className="block">
+                      {formatDate(event.received_at)}
+                    </Link>
+                  ) : (
+                    formatDate(event.received_at)
+                  )}
+                </td>
+                <td className="px-5 py-3 font-medium text-zinc-950">
+                  {issueHref ? (
+                    <Link href={issueHref} className="block">
+                      {event.issue_id}
+                    </Link>
+                  ) : (
+                    event.issue_id ?? '-'
+                  )}
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  {issueHref ? (
+                    <Link href={issueHref} className="block">
+                      {event.event_id ?? '-'}
+                    </Link>
+                  ) : (
+                    event.event_id ?? '-'
+                  )}
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  {issueHref ? (
+                    <Link href={issueHref} className="block">
+                      {event.level ?? '-'}
+                    </Link>
+                  ) : (
+                    event.level ?? '-'
+                  )}
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  {issueHref ? (
+                    <Link href={issueHref} className="block">
+                      {event.environment ?? '-'}
+                    </Link>
+                  ) : (
+                    event.environment ?? '-'
+                  )}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>

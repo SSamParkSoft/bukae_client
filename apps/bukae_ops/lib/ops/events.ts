@@ -103,3 +103,53 @@ export async function getOpsDashboardData(): Promise<OpsDashboardData> {
     recentSentryEvents,
   }
 }
+
+export async function getOpsEventById(eventId: string): Promise<OpsEventRow | null> {
+  const { data, error } = await getSupabaseAdminClient()
+    .from('ops_events')
+    .select('*')
+    .eq('id', eventId)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data as OpsEventRow | null
+}
+
+export async function getOpsEventsByProjectId(projectId: string): Promise<OpsEventRow[]> {
+  const { data, error } = await getSupabaseAdminClient()
+    .from('ops_events')
+    .select('*')
+    .eq('project_id', projectId)
+    .order('created_at', { ascending: false })
+    .limit(100)
+
+  if (error) throw error
+
+  return (data ?? []) as OpsEventRow[]
+}
+
+export async function getSentryEventsByIssueId(issueId: string): Promise<SentryEventRow[]> {
+  const { data, error } = await getSupabaseAdminClient()
+    .from('sentry_events')
+    .select('*')
+    .eq('issue_id', issueId)
+    .order('received_at', { ascending: false })
+    .limit(100)
+
+  if (error) throw error
+
+  return (data ?? []) as SentryEventRow[]
+}
+
+export async function getSentryEventById(eventId: string): Promise<SentryEventRow | null> {
+  const { data, error } = await getSupabaseAdminClient()
+    .from('sentry_events')
+    .select('*')
+    .eq('id', eventId)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data as SentryEventRow | null
+}

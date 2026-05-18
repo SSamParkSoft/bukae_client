@@ -117,6 +117,7 @@ export function useAnalysisResource(
           if (!trackedAnalysisFailureRef.current.has(failureKey)) {
             trackedAnalysisFailureRef.current.add(failureKey)
             trackVercelEvent('analysis_failed', {
+              projectId,
               source: 'analysis_polling',
             })
           }
@@ -127,6 +128,7 @@ export function useAnalysisResource(
           if (!trackedAnalysisCompletionRef.current.has(projectId)) {
             trackedAnalysisCompletionRef.current.add(projectId)
             trackVercelEvent('analysis_completed', {
+              projectId,
               source: 'analysis_polling',
             })
           }
@@ -176,6 +178,7 @@ export function useAnalysisResource(
         if (!trackedAnalysisFailureRef.current.has(failureKey)) {
           trackedAnalysisFailureRef.current.add(failureKey)
           trackVercelEvent('analysis_failed', {
+            projectId,
             source: 'analysis_polling',
             error_kind: appError.kind,
           })
