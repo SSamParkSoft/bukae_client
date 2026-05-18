@@ -1,4 +1,5 @@
 import { Activity, AlertTriangle, CheckCircle2, CircleSlash, Rocket } from 'lucide-react'
+import { AutoRefresh } from '@/components/AutoRefresh'
 import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
 import { getOpsDashboardData } from '@/lib/ops/events'
@@ -124,6 +125,7 @@ export default async function DashboardPage() {
 
   return (
     <main className="min-h-screen bg-zinc-50">
+      <AutoRefresh />
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div>

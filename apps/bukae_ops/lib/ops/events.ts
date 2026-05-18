@@ -58,9 +58,16 @@ export interface OpsDashboardData {
   recentSentryEvents: SentryEventRow[]
 }
 
+function getKSTTodayStart(): string {
+  const KST_OFFSET = 9 * 60 * 60 * 1000
+  const kstNow = Date.now() + KST_OFFSET
+  const kstMidnight = Math.floor(kstNow / (24 * 60 * 60 * 1000)) * (24 * 60 * 60 * 1000)
+  return new Date(kstMidnight - KST_OFFSET).toISOString()
+}
+
 export async function getOpsDashboardData(): Promise<OpsDashboardData> {
   const supabase = getSupabaseAdminClient()
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const since = getKSTTodayStart()
 
   const [eventsResult, sentryResult] = await Promise.all([
     supabase
