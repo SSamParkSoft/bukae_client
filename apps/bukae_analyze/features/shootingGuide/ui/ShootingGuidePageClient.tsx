@@ -118,6 +118,7 @@ export function ShootingGuidePageClient({
         if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
 
         trackVercelEvent('generation_started', {
+          projectId,
           source: 'shooting_guide_bootstrap',
           mode: 'single',
         })
@@ -133,6 +134,7 @@ export function ShootingGuidePageClient({
         if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
         const appError = resolveAppError(error, 'generation_start')
         trackVercelEvent('generation_failed', {
+          projectId,
           source: 'shooting_guide_bootstrap',
           phase: 'start',
           error_kind: appError.kind,
@@ -167,10 +169,11 @@ export function ShootingGuidePageClient({
 
     trackedGenerationCompletionRef.current.add(activeGenerationRequestId)
     trackVercelEvent('generation_completed', {
+      projectId,
       source: 'generation_polling',
       mode: generation.generationMode ?? undefined,
     })
-  }, [activeGenerationRequestId, generation])
+  }, [activeGenerationRequestId, generation, projectId])
 
   useEffect(() => {
     if (!activeGenerationRequestId) return
@@ -183,11 +186,12 @@ export function ShootingGuidePageClient({
 
     trackedGenerationFailureRef.current.add(failureKey)
     trackVercelEvent('generation_failed', {
+      projectId,
       source: generationFailureMessage ? 'generation_polling' : 'generation_fetch',
       phase: generationFailureMessage ? 'polling_result' : 'fetch',
       error_kind: error?.kind,
     })
-  }, [activeGenerationRequestId, error, generationFailureMessage])
+  }, [activeGenerationRequestId, error, generationFailureMessage, projectId])
 
   const shootingGuide = useMemo(() => (
     generation && isGenerationCompleted(generation)

@@ -143,6 +143,7 @@ export function useAiPlanningStepAdvance(
     if (generationRequestId) {
       storeGenerationRequestId(projectId!, generationRequestId)
       trackVercelEvent('planning_completed', {
+        projectId: projectId!,
         source: 'ai_planning_step_advance',
         target: 'shooting_guide',
         reused_generation_request: true,
@@ -162,10 +163,12 @@ export function useAiPlanningStepAdvance(
           variantCount: 1,
         })
         trackVercelEvent('planning_completed', {
+          projectId: projectId!,
           source: 'ai_planning_step_advance',
           target: 'shooting_guide',
         })
         trackVercelEvent('generation_started', {
+          projectId: projectId!,
           source: 'ai_planning_step_advance',
           mode: 'single',
         })
@@ -183,6 +186,7 @@ export function useAiPlanningStepAdvance(
     }
 
     trackVercelEvent('planning_completed', {
+      projectId: projectId!,
       source: 'ai_planning_step_advance',
       target: 'shooting_guide',
     })

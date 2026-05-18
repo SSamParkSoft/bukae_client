@@ -35,6 +35,7 @@ function emitOpsEvent(
 ) {
   const payload = JSON.stringify({
     eventName: name,
+    projectId: typeof properties?.projectId === 'string' ? properties.projectId : null,
     source: typeof properties?.source === 'string' ? properties.source : 'bukae_analyze',
     status: name.endsWith('_failed')
       ? 'failed'

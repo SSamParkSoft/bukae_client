@@ -27,12 +27,14 @@ export function useBenchmarkUrlSubmission() {
       projectId = project.projectId
       await submitBenchmark(project.projectId, benchmarkUrl.trim())
       trackVercelEvent('analysis_started', {
+        projectId: project.projectId,
         source: 'benchmark_url_submission',
       })
       router.push(`/analysis?projectId=${encodeURIComponent(project.projectId)}`)
     } catch (err) {
       console.error('분석 요청 실패:', err)
       trackVercelEvent('analysis_failed', {
+        projectId,
         source: 'benchmark_url_submission',
         phase: projectId ? 'submit_benchmark' : 'create_project',
       })
