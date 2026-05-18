@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { getProjectPollingState } from '@/lib/services/projects'
@@ -70,6 +71,8 @@ export function useAnalysisResource(
     ? localSnapshot.snapshot
     : initialSnapshotState
   const latestResultRef = useRef(snapshot.result)
+  const trackedAnalysisCompletionRef = useRef<Set<string>>(new Set())
+  const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     latestResultRef.current = snapshot.result
@@ -110,10 +113,25 @@ export function useAnalysisResource(
         const hasResult = nextSnapshot.result !== null
 
         if (nextSnapshot.errorMessage) {
+          const failureKey = `${projectId}:${nextSnapshot.errorMessage}`
+          if (!trackedAnalysisFailureRef.current.has(failureKey)) {
+            trackedAnalysisFailureRef.current.add(failureKey)
+            trackVercelEvent('analysis_failed', {
+              source: 'analysis_polling',
+            })
+          }
           return
         }
 
-        if (reachedCompletion && hasResult) return
+        if (reachedCompletion && hasResult) {
+          if (!trackedAnalysisCompletionRef.current.has(projectId)) {
+            trackedAnalysisCompletionRef.current.add(projectId)
+            trackVercelEvent('analysis_completed', {
+              source: 'analysis_polling',
+            })
+          }
+          return
+        }
 
         if (reachedCompletion) {
           completedRetryCount += 1
@@ -154,6 +172,14 @@ export function useAnalysisResource(
         if (cancelled) return
         console.error('[useAnalysisResource] poll failed:', error)
         const appError = resolveAppError(error, 'analysis_polling')
+        const failureKey = `${projectId}:${appError.kind}:${appError.message}`
+        if (!trackedAnalysisFailureRef.current.has(failureKey)) {
+          trackedAnalysisFailureRef.current.add(failureKey)
+          trackVercelEvent('analysis_failed', {
+            source: 'analysis_polling',
+            error_kind: appError.kind,
+          })
+        }
         setLocalSnapshot((prev) => {
           const current = isCurrentAnalysisResourceSnapshot(
             prev,

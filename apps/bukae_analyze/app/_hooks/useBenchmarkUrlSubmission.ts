@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createProject, submitBenchmark } from '@/lib/services/projects'
 
 export function useBenchmarkUrlSubmission() {
@@ -20,12 +21,21 @@ export function useBenchmarkUrlSubmission() {
 
     setIsSubmitting(true)
     setSubmitError(null)
+    let projectId: string | null = null
     try {
       const project = await createProject()
+      projectId = project.projectId
       await submitBenchmark(project.projectId, benchmarkUrl.trim())
+      trackVercelEvent('analysis_started', {
+        source: 'benchmark_url_submission',
+      })
       router.push(`/analysis?projectId=${encodeURIComponent(project.projectId)}`)
     } catch (err) {
       console.error('분석 요청 실패:', err)
+      trackVercelEvent('analysis_failed', {
+        source: 'benchmark_url_submission',
+        phase: projectId ? 'submit_benchmark' : 'create_project',
+      })
       setSubmitError(
         err instanceof Error
           ? err.message

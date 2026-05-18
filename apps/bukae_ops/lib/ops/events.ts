@@ -1,0 +1,98 @@
+import { getSupabaseAdminClient } from '@/lib/supabase/admin'
+import type { CreateOpsEventInput, OpsEventRow, SentryEventRow } from './types'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+export function normalizeMetadata(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {}
+}
+
+export async function createOpsEvent(input: CreateOpsEventInput) {
+  const { error } = await getSupabaseAdminClient()
+    .from('ops_events')
+    .insert({
+      event_name: input.eventName,
+      project_id: input.projectId ?? null,
+      source: input.source ?? null,
+      status: input.status ?? null,
+      metadata: input.metadata ?? {},
+    })
+
+  if (error) throw error
+}
+
+export async function createSentryEvent(input: {
+  issueId?: string | null
+  eventId?: string | null
+  level?: string | null
+  title?: string | null
+  culprit?: string | null
+  environment?: string | null
+  release?: string | null
+  webUrl?: string | null
+  metadata?: Record<string, unknown>
+}) {
+  const { error } = await getSupabaseAdminClient()
+    .from('sentry_events')
+    .insert({
+      issue_id: input.issueId ?? null,
+      event_id: input.eventId ?? null,
+      level: input.level ?? null,
+      title: input.title ?? null,
+      culprit: input.culprit ?? null,
+      environment: input.environment ?? null,
+      release: input.release ?? null,
+      web_url: input.webUrl ?? null,
+      metadata: input.metadata ?? {},
+    })
+
+  if (error) throw error
+}
+
+export interface OpsDashboardData {
+  counts: Record<string, number>
+  recentEvents: OpsEventRow[]
+  recentFailures: OpsEventRow[]
+  recentSentryEvents: SentryEventRow[]
+}
+
+export async function getOpsDashboardData(): Promise<OpsDashboardData> {
+  const supabase = getSupabaseAdminClient()
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+
+  const [eventsResult, sentryResult] = await Promise.all([
+    supabase
+      .from('ops_events')
+      .select('*')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('sentry_events')
+      .select('*')
+      .order('received_at', { ascending: false })
+      .limit(20),
+  ])
+
+  if (eventsResult.error) throw eventsResult.error
+  if (sentryResult.error) throw sentryResult.error
+
+  const recentEvents = (eventsResult.data ?? []) as OpsEventRow[]
+  const recentSentryEvents = (sentryResult.data ?? []) as SentryEventRow[]
+  const counts = recentEvents.reduce<Record<string, number>>((acc, event) => {
+    acc[event.event_name] = (acc[event.event_name] ?? 0) + 1
+    return acc
+  }, {})
+  const recentFailures = recentEvents
+    .filter((event) => event.event_name.endsWith('_failed') || event.status === 'failed')
+    .slice(0, 20)
+
+  return {
+    counts,
+    recentEvents: recentEvents.slice(0, 20),
+    recentFailures,
+    recentSentryEvents,
+  }
+}

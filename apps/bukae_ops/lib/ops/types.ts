@@ -1,0 +1,43 @@
+export const OPS_EVENT_NAMES = [
+  'analysis_started',
+  'analysis_completed',
+  'analysis_failed',
+  'planning_completed',
+  'generation_started',
+  'generation_completed',
+  'generation_failed',
+] as const
+
+export type OpsEventName = typeof OPS_EVENT_NAMES[number]
+
+export interface OpsEventRow {
+  id: string
+  event_name: string
+  project_id: string | null
+  source: string | null
+  status: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export interface SentryEventRow {
+  id: string
+  issue_id: string | null
+  event_id: string | null
+  level: string | null
+  title: string | null
+  culprit: string | null
+  environment: string | null
+  release: string | null
+  web_url: string | null
+  metadata: Record<string, unknown>
+  received_at: string
+}
+
+export interface CreateOpsEventInput {
+  eventName: string
+  projectId?: string | null
+  source?: string | null
+  status?: string | null
+  metadata?: Record<string, unknown>
+}

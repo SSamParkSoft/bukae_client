@@ -1,0 +1,61 @@
+'use client'
+
+import { track } from '@vercel/analytics'
+
+type VercelEventProperty = string | number | boolean | null | undefined
+
+export type VercelCustomEventName =
+  | 'analysis_started'
+  | 'analysis_completed'
+  | 'analysis_failed'
+  | 'planning_completed'
+  | 'generation_started'
+  | 'generation_completed'
+  | 'generation_failed'
+
+export function trackVercelEvent(
+  name: VercelCustomEventName,
+  properties?: Record<string, VercelEventProperty>
+) {
+  if (typeof window === 'undefined') return
+
+  try {
+    track(name, properties)
+    emitOpsEvent(name, properties)
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[vercel analytics] custom event failed:', name, error)
+    }
+  }
+}
+
+function emitOpsEvent(
+  name: VercelCustomEventName,
+  properties?: Record<string, VercelEventProperty>
+) {
+  const payload = JSON.stringify({
+    eventName: name,
+    source: typeof properties?.source === 'string' ? properties.source : 'bukae_analyze',
+    status: name.endsWith('_failed')
+      ? 'failed'
+      : name.endsWith('_completed')
+        ? 'completed'
+        : 'started',
+    metadata: properties ?? {},
+  })
+
+  if (navigator.sendBeacon) {
+    const blob = new Blob([payload], { type: 'application/json' })
+    navigator.sendBeacon('/api/ops/events', blob)
+    return
+  }
+
+  void fetch('/api/ops/events', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: payload,
+    keepalive: true,
+  })
+}

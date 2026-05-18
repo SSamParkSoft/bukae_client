@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createAppError, resolveAppError } from '@/lib/errors/appError'
 import { enterPlanningWorkspace, getPlanningSession } from '@/lib/services/planning'
 import { startGenerationFromCommand } from '@/lib/services/generations'
@@ -141,6 +142,11 @@ export function useAiPlanningStepAdvance(
   async function startGenerationOnceAndOpenShootingGuide(nextPath: string) {
     if (generationRequestId) {
       storeGenerationRequestId(projectId!, generationRequestId)
+      trackVercelEvent('planning_completed', {
+        source: 'ai_planning_step_advance',
+        target: 'shooting_guide',
+        reused_generation_request: true,
+      })
       markWorkflowStepCompleted(projectId!, 'generation')
       router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId, generationRequestId }))
       return
@@ -155,6 +161,14 @@ export function useAiPlanningStepAdvance(
           generationMode: 'single',
           variantCount: 1,
         })
+        trackVercelEvent('planning_completed', {
+          source: 'ai_planning_step_advance',
+          target: 'shooting_guide',
+        })
+        trackVercelEvent('generation_started', {
+          source: 'ai_planning_step_advance',
+          mode: 'single',
+        })
         storeGenerationRequestId(projectId, generation.generationRequestId)
         markWorkflowStepCompleted(projectId!, 'generation')
         router.push(buildAnalyzeWorkflowStepPath(nextPath, {
@@ -168,6 +182,10 @@ export function useAiPlanningStepAdvance(
       return
     }
 
+    trackVercelEvent('planning_completed', {
+      source: 'ai_planning_step_advance',
+      target: 'shooting_guide',
+    })
     router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId }))
   }
 
