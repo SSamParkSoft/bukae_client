@@ -1,4 +1,6 @@
 import './globals.css'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import { CinematicBackground } from '@/app/_components/CinematicBackground'
 import { QueryProvider } from '@/app/_components/QueryProvider'
 
@@ -26,6 +28,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <CinematicBackground />
         <QueryProvider>{children}</QueryProvider>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )
