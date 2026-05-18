@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -87,6 +88,9 @@ export function useFinalizePlanningWhenReady(params: {
         setStageMessage(FOLLOW_UP_STAGE_MESSAGES.approving)
         const finalizedProject = await waitFinalizedProject(projectId)
 
+        trackVercelEvent('planning_completed', {
+          source: 'follow_up_finalize',
+        })
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return

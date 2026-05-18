@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { mapShootingGuideToViewModel } from '@/features/shootingGuide/lib/mapShootingGuideToViewModel'
@@ -69,6 +70,8 @@ export function ShootingGuidePageClient({
   const startingGenerationKeyRef = useRef<string | null>(null)
   const isMountedRef = useRef(false)
   const generationStartKeyRef = useRef<string | null>(null)
+  const trackedGenerationCompletionRef = useRef<Set<string>>(new Set())
+  const trackedGenerationFailureRef = useRef<Set<string>>(new Set())
   const activeGenerationRequestId = generationRequestId ?? startedGenerationRequestId
   const activeGenerationStartKey = projectId && briefVersionId
     ? `${projectId}:${briefVersionId}`
@@ -114,6 +117,10 @@ export function ShootingGuidePageClient({
       .then((generation) => {
         if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
 
+        trackVercelEvent('generation_started', {
+          source: 'shooting_guide_bootstrap',
+          mode: 'single',
+        })
         storeGenerationRequestId(projectId, generation.generationRequestId)
         markWorkflowStepCompleted(projectId, 'generation')
         setStartedGenerationRequestId(generation.generationRequestId)
@@ -124,9 +131,15 @@ export function ShootingGuidePageClient({
       })
       .catch((error) => {
         if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
+        const appError = resolveAppError(error, 'generation_start')
+        trackVercelEvent('generation_failed', {
+          source: 'shooting_guide_bootstrap',
+          phase: 'start',
+          error_kind: appError.kind,
+        })
         setGenerationStartError({
           key: generationStartKey,
-          error: resolveAppError(error, 'generation_start'),
+          error: appError,
         })
       })
       .finally(() => {
@@ -147,6 +160,34 @@ export function ShootingGuidePageClient({
     initialGeneration,
     initialError
   )
+
+  useEffect(() => {
+    if (!generation || !activeGenerationRequestId || !isGenerationCompleted(generation)) return
+    if (trackedGenerationCompletionRef.current.has(activeGenerationRequestId)) return
+
+    trackedGenerationCompletionRef.current.add(activeGenerationRequestId)
+    trackVercelEvent('generation_completed', {
+      source: 'generation_polling',
+      mode: generation.generationMode ?? undefined,
+    })
+  }, [activeGenerationRequestId, generation])
+
+  useEffect(() => {
+    if (!activeGenerationRequestId) return
+
+    const failureReason = generationFailureMessage ?? error?.message ?? null
+    if (!failureReason) return
+
+    const failureKey = `${activeGenerationRequestId}:${failureReason}`
+    if (trackedGenerationFailureRef.current.has(failureKey)) return
+
+    trackedGenerationFailureRef.current.add(failureKey)
+    trackVercelEvent('generation_failed', {
+      source: generationFailureMessage ? 'generation_polling' : 'generation_fetch',
+      phase: generationFailureMessage ? 'polling_result' : 'fetch',
+      error_kind: error?.kind,
+    })
+  }, [activeGenerationRequestId, error, generationFailureMessage])
 
   const shootingGuide = useMemo(() => (
     generation && isGenerationCompleted(generation)
