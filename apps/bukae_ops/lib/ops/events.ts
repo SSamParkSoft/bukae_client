@@ -103,3 +103,15 @@ export async function getOpsDashboardData(): Promise<OpsDashboardData> {
     recentSentryEvents,
   }
 }
+
+export async function getOpsEventById(eventId: string): Promise<OpsEventRow | null> {
+  const { data, error } = await getSupabaseAdminClient()
+    .from('ops_events')
+    .select('*')
+    .eq('id', eventId)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data as OpsEventRow | null
+}

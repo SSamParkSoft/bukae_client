@@ -1,4 +1,5 @@
 import { Activity, AlertTriangle, CheckCircle2, CircleSlash, Rocket } from 'lucide-react'
+import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
@@ -54,20 +55,34 @@ function EventTable({ events }: { events: OpsEventRow[] }) {
         <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
           <tr>
             <th className="px-5 py-3 font-medium">시간</th>
-            <th className="px-5 py-3 font-medium">이벤트</th>
-            <th className="px-5 py-3 font-medium">프로젝트</th>
+            <th className="px-5 py-3 font-medium">프로젝트 ID</th>
             <th className="px-5 py-3 font-medium">소스</th>
             <th className="px-5 py-3 font-medium">상태</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
           {events.map((event) => (
-            <tr key={event.id}>
-              <td className="px-5 py-3 text-zinc-500">{formatDate(event.created_at)}</td>
-              <td className="px-5 py-3 font-medium text-zinc-950">{event.event_name}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.project_id ?? '-'}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.source ?? '-'}</td>
-              <td className="px-5 py-3 text-zinc-600">{event.status ?? '-'}</td>
+            <tr key={event.id} className="transition hover:bg-zinc-50">
+              <td className="px-5 py-3 text-zinc-500">
+                <Link href={`/events/${event.id}`} className="block">
+                  {formatDate(event.created_at)}
+                </Link>
+              </td>
+              <td className="px-5 py-3 font-medium text-zinc-950">
+                <Link href={`/events/${event.id}`} className="block">
+                  {event.project_id ?? '-'}
+                </Link>
+              </td>
+              <td className="px-5 py-3 text-zinc-600">
+                <Link href={`/events/${event.id}`} className="block">
+                  {event.source ?? '-'}
+                </Link>
+              </td>
+              <td className="px-5 py-3 text-zinc-600">
+                <Link href={`/events/${event.id}`} className="block">
+                  {event.status ?? '-'}
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>
