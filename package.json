@@ -34,7 +34,11 @@
     "typecheck": "pnpm --filter './apps/*' typecheck",
     "seed-demo": "pnpm --filter bookae_creator run seed-demo",
     "test": "pnpm --filter bookae_creator test",
-    "test:watch": "pnpm --filter bookae_creator test:watch"
+    "test:watch": "pnpm --filter bookae_creator test:watch",
+    "vercel:ignore:analyze": "bash scripts/vercel-build-check.sh analyze",
+    "vercel:ignore:ops": "bash scripts/vercel-build-check.sh ops",
+    "vercel:ignore:viewer": "bash scripts/vercel-build-check.sh viewer",
+    "vercel:ignore:creator": "bash scripts/vercel-build-check.sh creator"
   },
   "devDependencies": {
     "eslint": "^9",
