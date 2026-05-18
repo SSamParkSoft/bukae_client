@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { requireOpsSession } from '@/lib/auth/session'
+import { getOpsEventUserEmail } from '@/lib/ops/eventMetadata'
 import { getOpsEventById } from '@/lib/ops/events'
 
 export const dynamic = 'force-dynamic'
@@ -43,6 +44,7 @@ export default async function OpsEventDetailPage({
   if (!event) notFound()
 
   const projectAnalysisUrl = getProjectAnalysisUrl(event.project_id)
+  const userEmail = getOpsEventUserEmail(event)
 
   return (
     <main className="min-h-screen bg-zinc-50">
@@ -90,6 +92,10 @@ export default async function OpsEventDetailPage({
           <div className="rounded-lg border border-zinc-200 bg-white p-5">
             <p className="text-sm font-medium text-zinc-500">프로젝트 ID</p>
             <p className="mt-2 break-all text-base font-semibold text-zinc-950">{event.project_id ?? '-'}</p>
+          </div>
+          <div className="rounded-lg border border-zinc-200 bg-white p-5">
+            <p className="text-sm font-medium text-zinc-500">사용자</p>
+            <p className="mt-2 break-all text-base font-semibold text-zinc-950">{userEmail ?? '-'}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 bg-white p-5">
             <p className="text-sm font-medium text-zinc-500">소스</p>

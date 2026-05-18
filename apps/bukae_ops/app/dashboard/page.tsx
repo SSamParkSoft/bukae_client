@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
+import { getOpsEventUserEmail } from '@/lib/ops/eventMetadata'
 import { getOpsDashboardData } from '@/lib/ops/events'
 import type { OpsEventRow, SentryEventRow } from '@/lib/ops/types'
 import { getLatestProductionDeployment } from '@/lib/vercel/deployments'
@@ -56,6 +57,7 @@ function EventTable({ events }: { events: OpsEventRow[] }) {
           <tr>
             <th className="px-5 py-3 font-medium">시간</th>
             <th className="px-5 py-3 font-medium">프로젝트 ID</th>
+            <th className="px-5 py-3 font-medium">사용자</th>
             <th className="px-5 py-3 font-medium">소스</th>
             <th className="px-5 py-3 font-medium">상태</th>
           </tr>
@@ -65,6 +67,7 @@ function EventTable({ events }: { events: OpsEventRow[] }) {
             const href = event.project_id
               ? `/projects/${encodeURIComponent(event.project_id)}`
               : `/events/${event.id}`
+            const userEmail = getOpsEventUserEmail(event)
 
             return (
               <tr key={event.id} className="transition hover:bg-zinc-50">
@@ -76,6 +79,11 @@ function EventTable({ events }: { events: OpsEventRow[] }) {
                 <td className="px-5 py-3 font-medium text-zinc-950">
                   <Link href={href} className="block">
                     {event.project_id ?? '-'}
+                  </Link>
+                </td>
+                <td className="px-5 py-3 text-zinc-600">
+                  <Link href={href} className="block">
+                    {userEmail ?? '-'}
                   </Link>
                 </td>
                 <td className="px-5 py-3 text-zinc-600">

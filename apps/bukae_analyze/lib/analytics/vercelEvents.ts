@@ -1,6 +1,7 @@
 'use client'
 
 import { track } from '@vercel/analytics'
+import { useAuthStore } from '@/store/useAuthStore'
 
 type VercelEventProperty = string | number | boolean | null | undefined
 
@@ -33,6 +34,12 @@ function emitOpsEvent(
   name: VercelCustomEventName,
   properties?: Record<string, VercelEventProperty>
 ) {
+  const userEmail = useAuthStore.getState().user?.email ?? null
+  const metadata = {
+    ...(properties ?? {}),
+    userEmail,
+  }
+
   const payload = JSON.stringify({
     eventName: name,
     projectId: typeof properties?.projectId === 'string' ? properties.projectId : null,
@@ -42,7 +49,7 @@ function emitOpsEvent(
       : name.endsWith('_completed')
         ? 'completed'
         : 'started',
-    metadata: properties ?? {},
+    metadata,
   })
 
   if (navigator.sendBeacon) {

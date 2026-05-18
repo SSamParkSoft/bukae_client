@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { requireOpsSession } from '@/lib/auth/session'
+import { getOpsEventUserEmail } from '@/lib/ops/eventMetadata'
 import { getOpsEventsByProjectId } from '@/lib/ops/events'
 
 export const dynamic = 'force-dynamic'
@@ -63,6 +64,7 @@ export default async function ProjectEventsPage({
                 <tr>
                   <th className="px-5 py-3 font-medium">시간</th>
                   <th className="px-5 py-3 font-medium">이벤트</th>
+                  <th className="px-5 py-3 font-medium">사용자</th>
                   <th className="px-5 py-3 font-medium">소스</th>
                   <th className="px-5 py-3 font-medium">상태</th>
                 </tr>
@@ -78,6 +80,11 @@ export default async function ProjectEventsPage({
                     <td className="px-5 py-3 font-medium text-zinc-950">
                       <Link href={`/events/${event.id}`} className="block">
                         {event.event_name}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3 text-zinc-600">
+                      <Link href={`/events/${event.id}`} className="block">
+                        {getOpsEventUserEmail(event) ?? '-'}
                       </Link>
                     </td>
                     <td className="px-5 py-3 text-zinc-600">
