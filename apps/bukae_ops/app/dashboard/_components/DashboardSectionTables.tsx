@@ -183,14 +183,17 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[1360px] border-collapse text-left text-sm">
         <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
           <tr>
             <th className="px-5 py-3 font-medium">flow / step</th>
+            <th className="px-5 py-3 font-medium">도달</th>
+            <th className="px-5 py-3 font-medium">viewed</th>
             <th className="px-5 py-3 font-medium">started</th>
             <th className="px-5 py-3 font-medium">succeeded</th>
             <th className="px-5 py-3 font-medium">failed</th>
             <th className="px-5 py-3 font-medium">blocked</th>
+            <th className="px-5 py-3 font-medium">미완료</th>
             <th className="px-5 py-3 font-medium">성공률</th>
             <th className="px-5 py-3 font-medium">실패율</th>
             <th className="px-5 py-3 font-medium">이전 단계 대비 이탈</th>
@@ -201,33 +204,42 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
           {rows.map((row) => (
             <tr key={row.key} className="transition hover:bg-white/5">
               <td className="px-5 py-3">
-                <p className="font-medium text-white">{row.flowLabel}</p>
-                <p className="mt-1 text-xs text-white/45">{row.stepLabel}</p>
+                <Link href={row.href} className="block">
+                  <p className="font-medium text-white">{row.flowLabel}</p>
+                  <p className="mt-1 text-xs text-white/45">{row.stepLabel}</p>
+                </Link>
               </td>
-              <td className="px-5 py-3 text-white/65">{row.started}</td>
-              <td className="px-5 py-3 text-emerald-200">{row.succeeded}</td>
-              <td className="px-5 py-3 text-red-200">{row.failed}</td>
-              <td className="px-5 py-3 text-amber-200">{row.blocked}</td>
-              <td className="px-5 py-3 text-white/65">{row.successRate}%</td>
-              <td className="px-5 py-3 text-white/65">{row.failureRate}%</td>
+              <td className="px-5 py-3 text-white/75"><Link href={row.href} className="block">{row.reached}</Link></td>
+              <td className="px-5 py-3 text-white/55"><Link href={row.href} className="block">{row.viewed}</Link></td>
+              <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.started}</Link></td>
+              <td className="px-5 py-3 text-emerald-200"><Link href={row.href} className="block">{row.succeeded}</Link></td>
+              <td className="px-5 py-3 text-red-200"><Link href={row.href} className="block">{row.failed}</Link></td>
+              <td className="px-5 py-3 text-amber-200"><Link href={row.href} className="block">{row.blocked}</Link></td>
+              <td className="px-5 py-3 text-sky-200"><Link href={row.href} className="block">{row.incomplete}</Link></td>
+              <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.successRate}%</Link></td>
+              <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.failureRate}%</Link></td>
               <td className="px-5 py-3 text-white/65">
-                {row.dropoffFromPreviousRate === null ? '-' : `${row.dropoffFromPreviousRate}%`}
+                <Link href={row.href} className="block">
+                  {row.dropoffFromPreviousRate === null ? '-' : `${row.dropoffFromPreviousRate}%`}
+                </Link>
               </td>
               <td className="px-5 py-3">
-                {row.topFailures.length === 0 ? (
-                  <span className="text-white/35">-</span>
-                ) : (
-                  <div className="flex max-w-[360px] flex-wrap gap-1">
-                    {row.topFailures.map((failure) => (
-                      <span
-                        key={`${row.key}:${failure.code}`}
-                        className="rounded border border-red-400/30 bg-red-400/10 px-2 py-1 text-xs text-red-200"
-                      >
-                        {failure.label} ({failure.code}) · {failure.count}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                <Link href={row.href} className="block">
+                  {row.topFailures.length === 0 ? (
+                    <span className="text-white/35">-</span>
+                  ) : (
+                    <div className="flex max-w-[360px] flex-wrap gap-1">
+                      {row.topFailures.map((failure) => (
+                        <span
+                          key={`${row.key}:${failure.code}`}
+                          className="rounded border border-red-400/30 bg-red-400/10 px-2 py-1 text-xs text-red-200"
+                        >
+                          {failure.label} ({failure.code}) · {failure.count}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </Link>
               </td>
             </tr>
           ))}

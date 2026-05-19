@@ -21,6 +21,16 @@ export function AutoRefresh({
     })
   }, [router])
 
+  const toggleAutoRefresh = useCallback(() => {
+    const next = !enabled
+
+    setEnabled(next)
+
+    if (next && document.visibilityState === 'visible') {
+      refresh()
+    }
+  }, [enabled, refresh])
+
   useEffect(() => {
     if (!enabled) return
 
@@ -46,7 +56,7 @@ export function AutoRefresh({
       </button>
       <button
         type="button"
-        onClick={() => setEnabled((value) => !value)}
+        onClick={toggleAutoRefresh}
         className="inline-flex h-9 items-center gap-2 rounded-md border border-white/15 px-3 font-medium text-white/75 transition hover:bg-white/10"
       >
         {enabled ? <Pause className="size-4" /> : <Play className="size-4" />}

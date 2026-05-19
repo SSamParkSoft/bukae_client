@@ -195,10 +195,10 @@ export default async function DashboardPage() {
                 <div key={funnel.flow} className="min-h-24 bg-[#10161d] p-5">
                   <p className="text-sm text-white/50">{funnel.label}</p>
                   <p className="mt-2 text-lg font-semibold tracking-normal text-white">
-                    started {funnel.started}
+                    도달 {funnel.reached}
                   </p>
                   <p className="mt-1 text-xs text-white/50">
-                    성공 {funnel.successRate}% · 실패 {funnel.failureRate}%
+                    성공 {funnel.successRate}% · 실패 {funnel.failureRate}% · 미완료 {funnel.incompleteRate}%
                   </p>
                 </div>
               ))}
