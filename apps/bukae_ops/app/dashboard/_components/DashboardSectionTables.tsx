@@ -1,10 +1,12 @@
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import type {
+  OpsDeployHealthViewModel,
   OpsErrorPriorityViewModel,
   OpsEventGroupViewModel,
   OpsFlowDropoffStepViewModel,
   OpsProgressViewModel,
+  OpsSentryIssueViewModel,
   OpsUnknownErrorViewModel,
   OpsUxBlockerViewModel,
 } from '@/lib/ops/dashboardViewModel'
@@ -359,6 +361,124 @@ export function UnknownErrorTable({ rows }: { rows: OpsUnknownErrorViewModel[] }
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+export function SentryIssueTable({ rows }: { rows: OpsSentryIssueViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">Sentry issue 데이터가 없습니다.</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[1180px] border-collapse text-left text-sm">
+        <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
+          <tr>
+            <th className="px-5 py-3 font-medium">issue</th>
+            <th className="px-5 py-3 font-medium">flow / step</th>
+            <th className="px-5 py-3 font-medium">users</th>
+            <th className="px-5 py-3 font-medium">count</th>
+            <th className="px-5 py-3 font-medium">first seen</th>
+            <th className="px-5 py-3 font-medium">last seen</th>
+            <th className="px-5 py-3 font-medium">status</th>
+            <th className="px-5 py-3 font-medium">release</th>
+            <th className="px-5 py-3 font-medium">Sentry</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {rows.map((row) => (
+            <tr key={row.issueId} className="transition hover:bg-white/5">
+              <td className="px-5 py-3">
+                <Link href={row.href} className="block">
+                  <span className="block font-mono text-xs text-white/50">{row.issueId}</span>
+                  <span className="mt-1 block max-w-md truncate text-white">{row.title}</span>
+                </Link>
+              </td>
+              <td className="px-5 py-3 text-white/65">
+                <Link href={row.href} className="block">
+                  <span className="block text-white">{row.flowLabel}</span>
+                  <span className="mt-1 block text-xs text-white/45">{row.stepLabel}</span>
+                </Link>
+              </td>
+              <td className="px-5 py-3 text-white/65">{row.affectedUsers}</td>
+              <td className="px-5 py-3 text-white/65">{row.count}</td>
+              <td className="px-5 py-3 text-white/50">{row.firstSeenLabel}</td>
+              <td className="px-5 py-3 text-white/65">{row.lastSeenLabel}</td>
+              <td className="px-5 py-3 text-white/65">{row.status}</td>
+              <td className="px-5 py-3 font-mono text-xs text-white/50">{row.release ?? '-'}</td>
+              <td className="px-5 py-3 text-white/65">
+                {row.permalink ? (
+                  <a
+                    href={row.permalink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-100"
+                  >
+                    issue
+                    <ExternalLink className="size-3" />
+                  </a>
+                ) : '-'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function DeployHealthPanel({ value }: { value: OpsDeployHealthViewModel | null }) {
+  if (!value) {
+    return <p className="px-5 py-8 text-sm text-white/50">Vercel 배포 연동 후 표시됩니다.</p>
+  }
+
+  return (
+    <div className="divide-y divide-white/10">
+      <div className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
+        {[
+          ['deployment / release', value.release],
+          ['branch', value.branch],
+          ['deployed at', value.deployedAtLabel],
+          ['window', value.windowLabel],
+          ['error before', value.errorCountBefore],
+          ['error after', value.errorCountAfter],
+          ['new issue', value.newIssueCount],
+          ['deployment link', value.deploymentUrl ? 'open' : '-'],
+        ].map(([label, item]) => (
+          <div key={label} className="min-h-20 bg-[#10161d] p-5">
+            <p className="text-sm text-white/50">{label}</p>
+            {label === 'deployment link' && value.deploymentUrl ? (
+              <a
+                href={value.deploymentUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-sky-300 hover:text-sky-100"
+              >
+                Vercel
+                <ExternalLink className="size-3" />
+              </a>
+            ) : (
+              <p className="mt-2 break-all text-sm font-semibold tracking-normal text-white">{item}</p>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="p-5">
+        <p className="text-sm font-medium text-white">실패 flow top 3</p>
+        {value.failedFlows.length > 0 ? (
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {value.failedFlows.map((flow) => (
+              <div key={flow.flow} className="rounded-md border border-white/10 bg-white/5 p-4">
+                <p className="text-sm text-white/55">{flow.flowLabel}</p>
+                <p className="mt-2 text-xl font-semibold tracking-normal text-white">{flow.count}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-white/50">배포 후 실패 flow가 없습니다.</p>
+        )}
+      </div>
     </div>
   )
 }

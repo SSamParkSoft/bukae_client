@@ -9,9 +9,13 @@ import {
   isProjectFinalizedForGeneration,
   isProjectPlanningWorkflow,
 } from '@/lib/types/domain'
+import {
+  POLLING_MAX_DURATION_MS,
+  POLLING_WARNING_THRESHOLD_MS,
+} from '@/lib/utils/pollingThresholds'
 
 const POLLING_INTERVAL_MS = 5000
-const MAX_FINALIZE_POLLING_ATTEMPTS = 120
+const MAX_FINALIZE_POLLING_ATTEMPTS = Math.ceil(POLLING_MAX_DURATION_MS / POLLING_INTERVAL_MS)
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -24,6 +28,10 @@ export interface FinalizedProject {
   title: string
   planningSummary: string
   status: string
+}
+
+export interface WaitFinalizedProjectOptions {
+  onPollingWarning?: (elapsedMs: number) => void
 }
 
 export function mapFinalizedProjectState(
@@ -49,9 +57,19 @@ export async function getFinalizedProject(projectId: string): Promise<FinalizedP
 }
 
 export async function waitFinalizedProject(
-  projectId: string
+  projectId: string,
+  options: WaitFinalizedProjectOptions = {}
 ): Promise<FinalizedProject> {
+  const startedAt = Date.now()
+  let hasWarnedSlowPolling = false
+
   for (let attempt = 0; attempt < MAX_FINALIZE_POLLING_ATTEMPTS; attempt += 1) {
+    const elapsedMs = Date.now() - startedAt
+    if (elapsedMs >= POLLING_WARNING_THRESHOLD_MS && !hasWarnedSlowPolling) {
+      hasWarnedSlowPolling = true
+      options.onPollingWarning?.(elapsedMs)
+    }
+
     const project = await getProjectPollingState(projectId)
 
     if (project.errorMessage) {
@@ -99,7 +117,7 @@ export async function waitFinalizedProject(
     await sleep(POLLING_INTERVAL_MS)
   }
 
-  throw new Error('최종 기획안 생성 시간이 초과되었습니다.')
+  throw new Error('ai-planning에서 polling 5분 초과')
 }
 
 export async function getStepMismatchMessage(projectId: string): Promise<string | null> {

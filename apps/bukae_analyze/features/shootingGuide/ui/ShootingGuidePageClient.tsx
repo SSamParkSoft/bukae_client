@@ -17,6 +17,10 @@ import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionS
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
 import { createAppError, resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
+import {
+  POLLING_MAX_DURATION_MS,
+  POLLING_WARNING_THRESHOLD_MS,
+} from '@/lib/utils/pollingThresholds'
 
 function getShootingGuideErrorActions(
   error: ResolvedAppError,
@@ -64,6 +68,10 @@ export function ShootingGuidePageClient({
   const [storedGenerationRequestId] = useState<string | null>(() => getStoredGenerationRequestId(projectId))
   const [startedGenerationRequestId, setStartedGenerationRequestId] = useState<string | null>(null)
   const [generationStartError, setGenerationStartError] = useState<{
+    key: string
+    error: ResolvedAppError
+  } | null>(null)
+  const [generationPollingTimeoutError, setGenerationPollingTimeoutError] = useState<{
     key: string
     error: ResolvedAppError
   } | null>(null)
@@ -162,6 +170,68 @@ export function ShootingGuidePageClient({
     initialGeneration,
     initialError
   )
+  const isGenerationPollingCompleted = isGenerationCompleted(generation)
+
+  useEffect(() => {
+    if (!activeGenerationRequestId || !projectId) return
+    if (generationPollingTimeoutError?.key === activeGenerationRequestId) return
+    if (generationFailureMessage || error || isGenerationPollingCompleted) return
+
+    const warningTimer = window.setTimeout(() => {
+      trackVercelEvent('generation_polling_slow', {
+        projectId,
+        source: 'generation_polling',
+        flow: 'shooting_guide',
+        step: 'shooting_guide_generation',
+        opsStatus: 'blocked',
+        errorCategory: 'timeout',
+        errorMessage: 'shooting-guide에서 polling 2분 초과',
+        generationRequestId: activeGenerationRequestId,
+        pollingElapsedMs: POLLING_WARNING_THRESHOLD_MS,
+      })
+    }, POLLING_WARNING_THRESHOLD_MS)
+
+    const timeoutTimer = window.setTimeout(() => {
+      const timeoutMessage = 'shooting-guide에서 polling 5분 초과'
+      const failureKey = `${activeGenerationRequestId}:polling_timeout`
+      if (!trackedGenerationFailureRef.current.has(failureKey)) {
+        trackedGenerationFailureRef.current.add(failureKey)
+        trackVercelEvent('generation_failed', {
+          projectId,
+          source: 'generation_polling',
+          phase: 'polling_timeout',
+          flow: 'shooting_guide',
+          step: 'shooting_guide_generation',
+          errorCategory: 'timeout',
+          errorMessage: timeoutMessage,
+          generationRequestId: activeGenerationRequestId,
+          pollingElapsedMs: POLLING_MAX_DURATION_MS,
+        })
+      }
+      setGenerationPollingTimeoutError({
+        key: activeGenerationRequestId,
+        error: {
+          kind: 'server_error',
+          context: 'generation_polling',
+          status: null,
+          title: '촬영가이드 생성 시간이 초과되었습니다',
+          message: timeoutMessage,
+        },
+      })
+    }, POLLING_MAX_DURATION_MS)
+
+    return () => {
+      window.clearTimeout(warningTimer)
+      window.clearTimeout(timeoutTimer)
+    }
+  }, [
+    activeGenerationRequestId,
+    error,
+    generationFailureMessage,
+    generationPollingTimeoutError,
+    isGenerationPollingCompleted,
+    projectId,
+  ])
 
   useEffect(() => {
     if (!generation || !activeGenerationRequestId || !isGenerationCompleted(generation)) return
@@ -204,9 +274,13 @@ export function ShootingGuidePageClient({
   const activeGenerationStartError = generationStartError?.key === activeGenerationStartKey
     ? generationStartError.error
     : null
+  const activeGenerationPollingTimeoutError =
+    generationPollingTimeoutError?.key === activeGenerationRequestId
+      ? generationPollingTimeoutError.error
+      : null
   const pageError = !projectId || (!activeGenerationRequestId && !briefVersionId && !storedGenerationRequestId)
     ? createAppError('invalid_project_state', 'generation_bootstrap')
-    : activeGenerationStartError ?? error
+    : activeGenerationStartError ?? activeGenerationPollingTimeoutError ?? error
 
   if (pageError) {
     return (

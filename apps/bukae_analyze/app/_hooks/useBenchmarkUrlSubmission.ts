@@ -13,6 +13,7 @@ export function useBenchmarkUrlSubmission() {
 
   const changeBenchmarkUrl = (e: React.ChangeEvent<HTMLInputElement>) => {
     setBenchmarkUrl(e.target.value)
+    setSubmitError(null)
   }
 
   const submitBenchmarkUrl = async (e: React.FormEvent) => {

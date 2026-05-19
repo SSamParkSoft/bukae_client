@@ -9,10 +9,13 @@ export type VercelCustomEventName =
   | 'analysis_started'
   | 'analysis_completed'
   | 'analysis_failed'
+  | 'analysis_polling_slow'
   | 'planning_completed'
+  | 'planning_finalize_polling_slow'
   | 'generation_started'
   | 'generation_completed'
   | 'generation_failed'
+  | 'generation_polling_slow'
   | 'ai_planning_page_viewed'
   | 'ai_planning_answer_submitted'
   | 'ai_planning_answer_succeeded'
@@ -51,6 +54,10 @@ function emitOpsEvent(
   const errorCategory = typeof properties?.errorCategory === 'string'
     ? properties.errorCategory
     : null
+  const explicitOpsStatus = typeof properties?.opsStatus === 'string' &&
+    ['viewed', 'started', 'succeeded', 'failed', 'blocked'].includes(properties.opsStatus)
+    ? properties.opsStatus
+    : null
   const metadata = {
     ...(properties ?? {}),
     page,
@@ -62,7 +69,7 @@ function emitOpsEvent(
     eventName: name,
     projectId: typeof properties?.projectId === 'string' ? properties.projectId : null,
     source: typeof properties?.source === 'string' ? properties.source : 'bukae_analyze',
-    status: name.endsWith('_failed')
+    status: explicitOpsStatus ?? (name.endsWith('_failed')
       ? 'failed'
       : name.endsWith('_blocked')
         ? 'blocked'
@@ -70,7 +77,7 @@ function emitOpsEvent(
         ? 'succeeded'
         : name.endsWith('_viewed')
           ? 'viewed'
-          : 'started',
+          : 'started'),
     metadata,
   })
 

@@ -16,9 +16,11 @@ import { requireOpsSession } from '@/lib/auth/session'
 import { createOpsDashboardViewModel } from '@/lib/ops/dashboardViewModel'
 import { getOpsDashboardData } from '@/lib/ops/events'
 import {
+  DeployHealthPanel,
   ErrorPriorityTable,
   EventGroupTable,
   ProgressTable,
+  SentryIssueTable,
   UnknownErrorTable,
   UxBlockerTable,
 } from './_components/DashboardSectionTables'
@@ -104,6 +106,7 @@ export default async function DashboardPage() {
   const dashboard = createOpsDashboardViewModel({
     events: dashboardData.dashboardEvents,
     sentryEvents: dashboardData.recentSentryEvents,
+    deployment,
   })
 
   return (
@@ -143,8 +146,9 @@ export default async function DashboardPage() {
           <StatCard label="실패 이벤트" value={dashboard.overview.failedEvents} tone="bad" href="/dashboard/error-priority" />
           <StatCard label="영향받은 사용자" value={dashboard.overview.affectedUsers} tone="warn" href="/dashboard/user-progress" />
           <StatCard label="영향받은 프로젝트" value={dashboard.overview.affectedProjects} tone="warn" href="/dashboard/user-progress" />
-          <StatCard label="신규 Sentry issue" value={dashboard.overview.newSentryIssues} tone="bad" href="/dashboard/overview" />
+          <StatCard label="신규 Sentry issue" value={dashboard.overview.newSentryIssues} tone="bad" href="/dashboard/sentry-issues" />
           <StatCard label="최다 실패 단계" value={dashboard.overview.mostFailedStage} tone="bad" href="/dashboard/overview" />
+          <StatCard label="배포 후 실패 이벤트" value={dashboard.deployHealth?.errorCountAfter ?? '-'} tone="bad" href="/dashboard/deploy-health" />
         </section>
 
         <section className="mt-6 grid gap-4 lg:grid-cols-3">
@@ -211,6 +215,14 @@ export default async function DashboardPage() {
 
           <Panel title="Unknown / Unclassified Errors" icon={<CircleHelp className="size-4 text-amber-300" />} href="/dashboard/unknown-errors">
             <UnknownErrorTable rows={dashboard.unknownErrors.slice(0, 20)} />
+          </Panel>
+
+          <Panel title="Sentry Issues" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/sentry-issues">
+            <SentryIssueTable rows={dashboard.sentryIssues.slice(0, 20)} />
+          </Panel>
+
+          <Panel title="Deploy Health" icon={<Rocket className="size-4 text-sky-300" />} href="/dashboard/deploy-health">
+            <DeployHealthPanel value={dashboard.deployHealth} />
           </Panel>
 
           <Panel title="Recent Operational Events" icon={<CircleSlash className="size-4 text-white/55" />} href="/dashboard/recent-events">
