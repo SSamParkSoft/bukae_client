@@ -27,8 +27,7 @@ pnpm typecheck
 # 2. 린트 체크
 pnpm lint
 
-# 3. Webpack(Next.js) 빌드 체크 (bukae_analyze)
-# pnpm build:analyze는 Turbopack 빌드가 멈출 수 있으므로 아래 명령 사용
+# 3. Webpack(Next.js) 빌드 체크
 pnpm --filter bukae_analyze exec next build --webpack
 ```
 
@@ -45,7 +44,7 @@ CI(`lint.yml`, `build-check.yml`)가 `develop` 브랜치 푸시 시 자동으로
 | 프레임워크 | Next.js 16 (App Router) · React 19 · TypeScript 5 |
 | 패키지 매니저 | pnpm workspace (Node >=24) |
 | UI / 스타일링 | TailwindCSS 4 · shadcn/ui (Radix UI) |
-| 인프라 | Supabase (인증·DB·스토리지) · Upstash Redis (레이트리밋) |
+| 인프라 | Supabase (인증·DB·스토리지) |
 
 ### 앱별
 
