@@ -27,8 +27,9 @@ pnpm typecheck
 # 2. 린트 체크
 pnpm lint
 
-# 3. Webpack(Next.js) 빌드 체크
-pnpm build:all
+# 3. Webpack(Next.js) 빌드 체크 (bukae_analyze)
+# pnpm build:analyze는 Turbopack 빌드가 멈출 수 있으므로 아래 명령 사용
+pnpm --filter bukae_analyze exec next build --webpack
 ```
 
 CI(`lint.yml`, `build-check.yml`)가 `develop` 브랜치 푸시 시 자동으로 실행합니다.
