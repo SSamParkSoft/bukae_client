@@ -15,7 +15,7 @@ import type { QuestionSectionViewModel } from '@/features/planningSetup/types/vi
 import { SectionHeader, IconButton } from './PlanningSetupPrimitives'
 
 const OPTIONS: { value: VideoCategory; label: string; icon: LucideIcon }[] = [
-  { value: 'product-promo', label: '상품 홍보형', icon: Volume2 },
+  { value: 'product-promo', label: '홍보', icon: Volume2 },
   { value: 'information', label: '정보 전달형', icon: Info },
   { value: 'review', label: '후기/리뷰형', icon: Star },
   { value: 'vlog', label: '브이로그형', icon: Video },

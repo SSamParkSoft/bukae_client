@@ -7,6 +7,7 @@ import { LAYOUT } from '@/lib/config/layout'
 import logo from '@/public/logo.svg'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHeaderProfile } from '@/features/auth/hooks/state/useHeaderProfile'
+import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 
 function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
@@ -67,6 +68,7 @@ export function Header({
       </Link>
 
       <div className="flex items-center gap-3">
+        <OpenChatButton />
         <FeedbackButton user={resolvedUser} />
         {resolvedUser ? (
           <UserProfileMenu initialUser={resolvedUser} />
