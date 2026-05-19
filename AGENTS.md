@@ -28,6 +28,7 @@ Vitest 설정은 `apps/bukae_creator/vitest.config.ts`에 있습니다. 테스�
 
 ## 커밋 및 Pull Request 가이드
 최근 커밋은 `[analyze] fix: ...`, `[analyze] refactor: ...`, `feat: ...`처럼 스코프와 타입을 포함한 제목을 사용합니다. 가능하면 `<scope> <type>: <summary>` 또는 `[scope] <type>: <summary>` 형식을 따르고, 요약은 짧은 명령형으로 작성하세요. PR에는 영향받는 앱, 사용자에게 보이는 변경점, 필요한 환경 변수, UI 변경 시 스크린샷이나 녹화를 포함해야 합니다. PR을 열기 전 `pnpm lint`, `pnpm typecheck`, 관련 빌드 또는 테스트 명령을 직접 실행하세요.
+커밋 메시지는 위 컨벤션을 유지하되 요약 문구를 한글로 작성하세요.
 
 ## 설정 팁
 환경 변수 파일은 앱별로 관리하며 예시는 `apps/bukae_creator/.env.local`입니다. 비밀값은 커밋하지 마세요. 특히 creator 빌드는 CI에서 외부 서비스 키를 사용하므로, 새 환경 변수를 추가했다면 PR 설명에 반드시 기록해야 합니다.

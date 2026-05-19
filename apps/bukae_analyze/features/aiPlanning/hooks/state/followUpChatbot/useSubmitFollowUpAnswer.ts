@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, type Dispatch, type SetStateAction } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { submitPt2FreeText } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -63,6 +64,13 @@ export function useSubmitFollowUpAnswer({
     setIsSubmitting(true)
     setErrorMessage(null)
     setStageMessage(FOLLOW_UP_STAGE_MESSAGES.reflectingAnswer)
+    trackVercelEvent('ai_planning_answer_submitted', {
+      projectId,
+      flow: 'ai_planning',
+      step: 'ai_planning_answer',
+      mode: 'chatbot',
+      questionId: question.questionId,
+    })
     appendChatMessages([
       createQuestionChatMessage(question),
       createAnswerChatMessage({
@@ -81,6 +89,13 @@ export function useSubmitFollowUpAnswer({
       message: trimmedAnswer,
     })
       .then((nextSession) => {
+        trackVercelEvent('ai_planning_answer_succeeded', {
+          projectId,
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
+          mode: 'chatbot',
+          questionId: question.questionId,
+        })
         applySession(nextSession)
         const unresolvedNextQuestions = getUnresolvedNextQuestions(nextSession, question)
         setQuestionQueue((prev) => (
@@ -89,6 +104,14 @@ export function useSubmitFollowUpAnswer({
         setErrorMessage(null)
       })
       .catch((error) => {
+        trackVercelEvent('ai_planning_answer_failed', {
+          projectId,
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
+          mode: 'chatbot',
+          questionId: question.questionId,
+          errorCategories: 'unknown',
+        })
         return resolvePlanningRecovery(
           projectId,
           error,

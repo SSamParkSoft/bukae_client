@@ -13,6 +13,11 @@ export type VercelCustomEventName =
   | 'generation_started'
   | 'generation_completed'
   | 'generation_failed'
+  | 'ai_planning_page_viewed'
+  | 'ai_planning_answer_submitted'
+  | 'ai_planning_answer_succeeded'
+  | 'ai_planning_answer_failed'
+  | 'ai_planning_completed'
 
 export function trackVercelEvent(
   name: VercelCustomEventName,
@@ -50,9 +55,11 @@ function emitOpsEvent(
     source: typeof properties?.source === 'string' ? properties.source : 'bukae_analyze',
     status: name.endsWith('_failed')
       ? 'failed'
-      : name.endsWith('_completed')
-        ? 'completed'
-        : 'started',
+      : name.endsWith('_completed') || name.endsWith('_succeeded')
+        ? 'succeeded'
+        : name.endsWith('_viewed')
+          ? 'viewed'
+          : 'started',
     metadata,
   })
 

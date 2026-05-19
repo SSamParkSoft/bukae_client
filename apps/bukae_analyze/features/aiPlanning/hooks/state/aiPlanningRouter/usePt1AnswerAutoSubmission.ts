@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDebouncedValue } from '@/app/_hooks/useDebouncedValue'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { submitPt1SlotAnswer } from '@/lib/services/planning'
 import type { PlanningQuestion, PlanningSession } from '@/lib/types/domain'
@@ -112,6 +113,13 @@ export function usePt1AnswerAutoSubmission({
 
     async function submitAllAnswers() {
       setSaveError(null)
+      trackVercelEvent('ai_planning_answer_submitted', {
+        projectId,
+        flow: 'ai_planning',
+        step: 'ai_planning_answer',
+        mode: 'pt1',
+        answerCount: unsavedRequests.length,
+      })
 
       const latestSession = await submitPt1AnswerRequests({
         projectId,
@@ -128,8 +136,26 @@ export function usePt1AnswerAutoSubmission({
         onQuestionError: (questionId, error) => {
           setSaveStatusByQuestionId((prev) => ({ ...prev, [questionId]: 'error' }))
           setSaveError(resolveAppError(error, 'pt1_answer_save'))
+          trackVercelEvent('ai_planning_answer_failed', {
+            projectId,
+            flow: 'ai_planning',
+            step: 'ai_planning_answer',
+            mode: 'pt1',
+            questionId,
+            errorCategories: 'unknown',
+          })
         },
       })
+
+      if (latestSession && !cancelled) {
+        trackVercelEvent('ai_planning_answer_succeeded', {
+          projectId,
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
+          mode: 'pt1',
+          answerCount: unsavedRequests.length,
+        })
+      }
 
       if (
         latestSession &&
