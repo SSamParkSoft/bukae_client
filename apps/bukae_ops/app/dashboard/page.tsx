@@ -1,11 +1,19 @@
-import { Activity, AlertTriangle, CheckCircle2, CircleSlash, Rocket } from 'lucide-react'
+import {
+  AlertTriangle,
+  BarChart3,
+  CheckCircle2,
+  CircleSlash,
+  Database,
+  Rocket,
+  Users,
+} from 'lucide-react'
 import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
-import { getOpsEventUserEmail } from '@/lib/ops/eventMetadata'
+import { createOpsDashboardViewModel } from '@/lib/ops/dashboardViewModel'
 import { getOpsDashboardData } from '@/lib/ops/events'
-import type { OpsEventRow, SentryEventRow } from '@/lib/ops/types'
+import { ErrorPriorityTable, EventGroupTable, ProgressTable } from './_components/DashboardSectionTables'
 import { getLatestProductionDeployment } from '@/lib/vercel/deployments'
 
 export const dynamic = 'force-dynamic'
@@ -26,287 +34,189 @@ function StatCard({
   label,
   value,
   tone = 'neutral',
+  href,
 }: {
   label: string
   value: number | string
-  tone?: 'neutral' | 'good' | 'bad'
+  tone?: 'neutral' | 'good' | 'bad' | 'warn'
+  href?: string
 }) {
   const toneClass = {
-    neutral: 'border-zinc-200 bg-white',
-    good: 'border-emerald-200 bg-emerald-50',
-    bad: 'border-red-200 bg-red-50',
+    neutral: 'border-white/10 bg-white/6',
+    good: 'border-emerald-400/30 bg-emerald-400/10',
+    bad: 'border-red-400/30 bg-red-400/10',
+    warn: 'border-amber-400/30 bg-amber-400/10',
   }[tone]
 
-  return (
+  const content = (
     <div className={`rounded-lg border p-5 ${toneClass}`}>
-      <p className="text-sm font-medium text-zinc-500">{label}</p>
-      <p className="mt-3 text-3xl font-semibold tracking-normal text-zinc-950">{value}</p>
+      <p className="text-sm font-medium text-white/55">{label}</p>
+      <p className="mt-3 text-2xl font-semibold tracking-normal text-white">{value}</p>
     </div>
   )
+
+  return href ? <Link href={href} className="block transition hover:-translate-y-0.5">{content}</Link> : content
 }
 
-interface ProjectEventSummary {
-  key: string
-  latestEventId: string
-  latestCreatedAt: string
-  projectId: string | null
-  userEmail: string | null
-  status: string | null
-  logCount: number
-}
-
-function summarizeProjectEvents(events: OpsEventRow[]): ProjectEventSummary[] {
-  const summaryByKey = new Map<string, ProjectEventSummary>()
-
-  events.forEach((event) => {
-    const key = event.project_id ? `project:${event.project_id}` : `event:${event.id}`
-    const existing = summaryByKey.get(key)
-
-    if (existing) {
-      existing.logCount += 1
-      return
-    }
-
-    summaryByKey.set(key, {
-      key,
-      latestEventId: event.id,
-      latestCreatedAt: event.created_at,
-      projectId: event.project_id,
-      userEmail: getOpsEventUserEmail(event),
-      status: event.status,
-      logCount: 1,
-    })
-  })
-
-  return Array.from(summaryByKey.values()).slice(0, 20)
-}
-
-function EventTable({ events }: { events: OpsEventRow[] }) {
-  if (events.length === 0) {
-    return <p className="px-5 py-8 text-sm text-zinc-500">최근 이벤트가 없습니다.</p>
-  }
-
-  const summaries = summarizeProjectEvents(events)
-
+function Panel({
+  title,
+  icon,
+  children,
+  href,
+}: {
+  title: string
+  icon?: React.ReactNode
+  children: React.ReactNode
+  href?: string
+}) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-        <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
-          <tr>
-            <th className="px-5 py-3 font-medium">시간</th>
-            <th className="px-5 py-3 font-medium">프로젝트 ID</th>
-            <th className="px-5 py-3 font-medium">사용자</th>
-            <th className="px-5 py-3 font-medium">상태</th>
-            <th className="px-5 py-3 font-medium">로그</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-100">
-          {summaries.map((summary) => {
-            const href = summary.projectId
-              ? `/projects/${encodeURIComponent(summary.projectId)}`
-              : `/events/${summary.latestEventId}`
-
-            return (
-              <tr key={summary.key} className="transition hover:bg-zinc-50">
-                <td className="px-5 py-3 text-zinc-500">
-                  <Link href={href} className="block">
-                    {formatDate(summary.latestCreatedAt)}
-                  </Link>
-                </td>
-                <td className="px-5 py-3 font-medium text-zinc-950">
-                  <Link href={href} className="block">
-                    {summary.projectId ?? '-'}
-                  </Link>
-                </td>
-                <td className="px-5 py-3 text-zinc-600">
-                  <Link href={href} className="block">
-                    {summary.userEmail ?? '-'}
-                  </Link>
-                </td>
-                <td className="px-5 py-3 text-zinc-600">
-                  <Link href={href} className="block">
-                    {summary.status ?? '-'}
-                  </Link>
-                </td>
-                <td className="px-5 py-3 text-zinc-600">
-                  <Link href={href} className="block">
-                    {summary.logCount}
-                  </Link>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function SentryTable({ events }: { events: SentryEventRow[] }) {
-  if (events.length === 0) {
-    return <p className="px-5 py-8 text-sm text-zinc-500">수신된 Sentry 이벤트가 없습니다.</p>
-  }
-
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-        <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
-          <tr>
-            <th className="px-5 py-3 font-medium">시간</th>
-            <th className="px-5 py-3 font-medium">이슈 ID</th>
-            <th className="px-5 py-3 font-medium">이벤트 ID</th>
-            <th className="px-5 py-3 font-medium">레벨</th>
-            <th className="px-5 py-3 font-medium">환경</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-100">
-          {events.map((event) => {
-            const issueHref = event.issue_id
-              ? `/sentry/${encodeURIComponent(event.issue_id)}`
-              : null
-
-            return (
-              <tr key={event.id} className="transition hover:bg-zinc-50">
-                <td className="px-5 py-3 text-zinc-500">
-                  {issueHref ? (
-                    <Link href={issueHref} className="block">
-                      {formatDate(event.received_at)}
-                    </Link>
-                  ) : (
-                    formatDate(event.received_at)
-                  )}
-                </td>
-                <td className="px-5 py-3 font-medium text-zinc-950">
-                  {issueHref ? (
-                    <Link href={issueHref} className="block">
-                      {event.issue_id}
-                    </Link>
-                  ) : (
-                    event.issue_id ?? '-'
-                  )}
-                </td>
-                <td className="px-5 py-3 text-zinc-600">
-                  {issueHref ? (
-                    <Link href={issueHref} className="block">
-                      {event.event_id ?? '-'}
-                    </Link>
-                  ) : (
-                    event.event_id ?? '-'
-                  )}
-                </td>
-                <td className="px-5 py-3 text-zinc-600">
-                  {issueHref ? (
-                    <Link href={issueHref} className="block">
-                      {event.level ?? '-'}
-                    </Link>
-                  ) : (
-                    event.level ?? '-'
-                  )}
-                </td>
-                <td className="px-5 py-3 text-zinc-600">
-                  {issueHref ? (
-                    <Link href={issueHref} className="block">
-                      {event.environment ?? '-'}
-                    </Link>
-                  ) : (
-                    event.environment ?? '-'
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <section className="rounded-lg border border-white/10 bg-white/6">
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <div className="flex items-center gap-2">
+          {icon}
+          <h2 className="text-base font-semibold tracking-normal text-white">{title}</h2>
+        </div>
+        {href ? (
+          <Link href={href} className="text-sm font-medium text-white/55 transition hover:text-white">
+            전체 보기
+          </Link>
+        ) : null}
+      </div>
+      {children}
+    </section>
   )
 }
 
 export default async function DashboardPage() {
   const session = await requireOpsSession()
-  const [dashboard, deployment] = await Promise.all([
+  const [dashboardData, deployment] = await Promise.all([
     getOpsDashboardData(),
     getLatestProductionDeployment(),
   ])
+  const dashboard = createOpsDashboardViewModel({
+    events: dashboardData.dashboardEvents,
+    sentryEvents: dashboardData.recentSentryEvents,
+  })
 
   return (
-    <main className="min-h-screen bg-zinc-50">
-      <AutoRefresh />
-      <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+    <main className="min-h-screen bg-[#0b0f14] text-white">
+      <header className="border-b border-white/10 bg-[#10161d]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
           <div>
-            <p className="text-sm font-medium text-zinc-500">Bukae Ops</p>
-            <h1 className="text-xl font-semibold tracking-normal text-zinc-950">운영 대시보드</h1>
+            <p className="text-sm font-medium text-white/50">Bukae Ops</p>
+            <h1 className="text-xl font-semibold tracking-normal text-white">운영 이벤트 대시보드</h1>
           </div>
           <div className="flex items-center gap-4">
-            <p className="text-sm text-zinc-500">{session.user?.email}</p>
+            <p className="text-sm text-white/50">{session.user?.email}</p>
             <SignOutButton />
           </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-7xl px-6 py-8">
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="오늘 분석 시작" value={dashboard.counts.analysis_started ?? 0} />
-          <StatCard label="오늘 분석 완료" value={dashboard.counts.analysis_completed ?? 0} tone="good" />
-          <StatCard label="오늘 분석 실패" value={dashboard.counts.analysis_failed ?? 0} tone="bad" />
-          <StatCard label="오늘 생성 실패" value={dashboard.counts.generation_failed ?? 0} tone="bad" />
-        </section>
-
-        <section className="mt-6 grid gap-4 lg:grid-cols-3">
-          <div className="rounded-lg border border-zinc-200 bg-white p-5">
-            <div className="flex items-center gap-2 text-zinc-500">
-              <CheckCircle2 className="size-4" />
-              <p className="text-sm font-medium">기획 완료</p>
-            </div>
-            <p className="mt-3 text-2xl font-semibold tracking-normal text-zinc-950">
-              {dashboard.counts.planning_completed ?? 0}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-5">
-            <div className="flex items-center gap-2 text-zinc-500">
-              <Activity className="size-4" />
-              <p className="text-sm font-medium">생성 완료</p>
-            </div>
-            <p className="mt-3 text-2xl font-semibold tracking-normal text-zinc-950">
-              {dashboard.counts.generation_completed ?? 0}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-5">
-            <div className="flex items-center gap-2 text-zinc-500">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <AutoRefresh loadedAtLabel={dashboard.loadedAtLabel} />
+          <div className="rounded-lg border border-white/10 bg-white/6 px-4 py-3">
+            <div className="flex items-center gap-2 text-white/55">
               <Rocket className="size-4" />
               <p className="text-sm font-medium">Production 배포</p>
             </div>
-            <p className="mt-3 text-lg font-semibold tracking-normal text-zinc-950">
+            <p className="mt-2 text-sm font-semibold tracking-normal text-white">
               {deployment?.state ?? '연동 대기'}
             </p>
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-1 text-xs text-white/45">
               {deployment?.createdAt ? formatDate(deployment.createdAt) : 'Vercel env 설정 후 표시됩니다.'}
             </p>
           </div>
+        </div>
+
+        <section className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <StatCard label="전체 운영 이벤트" value={dashboard.overview.totalEvents} href="/dashboard/recent-events" />
+          <StatCard label="실패 이벤트" value={dashboard.overview.failedEvents} tone="bad" href="/dashboard/error-priority" />
+          <StatCard label="영향받은 사용자" value={dashboard.overview.affectedUsers} tone="warn" href="/dashboard/user-progress" />
+          <StatCard label="영향받은 프로젝트" value={dashboard.overview.affectedProjects} tone="warn" href="/dashboard/user-progress" />
+          <StatCard label="신규 Sentry issue" value={dashboard.overview.newSentryIssues} tone="bad" href="/dashboard/overview" />
+          <StatCard label="최다 실패 단계" value={dashboard.overview.mostFailedStage} tone="bad" href="/dashboard/overview" />
         </section>
 
-        <section className="mt-8 rounded-lg border border-zinc-200 bg-white">
-          <div className="flex items-center gap-2 border-b border-zinc-200 px-5 py-4">
-            <AlertTriangle className="size-4 text-red-500" />
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">최근 실패 이벤트</h2>
-          </div>
-          <EventTable events={dashboard.recentFailures} />
+        <section className="mt-6 grid gap-4 lg:grid-cols-3">
+          <Panel title="최근 심각 이벤트" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/overview">
+            <div className="min-h-32 p-5 text-sm text-white/65">
+              {dashboard.overview.recentSevereEvent ? (
+                <>
+                  <p className="font-semibold text-white">
+                    {dashboard.overview.recentSevereEvent.flowLabel} / {dashboard.overview.recentSevereEvent.stepLabel}
+                  </p>
+                  <p className="mt-2">
+                    {dashboard.overview.recentSevereEvent.userEmail ?? '-'} · {dashboard.overview.recentSevereEvent.projectId ?? '-'}
+                  </p>
+                  <p className="mt-2 text-red-200">
+                    {dashboard.overview.recentSevereEvent.issues[0]?.label ?? '-'}
+                  </p>
+                </>
+              ) : (
+                <p>최근 심각 이벤트가 없습니다.</p>
+              )}
+            </div>
+          </Panel>
+          <Panel title="실패 급증 단계" icon={<BarChart3 className="size-4 text-amber-300" />} href="/dashboard/overview">
+            <div className="min-h-32 p-5">
+              <p className="text-lg font-semibold tracking-normal text-white">
+                {dashboard.overview.risingFailureStage}
+              </p>
+            </div>
+          </Panel>
+          <Panel title="플로우 진행률" icon={<CheckCircle2 className="size-4 text-emerald-300" />} href="/dashboard/overview">
+            <div className="divide-y divide-white/10">
+              {dashboard.overview.flowProgress.map((item) => (
+                <div key={item.flow} className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-5 py-3 text-sm text-white/60">
+                  <span className="font-medium text-white">{item.label}</span>
+                  <span>도달 {item.reached}</span>
+                  <span className="text-emerald-200">성공 {item.succeeded}</span>
+                  <span className="text-red-200">실패 {item.failed}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
         </section>
 
-        <section className="mt-8 rounded-lg border border-zinc-200 bg-white">
-          <div className="flex items-center gap-2 border-b border-zinc-200 px-5 py-4">
-            <CircleSlash className="size-4 text-zinc-500" />
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">최근 Sentry 이벤트</h2>
-          </div>
-          <SentryTable events={dashboard.recentSentryEvents} />
-        </section>
+        <div className="mt-8 space-y-8">
+          <Panel title="Recent Operational Events" icon={<CircleSlash className="size-4 text-white/55" />} href="/dashboard/recent-events">
+            <EventGroupTable groups={dashboard.recentEventGroups.slice(0, 20)} />
+          </Panel>
 
-        <section className="mt-8 rounded-lg border border-zinc-200 bg-white">
-          <div className="border-b border-zinc-200 px-5 py-4">
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">최근 운영 이벤트</h2>
-          </div>
-          <EventTable events={dashboard.recentEvents} />
-        </section>
+          <Panel title="User Progress" icon={<Users className="size-4 text-emerald-300" />} href="/dashboard/user-progress">
+            <ProgressTable rows={dashboard.userProgress.slice(0, 20)} />
+          </Panel>
+
+          <Panel title="Error Priority" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/error-priority">
+            <ErrorPriorityTable rows={dashboard.errorPriorities.slice(0, 20)} />
+          </Panel>
+
+          <Panel title="Data Quality / Ingestion Health" icon={<Database className="size-4 text-sky-300" />} href="/dashboard/ingestion-health">
+            <div className="grid gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
+              {[
+                ['Sentry webhook 수신', dashboard.ingestionHealth.sentryWebhookCount],
+                ['Supabase insert 성공', dashboard.ingestionHealth.supabaseInsertSucceeded],
+                ['Supabase insert 실패', dashboard.ingestionHealth.supabaseInsertFailed],
+                ['skipped webhook', dashboard.ingestionHealth.skippedWebhookCount],
+                ['unknown error category', `${dashboard.ingestionHealth.unknownErrorRatio}%`],
+                ['projectId 누락', `${dashboard.ingestionHealth.missingProjectIdRatio}%`],
+                ['userEmail 누락', `${dashboard.ingestionHealth.missingUserEmailRatio}%`],
+                ['flow 누락', `${dashboard.ingestionHealth.missingFlowRatio}%`],
+                ['step 누락', `${dashboard.ingestionHealth.missingStepRatio}%`],
+                ['최근 7일 raw event', dashboard.ingestionHealth.rawEventCountLast7Days],
+                ['summary 갱신', dashboard.ingestionHealth.summaryUpdatedAtLabel],
+                ['cron cleanup', '-'],
+              ].map(([label, value]) => (
+                <div key={label} className="min-h-20 bg-[#10161d] p-5">
+                  <p className="text-sm text-white/50">{label}</p>
+                  <p className="mt-2 text-lg font-semibold tracking-normal text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </div>
       </div>
     </main>
   )

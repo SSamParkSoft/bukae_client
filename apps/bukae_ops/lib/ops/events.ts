@@ -56,18 +56,20 @@ export interface OpsDashboardData {
   recentEvents: OpsEventRow[]
   recentFailures: OpsEventRow[]
   recentSentryEvents: SentryEventRow[]
+  dashboardEvents: OpsEventRow[]
 }
 
-function getKSTTodayStart(): string {
+function getKSTDateStart(daysAgo: number): string {
   const KST_OFFSET = 9 * 60 * 60 * 1000
   const kstNow = Date.now() + KST_OFFSET
   const kstMidnight = Math.floor(kstNow / (24 * 60 * 60 * 1000)) * (24 * 60 * 60 * 1000)
-  return new Date(kstMidnight - KST_OFFSET).toISOString()
+  return new Date(kstMidnight - KST_OFFSET - daysAgo * 24 * 60 * 60 * 1000).toISOString()
 }
 
 export async function getOpsDashboardData(): Promise<OpsDashboardData> {
   const supabase = getSupabaseAdminClient()
-  const since = getKSTTodayStart()
+  const today = getKSTDateStart(0)
+  const since = getKSTDateStart(7)
 
   const [eventsResult, sentryResult] = await Promise.all([
     supabase
@@ -75,12 +77,13 @@ export async function getOpsDashboardData(): Promise<OpsDashboardData> {
       .select('*')
       .gte('created_at', since)
       .order('created_at', { ascending: false })
-      .limit(500),
+      .limit(1000),
     supabase
       .from('sentry_events')
       .select('*')
+      .gte('received_at', since)
       .order('received_at', { ascending: false })
-      .limit(20),
+      .limit(100),
   ])
 
   if (eventsResult.error) throw eventsResult.error
@@ -88,7 +91,8 @@ export async function getOpsDashboardData(): Promise<OpsDashboardData> {
 
   const recentEvents = (eventsResult.data ?? []) as OpsEventRow[]
   const recentSentryEvents = (sentryResult.data ?? []) as SentryEventRow[]
-  const counts = recentEvents.reduce<Record<string, number>>((acc, event) => {
+  const todayEvents = recentEvents.filter((event) => event.created_at >= today)
+  const counts = todayEvents.reduce<Record<string, number>>((acc, event) => {
     acc[event.event_name] = (acc[event.event_name] ?? 0) + 1
     return acc
   }, {})
@@ -101,6 +105,7 @@ export async function getOpsDashboardData(): Promise<OpsDashboardData> {
     recentEvents: recentEvents.slice(0, 20),
     recentFailures,
     recentSentryEvents,
+    dashboardEvents: recentEvents,
   }
 }
 
