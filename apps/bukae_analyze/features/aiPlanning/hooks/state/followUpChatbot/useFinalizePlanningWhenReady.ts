@@ -86,7 +86,20 @@ export function useFinalizePlanningWhenReady(params: {
         }
 
         setStageMessage(FOLLOW_UP_STAGE_MESSAGES.approving)
-        const finalizedProject = await waitFinalizedProject(projectId)
+        const finalizedProject = await waitFinalizedProject(projectId, {
+          onPollingWarning: (elapsedMs) => {
+            trackVercelEvent('planning_finalize_polling_slow', {
+              projectId,
+              source: 'planning_finalize_wait',
+              flow: 'ai_planning',
+              step: 'ai_planning_answer',
+              opsStatus: 'blocked',
+              errorCategory: 'timeout',
+              errorMessage: 'ai-planning에서 polling 2분 초과',
+              pollingElapsedMs: elapsedMs,
+            })
+          },
+        })
 
         trackVercelEvent('planning_completed', {
           projectId,
@@ -103,7 +116,19 @@ export function useFinalizePlanningWhenReady(params: {
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return
-        setErrorMessage(getErrorMessage(error, '촬영가이드 생성에 실패했습니다.'))
+        const errorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
+        if (errorMessage.includes('polling 5분 초과')) {
+          trackVercelEvent('ai_planning_answer_failed', {
+            projectId,
+            source: 'planning_finalize_wait',
+            phase: 'polling_timeout',
+            flow: 'ai_planning',
+            step: 'ai_planning_answer',
+            errorCategory: 'timeout',
+            errorMessage,
+          })
+        }
+        setErrorMessage(errorMessage)
       } finally {
         if (isMountedRef.current) {
           setIsSubmitting(false)

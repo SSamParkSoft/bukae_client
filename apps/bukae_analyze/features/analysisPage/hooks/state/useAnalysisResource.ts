@@ -6,6 +6,10 @@ import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { getProjectPollingState } from '@/lib/services/projects'
 import {
+  POLLING_MAX_DURATION_MS,
+  POLLING_WARNING_THRESHOLD_MS,
+} from '@/lib/utils/pollingThresholds'
+import {
   createAnalysisResourceSnapshot,
   deriveAnalysisResourceState,
   EMPTY_ANALYSIS_RESOURCE_SNAPSHOT,
@@ -89,9 +93,65 @@ export function useAnalysisResource(
     let cancelled = false
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     let completedRetryCount = 0
+    const pollingStartedAt = Date.now()
+    let hasTrackedPollingWarning = false
 
     async function syncAnalysisResult() {
       try {
+        const elapsedMs = Date.now() - pollingStartedAt
+
+        if (elapsedMs >= POLLING_WARNING_THRESHOLD_MS && !hasTrackedPollingWarning) {
+          hasTrackedPollingWarning = true
+          trackVercelEvent('analysis_polling_slow', {
+            projectId,
+            source: 'analysis_polling',
+            flow: 'analysis',
+            step: 'analysis_polling',
+            opsStatus: 'blocked',
+            errorCategory: 'timeout',
+            errorMessage: 'analysis에서 polling 2분 초과',
+            pollingElapsedMs: elapsedMs,
+          })
+        }
+
+        if (elapsedMs >= POLLING_MAX_DURATION_MS) {
+          const timeoutMessage = 'analysis에서 polling 5분 초과'
+          const failureKey = `${projectId}:polling_timeout`
+          if (!trackedAnalysisFailureRef.current.has(failureKey)) {
+            trackedAnalysisFailureRef.current.add(failureKey)
+            trackVercelEvent('analysis_failed', {
+              projectId,
+              source: 'analysis_polling',
+              phase: 'polling_timeout',
+              flow: 'analysis',
+              step: 'analysis_polling',
+              errorCategory: 'timeout',
+              errorMessage: timeoutMessage,
+              pollingElapsedMs: elapsedMs,
+            })
+          }
+          setLocalSnapshot((prev) => {
+            const current = isCurrentAnalysisResourceSnapshot(
+              prev,
+              projectId,
+              initialSnapshotState
+            )
+              ? prev.snapshot
+              : initialSnapshotState
+
+            return createLocalAnalysisResourceSnapshot(
+              projectId,
+              initialSnapshotState,
+              {
+                ...current,
+                errorMessage: timeoutMessage,
+                appError: null,
+              }
+            )
+          })
+          return
+        }
+
         const [project, analysisSnapshot] = await Promise.all([
           getProjectPollingState(projectId),
           getBenchmarkAnalysis(projectId),
