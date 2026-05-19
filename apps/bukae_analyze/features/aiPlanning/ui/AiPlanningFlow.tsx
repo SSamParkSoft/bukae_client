@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createAppError } from '@/lib/errors/appError'
 import { useAiPlanningRouter } from '@/features/aiPlanning/hooks/state/useAiPlanningRouter'
 import { FollowUpPlanningView } from './FollowUpPlanningView'
@@ -26,6 +28,16 @@ export function AiPlanningFlow({
     isChatbotMode: mode === 'chatbot',
     generationRequestId,
   })
+
+  useEffect(() => {
+    trackVercelEvent('ai_planning_page_viewed', {
+      projectId,
+      flow: 'ai_planning',
+      step: 'ai_planning_answer',
+      mode,
+      generationRequestId,
+    })
+  }, [generationRequestId, mode, projectId])
 
   if (mode === 'chatbot') {
     return (

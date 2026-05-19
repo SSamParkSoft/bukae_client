@@ -91,6 +91,14 @@ export function useFinalizePlanningWhenReady(params: {
         trackVercelEvent('planning_completed', {
           projectId,
           source: 'follow_up_finalize',
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
+        })
+        trackVercelEvent('ai_planning_completed', {
+          projectId,
+          source: 'follow_up_finalize',
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
         })
         applyFinalizedProject(finalizedProject)
       } catch (error) {

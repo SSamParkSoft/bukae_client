@@ -145,6 +145,16 @@ export function useAiPlanningStepAdvance(
       trackVercelEvent('planning_completed', {
         projectId: projectId!,
         source: 'ai_planning_step_advance',
+        flow: 'ai_planning',
+        step: 'ai_planning_answer',
+        target: 'shooting_guide',
+        reused_generation_request: true,
+      })
+      trackVercelEvent('ai_planning_completed', {
+        projectId: projectId!,
+        source: 'ai_planning_step_advance',
+        flow: 'ai_planning',
+        step: 'ai_planning_answer',
         target: 'shooting_guide',
         reused_generation_request: true,
       })
@@ -165,11 +175,22 @@ export function useAiPlanningStepAdvance(
         trackVercelEvent('planning_completed', {
           projectId: projectId!,
           source: 'ai_planning_step_advance',
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
+          target: 'shooting_guide',
+        })
+        trackVercelEvent('ai_planning_completed', {
+          projectId: projectId!,
+          source: 'ai_planning_step_advance',
+          flow: 'ai_planning',
+          step: 'ai_planning_answer',
           target: 'shooting_guide',
         })
         trackVercelEvent('generation_started', {
           projectId: projectId!,
           source: 'ai_planning_step_advance',
+          flow: 'shooting_guide',
+          step: 'shooting_guide_generation',
           mode: 'single',
         })
         storeGenerationRequestId(projectId, generation.generationRequestId)
@@ -188,6 +209,15 @@ export function useAiPlanningStepAdvance(
     trackVercelEvent('planning_completed', {
       projectId: projectId!,
       source: 'ai_planning_step_advance',
+      flow: 'ai_planning',
+      step: 'ai_planning_answer',
+      target: 'shooting_guide',
+    })
+    trackVercelEvent('ai_planning_completed', {
+      projectId: projectId!,
+      source: 'ai_planning_step_advance',
+      flow: 'ai_planning',
+      step: 'ai_planning_answer',
       target: 'shooting_guide',
     })
     router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId }))
