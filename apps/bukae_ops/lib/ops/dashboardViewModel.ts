@@ -79,17 +79,22 @@ export interface OpsErrorPriorityViewModel {
 
 export interface OpsFlowDropoffStepViewModel {
   key: string
+  href: string
   flow: string
   flowLabel: string
   step: string
   stepLabel: string
+  reached: number
+  viewed: number
   started: number
   succeeded: number
   failed: number
   blocked: number
+  incomplete: number
   successRate: number
   failureRate: number
   blockedRate: number
+  incompleteRate: number
   previousSucceeded: number | null
   dropoffFromPreviousRate: number | null
   topFailures: Array<{
@@ -104,12 +109,16 @@ export interface OpsFlowDropoffViewModel {
   funnels: Array<{
     flow: string
     label: string
+    reached: number
+    viewed: number
     started: number
     succeeded: number
     failed: number
     blocked: number
+    incomplete: number
     successRate: number
     failureRate: number
+    incompleteRate: number
   }>
 }
 
@@ -266,9 +275,12 @@ function formatDate(value: string | Date): string {
 function normalizeStatus(status: string | null, eventName: string): string {
   if (status === 'completed') return 'succeeded'
   if (status) return status
+  if (eventName.endsWith('_succeeded')) return 'succeeded'
   if (eventName.endsWith('_failed')) return 'failed'
+  if (eventName.endsWith('_blocked')) return 'blocked'
   if (eventName.endsWith('_completed')) return 'succeeded'
   if (eventName.endsWith('_started')) return 'started'
+  if (eventName.endsWith('_viewed')) return 'viewed'
   return 'unknown'
 }
 
@@ -504,12 +516,13 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
   const steps = Array.from(stageGroups.entries())
     .map(([key, group]) => {
       const latest = group[0]
+      const reached = group.length
+      const viewed = group.filter((event) => event.status === 'viewed').length
+      const started = group.filter((event) => event.status === 'started').length
       const succeeded = group.filter((event) => event.status === 'succeeded').length
-      const failed = group.filter((event) => event.status === 'failed' || event.issues.length > 0).length
+      const failed = group.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.issues.length > 0)).length
       const blocked = group.filter((event) => event.status === 'blocked').length
-      const started = group.filter((event) =>
-        ['viewed', 'started', 'succeeded', 'failed', 'blocked'].includes(event.status) || event.issues.length > 0
-      ).length
+      const incomplete = Math.max(0, reached - succeeded - failed - blocked)
       const failureCounts = new Map<string, { label: string; count: number }>()
 
       group.forEach((event) => {
@@ -524,17 +537,22 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
 
       return {
         key,
+        href: `/dashboard/flow-dropoff/detail?flow=${encodeURIComponent(latest.flow)}&step=${encodeURIComponent(latest.step)}`,
         flow: latest.flow,
         flowLabel: latest.flowLabel,
         step: latest.step,
         stepLabel: latest.stepLabel,
+        reached,
+        viewed,
         started,
         succeeded,
         failed,
         blocked,
-        successRate: ratio(succeeded, started),
-        failureRate: ratio(failed, started),
-        blockedRate: ratio(blocked, started),
+        incomplete,
+        successRate: ratio(succeeded, reached),
+        failureRate: ratio(failed, reached),
+        blockedRate: ratio(blocked, reached),
+        incompleteRate: ratio(incomplete, reached),
         previousSucceeded: null,
         dropoffFromPreviousRate: null,
         topFailures: Array.from(failureCounts.entries())
@@ -554,11 +572,14 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
     )
 
   const stepsWithDropoff = steps.map((step, index) => {
-    const previous = steps[index - 1]
+    const previous = steps
+      .slice(0, index)
+      .reverse()
+      .find((item) => item.flow === step.flow)
     if (!previous) return step
 
     const dropoff = previous.succeeded > 0
-      ? Math.max(0, ratio(previous.succeeded - step.started, previous.succeeded))
+      ? Math.max(0, ratio(previous.succeeded - step.reached, previous.succeeded))
       : 0
 
     return {
@@ -572,22 +593,27 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
     steps: stepsWithDropoff,
     funnels: flowOrder.map((flow) => {
       const flowEvents = events.filter((event) => event.flow === flow)
+      const reached = flowEvents.length
+      const viewed = flowEvents.filter((event) => event.status === 'viewed').length
+      const started = flowEvents.filter((event) => event.status === 'started').length
       const succeeded = flowEvents.filter((event) => event.status === 'succeeded').length
-      const failed = flowEvents.filter((event) => event.status === 'failed' || event.issues.length > 0).length
+      const failed = flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.issues.length > 0)).length
       const blocked = flowEvents.filter((event) => event.status === 'blocked').length
-      const started = flowEvents.filter((event) =>
-        ['viewed', 'started', 'succeeded', 'failed', 'blocked'].includes(event.status) || event.issues.length > 0
-      ).length
+      const incomplete = Math.max(0, reached - succeeded - failed - blocked)
 
       return {
         flow,
         label: flowLabels[flow],
+        reached,
+        viewed,
         started,
         succeeded,
         failed,
         blocked,
-        successRate: ratio(succeeded, started),
-        failureRate: ratio(failed, started),
+        incomplete,
+        successRate: ratio(succeeded, reached),
+        failureRate: ratio(failed, reached),
+        incompleteRate: ratio(incomplete, reached),
       }
     }),
   }

@@ -18,6 +18,11 @@ export type VercelCustomEventName =
   | 'ai_planning_answer_succeeded'
   | 'ai_planning_answer_failed'
   | 'ai_planning_completed'
+  | 'planning_setup_page_viewed'
+  | 'planning_setup_submit_started'
+  | 'planning_setup_submit_succeeded'
+  | 'planning_setup_submit_failed'
+  | 'planning_setup_blocked'
 
 export function trackVercelEvent(
   name: VercelCustomEventName,
@@ -43,10 +48,14 @@ function emitOpsEvent(
   const page = typeof properties?.page === 'string'
     ? properties.page
     : window.location.pathname
+  const errorCategory = typeof properties?.errorCategory === 'string'
+    ? properties.errorCategory
+    : null
   const metadata = {
     ...(properties ?? {}),
     page,
     userEmail,
+    ...(errorCategory ? { errorCategories: [errorCategory] } : {}),
   }
 
   const payload = JSON.stringify({
@@ -55,6 +64,8 @@ function emitOpsEvent(
     source: typeof properties?.source === 'string' ? properties.source : 'bukae_analyze',
     status: name.endsWith('_failed')
       ? 'failed'
+      : name.endsWith('_blocked')
+        ? 'blocked'
       : name.endsWith('_completed') || name.endsWith('_succeeded')
         ? 'succeeded'
         : name.endsWith('_viewed')

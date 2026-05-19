@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import { usePlanningSetupForm } from '@/features/planningSetup/hooks/form/usePlanningSetupForm'
 import { createPlanningSetupViewModel } from '@/features/planningSetup/lib/createPlanningSetupViewModel'
@@ -20,6 +22,14 @@ export function PlanningSetupPageClient({
   const form = usePlanningSetupForm(projectId, legacyInitialAnswers)
   const viewModel = createPlanningSetupViewModel(form)
   const submitError = usePlanningStore((state) => state.submitError)
+
+  useEffect(() => {
+    trackVercelEvent('planning_setup_page_viewed', {
+      projectId,
+      flow: 'planning_setup',
+      step: 'planning_setup_submit',
+    })
+  }, [projectId])
 
   return (
     <div className="pb-32">
