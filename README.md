@@ -28,7 +28,7 @@ pnpm typecheck
 pnpm lint
 
 # 3. Webpack(Next.js) 빌드 체크
-pnpm --filter bukae_analyze exec next build --webpack
+pnpm --filter bukae_"name" exec next build --webpack
 ```
 
 CI(`lint.yml`, `build-check.yml`)가 `develop` 브랜치 푸시 시 자동으로 실행합니다.
