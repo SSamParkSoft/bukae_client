@@ -29,8 +29,8 @@ MVP:
 - [x] 2차_3 Unknown / Unclassified Errors
 
 3차:
-- [ ] 3차_1 Sentry Issues
-- [ ] 3차_2 Deploy Health
+- [x] 3차_1 Sentry Issues
+- [x] 3차_2 Deploy Health
 
 이 문서는 `apps/bukae_analyze`의 현재 페이지들을 운영 이벤트 중심 대시보드로 마이그레이션할 때, 페이지별로 어떤 정보를 남기고 어떤 외부 메타데이터와 연결할지 정리한다.
 

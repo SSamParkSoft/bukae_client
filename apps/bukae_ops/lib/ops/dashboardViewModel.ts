@@ -157,6 +157,52 @@ export interface OpsUnknownErrorViewModel {
   suggestedCategory: string
 }
 
+export interface OpsDeploymentSummaryInput {
+  id: string
+  url: string | null
+  state: string | null
+  target: string | null
+  branch: string | null
+  createdAt: string | null
+}
+
+export interface OpsSentryIssueViewModel {
+  issueId: string
+  title: string
+  flow: string
+  flowLabel: string
+  step: string
+  stepLabel: string
+  affectedUsers: number
+  count: number
+  firstSeen: string
+  firstSeenLabel: string
+  lastSeen: string
+  lastSeenLabel: string
+  status: string
+  release: string | null
+  permalink: string | null
+  href: string
+}
+
+export interface OpsDeployHealthViewModel {
+  deploymentId: string
+  release: string
+  branch: string
+  deployedAt: string
+  deployedAtLabel: string
+  deploymentUrl: string | null
+  windowLabel: string
+  errorCountBefore: number
+  errorCountAfter: number
+  newIssueCount: number
+  failedFlows: Array<{
+    flow: string
+    flowLabel: string
+    count: number
+  }>
+}
+
 export interface OpsDashboardViewModel {
   loadedAtLabel: string
   overview: {
@@ -185,6 +231,8 @@ export interface OpsDashboardViewModel {
   flowDropoff: OpsFlowDropoffViewModel
   uxBlockers: OpsUxBlockerViewModel[]
   unknownErrors: OpsUnknownErrorViewModel[]
+  sentryIssues: OpsSentryIssueViewModel[]
+  deployHealth: OpsDeployHealthViewModel | null
   ingestionHealth: {
     sentryWebhookCount: number
     supabaseInsertSucceeded: number
@@ -250,6 +298,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function getString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function getNestedString(value: unknown, path: string[]): string | null {
+  let current: unknown = value
+
+  for (const key of path) {
+    if (!isRecord(current)) return null
+    current = current[key]
+  }
+
+  return getString(current)
 }
 
 function getNumber(value: unknown): number | null {
@@ -776,13 +835,171 @@ function createUnknownErrors(events: OpsEventViewModel[]): OpsUnknownErrorViewMo
     .sort((a, b) => b.affectedUsers - a.affectedUsers || b.count - a.count)
 }
 
+function getSentryUserKey(event: SentryEventRow): string | null {
+  return getNestedString(event.metadata, ['event', 'user', 'email']) ??
+    getNestedString(event.metadata, ['event', 'user', 'id']) ??
+    getNestedString(event.metadata, ['user', 'email']) ??
+    getNestedString(event.metadata, ['user', 'id'])
+}
+
+function getIssueStatus(event: SentryEventRow): string {
+  return getNestedString(event.metadata, ['issue', 'status']) ??
+    getNestedString(event.metadata, ['event', 'status']) ??
+    getString(event.metadata.status) ??
+    'unknown'
+}
+
+function getIssueFlowStep(
+  linkedEvents: OpsEventViewModel[],
+  latestSentryEvent: SentryEventRow
+): { flow: string; step: string } {
+  if (linkedEvents.length > 0) {
+    const counts = linkedEvents.reduce<Map<string, number>>((acc, event) => {
+      const key = `${event.flow}:${event.step}`
+      acc.set(key, (acc.get(key) ?? 0) + 1)
+      return acc
+    }, new Map())
+    const [key] = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0] ?? []
+    const [flow, step] = key?.split(':') ?? []
+
+    return {
+      flow: flow || 'unknown',
+      step: step || 'unknown',
+    }
+  }
+
+  return {
+    flow: getString(latestSentryEvent.metadata.flow) ??
+      getNestedString(latestSentryEvent.metadata, ['event', 'tags', 'flow']) ??
+      'unknown',
+    step: getString(latestSentryEvent.metadata.step) ??
+      getNestedString(latestSentryEvent.metadata, ['event', 'tags', 'step']) ??
+      'unknown',
+  }
+}
+
+function createSentryIssues(
+  events: OpsEventViewModel[],
+  sentryEvents: SentryEventRow[]
+): OpsSentryIssueViewModel[] {
+  const groups = new Map<string, SentryEventRow[]>()
+
+  sentryEvents.forEach((event) => {
+    if (!event.issue_id) return
+    groups.set(event.issue_id, [...(groups.get(event.issue_id) ?? []), event])
+  })
+
+  return Array.from(groups.entries())
+    .map(([issueId, group]) => {
+      const sorted = [...group].sort((a, b) => new Date(b.received_at).getTime() - new Date(a.received_at).getTime())
+      const latest = sorted[0]
+      const first = sorted[sorted.length - 1]
+      const linkedEvents = events.filter((event) =>
+        event.sentryIssueId === issueId || Boolean(latest.web_url && event.sentryPermalink === latest.web_url)
+      )
+      const { flow, step } = getIssueFlowStep(linkedEvents, latest)
+      const sentryAffectedUsers = countDistinct(group, getSentryUserKey)
+      const affectedUsers = countDistinct(linkedEvents, (event) => event.userEmail) || sentryAffectedUsers
+
+      return {
+        issueId,
+        title: latest.title ?? latest.culprit ?? 'Untitled issue',
+        flow,
+        flowLabel: flowLabels[flow] ?? flow,
+        step,
+        stepLabel: stepLabels[step] ?? step,
+        affectedUsers,
+        count: group.length,
+        firstSeen: first.received_at,
+        firstSeenLabel: formatDate(first.received_at),
+        lastSeen: latest.received_at,
+        lastSeenLabel: formatDate(latest.received_at),
+        status: getIssueStatus(latest),
+        release: latest.release,
+        permalink: latest.web_url,
+        href: `/sentry/${encodeURIComponent(issueId)}`,
+      }
+    })
+    .sort((a, b) => b.affectedUsers - a.affectedUsers || b.count - a.count || new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
+}
+
+function normalizeDeploymentUrl(url: string | null): string | null {
+  if (!url) return null
+  return url.startsWith('http') ? url : `https://${url}`
+}
+
+function createDeployHealth({
+  events,
+  sentryEvents,
+  deployment,
+  loadedAt,
+}: {
+  events: OpsEventViewModel[]
+  sentryEvents: SentryEventRow[]
+  deployment: OpsDeploymentSummaryInput | null
+  loadedAt: Date
+}): OpsDeployHealthViewModel | null {
+  if (!deployment?.createdAt) return null
+
+  const deployedAt = new Date(deployment.createdAt)
+  if (Number.isNaN(deployedAt.getTime())) return null
+
+  const loadedAtTime = loadedAt.getTime()
+  const deployedAtTime = deployedAt.getTime()
+  const oneHour = 60 * 60 * 1000
+  const maxWindow = 7 * 24 * oneHour
+  const afterWindow = Math.max(oneHour, Math.min(Math.max(loadedAtTime - deployedAtTime, oneHour), maxWindow))
+  const beforeStartTime = deployedAtTime - afterWindow
+  const afterEndTime = deployedAtTime + afterWindow
+  const failedEvents = events.filter((event) => event.status === 'failed' || event.issues.length > 0)
+  const beforeEvents = failedEvents.filter((event) => {
+    const time = new Date(event.createdAt).getTime()
+    return time >= beforeStartTime && time < deployedAtTime
+  })
+  const afterEvents = failedEvents.filter((event) => {
+    const time = new Date(event.createdAt).getTime()
+    return time >= deployedAtTime && time <= afterEndTime
+  })
+  const failedFlowCounts = afterEvents.reduce<Map<string, number>>((acc, event) => {
+    acc.set(event.flow, (acc.get(event.flow) ?? 0) + 1)
+    return acc
+  }, new Map())
+  const windowHours = Math.max(1, Math.round(afterWindow / oneHour))
+
+  return {
+    deploymentId: deployment.id,
+    release: deployment.id,
+    branch: deployment.branch ?? '-',
+    deployedAt: deployment.createdAt,
+    deployedAtLabel: formatDate(deployedAt),
+    deploymentUrl: normalizeDeploymentUrl(deployment.url),
+    windowLabel: `전후 ${windowHours}시간`,
+    errorCountBefore: beforeEvents.length,
+    errorCountAfter: afterEvents.length,
+    newIssueCount: countDistinct(
+      sentryEvents.filter((event) => new Date(event.received_at).getTime() >= deployedAtTime),
+      (event) => event.issue_id
+    ),
+    failedFlows: Array.from(failedFlowCounts.entries())
+      .map(([flow, count]) => ({
+        flow,
+        flowLabel: flowLabels[flow] ?? flow,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3),
+  }
+}
+
 export function createOpsDashboardViewModel({
   events,
   sentryEvents,
+  deployment = null,
   loadedAt = new Date(),
 }: {
   events: OpsEventRow[]
   sentryEvents: SentryEventRow[]
+  deployment?: OpsDeploymentSummaryInput | null
   loadedAt?: Date
 }): OpsDashboardViewModel {
   const eventModels = createOpsEventViewModels(events)
@@ -828,6 +1045,13 @@ export function createOpsDashboardViewModel({
     flowDropoff: createFlowDropoff(eventModels),
     uxBlockers: createUxBlockers(eventModels),
     unknownErrors: createUnknownErrors(eventModels),
+    sentryIssues: createSentryIssues(eventModels, sentryEvents),
+    deployHealth: createDeployHealth({
+      events: eventModels,
+      sentryEvents,
+      deployment,
+      loadedAt,
+    }),
     ingestionHealth: {
       sentryWebhookCount: sentryEvents.length,
       supabaseInsertSucceeded: eventModels.length,

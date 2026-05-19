@@ -5,6 +5,7 @@ export interface VercelDeploymentSummary {
   url: string | null
   state: string | null
   target: string | null
+  branch: string | null
   createdAt: string | null
 }
 
@@ -23,6 +24,15 @@ function getString(value: unknown): string | null {
 
 function getDateFromMillis(value: unknown): string | null {
   return typeof value === 'number' ? new Date(value).toISOString() : null
+}
+
+function getDeploymentBranch(deployment: Record<string, unknown>): string | null {
+  if (!isRecord(deployment.meta)) return null
+
+  return getString(deployment.meta.githubCommitRef) ??
+    getString(deployment.meta.gitlabCommitRef) ??
+    getString(deployment.meta.bitbucketCommitRef) ??
+    getString(deployment.meta.branch)
 }
 
 export async function getLatestProductionDeployment(): Promise<VercelDeploymentSummary | null> {
@@ -58,6 +68,7 @@ export async function getLatestProductionDeployment(): Promise<VercelDeploymentS
     url: getString(deployment.url),
     state: getString(deployment.state),
     target: getString(deployment.target),
+    branch: getDeploymentBranch(deployment),
     createdAt: getDateFromMillis(deployment.createdAt),
   }
 }
