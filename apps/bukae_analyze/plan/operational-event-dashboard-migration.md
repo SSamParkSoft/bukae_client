@@ -24,9 +24,9 @@ MVP:
 - [x] 1차_5 Data Quality / Ingestion Health
 
 2차:
-- [ ] 2차_1 Flow Drop-off
-- [ ] 2차_2 UX Blockers
-- [ ] 2차_3 Unknown / Unclassified Errors
+- [x] 2차_1 Flow Drop-off
+- [x] 2차_2 UX Blockers
+- [x] 2차_3 Unknown / Unclassified Errors
 
 3차:
 - [ ] 3차_1 Sentry Issues

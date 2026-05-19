@@ -6,6 +6,8 @@ import {
   Database,
   Rocket,
   Users,
+  ShieldAlert,
+  CircleHelp,
 } from 'lucide-react'
 import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
@@ -13,7 +15,13 @@ import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
 import { createOpsDashboardViewModel } from '@/lib/ops/dashboardViewModel'
 import { getOpsDashboardData } from '@/lib/ops/events'
-import { ErrorPriorityTable, EventGroupTable, ProgressTable } from './_components/DashboardSectionTables'
+import {
+  ErrorPriorityTable,
+  EventGroupTable,
+  ProgressTable,
+  UnknownErrorTable,
+  UxBlockerTable,
+} from './_components/DashboardSectionTables'
 import { getLatestProductionDeployment } from '@/lib/vercel/deployments'
 
 export const dynamic = 'force-dynamic'
@@ -181,6 +189,30 @@ export default async function DashboardPage() {
         </section>
 
         <div className="mt-8 space-y-8">
+          <Panel title="Flow Drop-off" icon={<BarChart3 className="size-4 text-amber-300" />} href="/dashboard/flow-dropoff">
+            <div className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
+              {dashboard.flowDropoff.funnels.map((funnel) => (
+                <div key={funnel.flow} className="min-h-24 bg-[#10161d] p-5">
+                  <p className="text-sm text-white/50">{funnel.label}</p>
+                  <p className="mt-2 text-lg font-semibold tracking-normal text-white">
+                    started {funnel.started}
+                  </p>
+                  <p className="mt-1 text-xs text-white/50">
+                    성공 {funnel.successRate}% · 실패 {funnel.failureRate}%
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="UX Blockers" icon={<ShieldAlert className="size-4 text-amber-300" />} href="/dashboard/ux-blockers">
+            <UxBlockerTable rows={dashboard.uxBlockers.slice(0, 20)} />
+          </Panel>
+
+          <Panel title="Unknown / Unclassified Errors" icon={<CircleHelp className="size-4 text-amber-300" />} href="/dashboard/unknown-errors">
+            <UnknownErrorTable rows={dashboard.unknownErrors.slice(0, 20)} />
+          </Panel>
+
           <Panel title="Recent Operational Events" icon={<CircleSlash className="size-4 text-white/55" />} href="/dashboard/recent-events">
             <EventGroupTable groups={dashboard.recentEventGroups.slice(0, 20)} />
           </Panel>

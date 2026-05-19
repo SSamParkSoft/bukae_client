@@ -77,6 +77,77 @@ export interface OpsErrorPriorityViewModel {
   severity: OpsIssueViewItem['severity']
 }
 
+export interface OpsFlowDropoffStepViewModel {
+  key: string
+  flow: string
+  flowLabel: string
+  step: string
+  stepLabel: string
+  started: number
+  succeeded: number
+  failed: number
+  blocked: number
+  successRate: number
+  failureRate: number
+  blockedRate: number
+  previousSucceeded: number | null
+  dropoffFromPreviousRate: number | null
+  topFailures: Array<{
+    code: string
+    label: string
+    count: number
+  }>
+}
+
+export interface OpsFlowDropoffViewModel {
+  steps: OpsFlowDropoffStepViewModel[]
+  funnels: Array<{
+    flow: string
+    label: string
+    started: number
+    succeeded: number
+    failed: number
+    blocked: number
+    successRate: number
+    failureRate: number
+  }>
+}
+
+export interface OpsUxBlockerViewModel {
+  key: string
+  type: 'validation_loop' | 'stuck_after_start' | 'refresh_loop' | 'blocked_state'
+  typeLabel: string
+  severity: 'warning' | 'error'
+  userEmail: string | null
+  projectId: string | null
+  flow: string
+  flowLabel: string
+  step: string
+  stepLabel: string
+  evidenceCount: number
+  lastSeen: string
+  lastSeenLabel: string
+  representativeIssue: string
+  href: string
+}
+
+export interface OpsUnknownErrorViewModel {
+  key: string
+  rawCode: string
+  rawMessage: string
+  flow: string
+  flowLabel: string
+  step: string
+  stepLabel: string
+  count: number
+  affectedUsers: number
+  affectedProjects: number
+  latestSeen: string
+  latestSeenLabel: string
+  sentryPermalink: string | null
+  suggestedCategory: string
+}
+
 export interface OpsDashboardViewModel {
   loadedAtLabel: string
   overview: {
@@ -102,6 +173,9 @@ export interface OpsDashboardViewModel {
   userProgress: OpsProgressViewModel[]
   projectProgress: OpsProgressViewModel[]
   errorPriorities: OpsErrorPriorityViewModel[]
+  flowDropoff: OpsFlowDropoffViewModel
+  uxBlockers: OpsUxBlockerViewModel[]
+  unknownErrors: OpsUnknownErrorViewModel[]
   ingestionHealth: {
     sentryWebhookCount: number
     supabaseInsertSucceeded: number
@@ -138,6 +212,8 @@ const stepLabels: Record<string, string> = {
   shooting_guide_generation: '촬영 가이드 생성',
   unknown: '미분류 단계',
 }
+
+const stepOrder = Object.keys(stepLabels)
 
 const issueSeverityByCode: Record<string, OpsIssueViewItem['severity']> = {
   timeout: 'error',
@@ -293,6 +369,16 @@ function ratio(count: number, total: number): number {
   return total === 0 ? 0 : Math.round((count / total) * 1000) / 10
 }
 
+function getFlowRank(flow: string): number {
+  const index = flowOrder.findIndex((item) => item === flow)
+  return index === -1 ? flowOrder.length : index
+}
+
+function getStepRank(step: string): number {
+  const index = stepOrder.indexOf(step)
+  return index === -1 ? stepOrder.length : index
+}
+
 function groupProgress(events: OpsEventViewModel[], mode: 'user' | 'project'): OpsProgressViewModel[] {
   const groups = new Map<string, OpsEventViewModel[]>()
 
@@ -407,6 +493,263 @@ function createErrorPriorities(events: OpsEventViewModel[]): OpsErrorPriorityVie
     .sort((a, b) => b.affectedUsers - a.affectedUsers || b.count - a.count)
 }
 
+function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel {
+  const stageGroups = new Map<string, OpsEventViewModel[]>()
+
+  events.forEach((event) => {
+    const key = `${event.flow}:${event.step}`
+    stageGroups.set(key, [...(stageGroups.get(key) ?? []), event])
+  })
+
+  const steps = Array.from(stageGroups.entries())
+    .map(([key, group]) => {
+      const latest = group[0]
+      const succeeded = group.filter((event) => event.status === 'succeeded').length
+      const failed = group.filter((event) => event.status === 'failed' || event.issues.length > 0).length
+      const blocked = group.filter((event) => event.status === 'blocked').length
+      const started = group.filter((event) =>
+        ['viewed', 'started', 'succeeded', 'failed', 'blocked'].includes(event.status) || event.issues.length > 0
+      ).length
+      const failureCounts = new Map<string, { label: string; count: number }>()
+
+      group.forEach((event) => {
+        event.issues.forEach((issue) => {
+          const existing = failureCounts.get(issue.code)
+          failureCounts.set(issue.code, {
+            label: issue.label,
+            count: (existing?.count ?? 0) + 1,
+          })
+        })
+      })
+
+      return {
+        key,
+        flow: latest.flow,
+        flowLabel: latest.flowLabel,
+        step: latest.step,
+        stepLabel: latest.stepLabel,
+        started,
+        succeeded,
+        failed,
+        blocked,
+        successRate: ratio(succeeded, started),
+        failureRate: ratio(failed, started),
+        blockedRate: ratio(blocked, started),
+        previousSucceeded: null,
+        dropoffFromPreviousRate: null,
+        topFailures: Array.from(failureCounts.entries())
+          .map(([code, value]) => ({
+            code,
+            label: value.label,
+            count: value.count,
+          }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 3),
+      } satisfies OpsFlowDropoffStepViewModel
+    })
+    .sort((a, b) =>
+      getFlowRank(a.flow) - getFlowRank(b.flow) ||
+      getStepRank(a.step) - getStepRank(b.step) ||
+      a.step.localeCompare(b.step)
+    )
+
+  const stepsWithDropoff = steps.map((step, index) => {
+    const previous = steps[index - 1]
+    if (!previous) return step
+
+    const dropoff = previous.succeeded > 0
+      ? Math.max(0, ratio(previous.succeeded - step.started, previous.succeeded))
+      : 0
+
+    return {
+      ...step,
+      previousSucceeded: previous.succeeded,
+      dropoffFromPreviousRate: dropoff,
+    }
+  })
+
+  return {
+    steps: stepsWithDropoff,
+    funnels: flowOrder.map((flow) => {
+      const flowEvents = events.filter((event) => event.flow === flow)
+      const succeeded = flowEvents.filter((event) => event.status === 'succeeded').length
+      const failed = flowEvents.filter((event) => event.status === 'failed' || event.issues.length > 0).length
+      const blocked = flowEvents.filter((event) => event.status === 'blocked').length
+      const started = flowEvents.filter((event) =>
+        ['viewed', 'started', 'succeeded', 'failed', 'blocked'].includes(event.status) || event.issues.length > 0
+      ).length
+
+      return {
+        flow,
+        label: flowLabels[flow],
+        started,
+        succeeded,
+        failed,
+        blocked,
+        successRate: ratio(succeeded, started),
+        failureRate: ratio(failed, started),
+      }
+    }),
+  }
+}
+
+function createUxBlockers(events: OpsEventViewModel[]): OpsUxBlockerViewModel[] {
+  const groups = new Map<string, OpsEventViewModel[]>()
+
+  events.forEach((event) => {
+    const owner = event.projectId ?? event.userEmail ?? event.id
+    const key = `${owner}:${event.flow}:${event.step}`
+    groups.set(key, [...(groups.get(key) ?? []), event])
+  })
+
+  return Array.from(groups.entries())
+    .flatMap(([key, group]) => {
+      const sorted = [...group].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      const latest = sorted[0]
+      const succeeded = sorted.filter((event) => event.status === 'succeeded').length
+      const failed = sorted.filter((event) => event.status === 'failed').length
+      const blocked = sorted.filter((event) => event.status === 'blocked').length
+      const started = sorted.filter((event) => event.status === 'started').length
+      const viewed = sorted.filter((event) => event.status === 'viewed').length
+      const validationEvents = sorted.filter((event) =>
+        event.issues.some((issue) => issue.code === 'validation_error' || issue.code === 'http_400')
+      )
+      const terminalCount = succeeded + failed + blocked
+      const href = latest.projectId
+        ? `/projects/${encodeURIComponent(latest.projectId)}`
+        : `/events/${latest.id}`
+
+      const base = {
+        userEmail: latest.userEmail,
+        projectId: latest.projectId,
+        flow: latest.flow,
+        flowLabel: latest.flowLabel,
+        step: latest.step,
+        stepLabel: latest.stepLabel,
+        lastSeen: latest.createdAt,
+        lastSeenLabel: latest.createdAtLabel,
+        href,
+      }
+
+      const blockers: OpsUxBlockerViewModel[] = []
+
+      if (validationEvents.length >= 2) {
+        blockers.push({
+          ...base,
+          key: `${key}:validation_loop`,
+          type: 'validation_loop',
+          typeLabel: '검증 실패 반복',
+          severity: 'warning',
+          evidenceCount: validationEvents.length,
+          representativeIssue: validationEvents[0].issues[0]?.label ?? '입력값 검증 실패 반복',
+        })
+      }
+
+      if (started > 0 && terminalCount === 0) {
+        blockers.push({
+          ...base,
+          key: `${key}:stuck_after_start`,
+          type: 'stuck_after_start',
+          typeLabel: '시작 후 종료 없음',
+          severity: 'warning',
+          evidenceCount: started,
+          representativeIssue: 'started 이후 succeeded/failed/blocked 이벤트가 없습니다.',
+        })
+      }
+
+      if (viewed >= 2 && succeeded === 0) {
+        blockers.push({
+          ...base,
+          key: `${key}:refresh_loop`,
+          type: 'refresh_loop',
+          typeLabel: '같은 단계 재진입 반복',
+          severity: 'warning',
+          evidenceCount: viewed,
+          representativeIssue: '같은 step viewed 이벤트가 반복됐습니다.',
+        })
+      }
+
+      if (blocked > 0) {
+        blockers.push({
+          ...base,
+          key: `${key}:blocked_state`,
+          type: 'blocked_state',
+          typeLabel: '차단 상태',
+          severity: 'error',
+          evidenceCount: blocked,
+          representativeIssue: sorted.find((event) => event.status === 'blocked')?.issues[0]?.label ?? 'blocked 이벤트가 발생했습니다.',
+        })
+      }
+
+      return blockers
+    })
+    .sort((a, b) => {
+      const severityDiff = Number(b.severity === 'error') - Number(a.severity === 'error')
+      if (severityDiff !== 0) return severityDiff
+      const evidenceDiff = b.evidenceCount - a.evidenceCount
+      if (evidenceDiff !== 0) return evidenceDiff
+      return new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
+    })
+}
+
+function suggestErrorCategory(code: string, message: string): string {
+  const haystack = `${code} ${message}`.toLowerCase()
+
+  if (haystack.includes('fetch') || haystack.includes('network')) return 'network_error'
+  if (haystack.includes('timeout') || haystack.includes('timed out')) return 'timeout'
+  if (haystack.includes('parse') || haystack.includes('json')) return 'parse_error'
+  if (haystack.includes('project') || haystack.includes('user') || haystack.includes('context')) return 'missing_context'
+  if (haystack.includes('400') || haystack.includes('validation')) return 'validation_error'
+  if (haystack.includes('500') || haystack.includes('server')) return 'server_error'
+
+  return 'needs_triage'
+}
+
+function createUnknownErrors(events: OpsEventViewModel[]): OpsUnknownErrorViewModel[] {
+  const unknownEvents = events.filter((event) =>
+    event.issues.some((issue) => (
+      issue.code === 'unknown' ||
+      issue.code === 'parse_error' ||
+      issue.code === 'missing_context' ||
+      issue.label.toLowerCase().includes('failed to fetch')
+    ))
+  )
+  const groups = new Map<string, OpsEventViewModel[]>()
+
+  unknownEvents.forEach((event) => {
+    const code = event.issues.find((issue) => issue.code === 'unknown')?.code ?? event.issues[0]?.code ?? 'unknown'
+    const key = `${code}:${event.flow}:${event.step}`
+    groups.set(key, [...(groups.get(key) ?? []), event])
+  })
+
+  return Array.from(groups.entries())
+    .map(([key, group]) => {
+      const sorted = [...group].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      const latest = sorted[0]
+      const issue = latest.issues.find((item) => key.startsWith(`${item.code}:`)) ?? latest.issues[0]
+      const rawCode = issue?.code ?? 'unknown'
+      const rawMessage = issue?.label ?? '알 수 없는 오류'
+
+      return {
+        key,
+        rawCode,
+        rawMessage,
+        flow: latest.flow,
+        flowLabel: latest.flowLabel,
+        step: latest.step,
+        stepLabel: latest.stepLabel,
+        count: group.length,
+        affectedUsers: countDistinct(group, (event) => event.userEmail),
+        affectedProjects: countDistinct(group, (event) => event.projectId),
+        latestSeen: latest.createdAt,
+        latestSeenLabel: latest.createdAtLabel,
+        sentryPermalink: latest.sentryPermalink,
+        suggestedCategory: suggestErrorCategory(rawCode, rawMessage),
+      }
+    })
+    .sort((a, b) => b.affectedUsers - a.affectedUsers || b.count - a.count)
+}
+
 export function createOpsDashboardViewModel({
   events,
   sentryEvents,
@@ -456,6 +799,9 @@ export function createOpsDashboardViewModel({
     userProgress: groupProgress(eventModels, 'user'),
     projectProgress: groupProgress(eventModels, 'project'),
     errorPriorities: createErrorPriorities(eventModels),
+    flowDropoff: createFlowDropoff(eventModels),
+    uxBlockers: createUxBlockers(eventModels),
+    unknownErrors: createUnknownErrors(eventModels),
     ingestionHealth: {
       sentryWebhookCount: sentryEvents.length,
       supabaseInsertSucceeded: eventModels.length,

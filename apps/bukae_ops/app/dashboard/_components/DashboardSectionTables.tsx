@@ -3,7 +3,10 @@ import Link from 'next/link'
 import type {
   OpsErrorPriorityViewModel,
   OpsEventGroupViewModel,
+  OpsFlowDropoffStepViewModel,
   OpsProgressViewModel,
+  OpsUnknownErrorViewModel,
+  OpsUxBlockerViewModel,
 } from '@/lib/ops/dashboardViewModel'
 
 export function EventGroupTable({ groups }: { groups: OpsEventGroupViewModel[] }) {
@@ -152,6 +155,181 @@ export function ErrorPriorityTable({ rows }: { rows: OpsErrorPriorityViewModel[]
               <td className="px-5 py-3 text-white/65">{row.affectedUsers}</td>
               <td className="px-5 py-3 text-white/65">{row.affectedProjects}</td>
               <td className="px-5 py-3 text-white/65">{row.latestSeenLabel}</td>
+              <td className="px-5 py-3 text-white/65">
+                {row.sentryPermalink ? (
+                  <a
+                    href={row.sentryPermalink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-100"
+                  >
+                    issue
+                    <ExternalLink className="size-3" />
+                  </a>
+                ) : '-'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">이탈률 데이터가 없습니다.</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
+        <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
+          <tr>
+            <th className="px-5 py-3 font-medium">flow / step</th>
+            <th className="px-5 py-3 font-medium">started</th>
+            <th className="px-5 py-3 font-medium">succeeded</th>
+            <th className="px-5 py-3 font-medium">failed</th>
+            <th className="px-5 py-3 font-medium">blocked</th>
+            <th className="px-5 py-3 font-medium">성공률</th>
+            <th className="px-5 py-3 font-medium">실패율</th>
+            <th className="px-5 py-3 font-medium">이전 단계 대비 이탈</th>
+            <th className="px-5 py-3 font-medium">실패 top 3</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {rows.map((row) => (
+            <tr key={row.key} className="transition hover:bg-white/5">
+              <td className="px-5 py-3">
+                <p className="font-medium text-white">{row.flowLabel}</p>
+                <p className="mt-1 text-xs text-white/45">{row.stepLabel}</p>
+              </td>
+              <td className="px-5 py-3 text-white/65">{row.started}</td>
+              <td className="px-5 py-3 text-emerald-200">{row.succeeded}</td>
+              <td className="px-5 py-3 text-red-200">{row.failed}</td>
+              <td className="px-5 py-3 text-amber-200">{row.blocked}</td>
+              <td className="px-5 py-3 text-white/65">{row.successRate}%</td>
+              <td className="px-5 py-3 text-white/65">{row.failureRate}%</td>
+              <td className="px-5 py-3 text-white/65">
+                {row.dropoffFromPreviousRate === null ? '-' : `${row.dropoffFromPreviousRate}%`}
+              </td>
+              <td className="px-5 py-3">
+                {row.topFailures.length === 0 ? (
+                  <span className="text-white/35">-</span>
+                ) : (
+                  <div className="flex max-w-[360px] flex-wrap gap-1">
+                    {row.topFailures.map((failure) => (
+                      <span
+                        key={`${row.key}:${failure.code}`}
+                        className="rounded border border-red-400/30 bg-red-400/10 px-2 py-1 text-xs text-red-200"
+                      >
+                        {failure.label} ({failure.code}) · {failure.count}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function UxBlockerTable({ rows }: { rows: OpsUxBlockerViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">UX blocker 후보가 없습니다.</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
+        <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
+          <tr>
+            <th className="px-5 py-3 font-medium">유형</th>
+            <th className="px-5 py-3 font-medium">사용자</th>
+            <th className="px-5 py-3 font-medium">프로젝트 ID</th>
+            <th className="px-5 py-3 font-medium">flow / step</th>
+            <th className="px-5 py-3 font-medium">근거</th>
+            <th className="px-5 py-3 font-medium">대표 문제</th>
+            <th className="px-5 py-3 font-medium">최근 발생</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {rows.map((row) => (
+            <tr key={row.key} className="transition hover:bg-white/5">
+              <td className="px-5 py-3">
+                <a href={row.href} className="block">
+                  <span className={row.severity === 'error' ? 'text-red-200' : 'text-amber-200'}>
+                    {row.typeLabel}
+                  </span>
+                </a>
+              </td>
+              <td className="px-5 py-3 text-white/65">
+                <a href={row.href} className="block">{row.userEmail ?? '-'}</a>
+              </td>
+              <td className="px-5 py-3 font-mono text-xs text-white">
+                <a href={row.href} className="block">{row.projectId ?? '-'}</a>
+              </td>
+              <td className="px-5 py-3">
+                <a href={row.href} className="block">
+                  <span className="text-white">{row.flowLabel}</span>
+                  <span className="mt-1 block text-xs text-white/45">{row.stepLabel}</span>
+                </a>
+              </td>
+              <td className="px-5 py-3 text-white/65">
+                <a href={row.href} className="block">{row.evidenceCount}</a>
+              </td>
+              <td className="px-5 py-3 text-white/65">
+                <a href={row.href} className="block">{row.representativeIssue}</a>
+              </td>
+              <td className="px-5 py-3 text-white/50">
+                <a href={row.href} className="block">{row.lastSeenLabel}</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function UnknownErrorTable({ rows }: { rows: OpsUnknownErrorViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">미분류 오류가 없습니다.</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
+        <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
+          <tr>
+            <th className="px-5 py-3 font-medium">raw code</th>
+            <th className="px-5 py-3 font-medium">raw message</th>
+            <th className="px-5 py-3 font-medium">flow / step</th>
+            <th className="px-5 py-3 font-medium">count</th>
+            <th className="px-5 py-3 font-medium">users</th>
+            <th className="px-5 py-3 font-medium">projects</th>
+            <th className="px-5 py-3 font-medium">최근 발생</th>
+            <th className="px-5 py-3 font-medium">추천 분류</th>
+            <th className="px-5 py-3 font-medium">Sentry</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {rows.map((row) => (
+            <tr key={row.key} className="transition hover:bg-white/5">
+              <td className="px-5 py-3 font-mono text-xs text-white">{row.rawCode}</td>
+              <td className="px-5 py-3 text-white/75">{row.rawMessage}</td>
+              <td className="px-5 py-3">
+                <p className="text-white">{row.flowLabel}</p>
+                <p className="mt-1 text-xs text-white/45">{row.stepLabel}</p>
+              </td>
+              <td className="px-5 py-3 text-white/65">{row.count}</td>
+              <td className="px-5 py-3 text-white/65">{row.affectedUsers}</td>
+              <td className="px-5 py-3 text-white/65">{row.affectedProjects}</td>
+              <td className="px-5 py-3 text-white/50">{row.latestSeenLabel}</td>
+              <td className="px-5 py-3 text-amber-200">{row.suggestedCategory}</td>
               <td className="px-5 py-3 text-white/65">
                 {row.sentryPermalink ? (
                   <a
