@@ -5,7 +5,7 @@ export function SignOutButton() {
     <form action={signOutOps}>
       <button
         type="submit"
-        className="h-9 rounded-md border border-zinc-300 px-3 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
+        className="h-9 rounded-md border border-white/15 px-3 text-sm font-medium text-white/75 transition hover:bg-white/10"
       >
         로그아웃
       </button>

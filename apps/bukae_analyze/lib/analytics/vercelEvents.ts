@@ -35,8 +35,12 @@ function emitOpsEvent(
   properties?: Record<string, VercelEventProperty>
 ) {
   const userEmail = useAuthStore.getState().user?.email ?? null
+  const page = typeof properties?.page === 'string'
+    ? properties.page
+    : window.location.pathname
   const metadata = {
     ...(properties ?? {}),
+    page,
     userEmail,
   }
 
