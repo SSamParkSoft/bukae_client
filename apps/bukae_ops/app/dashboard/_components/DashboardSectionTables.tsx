@@ -150,30 +150,39 @@ export function ErrorPriorityTable({ rows }: { rows: OpsErrorPriorityViewModel[]
           </tr>
         </thead>
         <tbody className="divide-y divide-white/10">
-          {rows.map((row) => (
-            <tr key={row.key} className="transition hover:bg-white/5">
-              <td className="px-5 py-3 font-mono text-xs text-white">{row.code}</td>
-              <td className="px-5 py-3 text-white/75">{row.label}</td>
-              <td className="px-5 py-3 text-white/65">{row.flow} / {row.step}</td>
-              <td className="px-5 py-3 text-white/65">{row.count}</td>
-              <td className="px-5 py-3 text-white/65">{row.affectedUsers}</td>
-              <td className="px-5 py-3 text-white/65">{row.affectedProjects}</td>
-              <td className="px-5 py-3 text-white/65">{row.latestSeenLabel}</td>
-              <td className="px-5 py-3 text-white/65">
-                {row.sentryPermalink ? (
-                  <a
-                    href={row.sentryPermalink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-100"
-                  >
-                    issue
-                    <ExternalLink className="size-3" />
-                  </a>
-                ) : '-'}
-              </td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const stageHref = `/dashboard/flow-dropoff/detail?flow=${encodeURIComponent(row.flow)}&step=${encodeURIComponent(row.step)}`
+            const errorHref = `/dashboard/errors/${encodeURIComponent(row.code)}`
+            return (
+              <tr key={row.key} className="transition hover:bg-white/5">
+                <td className="px-5 py-3 font-mono text-xs">
+                  <Link href={errorHref} className="text-sky-300 hover:underline">{row.code}</Link>
+                </td>
+                <td className="px-5 py-3 text-white/75">{row.label}</td>
+                <td className="px-5 py-3">
+                  <Link href={stageHref} className="block text-white hover:underline">{row.flow}</Link>
+                  <Link href={stageHref} className="block text-xs text-white/45 hover:underline">{row.step}</Link>
+                </td>
+                <td className="px-5 py-3 text-white/65">{row.count}</td>
+                <td className="px-5 py-3 text-white/65">{row.affectedUsers}</td>
+                <td className="px-5 py-3 text-white/65">{row.affectedProjects}</td>
+                <td className="px-5 py-3 text-white/65">{row.latestSeenLabel}</td>
+                <td className="px-5 py-3 text-white/65">
+                  {row.sentryPermalink ? (
+                    <a
+                      href={row.sentryPermalink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-100"
+                    >
+                      issue
+                      <ExternalLink className="size-3" />
+                    </a>
+                  ) : '-'}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
@@ -337,13 +346,15 @@ export function UnknownErrorTable({ rows }: { rows: OpsUnknownErrorViewModel[] }
           </tr>
         </thead>
         <tbody className="divide-y divide-white/10">
-          {rows.map((row) => (
+          {rows.map((row) => {
+            const stageHref = `/dashboard/flow-dropoff/detail?flow=${encodeURIComponent(row.flow)}&step=${encodeURIComponent(row.step)}`
+            return (
             <tr key={row.key} className="transition hover:bg-white/5">
               <td className="px-5 py-3 font-mono text-xs text-white">{row.rawCode}</td>
               <td className="px-5 py-3 text-white/75">{row.rawMessage}</td>
               <td className="px-5 py-3">
-                <p className="text-white">{row.flowLabel}</p>
-                <p className="mt-1 text-xs text-white/45">{row.stepLabel}</p>
+                <Link href={stageHref} className="block text-white hover:underline">{row.flowLabel}</Link>
+                <Link href={stageHref} className="block text-xs text-white/45 hover:underline">{row.stepLabel}</Link>
               </td>
               <td className="px-5 py-3 text-white/65">{row.count}</td>
               <td className="px-5 py-3 text-white/65">{row.affectedUsers}</td>
@@ -364,7 +375,8 @@ export function UnknownErrorTable({ rows }: { rows: OpsUnknownErrorViewModel[] }
                 ) : '-'}
               </td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>
