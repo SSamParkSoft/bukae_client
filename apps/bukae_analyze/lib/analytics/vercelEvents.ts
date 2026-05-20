@@ -17,6 +17,7 @@ export type VercelCustomEventName =
   | 'generation_failed'
   | 'generation_polling_slow'
   | 'ai_planning_page_viewed'
+  | 'ai_planning_question_failed'
   | 'ai_planning_answer_submitted'
   | 'ai_planning_answer_succeeded'
   | 'ai_planning_answer_failed'
