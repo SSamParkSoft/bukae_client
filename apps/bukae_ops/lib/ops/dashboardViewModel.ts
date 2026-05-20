@@ -90,10 +90,12 @@ export interface OpsFlowDropoffStepViewModel {
   succeeded: number
   failed: number
   blocked: number
+  abandoned: number
   incomplete: number
   successRate: number
   failureRate: number
   blockedRate: number
+  abandonedRate: number
   incompleteRate: number
   previousSucceeded: number | null
   dropoffFromPreviousRate: number | null
@@ -115,9 +117,11 @@ export interface OpsFlowDropoffViewModel {
     succeeded: number
     failed: number
     blocked: number
+    abandoned: number
     incomplete: number
     successRate: number
     failureRate: number
+    abandonedRate: number
     incompleteRate: number
   }>
 }
@@ -248,7 +252,7 @@ export interface OpsDashboardViewModel {
   }
 }
 
-const flowOrder = ['analysis', 'planning_setup', 'ai_planning', 'shooting_guide'] as const
+const flowOrder = ['home', 'analysis', 'planning_setup', 'ai_planning', 'shooting_guide'] as const
 
 const flowLabels: Record<string, string> = {
   analysis: 'AI 분석',
@@ -264,6 +268,7 @@ const stepLabels: Record<string, string> = {
   bootstrap: '초기 데이터 로딩',
   reference_url: '레퍼런스 URL 제출',
   result_view: '분석 결과 로딩',
+  mobile_pc_handoff: '모바일 PC 전환 안내',
   planning_setup_submit: '기획 입력 제출',
   ai_planning_answer: 'AI 기획 답변 제출',
   shooting_guide_generation: '촬영 가이드 생성',
@@ -279,6 +284,10 @@ const issueSeverityByCode: Record<string, OpsIssueViewItem['severity']> = {
   auth_error: 'error',
   network_error: 'error',
   server_error: 'fatal',
+  mobile_only_block: 'info',
+  mobile_dropoff: 'warning',
+  mobile_share_failed: 'warning',
+  abandoned: 'warning',
   unknown: 'warning',
 }
 
@@ -289,7 +298,21 @@ const issueLabelByCode: Record<string, (stepLabel: string) => string> = {
   auth_error: (stepLabel) => `${stepLabel}에서 인증 오류 발생`,
   network_error: (stepLabel) => `${stepLabel}에서 네트워크 요청 실패`,
   server_error: (stepLabel) => `${stepLabel}에서 서버 오류 발생`,
+  mobile_only_block: () => '모바일 접속자에게 PC 접속 안내 노출',
+  mobile_dropoff: () => '모바일 안내 후 이탈',
+  mobile_share_failed: () => '모바일 URL 공유 실패',
+  abandoned: (stepLabel) => `${stepLabel}에서 이탈`,
   unknown: (stepLabel) => `${stepLabel}에서 알 수 없는 오류 발생`,
+}
+
+const statusLabels: Record<string, string> = {
+  viewed: '조회',
+  started: '시작',
+  succeeded: '성공',
+  failed: '실패',
+  blocked: '차단',
+  abandoned: '이탈',
+  unknown: '미분류',
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -337,6 +360,7 @@ function normalizeStatus(status: string | null, eventName: string): string {
   if (eventName.endsWith('_succeeded')) return 'succeeded'
   if (eventName.endsWith('_failed')) return 'failed'
   if (eventName.endsWith('_blocked')) return 'blocked'
+  if (eventName.endsWith('_abandoned')) return 'abandoned'
   if (eventName.endsWith('_completed')) return 'succeeded'
   if (eventName.endsWith('_started')) return 'started'
   if (eventName.endsWith('_viewed')) return 'viewed'
@@ -383,7 +407,9 @@ function createIssues({
   const codes = new Set(errorCategories)
   const httpCategory = httpStatusToCategory(httpStatus)
   if (httpCategory) codes.add(httpCategory)
-  if ((status === 'failed' || status === 'blocked') && codes.size === 0) codes.add('unknown')
+  if ((status === 'failed' || status === 'blocked' || status === 'abandoned') && codes.size === 0) {
+    codes.add(status === 'abandoned' ? 'abandoned' : 'unknown')
+  }
 
   return Array.from(codes).map((code) => ({
     label: issueLabelByCode[code]?.(stepLabel) ?? `${stepLabel}에서 문제 발생`,
@@ -413,7 +439,7 @@ function toEventViewModel(event: OpsEventRow): OpsEventViewModel {
     step,
     stepLabel,
     status,
-    statusLabel: status === 'succeeded' ? '성공' : status === 'failed' ? '실패' : status,
+    statusLabel: statusLabels[status] ?? status,
     httpStatus,
     issues: createIssues({
       errorCategories: getStringArray(metadata.errorCategories),
@@ -465,7 +491,7 @@ function groupProgress(events: OpsEventViewModel[], mode: 'user' | 'project'): O
       const sorted = [...group].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       const latest = sorted[0]
       const lastSucceeded = sorted.find((event) => event.status === 'succeeded')
-      const lastFailed = sorted.find((event) => event.status === 'failed' || event.issues.length > 0)
+      const lastFailed = sorted.find((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
 
       return {
         key,
@@ -482,7 +508,7 @@ function groupProgress(events: OpsEventViewModel[], mode: 'user' | 'project'): O
             label: flowLabels[flow],
             reached: flowEvents.length > 0,
             succeeded: flowEvents.some((event) => event.status === 'succeeded'),
-            failed: flowEvents.some((event) => event.status === 'failed' || event.issues.length > 0),
+            failed: flowEvents.some((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0)),
           }
         }),
         updatedAt: latest.createdAt,
@@ -506,7 +532,7 @@ function createRecentEventGroups(events: OpsEventViewModel[]): OpsEventGroupView
     .map(([key, group]) => {
       const sorted = [...group].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       const latest = sorted[0]
-      const failedEvents = sorted.filter((event) => event.status === 'failed' || event.issues.length > 0)
+      const failedEvents = sorted.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
       const representativeIssue = failedEvents[0]?.issues[0]?.label ?? '-'
 
       return {
@@ -579,9 +605,10 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
       const viewed = group.filter((event) => event.status === 'viewed').length
       const started = group.filter((event) => event.status === 'started').length
       const succeeded = group.filter((event) => event.status === 'succeeded').length
-      const failed = group.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.issues.length > 0)).length
+      const failed = group.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.status !== 'abandoned' && event.issues.length > 0)).length
       const blocked = group.filter((event) => event.status === 'blocked').length
-      const incomplete = Math.max(0, reached - succeeded - failed - blocked)
+      const abandoned = group.filter((event) => event.status === 'abandoned').length
+      const incomplete = Math.max(0, reached - succeeded - failed - blocked - abandoned)
       const failureCounts = new Map<string, { label: string; count: number }>()
 
       group.forEach((event) => {
@@ -607,10 +634,12 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
         succeeded,
         failed,
         blocked,
+        abandoned,
         incomplete,
         successRate: ratio(succeeded, reached),
         failureRate: ratio(failed, reached),
         blockedRate: ratio(blocked, reached),
+        abandonedRate: ratio(abandoned, reached),
         incompleteRate: ratio(incomplete, reached),
         previousSucceeded: null,
         dropoffFromPreviousRate: null,
@@ -656,9 +685,10 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
       const viewed = flowEvents.filter((event) => event.status === 'viewed').length
       const started = flowEvents.filter((event) => event.status === 'started').length
       const succeeded = flowEvents.filter((event) => event.status === 'succeeded').length
-      const failed = flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.issues.length > 0)).length
+      const failed = flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.status !== 'abandoned' && event.issues.length > 0)).length
       const blocked = flowEvents.filter((event) => event.status === 'blocked').length
-      const incomplete = Math.max(0, reached - succeeded - failed - blocked)
+      const abandoned = flowEvents.filter((event) => event.status === 'abandoned').length
+      const incomplete = Math.max(0, reached - succeeded - failed - blocked - abandoned)
 
       return {
         flow,
@@ -669,9 +699,11 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
         succeeded,
         failed,
         blocked,
+        abandoned,
         incomplete,
         successRate: ratio(succeeded, reached),
         failureRate: ratio(failed, reached),
+        abandonedRate: ratio(abandoned, reached),
         incompleteRate: ratio(incomplete, reached),
       }
     }),
@@ -951,7 +983,7 @@ function createDeployHealth({
   const afterWindow = Math.max(oneHour, Math.min(Math.max(loadedAtTime - deployedAtTime, oneHour), maxWindow))
   const beforeStartTime = deployedAtTime - afterWindow
   const afterEndTime = deployedAtTime + afterWindow
-  const failedEvents = events.filter((event) => event.status === 'failed' || event.issues.length > 0)
+  const failedEvents = events.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
   const beforeEvents = failedEvents.filter((event) => {
     const time = new Date(event.createdAt).getTime()
     return time >= beforeStartTime && time < deployedAtTime
@@ -1003,7 +1035,7 @@ export function createOpsDashboardViewModel({
   loadedAt?: Date
 }): OpsDashboardViewModel {
   const eventModels = createOpsEventViewModels(events)
-  const failedEvents = eventModels.filter((event) => event.status === 'failed' || event.issues.length > 0)
+  const failedEvents = eventModels.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
   const stageCounts = failedEvents.reduce<Map<string, number>>((acc, event) => {
     const key = `${event.flowLabel} / ${event.stepLabel}`
     acc.set(key, (acc.get(key) ?? 0) + 1)
@@ -1032,7 +1064,7 @@ export function createOpsDashboardViewModel({
           label: flowLabels[flow],
           reached: flowEvents.length,
           succeeded: flowEvents.filter((event) => event.status === 'succeeded').length,
-          failed: flowEvents.filter((event) => event.status === 'failed' || event.issues.length > 0).length,
+          failed: flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0)).length,
         }
       }),
     },

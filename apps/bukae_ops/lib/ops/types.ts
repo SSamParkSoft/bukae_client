@@ -6,6 +6,10 @@ export const OPS_EVENT_NAMES = [
   'generation_started',
   'generation_completed',
   'generation_failed',
+  'mobile_access_blocked',
+  'mobile_access_abandoned',
+  'mobile_url_share_clicked',
+  'mobile_url_share_failed',
 ] as const
 
 export type OpsEventName = typeof OPS_EVENT_NAMES[number]

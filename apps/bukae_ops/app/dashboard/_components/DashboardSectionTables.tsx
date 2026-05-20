@@ -195,9 +195,11 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
             <th className="px-5 py-3 font-medium">succeeded</th>
             <th className="px-5 py-3 font-medium">failed</th>
             <th className="px-5 py-3 font-medium">blocked</th>
+            <th className="px-5 py-3 font-medium">abandoned</th>
             <th className="px-5 py-3 font-medium">미완료</th>
             <th className="px-5 py-3 font-medium">성공률</th>
             <th className="px-5 py-3 font-medium">실패율</th>
+            <th className="px-5 py-3 font-medium">이탈률</th>
             <th className="px-5 py-3 font-medium">이전 단계 대비 이탈</th>
             <th className="px-5 py-3 font-medium">실패 top 3</th>
           </tr>
@@ -217,9 +219,11 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
               <td className="px-5 py-3 text-emerald-200"><Link href={row.href} className="block">{row.succeeded}</Link></td>
               <td className="px-5 py-3 text-red-200"><Link href={row.href} className="block">{row.failed}</Link></td>
               <td className="px-5 py-3 text-amber-200"><Link href={row.href} className="block">{row.blocked}</Link></td>
+              <td className="px-5 py-3 text-violet-200"><Link href={row.href} className="block">{row.abandoned}</Link></td>
               <td className="px-5 py-3 text-sky-200"><Link href={row.href} className="block">{row.incomplete}</Link></td>
               <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.successRate}%</Link></td>
               <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.failureRate}%</Link></td>
+              <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.abandonedRate}%</Link></td>
               <td className="px-5 py-3 text-white/65">
                 <Link href={row.href} className="block">
                   {row.dropoffFromPreviousRate === null ? '-' : `${row.dropoffFromPreviousRate}%`}

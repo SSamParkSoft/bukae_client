@@ -7,7 +7,7 @@ import { DashboardPageFrame, SectionPanel } from '../../_components/DashboardLay
 
 export const dynamic = 'force-dynamic'
 
-type StatusBucket = 'viewed' | 'started' | 'succeeded' | 'failed' | 'blocked' | 'unknown'
+type StatusBucket = 'viewed' | 'started' | 'succeeded' | 'failed' | 'blocked' | 'abandoned' | 'unknown'
 
 const statusBuckets: Array<{
   key: StatusBucket
@@ -19,6 +19,7 @@ const statusBuckets: Array<{
   { key: 'succeeded', label: 'succeeded', description: '성공 종료 로그' },
   { key: 'failed', label: 'failed', description: '실패 또는 문제 감지 로그' },
   { key: 'blocked', label: 'blocked', description: '입력 검증 등으로 차단된 로그' },
+  { key: 'abandoned', label: 'abandoned', description: '안내 또는 단계 도달 후 이탈한 로그' },
   { key: 'unknown', label: 'unknown', description: '상태를 분류하지 못한 로그' },
 ]
 
@@ -31,6 +32,7 @@ function getEventBucket(event: OpsEventViewModel): StatusBucket {
   if (event.status === 'started') return 'started'
   if (event.status === 'succeeded') return 'succeeded'
   if (event.status === 'blocked') return 'blocked'
+  if (event.status === 'abandoned') return 'abandoned'
   if (event.status === 'failed' || event.issues.length > 0) return 'failed'
 
   return 'unknown'
@@ -49,10 +51,12 @@ function formatDate(value: string): string {
 }
 
 function StatusBadge({ event }: { event: OpsEventViewModel }) {
-  const toneClass = event.status === 'failed' || event.status === 'blocked' || event.issues.length > 0
+  const toneClass = event.status === 'failed' || event.status === 'blocked' || (event.status !== 'abandoned' && event.issues.length > 0)
     ? 'border-red-400/30 bg-red-400/10 text-red-200'
     : event.status === 'succeeded'
       ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
+      : event.status === 'abandoned'
+        ? 'border-sky-400/30 bg-sky-400/10 text-sky-200'
       : 'border-white/10 bg-white/6 text-white/65'
 
   return (
