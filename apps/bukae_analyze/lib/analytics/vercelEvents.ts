@@ -26,6 +26,10 @@ export type VercelCustomEventName =
   | 'planning_setup_submit_succeeded'
   | 'planning_setup_submit_failed'
   | 'planning_setup_blocked'
+  | 'mobile_access_blocked'
+  | 'mobile_access_abandoned'
+  | 'mobile_url_share_clicked'
+  | 'mobile_url_share_failed'
 
 export function trackVercelEvent(
   name: VercelCustomEventName,
@@ -55,7 +59,7 @@ function emitOpsEvent(
     ? properties.errorCategory
     : null
   const explicitOpsStatus = typeof properties?.opsStatus === 'string' &&
-    ['viewed', 'started', 'succeeded', 'failed', 'blocked'].includes(properties.opsStatus)
+    ['viewed', 'started', 'succeeded', 'failed', 'blocked', 'abandoned'].includes(properties.opsStatus)
     ? properties.opsStatus
     : null
   const metadata = {
@@ -73,6 +77,8 @@ function emitOpsEvent(
       ? 'failed'
       : name.endsWith('_blocked')
         ? 'blocked'
+      : name.endsWith('_abandoned')
+        ? 'abandoned'
       : name.endsWith('_completed') || name.endsWith('_succeeded')
         ? 'succeeded'
         : name.endsWith('_viewed')

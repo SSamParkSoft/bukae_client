@@ -1,7 +1,9 @@
 import './globals.css'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import Script from 'next/script'
 import { CinematicBackground } from '@/app/_components/CinematicBackground'
+import { MobileUnsupportedDialog } from '@/app/_components/MobileUnsupportedDialog'
 import { QueryProvider } from '@/app/_components/QueryProvider'
 
 export const metadata = {
@@ -28,6 +30,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <CinematicBackground />
         <QueryProvider>{children}</QueryProvider>
+        <MobileUnsupportedDialog />
+        <Script
+          src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.6/kakao.min.js"
+          strategy="afterInteractive"
+        />
         <Analytics />
         <SpeedInsights />
       </body>

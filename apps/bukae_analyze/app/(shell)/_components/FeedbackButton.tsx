@@ -47,7 +47,7 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
         title="피드백 폼 준비 중"
       >
         <MessageSquareText size={18} strokeWidth={2} aria-hidden="true" />
-        <span>의견 보내기</span>
+        <span>기프티콘 받기</span>
       </button>
     )
   }
@@ -58,10 +58,10 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
       target="_blank"
       rel="noopener noreferrer"
       className={className}
-      title="의견 보내기"
+      title="기프티콘 받기"
     >
       <MessageSquareText size={18} strokeWidth={2} aria-hidden="true" />
-      <span>의견 보내기</span>
+      <span>기프티콘 받기</span>
     </a>
   )
 }
