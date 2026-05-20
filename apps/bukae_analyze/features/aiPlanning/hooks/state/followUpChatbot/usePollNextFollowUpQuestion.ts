@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { getPlanningSession } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -21,6 +24,12 @@ import {
   POLLING_INTERVAL_MS,
   sleep,
 } from './planningEffectUtils'
+
+function debugPolling(message: string, context: Record<string, unknown>) {
+  if (process.env.NODE_ENV !== 'production') {
+    console.warn(message, context)
+  }
+}
 
 /** 다음 질문이 준비될 때까지 서버를 반복 조회한다. 답변 제출 후 질문 큐가 비었을 때 동작한다. */
 export function usePollNextFollowUpQuestion(params: {
@@ -74,41 +83,42 @@ export function usePollNextFollowUpQuestion(params: {
     }
 
     if (!enabled) {
-      console.warn('[followUpChatbot] poll skipped: disabled', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: disabled', guardSnapshot)
       return
     }
     if (isInitialRefreshRef.current) {
-      console.warn('[followUpChatbot] poll skipped: entry refresh in progress', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: entry refresh in progress', guardSnapshot)
       return
     }
     if (currentQuestion && !canFinalizeCurrentPlanning) {
-      console.warn('[followUpChatbot] poll skipped: current question is active', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: current question is active', guardSnapshot)
       return
     }
     if (isComplete) {
-      console.warn('[followUpChatbot] poll skipped: complete', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: complete', guardSnapshot)
       return
     }
     if (isFinalizingRef.current) {
-      console.warn('[followUpChatbot] poll skipped: finalizing', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: finalizing', guardSnapshot)
       return
     }
     if (canFinalizeCurrentPlanning) {
-      console.warn('[followUpChatbot] poll skipped: ready to finalize', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: ready to finalize', guardSnapshot)
       return
     }
     if (isReadyForApproval) {
-      console.warn('[followUpChatbot] poll skipped: ready for approval', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: ready for approval', guardSnapshot)
       return
     }
     if (isPollingRef.current) {
-      console.warn('[followUpChatbot] poll skipped: already polling', guardSnapshot)
+      debugPolling('[followUpChatbot] poll skipped: already polling', guardSnapshot)
       return
     }
 
     let cancelled = false
     isPollingRef.current = true
-    console.warn('[followUpChatbot] poll started', guardSnapshot)
+    const traceId = createOperationalTraceId('chatbot-next-question-polling')
+    debugPolling('[followUpChatbot] poll started', guardSnapshot)
 
     async function pollPlanning() {
       setIsSubmitting(true)
@@ -121,7 +131,7 @@ export function usePollNextFollowUpQuestion(params: {
           const nextSession = await getPlanningSession(projectId)
           applySession(nextSession)
           const nextQuestions = mapSessionQuestions(nextSession)
-          console.warn('[followUpChatbot] poll tick resolved', {
+          debugPolling('[followUpChatbot] poll tick resolved', {
             projectId,
             attempt: i + 1,
             session: getPlanningDebugSnapshot(nextSession),
@@ -151,9 +161,20 @@ export function usePollNextFollowUpQuestion(params: {
 
           await sleep(POLLING_INTERVAL_MS)
         } catch (error) {
-          console.warn('[followUpChatbot] poll tick failed', {
+          reportOperationalError(error, {
+            eventName: 'ai_planning_question_failed',
+            appErrorContext: 'planning_session_fetch',
             projectId,
-            error,
+            feature: 'ai_planning',
+            checkPoint: 'chatbot_next_question_polling',
+            traceId,
+            opsProperties: {
+              source: 'follow_up_chatbot_polling',
+              phase: 'fetch',
+              pollingAttempts: i + 1,
+              pollingElapsedMs: (i + 1) * POLLING_INTERVAL_MS,
+              isRevising,
+            },
           })
           const recovery = await resolvePlanningRecovery(
             projectId,
@@ -172,7 +193,23 @@ export function usePollNextFollowUpQuestion(params: {
         }
       }
 
-      setErrorMessage('PT2 질문 준비 시간이 초과되었습니다.')
+      const timeoutMessage = 'PT2 질문 준비 시간이 초과되었습니다.'
+      trackVercelEvent('ai_planning_question_failed', {
+        projectId,
+        source: 'follow_up_chatbot_polling',
+        phase: 'polling_timeout',
+        feature: 'ai_planning',
+        checkPoint: 'chatbot_next_question_polling',
+        flow: 'ai_planning',
+        step: 'chatbot_next_question_polling',
+        traceId,
+        errorCategory: 'timeout_error',
+        errorMessage: timeoutMessage,
+        pollingAttempts: PLANNING_POLLING_LIMIT,
+        pollingElapsedMs: PLANNING_POLLING_LIMIT * POLLING_INTERVAL_MS,
+        isRevising,
+      })
+      setErrorMessage(timeoutMessage)
       setIsSubmitting(false)
     }
 

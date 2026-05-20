@@ -1,7 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { getPlanningSession } from '@/lib/services/planning'
 import {
   formatWorkflowState,
@@ -109,6 +112,7 @@ export function usePlanningSession(
     ? localState
     : createLocalPlanningSessionState(projectId, initialSession, enabled)
   const attemptsRef = useRef(0)
+  const trackedPlanningSessionFailureRef = useRef<Set<string>>(new Set())
   const updateCurrentState = useCallback((
     updater: (state: LocalPlanningSessionState) => LocalPlanningSessionState
   ) => {
@@ -125,6 +129,7 @@ export function usePlanningSession(
   useEffect(() => {
     let cancelled = false
     let timeoutId: number | null = null
+    const traceId = createOperationalTraceId('pt1-question-generation')
 
     attemptsRef.current = 0
 
@@ -142,6 +147,24 @@ export function usePlanningSession(
 
         const failureMessage = getFailureMessage(nextSession) ?? getProjectStatusFailureMessage(nextSession)
         if (failureMessage) {
+          const failureKey = `${projectId}:pt1_question_generation:${failureMessage}`
+          if (!trackedPlanningSessionFailureRef.current.has(failureKey)) {
+            trackedPlanningSessionFailureRef.current.add(failureKey)
+            trackVercelEvent('ai_planning_question_failed', {
+              projectId,
+              source: 'planning_session_polling',
+              feature: 'ai_planning',
+              checkPoint: 'pt1_question_generation',
+              flow: 'ai_planning',
+              step: 'pt1_question_generation',
+              traceId,
+              errorCategory: 'project_state_error',
+              errorMessage: failureMessage,
+              planningStatus: nextSession.planningStatus,
+              projectStatus: nextSession.projectStatus,
+              currentStep: nextSession.currentStep,
+            })
+          }
           updateCurrentState((prev) => ({
             ...prev,
             errorMessage: failureMessage,
@@ -163,9 +186,32 @@ export function usePlanningSession(
 
         attemptsRef.current += 1
         if (attemptsRef.current >= MAX_POLLING_ATTEMPTS) {
+          const timeoutMessage = 'PT1 질문 생성 시간이 초과되었습니다.'
+          const failureKey = `${projectId}:pt1_question_generation:timeout`
+          if (!trackedPlanningSessionFailureRef.current.has(failureKey)) {
+            trackedPlanningSessionFailureRef.current.add(failureKey)
+            trackVercelEvent('ai_planning_question_failed', {
+              projectId,
+              source: 'planning_session_polling',
+              phase: 'polling_timeout',
+              feature: 'ai_planning',
+              checkPoint: 'pt1_question_generation',
+              flow: 'ai_planning',
+              step: 'pt1_question_generation',
+              traceId,
+              errorCategory: 'timeout_error',
+              errorMessage: timeoutMessage,
+              pollingAttempts: attemptsRef.current,
+              pollingElapsedMs: attemptsRef.current * POLLING_INTERVAL_MS,
+              planningStatus: nextSession.planningStatus,
+              projectStatus: nextSession.projectStatus,
+              currentStep: nextSession.currentStep,
+              clarifyingQuestionCount: nextSession.clarifyingQuestions.length,
+            })
+          }
           updateCurrentState((prev) => ({
             ...prev,
-            errorMessage: 'PT1 질문 생성 시간이 초과되었습니다.',
+            errorMessage: timeoutMessage,
             appError: null,
             isLoading: false,
           }))
@@ -181,6 +227,25 @@ export function usePlanningSession(
         const workflowState = await getProjectWorkflowState(projectId).catch(() => null)
         if (workflowState && !isPlanningStep(workflowState)) {
           const appError = resolveAppError(error, 'planning_session_fetch')
+          const failureKey = `${projectId}:planning_session_fetch:${appError.kind}:workflow_mismatch`
+          if (!trackedPlanningSessionFailureRef.current.has(failureKey)) {
+            trackedPlanningSessionFailureRef.current.add(failureKey)
+            reportOperationalError(error, {
+              eventName: 'ai_planning_question_failed',
+              appErrorContext: 'planning_session_fetch',
+              projectId,
+              feature: 'ai_planning',
+              checkPoint: 'pt1_question_generation',
+              traceId,
+              opsProperties: {
+                source: 'planning_session_polling',
+                phase: 'workflow_mismatch',
+                workflowStatus: workflowState.status,
+                workflowStep: workflowState.step,
+                workflowRawStep: workflowState.rawStep,
+              },
+            })
+          }
           updateCurrentState((prev) => ({
             ...prev,
             errorMessage: `${appError.message}\n현재 프로젝트 단계: ${formatWorkflowState(workflowState)}`,
@@ -191,6 +256,22 @@ export function usePlanningSession(
         }
 
         const appError = resolveAppError(error, 'planning_session_fetch')
+        const failureKey = `${projectId}:planning_session_fetch:${appError.kind}:${appError.message}`
+        if (!trackedPlanningSessionFailureRef.current.has(failureKey)) {
+          trackedPlanningSessionFailureRef.current.add(failureKey)
+          reportOperationalError(error, {
+            eventName: 'ai_planning_question_failed',
+            appErrorContext: 'planning_session_fetch',
+            projectId,
+            feature: 'ai_planning',
+            checkPoint: 'pt1_question_generation',
+            traceId,
+            opsProperties: {
+              source: 'planning_session_polling',
+              phase: 'fetch',
+            },
+          })
+        }
         updateCurrentState((prev) => ({
           ...prev,
           errorMessage: appError.message,
