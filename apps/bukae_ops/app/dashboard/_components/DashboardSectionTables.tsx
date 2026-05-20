@@ -8,6 +8,8 @@ import type {
   OpsProgressViewModel,
   OpsSentryIssueViewModel,
   OpsUnknownErrorViewModel,
+  OpsUserProjectViewModel,
+  OpsUserSummaryViewModel,
   OpsUxBlockerViewModel,
 } from '@/lib/ops/dashboardViewModel'
 
@@ -483,6 +485,111 @@ export function DeployHealthPanel({ value }: { value: OpsDeployHealthViewModel |
           <p className="mt-3 text-sm text-white/50">배포 후 실패 flow가 없습니다.</p>
         )}
       </div>
+    </div>
+  )
+}
+
+export function UserSummaryTable({ rows }: { rows: OpsUserSummaryViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">사용자 데이터가 없습니다.</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
+          <tr>
+            <th className="px-5 py-3 font-medium">사용자</th>
+            <th className="px-5 py-3 font-medium">구분</th>
+            <th className="px-5 py-3 font-medium">프로젝트</th>
+            <th className="px-5 py-3 font-medium">성공</th>
+            <th className="px-5 py-3 font-medium">실패</th>
+            <th className="px-5 py-3 font-medium">마지막 활동</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {rows.map((row) => (
+            <tr key={row.userEmail} className="transition hover:bg-white/4">
+              <td className="px-5 py-3 font-medium text-white">
+                <Link href={row.href} className="hover:underline">{row.userEmail}</Link>
+              </td>
+              <td className="px-5 py-3">
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${row.isNewToday ? 'bg-sky-400/20 text-sky-300' : 'bg-white/10 text-white/50'}`}>
+                  {row.isNewToday ? '신규' : '기존'}
+                </span>
+              </td>
+              <td className="px-5 py-3 text-white/70">{row.totalProjects}</td>
+              <td className="px-5 py-3 text-emerald-300">{row.succeededProjects}</td>
+              <td className="px-5 py-3 text-red-300">{row.failedProjects > 0 ? row.failedProjects : '-'}</td>
+              <td className="px-5 py-3 text-white/50">{row.lastActiveAtLabel}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function UserProjectTable({ rows }: { rows: OpsUserProjectViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">프로젝트 데이터가 없습니다.</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
+          <tr>
+            <th className="px-5 py-3 font-medium">프로젝트 ID</th>
+            <th className="px-5 py-3 font-medium">상태</th>
+            <th className="px-5 py-3 font-medium">현재 단계</th>
+            <th className="px-5 py-3 font-medium">진행</th>
+            <th className="px-5 py-3 font-medium">실패 횟수</th>
+            <th className="px-5 py-3 font-medium">대표 오류</th>
+            <th className="px-5 py-3 font-medium">최초 생성</th>
+            <th className="px-5 py-3 font-medium">마지막 활동</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {rows.map((row) => {
+            const statusLabel = row.hasSucceeded ? '완료' : row.hasFailed ? '실패' : '진행중'
+            const statusClass = row.hasSucceeded
+              ? 'bg-emerald-400/20 text-emerald-300'
+              : row.hasFailed
+                ? 'bg-red-400/20 text-red-300'
+                : 'bg-amber-400/20 text-amber-300'
+
+            return (
+              <tr key={row.projectId} className="transition hover:bg-white/4">
+                <td className="px-5 py-3 font-medium text-white">
+                  <Link href={row.href} className="hover:underline">{row.projectId}</Link>
+                </td>
+                <td className="px-5 py-3">
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${statusClass}`}>
+                    {statusLabel}
+                  </span>
+                </td>
+                <td className="px-5 py-3 text-white/70">{row.currentStage}</td>
+                <td className="px-5 py-3">
+                  <div className="flex min-w-28 items-center gap-1">
+                    {row.progress.map((item) => (
+                      <span
+                        key={item.flow}
+                        title={item.label}
+                        className={`block h-2 flex-1 rounded-full ${item.failed ? 'bg-red-500' : item.succeeded ? 'bg-emerald-500' : item.reached ? 'bg-amber-400' : 'bg-white/15'}`}
+                      />
+                    ))}
+                  </div>
+                </td>
+                <td className="px-5 py-3 text-white/70">{row.failedCount > 0 ? row.failedCount : '-'}</td>
+                <td className="px-5 py-3 text-white/50">{row.representativeIssue}</td>
+                <td className="px-5 py-3 text-white/50">{row.firstSeenAtLabel}</td>
+                <td className="px-5 py-3 text-white/50">{row.lastActiveAtLabel}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
