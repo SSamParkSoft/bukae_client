@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -60,6 +62,7 @@ export function useFinalizePlanningWhenReady(params: {
     async function finalizeAndGenerate() {
       const activeSession = session
       if (!activeSession) return
+      const traceId = createOperationalTraceId('planning-finalize')
 
       try {
         setIsSubmitting(true)
@@ -91,10 +94,13 @@ export function useFinalizePlanningWhenReady(params: {
             trackVercelEvent('planning_finalize_polling_slow', {
               projectId,
               source: 'planning_finalize_wait',
+              feature: 'ai_planning',
+              checkPoint: 'planning_finalize_polling',
               flow: 'ai_planning',
               step: 'ai_planning_answer',
+              traceId,
               opsStatus: 'blocked',
-              errorCategory: 'timeout',
+              errorCategory: 'timeout_error',
               errorMessage: 'ai-planning에서 polling 2분 초과',
               pollingElapsedMs: elapsedMs,
             })
@@ -104,31 +110,42 @@ export function useFinalizePlanningWhenReady(params: {
         trackVercelEvent('planning_completed', {
           projectId,
           source: 'follow_up_finalize',
+          feature: 'ai_planning',
+          checkPoint: 'planning_finalize',
           flow: 'ai_planning',
           step: 'ai_planning_answer',
+          traceId,
         })
         trackVercelEvent('ai_planning_completed', {
           projectId,
           source: 'follow_up_finalize',
+          feature: 'ai_planning',
+          checkPoint: 'planning_finalize',
           flow: 'ai_planning',
           step: 'ai_planning_answer',
+          traceId,
         })
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return
         const errorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
-        if (errorMessage.includes('polling 5분 초과')) {
-          trackVercelEvent('ai_planning_answer_failed', {
-            projectId,
+        const isPollingTimeout = errorMessage.includes('polling 5분 초과')
+        const diagnostic = reportOperationalError(error, {
+          eventName: 'ai_planning_answer_failed',
+          appErrorContext: 'planning_finalize_wait',
+          projectId,
+          feature: 'ai_planning',
+          checkPoint: isPollingTimeout ? 'planning_finalize_polling' : 'planning_finalize',
+          traceId,
+          opsProperties: {
             source: 'planning_finalize_wait',
-            phase: 'polling_timeout',
-            flow: 'ai_planning',
-            step: 'ai_planning_answer',
-            errorCategory: 'timeout',
+            phase: isPollingTimeout ? 'polling_timeout' : 'finalize',
             errorMessage,
-          })
-        }
-        setErrorMessage(errorMessage)
+            planningSessionId: activeSession.planningSessionId ?? null,
+          },
+        })
+
+        setErrorMessage(errorMessage || diagnostic.userMessage)
       } finally {
         if (isMountedRef.current) {
           setIsSubmitting(false)

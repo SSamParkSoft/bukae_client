@@ -5,6 +5,7 @@ import {
   CircleSlash,
   Database,
   Rocket,
+  Smartphone,
   Users,
   ShieldAlert,
   CircleHelp,
@@ -19,7 +20,7 @@ import {
   DeployHealthPanel,
   ErrorPriorityTable,
   EventGroupTable,
-  ProgressTable,
+  UserSummaryTable,
   SentryIssueTable,
   UnknownErrorTable,
   UxBlockerTable,
@@ -193,7 +194,27 @@ export default async function DashboardPage() {
         </section>
 
         <div className="mt-8 space-y-8">
-          <Panel title="Flow Drop-off" icon={<BarChart3 className="size-4 text-amber-300" />} href="/dashboard/flow-dropoff">
+          <Panel title="최근 운영 이벤트" icon={<CircleSlash className="size-4 text-white/55" />} href="/dashboard/recent-events">
+            <EventGroupTable groups={dashboard.recentEventGroups.slice(0, 10)} />
+          </Panel>
+
+          <Panel title="Sentry 이슈" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/sentry-issues">
+            <SentryIssueTable rows={dashboard.sentryIssues.slice(0, 10)} />
+          </Panel>
+
+          <Panel title="사용자 진행 현황" icon={<Users className="size-4 text-emerald-300" />} href="/dashboard/user-progress">
+            <UserSummaryTable rows={dashboard.userSummaries.slice(0, 10)} />
+          </Panel>
+
+          <Panel title="오류 우선순위" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/error-priority">
+            <ErrorPriorityTable rows={dashboard.errorPriorities.slice(0, 10)} />
+          </Panel>
+
+          <Panel title="미분류 오류" icon={<CircleHelp className="size-4 text-amber-300" />} href="/dashboard/unknown-errors">
+            <UnknownErrorTable rows={dashboard.unknownErrors.slice(0, 10)} />
+          </Panel>
+
+          <Panel title="플로우 이탈" icon={<BarChart3 className="size-4 text-amber-300" />} href="/dashboard/flow-dropoff">
             <div className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
               {dashboard.flowDropoff.funnels.map((funnel) => (
                 <div key={funnel.flow} className="min-h-24 bg-[#10161d] p-5">
@@ -209,35 +230,31 @@ export default async function DashboardPage() {
             </div>
           </Panel>
 
-          <Panel title="UX Blockers" icon={<ShieldAlert className="size-4 text-amber-300" />} href="/dashboard/ux-blockers">
-            <UxBlockerTable rows={dashboard.uxBlockers.slice(0, 20)} />
+          <Panel title="UX 병목" icon={<ShieldAlert className="size-4 text-amber-300" />} href="/dashboard/ux-blockers">
+            <UxBlockerTable rows={dashboard.uxBlockers.slice(0, 10)} />
           </Panel>
 
-          <Panel title="Unknown / Unclassified Errors" icon={<CircleHelp className="size-4 text-amber-300" />} href="/dashboard/unknown-errors">
-            <UnknownErrorTable rows={dashboard.unknownErrors.slice(0, 20)} />
+          <Panel title="모바일 핸드오프" icon={<Smartphone className="size-4 text-sky-300" />} href="/dashboard/mobile-handoff">
+            <div className="grid gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
+              {[
+                ['모바일 방문', dashboard.mobileHandoff.totalVisits],
+                ['이탈', dashboard.mobileHandoff.abandoned],
+                ['공유 성공', dashboard.mobileHandoff.shareSucceeded],
+                ['전환율', `${dashboard.mobileHandoff.shareConversionRate}%`],
+              ].map(([label, value]) => (
+                <div key={label} className="min-h-20 bg-[#10161d] p-5">
+                  <p className="text-sm text-white/50">{label}</p>
+                  <p className="mt-2 text-lg font-semibold tracking-normal text-white">{value}</p>
+                </div>
+              ))}
+            </div>
           </Panel>
 
-          <Panel title="Sentry Issues" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/sentry-issues">
-            <SentryIssueTable rows={dashboard.sentryIssues.slice(0, 20)} />
-          </Panel>
-
-          <Panel title="Deploy Health" icon={<Rocket className="size-4 text-sky-300" />} href="/dashboard/deploy-health">
+          <Panel title="배포 상태" icon={<Rocket className="size-4 text-sky-300" />} href="/dashboard/deploy-health">
             <DeployHealthPanel value={dashboard.deployHealth} />
           </Panel>
 
-          <Panel title="Recent Operational Events" icon={<CircleSlash className="size-4 text-white/55" />} href="/dashboard/recent-events">
-            <EventGroupTable groups={dashboard.recentEventGroups.slice(0, 20)} />
-          </Panel>
-
-          <Panel title="User Progress" icon={<Users className="size-4 text-emerald-300" />} href="/dashboard/user-progress">
-            <ProgressTable rows={dashboard.userProgress.slice(0, 20)} />
-          </Panel>
-
-          <Panel title="Error Priority" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/error-priority">
-            <ErrorPriorityTable rows={dashboard.errorPriorities.slice(0, 20)} />
-          </Panel>
-
-          <Panel title="Data Quality / Ingestion Health" icon={<Database className="size-4 text-sky-300" />} href="/dashboard/ingestion-health">
+          <Panel title="데이터 품질 / 수집 상태" icon={<Database className="size-4 text-sky-300" />} href="/dashboard/ingestion-health">
             <div className="grid gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
               {[
                 ['Sentry webhook 수신', dashboard.ingestionHealth.sentryWebhookCount],

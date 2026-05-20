@@ -10,14 +10,18 @@ export type AppErrorKind =
 export type AppErrorContext =
   | 'analysis_bootstrap'
   | 'analysis_polling'
+  | 'benchmark_url_submit'
   | 'planning_setup_submit'
   | 'planning_session_fetch'
   | 'planning_workspace_entry'
   | 'planning_finalize_wait'
   | 'pt1_answer_save'
+  | 'chatbot_answer_submit'
   | 'generation_start'
   | 'generation_bootstrap'
   | 'generation_polling'
+  | 'mobile_url_share'
+  | 'oauth_finalize'
   | 'unknown'
 
 export interface ResolvedAppError {

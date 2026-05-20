@@ -1,0 +1,28 @@
+import type { SceneTranscriptsResponseDto } from '@/lib/types/api/sceneTranscripts'
+import type { SceneTranscriptsResult } from '@/lib/types/domain'
+
+export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTranscriptsResult {
+  return {
+    available: dto.available ?? true,
+    unavailableReason: dto.unavailableReason ?? undefined,
+    sceneCount: dto.sceneCount ?? dto.scenes?.length ?? 0,
+    totalDurationSec: dto.totalDurationSec ?? 0,
+    language: dto.language,
+    platformType: dto.platformType,
+    scenes: (dto.scenes ?? []).map((scene) => ({
+      sceneNumber: scene.sceneNumber,
+      sceneRole: scene.sceneRole,
+      timeRange: scene.timeRange,
+      startTimeSec: scene.startTimeSec,
+      endTimeSec: scene.endTimeSec,
+      durationSec: scene.durationSec,
+      visualSummary: scene.visualSummary,
+      spokenTranscript: scene.spokenTranscript,
+      onScreenText: scene.onScreenText,
+      displayScript: scene.displayScript,
+      transcriptAvailability: scene.transcriptAvailability,
+      confidence: scene.confidence,
+      notes: scene.notes,
+    })),
+  }
+}

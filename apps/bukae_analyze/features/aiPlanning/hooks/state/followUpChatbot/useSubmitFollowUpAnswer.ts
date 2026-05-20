@@ -2,6 +2,8 @@
 
 import { useCallback, type Dispatch, type SetStateAction } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { submitPt2FreeText } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -60,14 +62,19 @@ export function useSubmitFollowUpAnswer({
     const question = currentQuestion
     if (!enabled || !trimmedAnswer || !question || isSubmitting) return
 
+    const traceId = createOperationalTraceId('chatbot-answer-submit')
+
     setAnswer('')
     setIsSubmitting(true)
     setErrorMessage(null)
     setStageMessage(FOLLOW_UP_STAGE_MESSAGES.reflectingAnswer)
     trackVercelEvent('ai_planning_answer_submitted', {
       projectId,
+      feature: 'ai_planning',
+      checkPoint: 'chatbot_answer_submit',
       flow: 'ai_planning',
       step: 'ai_planning_answer',
+      traceId,
       mode: 'chatbot',
       questionId: question.questionId,
     })
@@ -91,8 +98,11 @@ export function useSubmitFollowUpAnswer({
       .then((nextSession) => {
         trackVercelEvent('ai_planning_answer_succeeded', {
           projectId,
+          feature: 'ai_planning',
+          checkPoint: 'chatbot_answer_submit',
           flow: 'ai_planning',
           step: 'ai_planning_answer',
+          traceId,
           mode: 'chatbot',
           questionId: question.questionId,
         })
@@ -104,13 +114,18 @@ export function useSubmitFollowUpAnswer({
         setErrorMessage(null)
       })
       .catch((error) => {
-        trackVercelEvent('ai_planning_answer_failed', {
+        const diagnostic = reportOperationalError(error, {
+          eventName: 'ai_planning_answer_failed',
+          appErrorContext: 'chatbot_answer_submit',
           projectId,
-          flow: 'ai_planning',
-          step: 'ai_planning_answer',
-          mode: 'chatbot',
-          questionId: question.questionId,
-          errorCategories: 'unknown',
+          feature: 'ai_planning',
+          checkPoint: 'chatbot_answer_submit',
+          traceId,
+          opsProperties: {
+            mode: 'chatbot',
+            questionId: question.questionId,
+            answerLength: trimmedAnswer.length,
+          },
         })
         return resolvePlanningRecovery(
           projectId,
@@ -124,7 +139,7 @@ export function useSubmitFollowUpAnswer({
 
           setErrorMessage(recovery.errorMessage)
         }).catch(() => {
-          setErrorMessage(getErrorMessage(error, '답변 전송에 실패했습니다.'))
+          setErrorMessage(getErrorMessage(error, diagnostic.userMessage))
         })
       })
       .finally(() => {

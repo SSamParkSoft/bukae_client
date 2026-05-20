@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDebouncedValue } from '@/app/_hooks/useDebouncedValue'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { submitPt1SlotAnswer } from '@/lib/services/planning'
 import type { PlanningQuestion, PlanningSession } from '@/lib/types/domain'
 import {
@@ -112,11 +114,16 @@ export function usePt1AnswerAutoSubmission({
     isSubmittingAnswersRef.current = true
 
     async function submitAllAnswers() {
+      const traceId = createOperationalTraceId('pt1-answer-auto-submit')
+
       setSaveError(null)
       trackVercelEvent('ai_planning_answer_submitted', {
         projectId,
+        feature: 'ai_planning',
+        checkPoint: 'pt1_answer_auto_submit',
         flow: 'ai_planning',
         step: 'ai_planning_answer',
+        traceId,
         mode: 'pt1',
         answerCount: unsavedRequests.length,
       })
@@ -136,13 +143,18 @@ export function usePt1AnswerAutoSubmission({
         onQuestionError: (questionId, error) => {
           setSaveStatusByQuestionId((prev) => ({ ...prev, [questionId]: 'error' }))
           setSaveError(resolveAppError(error, 'pt1_answer_save'))
-          trackVercelEvent('ai_planning_answer_failed', {
+          reportOperationalError(error, {
+            eventName: 'ai_planning_answer_failed',
+            appErrorContext: 'pt1_answer_save',
             projectId,
-            flow: 'ai_planning',
-            step: 'ai_planning_answer',
-            mode: 'pt1',
-            questionId,
-            errorCategories: 'unknown',
+            feature: 'ai_planning',
+            checkPoint: 'pt1_answer_auto_submit',
+            traceId,
+            opsProperties: {
+              mode: 'pt1',
+              questionId,
+              answerCount: unsavedRequests.length,
+            },
           })
         },
       })
@@ -150,8 +162,11 @@ export function usePt1AnswerAutoSubmission({
       if (latestSession && !cancelled) {
         trackVercelEvent('ai_planning_answer_succeeded', {
           projectId,
+          feature: 'ai_planning',
+          checkPoint: 'pt1_answer_auto_submit',
           flow: 'ai_planning',
           step: 'ai_planning_answer',
+          traceId,
           mode: 'pt1',
           answerCount: unsavedRequests.length,
         })

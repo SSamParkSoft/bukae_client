@@ -2,11 +2,17 @@
 
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useAnalysisPageContext } from '@/features/analysisPage/context/AnalysisPageContext'
+import { useSceneTranscripts } from '@/features/analysisPage/hooks/state/useSceneTranscripts'
 import { AnalysisErrorView } from './AnalysisErrorView'
 import { AnalysisInsightPanel } from './AnalysisInsightPanel'
 import { AnalysisVideoPanel } from './AnalysisVideoPanel'
 import { HookAnalysisTab } from './HookAnalysisTab'
 import { PageTabs } from './PageTabs'
+import {
+  SceneTranscriptTab,
+  SceneTranscriptTabError,
+  SceneTranscriptTabLoading,
+} from './SceneTranscriptTab'
 import { ThumbnailAnalysisTab } from './ThumbnailAnalysisTab'
 import {
   VideoStructureDetailSections,
@@ -27,7 +33,10 @@ export function AnalysisPageContent() {
     errorType,
     errorMessage,
     appError,
+    projectId,
   } = useAnalysisPageContext()
+
+  const transcripts = useSceneTranscripts(projectId, activeTab === 'transcript' && isReady)
 
   if (isFailed) {
     return (
@@ -67,6 +76,12 @@ export function AnalysisPageContent() {
             {activeTab === 'thumbnail' && <ThumbnailAnalysisTab data={viewModel.thumbnail} />}
             {activeTab === 'hook' && <HookAnalysisTab data={viewModel.hook} />}
             {activeTab === 'structure' && <VideoStructureTab data={viewModel.structure} />}
+            {activeTab === 'transcript' && (
+              transcripts.isLoading ? <SceneTranscriptTabLoading /> :
+              transcripts.isError ? <SceneTranscriptTabError /> :
+              transcripts.viewModel ? <SceneTranscriptTab data={transcripts.viewModel} /> :
+              null
+            )}
           </div>
         </div>
       </div>

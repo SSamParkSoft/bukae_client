@@ -33,5 +33,6 @@ export const API_ENDPOINTS = {
     generationArtifact: (projectId: string, generationRequestId: string, artifactType: string) =>
       `${BASE}/projects/${projectId}/generations/${generationRequestId}/artifacts/${artifactType}`,
     timeline:          (projectId: string) => `${BASE}/projects/${projectId}/timeline`,
+    sceneTranscripts:  (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis/scene-transcripts`,
   },
 } as const

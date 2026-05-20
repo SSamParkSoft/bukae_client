@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import {
+  createOperationalErrorDiagnostic,
+  createOperationalTraceId,
+  toOpsEventProperties,
+} from '@/lib/monitoring/operationalError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { getProjectPollingState } from '@/lib/services/projects'
 import {
@@ -83,6 +89,27 @@ export function useAnalysisResource(
   }, [snapshot.result])
 
   useEffect(() => {
+    if (!initialError) return
+
+    const failureKey = `${projectId}:analysis_bootstrap:${initialError.kind}:${initialError.message}`
+    if (trackedAnalysisFailureRef.current.has(failureKey)) return
+
+    const diagnostic = createOperationalErrorDiagnostic(initialError)
+
+    trackedAnalysisFailureRef.current.add(failureKey)
+    trackVercelEvent('analysis_failed', {
+      projectId,
+      source: 'analysis_bootstrap',
+      feature: 'analysis',
+      checkPoint: 'analysis_bootstrap',
+      flow: 'analysis',
+      step: 'analysis_bootstrap',
+      traceId: createOperationalTraceId('analysis-bootstrap'),
+      ...toOpsEventProperties(diagnostic),
+    })
+  }, [initialError, projectId])
+
+  useEffect(() => {
     if (initialSnapshot && (
       isAnalysisReadySnapshot(initialSnapshot) ||
       isAnalysisTerminalFailure(initialSnapshot)
@@ -95,6 +122,7 @@ export function useAnalysisResource(
     let completedRetryCount = 0
     const pollingStartedAt = Date.now()
     let hasTrackedPollingWarning = false
+    const traceId = createOperationalTraceId('analysis-polling')
 
     async function syncAnalysisResult() {
       try {
@@ -105,10 +133,13 @@ export function useAnalysisResource(
           trackVercelEvent('analysis_polling_slow', {
             projectId,
             source: 'analysis_polling',
+            feature: 'analysis',
+            checkPoint: 'analysis_polling',
             flow: 'analysis',
             step: 'analysis_polling',
+            traceId,
             opsStatus: 'blocked',
-            errorCategory: 'timeout',
+            errorCategory: 'timeout_error',
             errorMessage: 'analysis에서 polling 2분 초과',
             pollingElapsedMs: elapsedMs,
           })
@@ -123,9 +154,12 @@ export function useAnalysisResource(
               projectId,
               source: 'analysis_polling',
               phase: 'polling_timeout',
+              feature: 'analysis',
+              checkPoint: 'analysis_polling',
               flow: 'analysis',
               step: 'analysis_polling',
-              errorCategory: 'timeout',
+              traceId,
+              errorCategory: 'timeout_error',
               errorMessage: timeoutMessage,
               pollingElapsedMs: elapsedMs,
             })
@@ -179,6 +213,13 @@ export function useAnalysisResource(
             trackVercelEvent('analysis_failed', {
               projectId,
               source: 'analysis_polling',
+              feature: 'analysis',
+              checkPoint: 'analysis_polling',
+              flow: 'analysis',
+              step: 'analysis_polling',
+              traceId,
+              errorCategory: 'project_state_error',
+              errorMessage: nextSnapshot.errorMessage,
             })
           }
           return
@@ -190,6 +231,11 @@ export function useAnalysisResource(
             trackVercelEvent('analysis_completed', {
               projectId,
               source: 'analysis_polling',
+              feature: 'analysis',
+              checkPoint: 'analysis_polling',
+              flow: 'analysis',
+              step: 'analysis_polling',
+              traceId,
             })
           }
           return
@@ -199,6 +245,22 @@ export function useAnalysisResource(
           completedRetryCount += 1
 
           if (completedRetryCount >= MAX_COMPLETED_RESULT_RETRIES) {
+            const failureKey = `${projectId}:completed_missing_result`
+            if (!trackedAnalysisFailureRef.current.has(failureKey)) {
+              trackedAnalysisFailureRef.current.add(failureKey)
+              trackVercelEvent('analysis_failed', {
+                projectId,
+                source: 'analysis_polling',
+                phase: 'completed_missing_result',
+                feature: 'analysis',
+                checkPoint: 'analysis_polling',
+                flow: 'analysis',
+                step: 'analysis_polling',
+                traceId,
+                errorCategory: 'missing_result',
+                completedRetryCount,
+              })
+            }
             setLocalSnapshot((prev) => {
               const current = isCurrentAnalysisResourceSnapshot(
                 prev,
@@ -232,15 +294,21 @@ export function useAnalysisResource(
         timeoutId = setTimeout(syncAnalysisResult, nextDelay)
       } catch (error) {
         if (cancelled) return
-        console.error('[useAnalysisResource] poll failed:', error)
         const appError = resolveAppError(error, 'analysis_polling')
         const failureKey = `${projectId}:${appError.kind}:${appError.message}`
         if (!trackedAnalysisFailureRef.current.has(failureKey)) {
           trackedAnalysisFailureRef.current.add(failureKey)
-          trackVercelEvent('analysis_failed', {
+          reportOperationalError(error, {
+            eventName: 'analysis_failed',
+            appErrorContext: 'analysis_polling',
             projectId,
-            source: 'analysis_polling',
-            error_kind: appError.kind,
+            feature: 'analysis',
+            checkPoint: 'analysis_polling',
+            traceId,
+            opsProperties: {
+              source: 'analysis_polling',
+              error_kind: appError.kind,
+            },
           })
         }
         setLocalSnapshot((prev) => {

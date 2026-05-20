@@ -16,6 +16,12 @@ import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/ana
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
 import { createAppError, resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import {
+  createOperationalErrorDiagnostic,
+  createOperationalTraceId,
+  toOpsEventProperties,
+} from '@/lib/monitoring/operationalError'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
 import {
   POLLING_MAX_DURATION_MS,
@@ -116,6 +122,7 @@ export function ShootingGuidePageClient({
 
     if (startingGenerationKeyRef.current === generationStartKey) return
     startingGenerationKeyRef.current = generationStartKey
+    const traceId = createOperationalTraceId('generation-start')
 
     void startGenerationFromCommand(projectId, {
       briefVersionId,
@@ -128,6 +135,11 @@ export function ShootingGuidePageClient({
         trackVercelEvent('generation_started', {
           projectId,
           source: 'shooting_guide_bootstrap',
+          feature: 'generation',
+          checkPoint: 'generation_start',
+          flow: 'shooting_guide',
+          step: 'shooting_guide_generation',
+          traceId,
           mode: 'single',
         })
         storeGenerationRequestId(projectId, generation.generationRequestId)
@@ -141,11 +153,19 @@ export function ShootingGuidePageClient({
       .catch((error) => {
         if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
         const appError = resolveAppError(error, 'generation_start')
-        trackVercelEvent('generation_failed', {
+        reportOperationalError(error, {
+          eventName: 'generation_failed',
+          appErrorContext: 'generation_start',
           projectId,
-          source: 'shooting_guide_bootstrap',
-          phase: 'start',
-          error_kind: appError.kind,
+          feature: 'generation',
+          checkPoint: 'generation_start',
+          traceId,
+          opsProperties: {
+            source: 'shooting_guide_bootstrap',
+            phase: 'start',
+            error_kind: appError.kind,
+            briefVersionId,
+          },
         })
         setGenerationStartError({
           key: generationStartKey,
@@ -173,18 +193,45 @@ export function ShootingGuidePageClient({
   const isGenerationPollingCompleted = isGenerationCompleted(generation)
 
   useEffect(() => {
+    if (!initialError || !projectId) return
+
+    const failureKey = `${projectId}:generation_bootstrap:${initialError.kind}:${initialError.message}`
+    if (trackedGenerationFailureRef.current.has(failureKey)) return
+
+    const diagnostic = createOperationalErrorDiagnostic(initialError)
+
+    trackedGenerationFailureRef.current.add(failureKey)
+    trackVercelEvent('generation_failed', {
+      projectId,
+      source: 'shooting_guide_bootstrap',
+      feature: 'generation',
+      checkPoint: 'generation_bootstrap',
+      flow: 'shooting_guide',
+      step: 'shooting_guide_generation',
+      traceId: createOperationalTraceId('generation-bootstrap'),
+      generationRequestId: activeGenerationRequestId,
+      ...toOpsEventProperties(diagnostic),
+    })
+  }, [activeGenerationRequestId, initialError, projectId])
+
+  useEffect(() => {
     if (!activeGenerationRequestId || !projectId) return
     if (generationPollingTimeoutError?.key === activeGenerationRequestId) return
     if (generationFailureMessage || error || isGenerationPollingCompleted) return
+
+    const traceId = createOperationalTraceId('generation-polling')
 
     const warningTimer = window.setTimeout(() => {
       trackVercelEvent('generation_polling_slow', {
         projectId,
         source: 'generation_polling',
+        feature: 'generation',
+        checkPoint: 'generation_polling',
         flow: 'shooting_guide',
         step: 'shooting_guide_generation',
+        traceId,
         opsStatus: 'blocked',
-        errorCategory: 'timeout',
+        errorCategory: 'timeout_error',
         errorMessage: 'shooting-guide에서 polling 2분 초과',
         generationRequestId: activeGenerationRequestId,
         pollingElapsedMs: POLLING_WARNING_THRESHOLD_MS,
@@ -200,9 +247,12 @@ export function ShootingGuidePageClient({
           projectId,
           source: 'generation_polling',
           phase: 'polling_timeout',
+          feature: 'generation',
+          checkPoint: 'generation_polling',
           flow: 'shooting_guide',
           step: 'shooting_guide_generation',
-          errorCategory: 'timeout',
+          traceId,
+          errorCategory: 'timeout_error',
           errorMessage: timeoutMessage,
           generationRequestId: activeGenerationRequestId,
           pollingElapsedMs: POLLING_MAX_DURATION_MS,
@@ -241,6 +291,12 @@ export function ShootingGuidePageClient({
     trackVercelEvent('generation_completed', {
       projectId,
       source: 'generation_polling',
+      feature: 'generation',
+      checkPoint: 'generation_polling',
+      flow: 'shooting_guide',
+      step: 'shooting_guide_generation',
+      traceId: createOperationalTraceId('generation-completed'),
+      generationRequestId: activeGenerationRequestId,
       mode: generation.generationMode ?? undefined,
     })
   }, [activeGenerationRequestId, generation, projectId])
@@ -255,10 +311,25 @@ export function ShootingGuidePageClient({
     if (trackedGenerationFailureRef.current.has(failureKey)) return
 
     trackedGenerationFailureRef.current.add(failureKey)
+    const appError = error ?? createAppError('server_error', 'generation_polling')
+    const diagnostic = createOperationalErrorDiagnostic(
+      appError,
+      null,
+      generationFailureMessage?.toLowerCase().includes('timeout') ?? false
+    )
+
     trackVercelEvent('generation_failed', {
       projectId,
       source: generationFailureMessage ? 'generation_polling' : 'generation_fetch',
       phase: generationFailureMessage ? 'polling_result' : 'fetch',
+      feature: 'generation',
+      checkPoint: 'generation_polling',
+      flow: 'shooting_guide',
+      step: 'shooting_guide_generation',
+      traceId: createOperationalTraceId('generation-polling-failure'),
+      generationRequestId: activeGenerationRequestId,
+      failureReason,
+      ...toOpsEventProperties(diagnostic),
       error_kind: error?.kind,
     })
   }, [activeGenerationRequestId, error, generationFailureMessage, projectId])

@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { mapPlanningSetupAnswersToIntakeRequest, validatePlanningSetupAnswers } from '@/features/planningSetup/lib/intakeRequest'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
-import { resolveAppError } from '@/lib/errors/appError'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { submitIntakeCommand } from '@/lib/services/planning'
 import { usePlanningStore } from '@/store/usePlanningStore'
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
@@ -15,10 +16,6 @@ import {
   markIntakeSubmitted,
   markWorkflowStepCompleted,
 } from '@/lib/storage/workflowStepCompletionStorage'
-
-function getPlanningSetupSubmitErrorMessage(error: unknown): string {
-  return resolveAppError(error, 'planning_setup_submit').message
-}
 
 export interface PlanningSetupStepSubmissionState {
   isSubmittingPlanningSetup: boolean
@@ -37,15 +34,22 @@ export function usePlanningSetupStepSubmission(
   async function submitPlanningSetupOnceAndOpenNextStep(nextPath: string) {
     if (!projectId || isSubmittingPlanningSetup) return
 
+    const traceId = createOperationalTraceId('planning-setup-submit')
     const planningAnswers = getPlanningSetupAnswerSnapshot(projectId)
     const validationError = validatePlanningSetupAnswers(planningAnswers)
     if (validationError) {
       setSubmitError(validationError)
       trackVercelEvent('planning_setup_blocked', {
         projectId,
+        feature: 'planning_setup',
+        checkPoint: 'planning_setup_submit',
         flow: 'planning_setup',
         step: 'planning_setup_submit',
+        traceId,
         errorCategory: 'validation_error',
+        appErrorKind: 'invalid_project_state',
+        appErrorContext: 'planning_setup_submit',
+        retryable: false,
       })
       return
     }
@@ -56,9 +60,12 @@ export function usePlanningSetupStepSubmission(
       setSubmitError(null)
       trackVercelEvent('planning_setup_submit_succeeded', {
         projectId,
+        feature: 'planning_setup',
+        checkPoint: 'planning_setup_submit',
         flow: 'planning_setup',
         step: 'planning_setup_submit',
         source: 'planning_setup_cached',
+        traceId,
       })
       router.push(nextHref)
       return
@@ -68,8 +75,11 @@ export function usePlanningSetupStepSubmission(
     setSubmitError(null)
     trackVercelEvent('planning_setup_submit_started', {
       projectId,
+      feature: 'planning_setup',
+      checkPoint: 'planning_setup_submit',
       flow: 'planning_setup',
       step: 'planning_setup_submit',
+      traceId,
     })
 
     try {
@@ -78,18 +88,27 @@ export function usePlanningSetupStepSubmission(
       markWorkflowStepCompleted(projectId, 'planning')
       trackVercelEvent('planning_setup_submit_succeeded', {
         projectId,
+        feature: 'planning_setup',
+        checkPoint: 'planning_setup_submit',
         flow: 'planning_setup',
         step: 'planning_setup_submit',
+        traceId,
       })
       router.push(nextHref)
     } catch (error) {
-      setSubmitError(getPlanningSetupSubmitErrorMessage(error))
-      trackVercelEvent('planning_setup_submit_failed', {
+      const diagnostic = reportOperationalError(error, {
+        eventName: 'planning_setup_submit_failed',
+        appErrorContext: 'planning_setup_submit',
         projectId,
-        flow: 'planning_setup',
-        step: 'planning_setup_submit',
-        errorCategory: 'unknown',
+        feature: 'planning_setup',
+        checkPoint: 'planning_setup_submit',
+        traceId,
+        opsProperties: {
+          endpointGroup: 'project_intake',
+        },
       })
+
+      setSubmitError(diagnostic.userMessage)
     } finally {
       setSubmitting(false)
     }

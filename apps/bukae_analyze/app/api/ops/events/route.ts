@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { captureAppError } from '@/lib/monitoring/sentry'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,6 +15,7 @@ function getString(value: unknown): string | null {
 export async function POST(request: Request) {
   const collectorUrl = process.env.OPS_COLLECTOR_URL
   const eventSecret = process.env.OPS_EVENT_SECRET
+  const traceId = createOperationalTraceId('ops-event-collector')
 
   if (!collectorUrl || !eventSecret) {
     return NextResponse.json({ ok: true, skipped: true })
@@ -35,9 +38,55 @@ export async function POST(request: Request) {
       'x-ops-event-secret': eventSecret,
     },
     body: JSON.stringify(body),
-  }).catch(() => null)
+  }).catch((error) => {
+    captureAppError(error, {
+      flow: 'api_proxy',
+      operation: 'emit_ops_event',
+      errorKind: 'network_error',
+      level: 'warning',
+      tags: {
+        endpoint_group: 'ops_event_collector',
+        feature: 'ops_event_collector',
+        check_point: 'emit_ops_event',
+        trace_id: traceId,
+      },
+      context: {
+        endpoint_group: 'ops_event_collector',
+        feature: 'ops_event_collector',
+        check_point: 'emit_ops_event',
+        trace_id: traceId,
+        event_name: eventName,
+        source: getString(body.source),
+      },
+    })
+    return null
+  })
 
   if (!response?.ok) {
+    if (response) {
+      captureAppError(new Error('Ops event collector returned non-2xx'), {
+        flow: 'api_proxy',
+        operation: 'emit_ops_event',
+        errorKind: 'api_error',
+        level: 'warning',
+        tags: {
+          endpoint_group: 'ops_event_collector',
+          feature: 'ops_event_collector',
+          check_point: 'emit_ops_event',
+          trace_id: traceId,
+          status: response.status,
+        },
+        context: {
+          endpoint_group: 'ops_event_collector',
+          feature: 'ops_event_collector',
+          check_point: 'emit_ops_event',
+          trace_id: traceId,
+          status: response.status,
+          event_name: eventName,
+          source: getString(body.source),
+        },
+      })
+    }
     return NextResponse.json({ ok: false }, { status: 202 })
   }
 

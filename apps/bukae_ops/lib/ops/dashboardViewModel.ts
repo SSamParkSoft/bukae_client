@@ -207,6 +207,49 @@ export interface OpsDeployHealthViewModel {
   }>
 }
 
+export interface OpsUserSummaryViewModel {
+  userEmail: string
+  isNewToday: boolean
+  totalProjects: number
+  succeededProjects: number
+  failedProjects: number
+  lastActiveAt: string
+  lastActiveAtLabel: string
+  href: string
+}
+
+export interface OpsUserProjectViewModel {
+  projectId: string
+  firstSeenAt: string
+  firstSeenAtLabel: string
+  lastActiveAt: string
+  lastActiveAtLabel: string
+  currentStage: string
+  hasSucceeded: boolean
+  hasFailed: boolean
+  failedCount: number
+  representativeIssue: string
+  href: string
+  progress: Array<{
+    flow: string
+    label: string
+    reached: boolean
+    succeeded: boolean
+    failed: boolean
+  }>
+}
+
+export interface OpsMobileHandoffViewModel {
+  totalVisits: number
+  abandoned: number
+  shareAttempts: number
+  shareSucceeded: number
+  shareFailed: number
+  abandonRate: number
+  shareConversionRate: number
+  recentEvents: OpsEventViewModel[]
+}
+
 export interface OpsDashboardViewModel {
   loadedAtLabel: string
   overview: {
@@ -229,13 +272,14 @@ export interface OpsDashboardViewModel {
   recentEventGroups: OpsEventGroupViewModel[]
   recentEvents: OpsEventViewModel[]
   recentFailures: OpsEventViewModel[]
-  userProgress: OpsProgressViewModel[]
+  userSummaries: OpsUserSummaryViewModel[]
   projectProgress: OpsProgressViewModel[]
   errorPriorities: OpsErrorPriorityViewModel[]
   flowDropoff: OpsFlowDropoffViewModel
   uxBlockers: OpsUxBlockerViewModel[]
   unknownErrors: OpsUnknownErrorViewModel[]
   sentryIssues: OpsSentryIssueViewModel[]
+  mobileHandoff: OpsMobileHandoffViewModel
   deployHealth: OpsDeployHealthViewModel | null
   ingestionHealth: {
     sentryWebhookCount: number
@@ -252,7 +296,7 @@ export interface OpsDashboardViewModel {
   }
 }
 
-const flowOrder = ['home', 'analysis', 'planning_setup', 'ai_planning', 'shooting_guide'] as const
+const flowOrder = ['analysis', 'planning_setup', 'ai_planning', 'shooting_guide'] as const
 
 const flowLabels: Record<string, string> = {
   analysis: 'AI 분석',
@@ -460,6 +504,114 @@ export function createOpsEventViewModels(events: OpsEventRow[]): OpsEventViewMod
 
 function countDistinct<T>(items: T[], getKey: (item: T) => string | null): number {
   return new Set(items.map(getKey).filter(Boolean)).size
+}
+
+function getKSTTodayStart(): string {
+  const KST_OFFSET = 9 * 60 * 60 * 1000
+  const kstNow = Date.now() + KST_OFFSET
+  const kstMidnight = Math.floor(kstNow / (24 * 60 * 60 * 1000)) * (24 * 60 * 60 * 1000)
+  return new Date(kstMidnight - KST_OFFSET).toISOString()
+}
+
+function createUserSummaries(events: OpsEventViewModel[]): OpsUserSummaryViewModel[] {
+  const todayStart = getKSTTodayStart()
+  const userGroups = new Map<string, OpsEventViewModel[]>()
+
+  events.forEach((event) => {
+    if (!event.userEmail) return
+    userGroups.set(event.userEmail, [...(userGroups.get(event.userEmail) ?? []), event])
+  })
+
+  return Array.from(userGroups.entries())
+    .map(([userEmail, userEvents]) => {
+      const projectIds = [...new Set(userEvents.map((e) => e.projectId).filter(Boolean) as string[])]
+      const projects = projectIds.map((projectId) => {
+        const projectEvents = userEvents.filter((e) => e.projectId === projectId)
+        const succeeded = projectEvents.some((e) => e.status === 'succeeded')
+        const failed = projectEvents.some((e) => e.status === 'failed' || (e.status !== 'abandoned' && e.issues.length > 0))
+        return { succeeded, failed }
+      })
+
+      const sorted = [...userEvents].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      const oldest = sorted[0]
+      const latest = sorted[sorted.length - 1]
+
+      return {
+        userEmail,
+        isNewToday: oldest.createdAt >= todayStart,
+        totalProjects: projects.length,
+        succeededProjects: projects.filter((p) => p.succeeded).length,
+        failedProjects: projects.filter((p) => p.failed && !p.succeeded).length,
+        lastActiveAt: latest.createdAt,
+        lastActiveAtLabel: latest.createdAtLabel,
+        href: `/dashboard/user-progress/${encodeURIComponent(userEmail)}`,
+      }
+    })
+    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
+}
+
+export function createUserProjectSummaries(events: OpsEventViewModel[], userEmail: string): OpsUserProjectViewModel[] {
+  const userEvents = events.filter((e) => e.userEmail === userEmail && e.projectId)
+  const projectGroups = new Map<string, OpsEventViewModel[]>()
+
+  userEvents.forEach((event) => {
+    const pid = event.projectId!
+    projectGroups.set(pid, [...(projectGroups.get(pid) ?? []), event])
+  })
+
+  return Array.from(projectGroups.entries())
+    .map(([projectId, projectEvents]) => {
+      const sorted = [...projectEvents].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      const oldest = sorted[0]
+      const latest = sorted[sorted.length - 1]
+      const failedEvents = projectEvents.filter((e) => e.status === 'failed' || (e.status !== 'abandoned' && e.issues.length > 0))
+      const hasSucceeded = projectEvents.some((e) => e.status === 'succeeded')
+
+      return {
+        projectId,
+        firstSeenAt: oldest.createdAt,
+        firstSeenAtLabel: oldest.createdAtLabel,
+        lastActiveAt: latest.createdAt,
+        lastActiveAtLabel: latest.createdAtLabel,
+        currentStage: `${latest.flowLabel} / ${latest.stepLabel}`,
+        hasSucceeded,
+        hasFailed: failedEvents.length > 0,
+        failedCount: failedEvents.length,
+        representativeIssue: failedEvents[0]?.issues[0]?.label ?? '-',
+        href: `/projects/${encodeURIComponent(projectId)}`,
+        progress: flowOrder.map((flow) => {
+          const flowEvents = projectEvents.filter((e) => e.flow === flow)
+          return {
+            flow,
+            label: flowLabels[flow],
+            reached: flowEvents.length > 0,
+            succeeded: flowEvents.some((e) => e.status === 'succeeded'),
+            failed: flowEvents.some((e) => e.status === 'failed' || (e.status !== 'abandoned' && e.issues.length > 0)),
+          }
+        }),
+      }
+    })
+    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
+}
+
+function createMobileHandoff(events: OpsEventViewModel[]): OpsMobileHandoffViewModel {
+  const visits = events.filter((e) => e.status === 'viewed').length
+  const abandoned = events.filter((e) => e.status === 'abandoned').length
+  const shareAttempts = events.filter((e) => e.status === 'started').length
+  const shareSucceeded = events.filter((e) => e.status === 'succeeded').length
+  const shareFailed = events.filter((e) => e.status === 'failed').length
+  const recentEvents = [...events].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 50)
+
+  return {
+    totalVisits: visits,
+    abandoned,
+    shareAttempts,
+    shareSucceeded,
+    shareFailed,
+    abandonRate: ratio(abandoned, visits),
+    shareConversionRate: ratio(shareSucceeded, visits),
+    recentEvents,
+  }
 }
 
 function ratio(count: number, total: number): number {
@@ -1035,7 +1187,9 @@ export function createOpsDashboardViewModel({
   loadedAt?: Date
 }): OpsDashboardViewModel {
   const eventModels = createOpsEventViewModels(events)
-  const failedEvents = eventModels.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
+  const mobileEvents = eventModels.filter((e) => e.step === 'mobile_pc_handoff')
+  const coreEvents = eventModels.filter((e) => e.step !== 'mobile_pc_handoff')
+  const failedEvents = coreEvents.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
   const stageCounts = failedEvents.reduce<Map<string, number>>((acc, event) => {
     const key = `${event.flowLabel} / ${event.stepLabel}`
     acc.set(key, (acc.get(key) ?? 0) + 1)
@@ -1049,7 +1203,7 @@ export function createOpsDashboardViewModel({
   return {
     loadedAtLabel: formatDate(loadedAt),
     overview: {
-      totalEvents: eventModels.length,
+      totalEvents: coreEvents.length,
       failedEvents: failedEvents.length,
       affectedUsers: countDistinct(failedEvents, (event) => event.userEmail),
       affectedProjects: countDistinct(failedEvents, (event) => event.projectId),
@@ -1058,7 +1212,7 @@ export function createOpsDashboardViewModel({
       recentSevereEvent,
       risingFailureStage: mostFailedStage,
       flowProgress: flowOrder.map((flow) => {
-        const flowEvents = eventModels.filter((event) => event.flow === flow)
+        const flowEvents = coreEvents.filter((event) => event.flow === flow)
         return {
           flow,
           label: flowLabels[flow],
@@ -1068,18 +1222,19 @@ export function createOpsDashboardViewModel({
         }
       }),
     },
-    recentEventGroups: createRecentEventGroups(eventModels),
-    recentEvents: eventModels.slice(0, 50),
+    recentEventGroups: createRecentEventGroups(coreEvents),
+    recentEvents: coreEvents.slice(0, 50),
     recentFailures: failedEvents.slice(0, 20),
-    userProgress: groupProgress(eventModels, 'user'),
-    projectProgress: groupProgress(eventModels, 'project'),
-    errorPriorities: createErrorPriorities(eventModels),
-    flowDropoff: createFlowDropoff(eventModels),
-    uxBlockers: createUxBlockers(eventModels),
-    unknownErrors: createUnknownErrors(eventModels),
-    sentryIssues: createSentryIssues(eventModels, sentryEvents),
+    userSummaries: createUserSummaries(coreEvents),
+    projectProgress: groupProgress(coreEvents, 'project'),
+    errorPriorities: createErrorPriorities(coreEvents),
+    flowDropoff: createFlowDropoff(coreEvents),
+    uxBlockers: createUxBlockers(coreEvents),
+    unknownErrors: createUnknownErrors(coreEvents),
+    sentryIssues: createSentryIssues(coreEvents, sentryEvents),
+    mobileHandoff: createMobileHandoff(mobileEvents),
     deployHealth: createDeployHealth({
-      events: eventModels,
+      events: coreEvents,
       sentryEvents,
       deployment,
       loadedAt,
