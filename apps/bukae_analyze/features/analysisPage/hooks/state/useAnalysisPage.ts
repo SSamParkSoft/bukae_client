@@ -16,11 +16,13 @@ const TABS = [
   { id: 'thumbnail', label: 'Thumbnail 분석' },
   { id: 'hook', label: 'Hook 분석' },
   { id: 'structure', label: 'Video Structure 분석' },
+  { id: 'transcript', label: '자막' },
 ] as const
 
 export type AnalysisTabId = (typeof TABS)[number]['id']
 
 export interface AnalysisPageState {
+  projectId: string
   activeTab: AnalysisTabId
   setActiveTab: (tab: AnalysisTabId) => void
   tabs: typeof TABS
@@ -66,6 +68,7 @@ export function useAnalysisPage(
   }, [hasCompletedAnalysisWorkflow, projectId])
 
   return {
+    projectId,
     activeTab,
     setActiveTab,
     tabs: TABS,

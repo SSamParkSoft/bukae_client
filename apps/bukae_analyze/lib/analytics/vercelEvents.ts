@@ -30,6 +30,7 @@ export type VercelCustomEventName =
   | 'mobile_access_abandoned'
   | 'mobile_url_share_clicked'
   | 'mobile_url_share_failed'
+  | 'auth_finalize_failed'
 
 export function trackVercelEvent(
   name: VercelCustomEventName,

@@ -6,6 +6,7 @@ const ANALYZE_WORKFLOW_STORAGE_PREFIXES = [
   'bukae_analyze:pt1-planning:',
   'bukae_analyze:follow-up-chat-history:',
   'bukae_analyze:generation-request:',
+  'bukae_analyze:scene-transcripts:',
 ] as const
 
 function clearLocalStorageByPrefixes(prefixes: readonly string[]): void {

@@ -15,6 +15,7 @@
  */
 
 export * from './benchmarkAnalysisMapper'
+export * from './sceneTranscriptsMapper'
 export * from './projectAnalysisMapper'
 export * from './planningMapper'
 export * from './briefMapper'

@@ -55,3 +55,26 @@ export interface VideoAnalysisViewModel {
   hook: HookAnalysisViewModel
   structure: VideoStructureViewModel
 }
+
+export interface SceneTranscriptItemViewModel {
+  sceneNumber: number
+  sceneRole?: string
+  timeRangeLabel: string
+  durationLabel?: string
+  displayScript?: string
+  spokenTranscript?: string
+  onScreenText?: string[]
+  visualSummary?: string
+  hasTranscript: boolean
+  confidence?: string
+  notes?: string
+}
+
+export interface SceneTranscriptsViewModel {
+  available: boolean
+  unavailableReason?: string
+  sceneCountLabel: string
+  totalDurationLabel: string
+  language?: string
+  scenes: SceneTranscriptItemViewModel[]
+}

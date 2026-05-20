@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { createProject, submitBenchmark } from '@/lib/services/projects'
 
 export function useBenchmarkUrlSubmission() {
@@ -23,6 +25,7 @@ export function useBenchmarkUrlSubmission() {
     setIsSubmitting(true)
     setSubmitError(null)
     let projectId: string | null = null
+    const traceId = createOperationalTraceId('benchmark-url-submit')
     try {
       const project = await createProject()
       projectId = project.projectId
@@ -30,20 +33,28 @@ export function useBenchmarkUrlSubmission() {
       trackVercelEvent('analysis_started', {
         projectId: project.projectId,
         source: 'benchmark_url_submission',
+        feature: 'analysis',
+        checkPoint: 'benchmark_url_submit',
+        flow: 'analysis',
+        step: 'benchmark_url_submit',
+        traceId,
       })
       router.push(`/analysis?projectId=${encodeURIComponent(project.projectId)}`)
     } catch (err) {
-      console.error('분석 요청 실패:', err)
-      trackVercelEvent('analysis_failed', {
+      const diagnostic = reportOperationalError(err, {
+        eventName: 'analysis_failed',
+        appErrorContext: 'benchmark_url_submit',
         projectId,
-        source: 'benchmark_url_submission',
-        phase: projectId ? 'submit_benchmark' : 'create_project',
+        feature: 'analysis',
+        checkPoint: 'benchmark_url_submit',
+        traceId,
+        opsProperties: {
+          source: 'benchmark_url_submission',
+          phase: projectId ? 'submit_benchmark' : 'create_project',
+          hasBenchmarkUrl: Boolean(benchmarkUrl.trim()),
+        },
       })
-      setSubmitError(
-        err instanceof Error
-          ? err.message
-          : '분석 요청에 실패했습니다. 화면을 새로고침하거나 처음부터 다시 시작해주세요.'
-      )
+      setSubmitError(diagnostic.userMessage)
     } finally {
       setIsSubmitting(false)
     }

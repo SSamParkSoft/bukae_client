@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { SERVER_ACCESS_TOKEN_COOKIE } from '@/lib/auth/sessionCookie'
 import { captureAppError, classifyApiError, getErrorStatus } from '@/lib/monitoring/sentry'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { fetchCurrentUserWithToken } from '@/lib/services/auth'
 
 function createCookieOptions() {
@@ -33,17 +34,24 @@ export async function POST(request: Request) {
     response.cookies.set(SERVER_ACCESS_TOKEN_COOKIE, accessToken, createCookieOptions())
     return response
   } catch (error) {
+    const traceId = createOperationalTraceId('auth-session-sync')
     captureAppError(error, {
       flow: 'auth',
       operation: 'sync_server_session',
       errorKind: classifyApiError(error),
       tags: {
         endpoint_group: 'auth_session',
+        feature: 'auth',
+        check_point: 'auth_session_sync',
+        trace_id: traceId,
         method: 'POST',
         status: getErrorStatus(error),
       },
       context: {
         endpoint_group: 'auth_session',
+        feature: 'auth',
+        check_point: 'auth_session_sync',
+        trace_id: traceId,
         method: 'POST',
         status: getErrorStatus(error) ?? null,
       },
@@ -73,17 +81,24 @@ export async function GET() {
       { headers: { 'cache-control': 'no-store' } }
     )
   } catch (error) {
+    const traceId = createOperationalTraceId('auth-session-fetch')
     captureAppError(error, {
       flow: 'auth',
       operation: 'fetch_server_session',
       errorKind: classifyApiError(error),
       tags: {
         endpoint_group: 'auth_session',
+        feature: 'auth',
+        check_point: 'auth_session_fetch',
+        trace_id: traceId,
         method: 'GET',
         status: getErrorStatus(error),
       },
       context: {
         endpoint_group: 'auth_session',
+        feature: 'auth',
+        check_point: 'auth_session_fetch',
+        trace_id: traceId,
         method: 'GET',
         status: getErrorStatus(error) ?? null,
       },

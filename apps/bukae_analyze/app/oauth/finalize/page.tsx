@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
-import { captureAppError, classifyApiError, getErrorStatus } from '@/lib/monitoring/sentry'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { refreshToken } from '@/lib/services/auth'
 import { clearServerAccessToken, syncServerAccessToken } from '@/lib/services/authSession'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -29,22 +30,47 @@ function OAuthFinalizeHandler() {
         router.replace('/')
       } catch (error) {
         if (cancelled) return
-        captureAppError(error, {
-          flow: 'oauth_callback',
-          operation: 'finalize_oauth',
-          errorKind: classifyApiError(error),
-          tags: {
-            endpoint_group: 'auth',
-            status: getErrorStatus(error),
+        const traceId = createOperationalTraceId('oauth-finalize')
+        reportOperationalError(error, {
+          eventName: 'auth_finalize_failed',
+          appErrorContext: 'oauth_finalize',
+          feature: 'auth',
+          checkPoint: 'oauth_finalize',
+          traceId,
+          opsProperties: {
+            source: 'oauth_finalize',
+            endpointGroup: 'auth',
           },
-          context: {
-            endpoint_group: 'auth',
-            status: getErrorStatus(error) ?? null,
+          sentry: {
+            flow: 'oauth_callback',
+            operation: 'finalize_oauth',
+            tags: {
+              endpoint_group: 'auth',
+            },
+            context: {
+              endpoint_group: 'auth',
+            },
           },
         })
-        console.warn('[OAuthFinalize] failed:', error)
         clearServerAccessToken().catch((clearError) => {
-          console.warn('[OAuthFinalize] clear server access token failed:', clearError)
+          reportOperationalError(clearError, {
+            eventName: 'auth_finalize_failed',
+            appErrorContext: 'oauth_finalize',
+            feature: 'auth',
+            checkPoint: 'oauth_clear_server_access_token',
+            traceId,
+            opsProperties: {
+              source: 'oauth_finalize_cleanup',
+              endpointGroup: 'auth',
+            },
+            sentry: {
+              flow: 'oauth_callback',
+              operation: 'clear_server_access_token',
+              tags: {
+                endpoint_group: 'auth',
+              },
+            },
+          })
         })
         useAuthStore.getState().clearUser()
         router.replace('/login')

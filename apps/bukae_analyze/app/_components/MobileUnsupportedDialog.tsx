@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 
 const MOBILE_VISITOR_ID_STORAGE_KEY = 'bukae_analyze:mobile-visitor-id'
 const MOBILE_VISIT_DATE_STORAGE_KEY = 'bukae_analyze:mobile-visit-date'
@@ -302,6 +304,8 @@ export function MobileUnsupportedDialog() {
   const abandonedSentRef = useRef(false)
 
   const eventProperties = useMemo(() => ({
+    feature: 'mobile_handoff',
+    checkPoint: 'mobile_pc_handoff',
     flow: 'home',
     step: 'mobile_pc_handoff',
     page: typeof window === 'undefined' ? '/' : window.location.pathname,
@@ -314,6 +318,7 @@ export function MobileUnsupportedDialog() {
       if (!isMobileBrowser()) return
 
       const url = getShareUrl()
+      const traceId = createOperationalTraceId('mobile-access-blocked')
       const mobileVisitorId = getOrCreateMobileVisitorId()
       const mobileVisitDate = getKoreanDateLabel()
       setShareUrl(url)
@@ -321,8 +326,11 @@ export function MobileUnsupportedDialog() {
 
       if (shouldTrackDailyMobileVisit(mobileVisitDate)) {
         trackVercelEvent('mobile_access_blocked', {
+          feature: 'mobile_handoff',
+          checkPoint: 'mobile_pc_handoff',
           flow: 'home',
           step: 'mobile_pc_handoff',
+          traceId,
           page: window.location.pathname,
           deviceCategory: 'mobile',
           handoffUrl: url,
@@ -345,8 +353,8 @@ export function MobileUnsupportedDialog() {
       abandonedSentRef.current = true
       trackVercelEvent('mobile_access_abandoned', {
         ...eventProperties,
-        opsStatus: 'abandoned',
-        errorCategory: 'mobile_dropoff',
+      opsStatus: 'abandoned',
+      errorCategory: 'mobile_dropoff',
       })
     }
 
@@ -367,13 +375,16 @@ export function MobileUnsupportedDialog() {
 
   const handleShare = async () => {
     const url = shareUrl || getShareUrl()
+    const traceId = createOperationalTraceId('mobile-url-share')
     shareStartedRef.current = true
     setShareState('sharing')
     trackVercelEvent('mobile_url_share_clicked', {
       ...eventProperties,
+      checkPoint: 'mobile_url_share',
       handoffUrl: url,
-      opsStatus: 'started',
-    })
+      traceId,
+        opsStatus: 'started',
+      })
 
     try {
       const shareResult = await shareWithKakao(url)
@@ -382,7 +393,9 @@ export function MobileUnsupportedDialog() {
       setShareState('copied')
       trackVercelEvent('mobile_url_share_clicked', {
         ...eventProperties,
+        checkPoint: 'mobile_url_share',
         handoffUrl: url,
+        traceId,
         opsStatus: 'succeeded',
         shareMethod: shareResult.method,
         shareImageSource: shareResult.imageSource,
@@ -396,15 +409,19 @@ export function MobileUnsupportedDialog() {
       setShareState(isAbortError ? 'idle' : 'failed')
 
       if (!isAbortError) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn('[kakao share] failed:', error)
-        }
-        trackVercelEvent('mobile_url_share_failed', {
-          ...eventProperties,
-          handoffUrl: url,
-          opsStatus: 'failed',
-          errorCategory: 'mobile_share_failed',
-          errorMessage,
+        reportOperationalError(error, {
+          eventName: 'mobile_url_share_failed',
+          appErrorContext: 'mobile_url_share',
+          feature: 'mobile_handoff',
+          checkPoint: 'mobile_url_share',
+          traceId,
+          opsProperties: {
+            ...eventProperties,
+            checkPoint: 'mobile_url_share',
+            handoffUrl: url,
+            opsStatus: 'failed',
+            errorMessage,
+          },
         })
       }
     }
