@@ -32,6 +32,13 @@ export async function createSentryEvent(input: {
   environment?: string | null
   release?: string | null
   webUrl?: string | null
+  projectId?: string | null
+  userEmail?: string | null
+  traceId?: string | null
+  actionId?: string | null
+  feature?: string | null
+  checkPoint?: string | null
+  path?: string | null
   metadata?: Record<string, unknown>
 }) {
   const { error } = await getSupabaseAdminClient()
@@ -45,6 +52,13 @@ export async function createSentryEvent(input: {
       environment: input.environment ?? null,
       release: input.release ?? null,
       web_url: input.webUrl ?? null,
+      project_id: input.projectId ?? null,
+      user_email: input.userEmail ?? null,
+      trace_id: input.traceId ?? null,
+      action_id: input.actionId ?? null,
+      feature: input.feature ?? null,
+      check_point: input.checkPoint ?? null,
+      path: input.path ?? null,
       metadata: input.metadata ?? {},
     })
 

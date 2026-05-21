@@ -9,6 +9,7 @@ import {
   Users,
   ShieldAlert,
   CircleHelp,
+  Gauge,
 } from 'lucide-react'
 import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
@@ -26,6 +27,7 @@ import {
   UxBlockerTable,
 } from './_components/DashboardSectionTables'
 import { getLatestProductionDeployment } from '@/lib/vercel/deployments'
+import { getVercelDrainIngestionSummary } from '@/lib/ops/vercelDrains'
 
 export const dynamic = 'force-dynamic'
 
@@ -100,9 +102,10 @@ function Panel({
 
 export default async function DashboardPage() {
   const session = await requireOpsSession()
-  const [dashboardData, deployment] = await Promise.all([
+  const [dashboardData, deployment, vercelDrains] = await Promise.all([
     getOpsDashboardData(),
     getLatestProductionDeployment(),
+    getVercelDrainIngestionSummary(),
   ])
   const dashboard = createOpsDashboardViewModel({
     events: dashboardData.dashboardEvents,
@@ -259,6 +262,8 @@ export default async function DashboardPage() {
           <Panel title="데이터 품질 / 수집 상태" icon={<Database className="size-4 text-sky-300" />} href="/dashboard/ingestion-health">
             <div className="grid gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
               {[
+                ['Vercel Analytics 수신', vercelDrains.analyticsEventsToday],
+                ['Speed Insights 수신', vercelDrains.speedMetricsToday],
                 ['Sentry webhook 수신', dashboard.ingestionHealth.sentryWebhookCount],
                 ['Supabase insert 성공', dashboard.ingestionHealth.supabaseInsertSucceeded],
                 ['Supabase insert 실패', dashboard.ingestionHealth.supabaseInsertFailed],
@@ -271,6 +276,22 @@ export default async function DashboardPage() {
                 ['최근 7일 raw event', dashboard.ingestionHealth.rawEventCountLast7Days],
                 ['summary 갱신', dashboard.ingestionHealth.summaryUpdatedAtLabel],
                 ['cron cleanup', '-'],
+              ].map(([label, value]) => (
+                <div key={label} className="min-h-20 bg-[#10161d] p-5">
+                  <p className="text-sm text-white/50">{label}</p>
+                  <p className="mt-2 text-lg font-semibold tracking-normal text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="Vercel 사용/성능 지표" icon={<Gauge className="size-4 text-emerald-300" />} href="/dashboard/vercel">
+            <div className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
+              {[
+                ['오늘 Analytics', vercelDrains.analyticsEventsToday],
+                ['오늘 Speed 지표', vercelDrains.speedMetricsToday],
+                ['대상 앱', 'bukae-analyze'],
+                ['수집 범위', 'Web + Speed'],
               ].map(([label, value]) => (
                 <div key={label} className="min-h-20 bg-[#10161d] p-5">
                   <p className="text-sm text-white/50">{label}</p>

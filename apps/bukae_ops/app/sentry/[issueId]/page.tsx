@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { requireOpsSession } from '@/lib/auth/session'
 import { getSentryEventsByIssueId } from '@/lib/ops/events'
+import { getSentryRowCorrelationFields } from '@/lib/ops/sentryMetadata'
+import { getSentryIssueTimeline } from '@/lib/ops/timeline'
+import { TimelineTable } from '@/app/dashboard/_components/TimelineTable'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,6 +36,8 @@ export default async function SentryIssuePage({
   if (events.length === 0) notFound()
 
   const latest = events[0]
+  const latestCorrelation = getSentryRowCorrelationFields(latest)
+  const timeline = await getSentryIssueTimeline(events)
 
   return (
     <main className="min-h-screen bg-[#0b0f14] text-white">
@@ -85,6 +90,24 @@ export default async function SentryIssuePage({
             <p className="text-sm font-medium text-white/50">릴리즈</p>
             <p className="mt-2 break-all text-base font-semibold text-white">{latest.release ?? '-'}</p>
           </div>
+          <div className="rounded-lg border border-white/10 bg-white/6 p-5">
+            <p className="text-sm font-medium text-white/50">프로젝트 ID</p>
+            <p className="mt-2 break-all text-base font-semibold text-white">{latestCorrelation.projectId ?? '-'}</p>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/6 p-5">
+            <p className="text-sm font-medium text-white/50">연결 키</p>
+            <p className="mt-2 break-all font-mono text-sm text-white">{latestCorrelation.actionId ?? latestCorrelation.traceId ?? '-'}</p>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-white/10 bg-white/6">
+          <div className="border-b border-white/10 px-5 py-4">
+            <h2 className="text-base font-semibold tracking-normal text-white">관련 타임라인</h2>
+            <p className="mt-1 text-sm text-white/45">
+              같은 프로젝트, 사용자, 연결 키로 묶이는 운영 이벤트와 사용자 행동을 함께 봅니다.
+            </p>
+          </div>
+          <TimelineTable items={timeline} />
         </section>
 
         <section className="mt-6 rounded-lg border border-white/10 bg-white/6">

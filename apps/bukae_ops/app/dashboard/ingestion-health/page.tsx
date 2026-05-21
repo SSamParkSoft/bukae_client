@@ -1,5 +1,6 @@
 import { requireOpsSession } from '@/lib/auth/session'
 import { getOpsDashboardViewModel } from '@/lib/ops/dashboardData'
+import { getVercelDrainIngestionSummary } from '@/lib/ops/vercelDrains'
 import { DashboardPageFrame, SectionPanel } from '../_components/DashboardLayout'
 
 export const dynamic = 'force-dynamic'
@@ -7,8 +8,13 @@ export const dynamic = 'force-dynamic'
 export default async function IngestionHealthPage() {
   await requireOpsSession()
 
-  const dashboard = await getOpsDashboardViewModel()
+  const [dashboard, vercelDrains] = await Promise.all([
+    getOpsDashboardViewModel(),
+    getVercelDrainIngestionSummary(),
+  ])
   const rows = [
+    ['Vercel Analytics 수신', vercelDrains.analyticsEventsToday],
+    ['Speed Insights 수신', vercelDrains.speedMetricsToday],
     ['Sentry webhook 수신', dashboard.ingestionHealth.sentryWebhookCount],
     ['Supabase insert 성공', dashboard.ingestionHealth.supabaseInsertSucceeded],
     ['Supabase insert 실패', dashboard.ingestionHealth.supabaseInsertFailed],

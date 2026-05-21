@@ -14,6 +14,7 @@ import {
   type OperationalErrorDiagnostic,
   type OperationalEventProperty,
 } from '@/lib/monitoring/operationalError'
+import { useAuthStore } from '@/store/useAuthStore'
 
 type OperationalTags = Record<string, string | number | boolean | null | undefined>
 
@@ -69,8 +70,12 @@ export function reportOperationalError(
   options: ReportOperationalErrorOptions
 ): OperationalErrorDiagnostic {
   const diagnostic = resolveOperationalError(error, options.appErrorContext)
+  const userEmail = useAuthStore.getState().user?.email ?? null
+  const pagePath = typeof window === 'undefined' ? null : window.location.pathname
   const baseProperties = {
     projectId: options.projectId,
+    userEmail,
+    page: pagePath,
     feature: options.feature,
     checkPoint: options.checkPoint,
     flow: options.feature,
@@ -91,6 +96,8 @@ export function reportOperationalError(
       ),
       tags: compactTags({
         project_id: options.projectId,
+        user_email: userEmail,
+        page_path: pagePath,
         feature: options.feature,
         check_point: options.checkPoint,
         step: options.checkPoint,
@@ -105,6 +112,8 @@ export function reportOperationalError(
       context: {
         operational_error: diagnostic,
         project_id: options.projectId ?? null,
+        user_email: userEmail,
+        page_path: pagePath,
         feature: options.feature,
         check_point: options.checkPoint,
         step: options.checkPoint,
