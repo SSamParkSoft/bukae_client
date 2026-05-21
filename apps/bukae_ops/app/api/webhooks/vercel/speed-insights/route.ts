@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createVercelSpeedMetrics } from '@/lib/ops/vercelDrains'
 import {
-  assertAnalyzeProject,
+  filterAnalyzeProjectRecords,
   parseVercelDrainRequest,
   verifyVercelDrainSignature,
 } from '@/lib/vercel/drains'
@@ -19,11 +19,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid drain payload' }, { status: 400 })
   }
 
-  if (!assertAnalyzeProject(records)) {
-    return NextResponse.json({ error: 'Unexpected Vercel project' }, { status: 403 })
-  }
+  const analyzeRecords = filterAnalyzeProjectRecords(records)
+  const inserted = await createVercelSpeedMetrics(analyzeRecords)
 
-  const inserted = await createVercelSpeedMetrics(records)
-
-  return NextResponse.json({ ok: true, inserted })
+  return NextResponse.json({ ok: true, inserted, ignored: records.length - analyzeRecords.length })
 }
