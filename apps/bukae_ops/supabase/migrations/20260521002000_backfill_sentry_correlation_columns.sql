@@ -3,12 +3,12 @@ set
   project_id = coalesce(
     project_id,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'project_id'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'project_id'
       limit 1
     ),
     metadata #>> '{data,error,contexts,app,project_id}'
@@ -16,12 +16,12 @@ set
   user_email = coalesce(
     user_email,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'user_email'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'user_email'
       limit 1
     ),
     metadata #>> '{data,error,contexts,app,user_email}'
@@ -29,12 +29,12 @@ set
   trace_id = coalesce(
     trace_id,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'trace_id'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'trace_id'
       limit 1
     ),
     metadata #>> '{data,error,contexts,app,trace_id}',
@@ -43,34 +43,34 @@ set
   action_id = coalesce(
     action_id,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'action_id'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'action_id'
       limit 1
     ),
     metadata #>> '{data,error,contexts,app,action_id}',
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'trace_id'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'trace_id'
       limit 1
     )
   ),
   feature = coalesce(
     feature,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'feature'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'feature'
       limit 1
     ),
     metadata #>> '{data,error,contexts,app,feature}'
@@ -78,12 +78,12 @@ set
   check_point = coalesce(
     check_point,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key = 'check_point'
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key = 'check_point'
       limit 1
     ),
     metadata #>> '{data,error,contexts,app,check_point}'
@@ -91,12 +91,12 @@ set
   path = coalesce(
     path,
     (
-      select tag.value
-      from jsonb_array_elements(metadata #> '{data,error,tags}') tag(item)
+      select tag_pair.value
+      from jsonb_array_elements(metadata #> '{data,error,tags}') tag_item(item)
       cross join lateral (
-        select tag.item->>0 as key, tag.item->>1 as value
-      ) tag
-      where tag.key in ('page_path', 'path')
+        select tag_item.item->>0 as key, tag_item.item->>1 as value
+      ) tag_pair
+      where tag_pair.key in ('page_path', 'path')
       limit 1
     )
   )
