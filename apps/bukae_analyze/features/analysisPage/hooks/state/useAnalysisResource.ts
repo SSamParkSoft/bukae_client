@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
-import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
+import { createAppError, resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import {
   createOperationalErrorDiagnostic,
   createOperationalTraceId,
-  toOpsEventProperties,
 } from '@/lib/monitoring/operationalError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { getProjectPollingState } from '@/lib/services/projects'
@@ -58,6 +57,49 @@ function isCurrentAnalysisResourceSnapshot(
   )
 }
 
+function reportAnalysisFailure(
+  error: unknown,
+  {
+    projectId,
+    checkPoint,
+    traceId,
+    source,
+    diagnostic,
+    opsProperties,
+  }: {
+    projectId: string
+    checkPoint: 'analysis_bootstrap' | 'analysis_polling'
+    traceId: string
+    source: string
+    diagnostic?: ReturnType<typeof createOperationalErrorDiagnostic>
+    opsProperties?: Record<string, string | number | boolean | null | undefined>
+  }
+) {
+  reportOperationalError(error, {
+    eventName: 'analysis_failed',
+    appErrorContext: checkPoint,
+    projectId,
+    feature: 'analysis',
+    checkPoint,
+    traceId,
+    diagnostic,
+    opsProperties: {
+      source,
+      ...opsProperties,
+    },
+    sentry: {
+      flow: 'analysis',
+      operation: checkPoint,
+      tags: {
+        source,
+      },
+      context: {
+        source,
+      },
+    },
+  })
+}
+
 export function useAnalysisResource(
   projectId: string,
   initialSnapshot?: AnalysisResourceSnapshotState | null,
@@ -97,15 +139,12 @@ export function useAnalysisResource(
     const diagnostic = createOperationalErrorDiagnostic(initialError)
 
     trackedAnalysisFailureRef.current.add(failureKey)
-    trackVercelEvent('analysis_failed', {
+    reportAnalysisFailure(new Error(initialError.message), {
       projectId,
-      source: 'analysis_bootstrap',
-      feature: 'analysis',
       checkPoint: 'analysis_bootstrap',
-      flow: 'analysis',
-      step: 'analysis_bootstrap',
       traceId: createOperationalTraceId('analysis-bootstrap'),
-      ...toOpsEventProperties(diagnostic),
+      source: 'analysis_bootstrap',
+      diagnostic,
     })
   }, [initialError, projectId])
 
@@ -150,18 +189,17 @@ export function useAnalysisResource(
           const failureKey = `${projectId}:polling_timeout`
           if (!trackedAnalysisFailureRef.current.has(failureKey)) {
             trackedAnalysisFailureRef.current.add(failureKey)
-            trackVercelEvent('analysis_failed', {
+            reportAnalysisFailure(new Error(timeoutMessage), {
               projectId,
-              source: 'analysis_polling',
-              phase: 'polling_timeout',
-              feature: 'analysis',
               checkPoint: 'analysis_polling',
-              flow: 'analysis',
-              step: 'analysis_polling',
               traceId,
-              errorCategory: 'timeout_error',
-              errorMessage: timeoutMessage,
-              pollingElapsedMs: elapsedMs,
+              source: 'analysis_polling',
+              opsProperties: {
+                phase: 'polling_timeout',
+                errorCategory: 'timeout_error',
+                errorMessage: timeoutMessage,
+                pollingElapsedMs: elapsedMs,
+              },
             })
           }
           setLocalSnapshot((prev) => {
@@ -210,16 +248,17 @@ export function useAnalysisResource(
           const failureKey = `${projectId}:${nextSnapshot.errorMessage}`
           if (!trackedAnalysisFailureRef.current.has(failureKey)) {
             trackedAnalysisFailureRef.current.add(failureKey)
-            trackVercelEvent('analysis_failed', {
+            const projectStateError = createAppError('invalid_project_state', 'analysis_polling')
+            reportAnalysisFailure(new Error(nextSnapshot.errorMessage), {
               projectId,
-              source: 'analysis_polling',
-              feature: 'analysis',
               checkPoint: 'analysis_polling',
-              flow: 'analysis',
-              step: 'analysis_polling',
               traceId,
-              errorCategory: 'project_state_error',
-              errorMessage: nextSnapshot.errorMessage,
+              source: 'analysis_polling',
+              diagnostic: createOperationalErrorDiagnostic(projectStateError),
+              opsProperties: {
+                errorCategory: 'project_state_error',
+                errorMessage: nextSnapshot.errorMessage,
+              },
             })
           }
           return
@@ -248,17 +287,18 @@ export function useAnalysisResource(
             const failureKey = `${projectId}:completed_missing_result`
             if (!trackedAnalysisFailureRef.current.has(failureKey)) {
               trackedAnalysisFailureRef.current.add(failureKey)
-              trackVercelEvent('analysis_failed', {
+              const missingResultError = createAppError('missing_result', 'analysis_polling')
+              reportAnalysisFailure(new Error('분석은 완료되었지만 결과 데이터를 불러오지 못했습니다.'), {
                 projectId,
-                source: 'analysis_polling',
-                phase: 'completed_missing_result',
-                feature: 'analysis',
                 checkPoint: 'analysis_polling',
-                flow: 'analysis',
-                step: 'analysis_polling',
                 traceId,
-                errorCategory: 'missing_result',
-                completedRetryCount,
+                source: 'analysis_polling',
+                diagnostic: createOperationalErrorDiagnostic(missingResultError),
+                opsProperties: {
+                  phase: 'completed_missing_result',
+                  errorCategory: 'missing_result',
+                  completedRetryCount,
+                },
               })
             }
             setLocalSnapshot((prev) => {
@@ -298,15 +338,12 @@ export function useAnalysisResource(
         const failureKey = `${projectId}:${appError.kind}:${appError.message}`
         if (!trackedAnalysisFailureRef.current.has(failureKey)) {
           trackedAnalysisFailureRef.current.add(failureKey)
-          reportOperationalError(error, {
-            eventName: 'analysis_failed',
-            appErrorContext: 'analysis_polling',
+          reportAnalysisFailure(error, {
             projectId,
-            feature: 'analysis',
             checkPoint: 'analysis_polling',
             traceId,
+            source: 'analysis_polling',
             opsProperties: {
-              source: 'analysis_polling',
               error_kind: appError.kind,
             },
           })
