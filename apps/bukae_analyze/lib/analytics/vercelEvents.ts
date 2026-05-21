@@ -5,6 +5,9 @@ import { useAuthStore } from '@/store/useAuthStore'
 
 type VercelEventProperty = string | number | boolean | null | undefined
 
+const HANDOFF_SESSION_STORAGE_KEY = 'bukae_analyze:current-handoff-id'
+const HANDOFF_MOBILE_VISITOR_SESSION_STORAGE_KEY = 'bukae_analyze:current-handoff-mobile-visitor-id'
+
 export type VercelCustomEventName =
   | 'analysis_started'
   | 'analysis_completed'
@@ -31,6 +34,7 @@ export type VercelCustomEventName =
   | 'mobile_access_abandoned'
   | 'mobile_url_share_clicked'
   | 'mobile_url_share_failed'
+  | 'mobile_handoff_pc_opened'
   | 'auth_finalize_failed'
 
 export function trackVercelEvent(
@@ -54,6 +58,14 @@ function emitOpsEvent(
   properties?: Record<string, VercelEventProperty>
 ) {
   const userEmail = useAuthStore.getState().user?.email ?? null
+  const sessionHandoffId = getSessionStorageValue(HANDOFF_SESSION_STORAGE_KEY)
+  const sessionMobileVisitorId = getSessionStorageValue(HANDOFF_MOBILE_VISITOR_SESSION_STORAGE_KEY)
+  const handoffId = typeof properties?.handoffId === 'string'
+    ? properties.handoffId
+    : sessionHandoffId
+  const mobileVisitorId = typeof properties?.mobileVisitorId === 'string'
+    ? properties.mobileVisitorId
+    : sessionMobileVisitorId
   const page = typeof properties?.page === 'string'
     ? properties.page
     : window.location.pathname
@@ -66,6 +78,8 @@ function emitOpsEvent(
     : null
   const metadata = {
     ...(properties ?? {}),
+    ...(handoffId ? { handoffId } : {}),
+    ...(mobileVisitorId ? { mobileVisitorId } : {}),
     page,
     userEmail,
     ...(errorCategory ? { errorCategories: [errorCategory] } : {}),
@@ -103,4 +117,12 @@ function emitOpsEvent(
     body: payload,
     keepalive: true,
   })
+}
+
+function getSessionStorageValue(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
 }

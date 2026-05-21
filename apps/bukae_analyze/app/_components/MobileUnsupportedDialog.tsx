@@ -73,8 +73,17 @@ function isMobileBrowser(): boolean {
   return hasMobileUserAgent || hasSmallTouchViewport || hasTouchOnlyViewport
 }
 
-function getShareUrl(): string {
-  return new URL(window.location.pathname, PRODUCTION_APP_ORIGIN).toString()
+function getShareUrl({
+  handoffId,
+  mobileVisitorId,
+}: {
+  handoffId: string
+  mobileVisitorId: string
+}): string {
+  const url = new URL(`${window.location.pathname}${window.location.search}`, PRODUCTION_APP_ORIGIN)
+  url.searchParams.set('handoffId', handoffId)
+  url.searchParams.set('mobileVisitorId', mobileVisitorId)
+  return url.toString()
 }
 
 function getAbsolutePublicUrl(path: string): string {
@@ -298,6 +307,8 @@ function KakaoTalkSymbol() {
 export function MobileUnsupportedDialog() {
   const [isOpen, setIsOpen] = useState(false)
   const [shareUrl, setShareUrl] = useState('')
+  const [handoffId, setHandoffId] = useState('')
+  const [mobileVisitorId, setMobileVisitorId] = useState('')
   const [shareState, setShareState] = useState<ShareState>('idle')
   const sharedRef = useRef(false)
   const shareStartedRef = useRef(false)
@@ -310,17 +321,22 @@ export function MobileUnsupportedDialog() {
     step: 'mobile_pc_handoff',
     page: typeof window === 'undefined' ? '/' : window.location.pathname,
     deviceCategory: 'mobile',
+    handoffId,
+    mobileVisitorId,
     handoffUrl: shareUrl,
-  }), [shareUrl])
+  }), [handoffId, mobileVisitorId, shareUrl])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (!isMobileBrowser()) return
 
-      const url = getShareUrl()
-      const traceId = createOperationalTraceId('mobile-access-blocked')
       const mobileVisitorId = getOrCreateMobileVisitorId()
+      const handoffId = createVisitorId()
+      const url = getShareUrl({ handoffId, mobileVisitorId })
+      const traceId = createOperationalTraceId('mobile-access-blocked')
       const mobileVisitDate = getKoreanDateLabel()
+      setHandoffId(handoffId)
+      setMobileVisitorId(mobileVisitorId)
       setShareUrl(url)
       setIsOpen(true)
 
@@ -333,6 +349,7 @@ export function MobileUnsupportedDialog() {
           traceId,
           page: window.location.pathname,
           deviceCategory: 'mobile',
+          handoffId,
           handoffUrl: url,
           opsStatus: 'viewed',
           blockReason: 'pc_only_service',
@@ -374,17 +391,28 @@ export function MobileUnsupportedDialog() {
   }, [eventProperties, isOpen])
 
   const handleShare = async () => {
-    const url = shareUrl || getShareUrl()
+    const resolvedMobileVisitorId = mobileVisitorId || getOrCreateMobileVisitorId()
+    const resolvedHandoffId = handoffId || createVisitorId()
+    const url = shareUrl || getShareUrl({
+      handoffId: resolvedHandoffId,
+      mobileVisitorId: resolvedMobileVisitorId,
+    })
     const traceId = createOperationalTraceId('mobile-url-share')
+    if (!handoffId) setHandoffId(resolvedHandoffId)
+    if (!mobileVisitorId) setMobileVisitorId(resolvedMobileVisitorId)
+    if (!shareUrl) setShareUrl(url)
     shareStartedRef.current = true
     setShareState('sharing')
     trackVercelEvent('mobile_url_share_clicked', {
       ...eventProperties,
       checkPoint: 'mobile_url_share',
+      step: 'mobile_url_share',
+      handoffId: resolvedHandoffId,
+      mobileVisitorId: resolvedMobileVisitorId,
       handoffUrl: url,
       traceId,
-        opsStatus: 'started',
-      })
+      opsStatus: 'started',
+    })
 
     try {
       const shareResult = await shareWithKakao(url)
@@ -394,6 +422,9 @@ export function MobileUnsupportedDialog() {
       trackVercelEvent('mobile_url_share_clicked', {
         ...eventProperties,
         checkPoint: 'mobile_url_share',
+        step: 'mobile_url_share',
+        handoffId: resolvedHandoffId,
+        mobileVisitorId: resolvedMobileVisitorId,
         handoffUrl: url,
         traceId,
         opsStatus: 'succeeded',
@@ -418,6 +449,9 @@ export function MobileUnsupportedDialog() {
           opsProperties: {
             ...eventProperties,
             checkPoint: 'mobile_url_share',
+            step: 'mobile_url_share',
+            handoffId: resolvedHandoffId,
+            mobileVisitorId: resolvedMobileVisitorId,
             handoffUrl: url,
             opsStatus: 'failed',
             errorMessage,
