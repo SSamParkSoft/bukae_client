@@ -13,7 +13,10 @@ import {
   mapFollowUpSessionQuestions,
   type ActiveFollowUpQuestion,
 } from '../../lib/followUpChatbot/sessionFlow'
-import { canFinalizePlanning } from '../../lib/planningPredicates'
+import {
+  canFinalizePlanning,
+  hasPlanningWorkspaceEntryMessage,
+} from '../../lib/planningPredicates'
 import type { FinalizedProject } from '../../lib/planningWorkflow'
 import type {
   FollowUpChatbotViewModel,
@@ -31,7 +34,23 @@ interface UseFollowUpChatbotParams {
   projectId: string
   initialSession: PlanningSession | null
   enabled: boolean
+  chatbotEntryHandoffId: string | null
   onSessionChange?: (nextSession: PlanningSession) => void
+}
+
+function shouldDeferInitialChatbotSession(
+  initialSession: PlanningSession | null,
+  chatbotEntryHandoffId: string | null
+): boolean {
+  if (!initialSession || !chatbotEntryHandoffId) return false
+
+  const planningMode = initialSession.planningMode?.toLowerCase() ?? ''
+
+  return (
+    planningMode.includes('pt1') &&
+    !initialSession.readyForApproval &&
+    !hasPlanningWorkspaceEntryMessage(initialSession)
+  )
 }
 
 /** 후속 질문 챗봇의 전체 상태와 동작을 조립하는 최상위 오케스트레이션 훅. */
@@ -39,10 +58,21 @@ export function useFollowUpChatbot({
   projectId,
   initialSession,
   enabled,
+  chatbotEntryHandoffId,
   onSessionChange,
 }: UseFollowUpChatbotParams): FollowUpChatbotViewModel {
-  const [session, setSession] = useState<PlanningSession | null>(initialSession)
-  const [questionQueue, setQuestionQueue] = useState<ActiveFollowUpQuestion[]>(() => mapFollowUpSessionQuestions(initialSession))
+  const resolvedInitialSession = shouldDeferInitialChatbotSession(
+    initialSession,
+    chatbotEntryHandoffId
+  )
+    ? null
+    : initialSession
+  const [session, setSession] = useState<PlanningSession | null>(
+    resolvedInitialSession
+  )
+  const [questionQueue, setQuestionQueue] = useState<ActiveFollowUpQuestion[]>(
+    () => mapFollowUpSessionQuestions(resolvedInitialSession)
+  )
   const [answer, setAnswer] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
@@ -132,7 +162,7 @@ export function useFollowUpChatbot({
 
   useSyncInitialPlanningSession({
     enabled,
-    initialSession,
+    initialSession: resolvedInitialSession,
     appliedSessionRef,
     setSession,
     setQuestionQueue,
@@ -141,6 +171,7 @@ export function useFollowUpChatbot({
   useRefreshPlanningSessionOnChatbotEntry({
     enabled,
     projectId,
+    chatbotEntryHandoffId,
     refreshedProjectIdRef,
     isInitialRefreshRef,
     isMountedRef,
@@ -189,6 +220,7 @@ export function useFollowUpChatbot({
     messages: chatHistory,
     currentQuestions,
     readyBrief,
+    errorMessage,
     answer,
     isSubmitting,
     isComplete,
@@ -197,6 +229,7 @@ export function useFollowUpChatbot({
   }), [
     answer,
     currentQuestions,
+    errorMessage,
     isComplete,
     isSubmitting,
     readyBrief,

@@ -16,17 +16,20 @@ export function AiPlanningFlow({
   projectId,
   mode,
   generationRequestId,
+  chatbotEntryHandoffId,
   feedbackPrompt,
 }: {
   projectId: string
   mode: AiPlanningMode
   generationRequestId: string | null
+  chatbotEntryHandoffId?: string | null
   feedbackPrompt?: FeedbackPromptContent
 }) {
   const { pt1, chatbot, stage } = useAiPlanningRouter({
     projectId,
     isChatbotMode: mode === 'chatbot',
     generationRequestId,
+    chatbotEntryHandoffId: chatbotEntryHandoffId ?? null,
   })
 
   useEffect(() => {
@@ -40,6 +43,10 @@ export function AiPlanningFlow({
   }, [generationRequestId, mode, projectId])
 
   if (mode === 'chatbot') {
+    if (chatbot.errorMessage) {
+      return <PlanningSessionError message={chatbot.errorMessage} />
+    }
+
     return (
       <FollowUpPlanningView
         data={chatbot}

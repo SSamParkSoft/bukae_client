@@ -20,10 +20,12 @@ export function useAiPlanningRouter({
   projectId,
   isChatbotMode,
   generationRequestId,
+  chatbotEntryHandoffId,
 }: {
   projectId: string
   isChatbotMode: boolean
   generationRequestId: string | null
+  chatbotEntryHandoffId: string | null
 }) {
   const shouldRunChatbot = isChatbotMode && !generationRequestId
   const currentWorkflowStep = useSyncExternalStore(
@@ -45,6 +47,7 @@ export function useAiPlanningRouter({
     projectId,
     initialSession: shouldRunChatbot && chatbotInitialSession ? chatbotInitialSession : planningSessionState.session,
     enabled: shouldRunChatbot,
+    chatbotEntryHandoffId,
     onSessionChange: planningSessionState.replaceSession,
   })
 

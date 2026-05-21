@@ -3,16 +3,13 @@
 import { useRouter } from 'next/navigation'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createAppError, resolveAppError } from '@/lib/errors/appError'
-import { enterPlanningWorkspace, getPlanningSession } from '@/lib/services/planning'
 import { startGenerationFromCommand } from '@/lib/services/generations'
-import { hasPlanningWorkspaceEntryMessage } from '@/features/aiPlanning/lib/planningPredicates'
+import { createChatbotEntryHandoff } from '@/features/aiPlanning/lib/chatbotEntryHandoffStorage'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
-import { useAnalyzeWorkflowStore } from '@/store/useAnalyzeWorkflowStore'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
-import type { PlanningSession } from '@/lib/types/domain'
 
 export interface AiPlanningStepAdvanceState {
   canProceedAiPlanning: boolean
@@ -37,9 +34,6 @@ export function useAiPlanningStepAdvance(
   const answeredQuestionIds = useAiPlanningStore((state) => state.answeredQuestionIds)
   const setAdvancingAiPlanning = useAiPlanningStore((state) => state.setAdvancing)
   const setAdvanceError = useAiPlanningStore((state) => state.setAdvanceError)
-  const setChatbotInitialSession = useAiPlanningStore((state) => state.setChatbotInitialSession)
-  const getCachedChatbotSession = useAnalyzeWorkflowStore((state) => state.getCachedChatbotSession)
-  const cacheChatbotSession = useAnalyzeWorkflowStore((state) => state.cacheChatbotSession)
 
   async function advanceAiPlanningToNextWorkflowStep(nextPath: string) {
     if (!projectId || isAdvancingAiPlanning) return
@@ -55,7 +49,7 @@ export function useAiPlanningStepAdvance(
       }
 
       if (aiPlanningNextTarget === 'chatbot') {
-        await enterFollowUpChatbotWorkspaceOnce()
+        openFollowUpChatbotWorkspace()
         return
       }
 
@@ -75,66 +69,24 @@ export function useAiPlanningStepAdvance(
     }
   }
 
-  function shouldSubmitWorkspaceEntry(session: PlanningSession): boolean {
-    const planningMode = session.planningMode?.toLowerCase() ?? ''
-
-    return (
-      session.planningSessionId === planningSessionId &&
-      planningMode.includes('pt1') &&
-      !session.readyForApproval &&
-      !hasPlanningWorkspaceEntryMessage(session)
-    )
-  }
-
-  async function getLatestPlanningSessionOrNull(): Promise<PlanningSession | null> {
-    return getPlanningSession(projectId!).catch(() => null)
-  }
-
-  function applyChatbotSession(session: PlanningSession | null) {
-    if (!session) return
-
-    const nextPlanningSessionId = session.planningSessionId ?? planningSessionId
-    if (nextPlanningSessionId) {
-      cacheChatbotSession(nextPlanningSessionId, session)
-    }
-    setChatbotInitialSession(session)
-  }
-
-  async function enterFollowUpChatbotWorkspaceOnce() {
-    if (planningSessionId) {
-      const cachedSession = getCachedChatbotSession(planningSessionId)
-      if (cachedSession) {
-        setChatbotInitialSession(cachedSession)
-      } else {
-        const latestSession = await getLatestPlanningSessionOrNull()
-        if (latestSession && !shouldSubmitWorkspaceEntry(latestSession)) {
-          applyChatbotSession(latestSession)
-        } else {
-          let workspaceEntryError: unknown = null
-          const chatbotSession = await enterPlanningWorkspace(projectId!, {
-            planningSessionId,
-            answeredQuestionIds,
-            answeredCount: answeredQuestionIds.length,
-          }).catch((error) => {
-            workspaceEntryError = error
-            return null
-          })
-          const recoveredSession = chatbotSession ?? await getLatestPlanningSessionOrNull()
-
-          applyChatbotSession(recoveredSession)
-          if (!recoveredSession && workspaceEntryError) {
-            throw workspaceEntryError
-          }
-        }
-      }
+  function openFollowUpChatbotWorkspace() {
+    if (!planningSessionId) {
+      throw new Error('후속 질문 세션 정보가 없습니다.')
     }
 
-    if (!useAiPlanningStore.getState().chatbotInitialSession) {
-      throw new Error('후속 질문 세션을 준비하지 못했습니다.')
+    const handoffId = createChatbotEntryHandoff({
+      projectId: projectId!,
+      planningSessionId,
+      answeredQuestionIds,
+    })
+
+    if (!handoffId) {
+      throw new Error('후속 질문 진입 정보를 저장하지 못했습니다.')
     }
 
     const params = new URLSearchParams({ projectId: projectId! })
     params.set('mode', 'chatbot')
+    params.set('handoff', handoffId)
     markWorkflowStepCompleted(projectId!, 'planning')
     router.push(`/ai-planning?${params.toString()}`)
   }

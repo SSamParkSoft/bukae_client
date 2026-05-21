@@ -7,6 +7,10 @@ import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { getPlanningSession } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
+  POLLING_MAX_DURATION_MS,
+  POLLING_WARNING_THRESHOLD_MS,
+} from '@/lib/utils/pollingThresholds'
+import {
   FOLLOW_UP_STAGE_MESSAGES,
   type FollowUpStageMessage,
 } from '../../../lib/followUpChatbot/messages'
@@ -118,6 +122,8 @@ export function usePollNextFollowUpQuestion(params: {
     let cancelled = false
     isPollingRef.current = true
     const traceId = createOperationalTraceId('chatbot-next-question-polling')
+    const startedAt = Date.now()
+    let hasWarnedSlowPolling = false
     debugPolling('[followUpChatbot] poll started', guardSnapshot)
 
     async function pollPlanning() {
@@ -126,14 +132,16 @@ export function usePollNextFollowUpQuestion(params: {
 
       for (let i = 0; i < PLANNING_POLLING_LIMIT; i += 1) {
         if (cancelled) return
+        const attempt = i + 1
 
         try {
           const nextSession = await getPlanningSession(projectId)
           applySession(nextSession)
           const nextQuestions = mapSessionQuestions(nextSession)
+          const elapsedMs = Date.now() - startedAt
           debugPolling('[followUpChatbot] poll tick resolved', {
             projectId,
-            attempt: i + 1,
+            attempt,
             session: getPlanningDebugSnapshot(nextSession),
             mappedQuestionCount: nextQuestions.length,
           })
@@ -159,6 +167,29 @@ export function usePollNextFollowUpQuestion(params: {
             return
           }
 
+          if (elapsedMs >= POLLING_WARNING_THRESHOLD_MS && !hasWarnedSlowPolling) {
+            hasWarnedSlowPolling = true
+            trackVercelEvent('ai_planning_question_polling_slow', {
+              projectId,
+              source: 'follow_up_chatbot_polling',
+              phase: 'polling_slow',
+              feature: 'ai_planning',
+              checkPoint: 'chatbot_next_question_polling',
+              flow: 'ai_planning',
+              step: 'chatbot_next_question_polling',
+              traceId,
+              errorCategory: 'timeout_error',
+              errorMessage: 'PT2 질문 준비 polling 2분 초과',
+              pollingAttempts: attempt,
+              pollingElapsedMs: elapsedMs,
+              isRevising,
+            })
+          }
+
+          if (elapsedMs >= POLLING_MAX_DURATION_MS) {
+            break
+          }
+
           await sleep(POLLING_INTERVAL_MS)
         } catch (error) {
           reportOperationalError(error, {
@@ -171,8 +202,8 @@ export function usePollNextFollowUpQuestion(params: {
             opsProperties: {
               source: 'follow_up_chatbot_polling',
               phase: 'fetch',
-              pollingAttempts: i + 1,
-              pollingElapsedMs: (i + 1) * POLLING_INTERVAL_MS,
+              pollingAttempts: attempt,
+              pollingElapsedMs: Date.now() - startedAt,
               isRevising,
             },
           })
@@ -194,6 +225,7 @@ export function usePollNextFollowUpQuestion(params: {
       }
 
       const timeoutMessage = 'PT2 질문 준비 시간이 초과되었습니다.'
+      const timeoutElapsedMs = Date.now() - startedAt
       trackVercelEvent('ai_planning_question_failed', {
         projectId,
         source: 'follow_up_chatbot_polling',
@@ -206,7 +238,7 @@ export function usePollNextFollowUpQuestion(params: {
         errorCategory: 'timeout_error',
         errorMessage: timeoutMessage,
         pollingAttempts: PLANNING_POLLING_LIMIT,
-        pollingElapsedMs: PLANNING_POLLING_LIMIT * POLLING_INTERVAL_MS,
+        pollingElapsedMs: timeoutElapsedMs,
         isRevising,
       })
       setErrorMessage(timeoutMessage)

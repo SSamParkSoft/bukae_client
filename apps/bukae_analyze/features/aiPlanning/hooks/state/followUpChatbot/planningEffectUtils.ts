@@ -1,9 +1,10 @@
 import type { PlanningSession } from '@/lib/types/domain'
 import { createFollowUpQuestionWorkflow } from '@/features/aiPlanning/lib/followUpChatbot/workflow'
 import { canFinalizePlanning } from '@/features/aiPlanning/lib/planningPredicates'
+import { POLLING_MAX_DURATION_MS } from '@/lib/utils/pollingThresholds'
 
 export const POLLING_INTERVAL_MS = 5000
-export const PLANNING_POLLING_LIMIT = 120
+export const PLANNING_POLLING_LIMIT = Math.ceil(POLLING_MAX_DURATION_MS / POLLING_INTERVAL_MS)
 
 export function getPlanningDebugSnapshot(session: PlanningSession | null) {
   return {
