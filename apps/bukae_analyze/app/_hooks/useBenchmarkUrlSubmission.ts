@@ -2,10 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
-import { createProject, submitBenchmark } from '@/lib/services/projects'
+import { createAnalysisHandoff } from '@/lib/storage/analysisHandoffStorage'
 
 export function useBenchmarkUrlSubmission() {
   const router = useRouter()
@@ -24,38 +23,31 @@ export function useBenchmarkUrlSubmission() {
 
     setIsSubmitting(true)
     setSubmitError(null)
-    let projectId: string | null = null
     const traceId = createOperationalTraceId('benchmark-url-submit')
+
     try {
-      const project = await createProject()
-      projectId = project.projectId
-      await submitBenchmark(project.projectId, benchmarkUrl.trim())
-      trackVercelEvent('analysis_started', {
-        projectId: project.projectId,
-        source: 'benchmark_url_submission',
-        feature: 'analysis',
-        checkPoint: 'benchmark_url_submit',
-        flow: 'analysis',
-        step: 'benchmark_url_submit',
-        traceId,
-      })
-      router.push(`/analysis?projectId=${encodeURIComponent(project.projectId)}`)
+      const handoffId = createAnalysisHandoff(benchmarkUrl.trim())
+
+      if (!handoffId) {
+        throw new Error('분석 요청 정보를 저장하지 못했습니다.')
+      }
+
+      router.push(`/analysis?handoff=${encodeURIComponent(handoffId)}`)
     } catch (err) {
       const diagnostic = reportOperationalError(err, {
         eventName: 'analysis_failed',
         appErrorContext: 'benchmark_url_submit',
-        projectId,
+        projectId: null,
         feature: 'analysis',
         checkPoint: 'benchmark_url_submit',
         traceId,
         opsProperties: {
           source: 'benchmark_url_submission',
-          phase: projectId ? 'submit_benchmark' : 'create_project',
+          phase: 'handoff',
           hasBenchmarkUrl: Boolean(benchmarkUrl.trim()),
         },
       })
       setSubmitError(diagnostic.userMessage)
-    } finally {
       setIsSubmitting(false)
     }
   }
