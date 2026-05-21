@@ -227,16 +227,31 @@ export async function getProjectTimeline(projectId: string): Promise<OpsTimeline
     getRecentVercelAnalyticsRows(),
     getRecentSentryRows(),
   ])
+  const projectOpsRows = opsRows.filter((row) => row.project_id === projectId)
+  const projectVercelRows = vercelRows.filter((row) => getVercelProjectId(row) === projectId)
+  const actionIds = new Set(
+    [
+      ...projectOpsRows.map((row) => getString(row.metadata.actionId) ?? getString(row.metadata.traceId)),
+      ...projectVercelRows.map(getVercelActionId),
+    ].filter(Boolean)
+  )
+  const userEmails = new Set(
+    [
+      ...projectOpsRows.map(getOpsEventUserEmail),
+      ...projectVercelRows.map(getVercelUserEmail),
+    ].filter(Boolean)
+  )
 
   return sortTimeline([
-    ...opsRows
-      .filter((row) => row.project_id === projectId)
-      .map(toOpsTimelineItem),
-    ...vercelRows
-      .filter((row) => getVercelProjectId(row) === projectId)
-      .map(toVercelTimelineItem),
+    ...projectOpsRows.map(toOpsTimelineItem),
+    ...projectVercelRows.map(toVercelTimelineItem),
     ...sentryRows
-      .filter((row) => getSentryRowCorrelationFields(row).projectId === projectId)
+      .filter((row) => {
+        const correlation = getSentryRowCorrelationFields(row)
+        return correlation.projectId === projectId ||
+          Boolean((correlation.actionId || correlation.traceId) && actionIds.has(correlation.actionId ?? correlation.traceId)) ||
+          Boolean(correlation.userEmail && userEmails.has(correlation.userEmail))
+      })
       .map(toSentryTimelineItem),
   ]).slice(0, 120)
 }
