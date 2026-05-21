@@ -49,6 +49,21 @@ store를 검토할 수 있는 예외 조건:
 - 상태의 lifecycle이 특정 페이지보다 길고, localStorage/API만으로 복원하기 어렵다.
 - 대안 설계를 비교했을 때 store가 코드량과 상태 추적 난이도를 명확히 낮춘다.
 
+## 라우팅 우선 UX 원칙
+
+- 버튼 클릭 후 전체 화면 로딩이 필요한 플로우는 라우팅을 우선한다.
+- 사용자가 클릭한 화면에 머무른 채 긴 API 요청을 기다리게 하지 않는다.
+- 목적지 화면에 먼저 진입시키고, 그 화면의 콘텐츠 영역에서 로딩/진행 상태를 보여준다.
+- 오른쪽 하단 다음 단계 카드처럼 현재 화면 위에 보조 UI가 올라오는 경우는 예외다. 이 경우에는 카드 내부 pending 상태가 더 자연스러울 수 있다.
+- 라우팅 우선 처리를 위해 새 store를 만들지 않는다. URL query, server route, local hook, session/localStorage keyed state를 우선 검토한다.
+
+적용 우선순위:
+
+1. 로그인/OAuth: 버튼 클릭 후 외부 OAuth 또는 finalize 로딩 화면으로 즉시 이동한다. 현재 finalize 로딩 화면은 유지한다.
+2. 홈 URL 제출: 홈에서 `createProject()`와 `submitBenchmark()`를 모두 기다린 뒤 이동하지 않는다. 먼저 분석 단계 화면으로 이동하고, 해당 화면에서 project 생성/benchmark 제출/분석 로딩을 처리하는 구조를 검토한다.
+3. 전체 화면 단계 전환: 화면 전체가 바뀌는 버튼은 목적지 route를 먼저 열고 목적지에서 loading/error를 책임진다.
+4. Workflow next card: 오른쪽 하단 카드가 현재 화면 위에 뜨는 보조 액션이면 route-first를 강제하지 않는다.
+
 ## 우선순위
 
 ### P0. SSR 경계와 인증 초기화 정리
@@ -240,6 +255,8 @@ store를 검토할 수 있는 예외 조건:
 대상:
 
 - `app/_hooks/useBenchmarkUrlSubmission.ts`
+- `app/_components/AnalyzeHomeBenchmarkSubmission.tsx`
+- `app/_components/BenchmarkUrlSubmissionForm.tsx`
 - `components/feedback/FeedbackPrompt.tsx`
 - `app/_components/MobileUnsupportedDialog.tsx`
 - `app/_components/MobileHandoffPcTracker.tsx`
@@ -247,7 +264,10 @@ store를 검토할 수 있는 예외 조건:
 
 수정 방향:
 
-- `useBenchmarkUrlSubmission`의 `createProject` + `submitBenchmark` 연쇄 호출은 server action 또는 route handler 경유로 이동 가능한지 검토한다. 당장 이동하지 않더라도 `startBenchmarkAnalysis` command 함수로 감싸 hook을 폼 상태 위주로 줄인다.
+- `useBenchmarkUrlSubmission`의 `createProject` + `submitBenchmark` 연쇄 호출은 현재 홈 화면에서 모두 기다린 뒤 `/analysis?projectId=...`로 이동한다. 이 흐름은 route-first UX에 맞게 재설계한다.
+- 홈 submit은 입력값 검증 후 즉시 분석 단계 route로 이동한다.
+- 목적지 분석 화면에서 project 생성, benchmark 제출, polling 시작, 실패 복구 UI를 책임지게 한다.
+- 구현안은 URL에 원본 URL을 직접 노출할지, session/localStorage keyed handoff를 쓸지 먼저 비교한다. 민감하지 않은 URL이라도 길이/인코딩/공유 가능성 때문에 신중히 결정한다.
 - `FeedbackPrompt`는 `useSearchParams`, `useAuthStore`, local storage 구독이 함께 있으므로 `useFeedbackPrompt` hook으로 분리한다.
 - `MobileUnsupportedDialog`는 500라인 이상이므로 device detection, Kakao share payload, tracking, modal view를 분리한다.
 - 브라우저 API 접근은 `lib/browser/*` 또는 feature hook에 고립하고 UI 컴포넌트에서는 파생된 boolean/string만 받는다.
