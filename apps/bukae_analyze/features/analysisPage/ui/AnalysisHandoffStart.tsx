@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { AlertTriangle } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -112,6 +113,7 @@ function getHandoffStartRequest(handoffId: string): Promise<string> {
 }
 
 export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
+  const router = useRouter()
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState<ResolvedAppError | null>(null)
   const [startedProjectId, setStartedProjectId] = useState<string | null>(null)
@@ -125,8 +127,8 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
 
         if (!cancelled) {
           const nextPath = `/analysis?projectId=${encodeURIComponent(projectId)}`
-          window.history.replaceState(window.history.state, '', nextPath)
           setStartedProjectId(projectId)
+          router.replace(nextPath)
         }
       } catch (err) {
         if (cancelled) return
@@ -164,7 +166,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
     return () => {
       cancelled = true
     }
-  }, [attempt, handoffId])
+  }, [attempt, handoffId, router])
 
   if (startedProjectId) {
     return (
