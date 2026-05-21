@@ -238,11 +238,12 @@ export default async function DashboardPage() {
           <Panel title="모바일 핸드오프" icon={<Smartphone className="size-4 text-sky-300" />} href="/dashboard/mobile-handoff">
             <div className="grid gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
               {[
-                ['모바일 방문', dashboard.mobileHandoff.totalVisits],
-                ['이탈', dashboard.mobileHandoff.abandoned],
-                ['공유 성공', dashboard.mobileHandoff.shareSucceeded],
-                ['전환율', `${dashboard.mobileHandoff.shareConversionRate}%`],
-              ].map(([label, value]) => (
+                    ['모바일 방문', dashboard.mobileHandoff.totalVisits],
+                    ['이탈', dashboard.mobileHandoff.abandoned],
+                    ['공유 성공', dashboard.mobileHandoff.shareSucceeded],
+                    ['PC 접근', dashboard.mobileHandoff.pcOpened],
+                    ['PC 사용률', `${dashboard.mobileHandoff.pcUsageRate}%`],
+                  ].map(([label, value]) => (
                 <div key={label} className="min-h-20 bg-[#10161d] p-5">
                   <p className="text-sm text-white/50">{label}</p>
                   <p className="mt-2 text-lg font-semibold tracking-normal text-white">{value}</p>

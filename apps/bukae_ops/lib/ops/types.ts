@@ -10,6 +10,7 @@ export const OPS_EVENT_NAMES = [
   'mobile_access_abandoned',
   'mobile_url_share_clicked',
   'mobile_url_share_failed',
+  'mobile_handoff_pc_opened',
 ] as const
 
 export type OpsEventName = typeof OPS_EVENT_NAMES[number]

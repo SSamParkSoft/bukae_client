@@ -13,8 +13,12 @@ export interface OpsEventViewModel {
   createdAt: string
   createdAtLabel: string
   projectId: string | null
+  handoffId: string | null
+  mobileVisitorId: string | null
   userEmail: string | null
   page: string
+  displayUrl: string
+  deviceCategory: string | null
   flow: string
   flowLabel: string
   step: string
@@ -268,8 +272,14 @@ export interface OpsMobileHandoffViewModel {
   shareAttempts: number
   shareSucceeded: number
   shareFailed: number
+  pcOpened: number
+  sharedButNotOpened: number
+  pcOpenedWithoutUse: number
+  pcUsedAfterOpen: number
   abandonRate: number
   shareConversionRate: number
+  pcOpenRate: number
+  pcUsageRate: number
   recentEvents: OpsEventViewModel[]
 }
 
@@ -365,6 +375,7 @@ const stepLabels: Record<string, string> = {
   reference_url: '레퍼런스 URL 제출',
   result_view: '분석 결과 로딩',
   mobile_pc_handoff: '모바일 PC 전환 안내',
+  mobile_pc_open: 'PC 핸드오프 URL 진입',
   planning_setup_submit: '기획 입력 제출',
   ai_planning_answer: 'AI 기획 답변 제출',
   shooting_guide_generation: '촬영 가이드 생성',
@@ -528,8 +539,12 @@ function toEventViewModel(event: OpsEventRow): OpsEventViewModel {
     createdAt: event.created_at,
     createdAtLabel: formatDate(event.created_at),
     projectId: event.project_id ?? getString(metadata.projectId),
+    handoffId: getString(metadata.handoffId),
+    mobileVisitorId: getString(metadata.mobileVisitorId),
     userEmail: getOpsEventUserEmail(event),
     page: getString(metadata.page) ?? 'unknown',
+    displayUrl: getString(metadata.handoffUrl) ?? getString(metadata.landingPath) ?? getString(metadata.page) ?? 'unknown',
+    deviceCategory: getString(metadata.deviceCategory),
     flow,
     flowLabel: flowLabels[flow] ?? flow,
     step,
@@ -695,12 +710,47 @@ export function createUserProjectSummaries(events: OpsEventViewModel[], userEmai
 }
 
 function createMobileHandoff(events: OpsEventViewModel[]): OpsMobileHandoffViewModel {
-  const visits = events.filter((e) => e.status === 'viewed').length
-  const abandoned = events.filter((e) => e.status === 'abandoned').length
-  const shareAttempts = events.filter((e) => e.status === 'started').length
-  const shareSucceeded = events.filter((e) => e.status === 'succeeded').length
-  const shareFailed = events.filter((e) => e.status === 'failed').length
-  const recentEvents = [...events].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 50)
+  const mobileHandoffEvents = events.filter((event) =>
+    event.step === 'mobile_pc_handoff' ||
+    event.step === 'mobile_url_share' ||
+    event.step === 'mobile_pc_open' ||
+    event.eventName === 'mobile_url_share_clicked' ||
+    event.eventName === 'mobile_url_share_failed' ||
+    Boolean(event.handoffId)
+  )
+  const visits = events.filter((e) => e.step === 'mobile_pc_handoff' && e.status === 'viewed').length
+  const abandoned = events.filter((e) => e.step === 'mobile_pc_handoff' && e.status === 'abandoned').length
+  const shareEvents = events.filter((e) => e.step === 'mobile_url_share' || e.eventName === 'mobile_url_share_clicked' || e.eventName === 'mobile_url_share_failed')
+  const shareAttempts = shareEvents.filter((e) => e.status === 'started').length
+  const shareSucceededEvents = shareEvents.filter((e) => e.status === 'succeeded')
+  const shareSucceeded = shareSucceededEvents.length
+  const shareFailed = shareEvents.filter((e) => e.status === 'failed').length
+  const pcOpenedEvents = events.filter((e) => e.step === 'mobile_pc_open' && e.status === 'succeeded')
+  const pcOpened = countDistinct(pcOpenedEvents, (event) => event.handoffId)
+  const sharedHandoffIds = new Set(shareSucceededEvents.map((event) => event.handoffId).filter((handoffId): handoffId is string => Boolean(handoffId)))
+  const pcOpenedHandoffIds = new Set(pcOpenedEvents.map((event) => event.handoffId).filter((handoffId): handoffId is string => Boolean(handoffId)))
+  const usedAfterOpenHandoffIds = new Set<string>()
+
+  pcOpenedEvents.forEach((openedEvent) => {
+    if (!openedEvent.handoffId) return
+
+    const usedAfterOpen = events.some((event) =>
+      event.handoffId === openedEvent.handoffId &&
+      event.createdAt > openedEvent.createdAt &&
+      event.step !== 'mobile_pc_handoff' &&
+      event.step !== 'mobile_url_share' &&
+      event.step !== 'mobile_pc_open'
+    )
+
+    if (usedAfterOpen) {
+      usedAfterOpenHandoffIds.add(openedEvent.handoffId)
+    }
+  })
+
+  const sharedButNotOpened = Array.from(sharedHandoffIds).filter((handoffId) => !pcOpenedHandoffIds.has(handoffId)).length
+  const pcUsedAfterOpen = usedAfterOpenHandoffIds.size
+  const pcOpenedWithoutUse = Math.max(0, pcOpened - pcUsedAfterOpen)
+  const recentEvents = [...mobileHandoffEvents].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 50)
 
   return {
     totalVisits: visits,
@@ -708,8 +758,14 @@ function createMobileHandoff(events: OpsEventViewModel[]): OpsMobileHandoffViewM
     shareAttempts,
     shareSucceeded,
     shareFailed,
+    pcOpened,
+    sharedButNotOpened,
+    pcOpenedWithoutUse,
+    pcUsedAfterOpen,
     abandonRate: ratio(abandoned, visits),
     shareConversionRate: ratio(shareSucceeded, visits),
+    pcOpenRate: ratio(pcOpened, shareSucceeded),
+    pcUsageRate: ratio(pcUsedAfterOpen, pcOpened),
     recentEvents,
   }
 }
@@ -1347,8 +1403,11 @@ export function createOpsDashboardViewModel({
   flowDropoffPeriod?: OpsFlowDropoffPeriodOption
 }): OpsDashboardViewModel {
   const eventModels = createOpsEventViewModels(events)
-  const mobileEvents = eventModels.filter((e) => e.step === 'mobile_pc_handoff')
-  const coreEvents = eventModels.filter((e) => e.step !== 'mobile_pc_handoff')
+  const coreEvents = eventModels.filter((e) =>
+    e.step !== 'mobile_pc_handoff' &&
+    e.step !== 'mobile_url_share' &&
+    e.step !== 'mobile_pc_open'
+  )
   const failedEvents = coreEvents.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0))
   const stageCounts = failedEvents.reduce<Map<string, number>>((acc, event) => {
     const key = `${event.flowLabel} / ${event.stepLabel}`
@@ -1392,7 +1451,7 @@ export function createOpsDashboardViewModel({
     uxBlockers: createUxBlockers(coreEvents),
     unknownErrors: createUnknownErrors(coreEvents),
     sentryIssues: createSentryIssues(coreEvents, sentryEvents),
-    mobileHandoff: createMobileHandoff(mobileEvents),
+    mobileHandoff: createMobileHandoff(eventModels),
     deployHealth: createDeployHealth({
       events: coreEvents,
       sentryEvents,
