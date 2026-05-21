@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createSentryEvent, normalizeMetadata } from '@/lib/ops/events'
+import { getSentryCorrelationFields } from '@/lib/ops/sentryMetadata'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
   const event = isRecord(data.event) ? data.event : null
   const error = isRecord(data.error) ? data.error : null
   const issue = isRecord(data.issue) ? data.issue : null
+  const metadata = normalizeMetadata(payload)
+  const correlation = getSentryCorrelationFields(metadata)
 
   await createSentryEvent({
     issueId: pickString(event, ['issue_id']) ?? pickString(issue, ['id']) ?? pickString(error, ['issue_id']),
@@ -55,7 +58,14 @@ export async function POST(request: Request) {
     environment: pickString(event, ['environment']),
     release: pickString(event, ['release']),
     webUrl: pickString(error, ['web_url']) ?? pickString(issue, ['web_url']),
-    metadata: normalizeMetadata(payload),
+    projectId: correlation.projectId,
+    userEmail: correlation.userEmail,
+    traceId: correlation.traceId,
+    actionId: correlation.actionId,
+    feature: correlation.feature,
+    checkPoint: correlation.checkPoint,
+    path: correlation.path,
+    metadata,
   })
 
   return NextResponse.json({ ok: true })

@@ -35,6 +35,13 @@ export interface SentryEventRow {
   environment: string | null
   release: string | null
   web_url: string | null
+  project_id: string | null
+  user_email: string | null
+  trace_id: string | null
+  action_id: string | null
+  feature: string | null
+  check_point: string | null
+  path: string | null
   metadata: Record<string, unknown>
   received_at: string
 }

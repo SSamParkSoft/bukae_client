@@ -4,6 +4,8 @@ import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { requireOpsSession } from '@/lib/auth/session'
 import { createOpsEventViewModels, type OpsEventViewModel } from '@/lib/ops/dashboardViewModel'
 import { getOpsEventsByProjectId } from '@/lib/ops/events'
+import { getProjectTimeline } from '@/lib/ops/timeline'
+import { TimelineTable } from '@/app/dashboard/_components/TimelineTable'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,9 +62,12 @@ export default async function ProjectEventsPage({
   await requireOpsSession()
 
   const { projectId } = await params
-  const events = await getOpsEventsByProjectId(projectId)
+  const [events, timeline] = await Promise.all([
+    getOpsEventsByProjectId(projectId),
+    getProjectTimeline(projectId),
+  ])
 
-  if (events.length === 0) notFound()
+  if (events.length === 0 && timeline.length === 0) notFound()
 
   const eventViewModels = createOpsEventViewModels(events)
 
@@ -87,6 +92,16 @@ export default async function ProjectEventsPage({
       </header>
 
       <div className="mx-auto max-w-6xl px-6 py-8">
+        <section className="mb-6 rounded-lg border border-white/10 bg-white/6">
+          <div className="border-b border-white/10 px-5 py-4">
+            <h2 className="text-base font-semibold tracking-normal text-white">연결 타임라인</h2>
+            <p className="mt-1 text-sm text-white/45">
+              운영 이벤트, 사용자 행동 이벤트, Sentry 오류를 시간순으로 묶어 봅니다.
+            </p>
+          </div>
+          <TimelineTable items={timeline} />
+        </section>
+
         <section className="rounded-lg border border-white/10 bg-white/6">
           <div className="border-b border-white/10 px-5 py-4">
             <h2 className="text-base font-semibold tracking-normal text-white">수신 로그</h2>
