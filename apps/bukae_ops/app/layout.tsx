@@ -2,7 +2,7 @@ import './globals.css'
 import type { ReactNode } from 'react'
 
 export const metadata = {
-  title: 'Bukae Ops',
+  title: 'Bukae Operations',
   description: 'Internal operations dashboard for Bukae',
 }
 

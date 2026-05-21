@@ -21,7 +21,7 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0b0f14] px-6 text-white">
       <section className="w-full max-w-sm rounded-lg border border-white/10 bg-white/6 p-8">
-        <p className="text-sm font-medium text-white/50">Bukae Ops</p>
+        <p className="text-sm font-medium text-white/50">Bukae Operations</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-normal text-white">
           운영 대시보드 로그인
         </h1>

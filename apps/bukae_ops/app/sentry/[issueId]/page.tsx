@@ -6,6 +6,7 @@ import { getSentryEventsByIssueId } from '@/lib/ops/events'
 import { getSentryRowCorrelationFields } from '@/lib/ops/sentryMetadata'
 import { getSentryIssueTimeline } from '@/lib/ops/timeline'
 import { TimelineTable } from '@/app/dashboard/_components/TimelineTable'
+import { OpsShell } from '@/app/dashboard/_components/OpsSidebar'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export default async function SentryIssuePage({
 }: {
   params: Promise<{ issueId: string }>
 }) {
-  await requireOpsSession()
+  const session = await requireOpsSession()
 
   const { issueId } = await params
   const events = await getSentryEventsByIssueId(issueId)
@@ -40,7 +41,7 @@ export default async function SentryIssuePage({
   const timeline = await getSentryIssueTimeline(events)
 
   return (
-    <main className="min-h-screen bg-[#0b0f14] text-white">
+    <OpsShell userEmail={session.user?.email}>
       <header className="border-b border-white/10 bg-[#10161d]">
         <div className="mx-auto max-w-6xl px-6 py-4">
           <Link
@@ -170,6 +171,6 @@ export default async function SentryIssuePage({
           </div>
         </section>
       </div>
-    </main>
+    </OpsShell>
   )
 }

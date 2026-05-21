@@ -1,7 +1,9 @@
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
+import { requireOpsSession } from '@/lib/auth/session'
+import { OpsShell } from './OpsSidebar'
 
-export function DashboardPageFrame({
+export async function DashboardPageFrame({
   title,
   description,
   children,
@@ -10,26 +12,21 @@ export function DashboardPageFrame({
   description: string
   children: React.ReactNode
 }) {
+  const session = await requireOpsSession()
+
   return (
-    <main className="min-h-screen bg-[#0b0f14] text-white">
+    <OpsShell userEmail={session.user?.email}>
       <header className="border-b border-white/10 bg-[#10161d]">
         <div className="mx-auto max-w-7xl px-6 py-4">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"
-          >
-            <ArrowLeft className="size-4" />
-            대시보드
-          </Link>
-          <div className="mt-4">
-            <p className="text-sm font-medium text-white/50">Bukae Ops</p>
+          <div>
+            <p className="text-sm font-medium text-white/50">운영 대시보드</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-normal text-white">{title}</h1>
             <p className="mt-2 text-sm text-white/50">{description}</p>
           </div>
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-6 py-8">{children}</div>
-    </main>
+    </OpsShell>
   )
 }
 

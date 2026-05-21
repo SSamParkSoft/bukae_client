@@ -6,6 +6,7 @@ import { createOpsEventViewModels, type OpsEventViewModel } from '@/lib/ops/dash
 import { getOpsEventsByProjectId } from '@/lib/ops/events'
 import { getProjectTimeline } from '@/lib/ops/timeline'
 import { TimelineTable } from '@/app/dashboard/_components/TimelineTable'
+import { OpsShell } from '@/app/dashboard/_components/OpsSidebar'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,7 +60,7 @@ export default async function ProjectEventsPage({
 }: {
   params: Promise<{ projectId: string }>
 }) {
-  await requireOpsSession()
+  const session = await requireOpsSession()
 
   const { projectId } = await params
   const [events, timeline] = await Promise.all([
@@ -72,7 +73,7 @@ export default async function ProjectEventsPage({
   const eventViewModels = createOpsEventViewModels(events)
 
   return (
-    <main className="min-h-screen bg-[#0b0f14] text-white">
+    <OpsShell userEmail={session.user?.email}>
       <header className="border-b border-white/10 bg-[#10161d]">
         <div className="mx-auto max-w-6xl px-6 py-4">
           <Link
@@ -175,6 +176,6 @@ export default async function ProjectEventsPage({
           </div>
         </section>
       </div>
-    </main>
+    </OpsShell>
   )
 }

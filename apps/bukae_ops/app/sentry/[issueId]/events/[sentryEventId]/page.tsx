@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { requireOpsSession } from '@/lib/auth/session'
 import { getSentryEventById } from '@/lib/ops/events'
+import { OpsShell } from '@/app/dashboard/_components/OpsSidebar'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export default async function SentryEventDetailPage({
 }: {
   params: Promise<{ issueId: string; sentryEventId: string }>
 }) {
-  await requireOpsSession()
+  const session = await requireOpsSession()
 
   const { issueId, sentryEventId } = await params
   const event = await getSentryEventById(sentryEventId)
@@ -37,7 +38,7 @@ export default async function SentryEventDetailPage({
   if (!event || event.issue_id !== issueId) notFound()
 
   return (
-    <main className="min-h-screen bg-[#0b0f14] text-white">
+    <OpsShell userEmail={session.user?.email}>
       <header className="border-b border-white/10 bg-[#10161d]">
         <div className="mx-auto max-w-5xl px-6 py-4">
           <Link
@@ -98,6 +99,6 @@ export default async function SentryEventDetailPage({
           </pre>
         </section>
       </div>
-    </main>
+    </OpsShell>
   )
 }
