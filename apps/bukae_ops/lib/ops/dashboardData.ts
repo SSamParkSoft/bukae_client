@@ -1,14 +1,25 @@
 import 'server-only'
 
-import { createOpsEventViewModels, createOpsDashboardViewModel, createUserProjectSummaries } from './dashboardViewModel'
+import {
+  createOpsEventViewModels,
+  createOpsDashboardViewModel,
+  createUserProjectSummaries,
+  type OpsFlowDropoffPeriodOption,
+} from './dashboardViewModel'
 import { getOpsDashboardData } from './events'
 
-export async function getOpsDashboardViewModel() {
-  const dashboardData = await getOpsDashboardData()
+export async function getOpsDashboardViewModel(options: {
+  flowDropoffPeriod?: OpsFlowDropoffPeriodOption
+  includeAllEvents?: boolean
+} = {}) {
+  const dashboardData = await getOpsDashboardData({
+    includeAllEvents: options.includeAllEvents,
+  })
 
   return createOpsDashboardViewModel({
     events: dashboardData.dashboardEvents,
     sentryEvents: dashboardData.recentSentryEvents,
+    flowDropoffPeriod: options.flowDropoffPeriod,
   })
 }
 

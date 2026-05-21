@@ -59,6 +59,10 @@ export interface OpsDashboardData {
   dashboardEvents: OpsEventRow[]
 }
 
+interface OpsDashboardDataOptions {
+  includeAllEvents?: boolean
+}
+
 function getKSTDateStart(daysAgo: number): string {
   const KST_OFFSET = 9 * 60 * 60 * 1000
   const kstNow = Date.now() + KST_OFFSET
@@ -66,18 +70,46 @@ function getKSTDateStart(daysAgo: number): string {
   return new Date(kstMidnight - KST_OFFSET - daysAgo * 24 * 60 * 60 * 1000).toISOString()
 }
 
-export async function getOpsDashboardData(): Promise<OpsDashboardData> {
+async function getOpsEventsForDashboard(
+  includeAllEvents: boolean,
+  since: string
+): Promise<OpsEventRow[]> {
+  const supabase = getSupabaseAdminClient()
+  const pageSize = 1000
+  const events: OpsEventRow[] = []
+
+  for (let page = 0; page < 50; page += 1) {
+    const from = page * pageSize
+    const to = from + pageSize - 1
+    let query = supabase
+      .from('ops_events')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, to)
+
+    if (!includeAllEvents) {
+      query = query.gte('created_at', since)
+    }
+
+    const { data, error } = await query
+    if (error) throw error
+
+    const rows = (data ?? []) as OpsEventRow[]
+    events.push(...rows)
+
+    if (rows.length < pageSize) break
+  }
+
+  return events
+}
+
+export async function getOpsDashboardData(options: OpsDashboardDataOptions = {}): Promise<OpsDashboardData> {
   const supabase = getSupabaseAdminClient()
   const today = getKSTDateStart(0)
   const since = getKSTDateStart(7)
 
-  const [eventsResult, sentryResult] = await Promise.all([
-    supabase
-      .from('ops_events')
-      .select('*')
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(1000),
+  const [recentEvents, sentryResult] = await Promise.all([
+    getOpsEventsForDashboard(Boolean(options.includeAllEvents), since),
     supabase
       .from('sentry_events')
       .select('*')
@@ -86,10 +118,8 @@ export async function getOpsDashboardData(): Promise<OpsDashboardData> {
       .limit(100),
   ])
 
-  if (eventsResult.error) throw eventsResult.error
   if (sentryResult.error) throw sentryResult.error
 
-  const recentEvents = (eventsResult.data ?? []) as OpsEventRow[]
   const recentSentryEvents = (sentryResult.data ?? []) as SentryEventRow[]
   const todayEvents = recentEvents.filter((event) => event.created_at >= today)
   const counts = todayEvents.reduce<Record<string, number>>((acc, event) => {

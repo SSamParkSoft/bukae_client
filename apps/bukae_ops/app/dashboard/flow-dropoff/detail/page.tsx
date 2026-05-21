@@ -1,7 +1,12 @@
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { requireOpsSession } from '@/lib/auth/session'
-import { createOpsEventViewModels, type OpsEventViewModel } from '@/lib/ops/dashboardViewModel'
+import {
+  createOpsEventViewModels,
+  createOpsFlowDropoffCohort,
+  resolveOpsFlowDropoffPeriod,
+  type OpsEventViewModel,
+} from '@/lib/ops/dashboardViewModel'
 import { getOpsDashboardData } from '@/lib/ops/events'
 import { DashboardPageFrame, SectionPanel } from '../../_components/DashboardLayout'
 
@@ -172,8 +177,10 @@ export default async function FlowDropoffDetailPage({
   const params = await searchParams
   const flow = getSearchParam(params.flow)
   const step = getSearchParam(params.step)
-  const dashboardData = await getOpsDashboardData()
-  const events = createOpsEventViewModels(dashboardData.dashboardEvents)
+  const period = resolveOpsFlowDropoffPeriod(params.period)
+  const dashboardData = await getOpsDashboardData({ includeAllEvents: true })
+  const cohort = createOpsFlowDropoffCohort(createOpsEventViewModels(dashboardData.dashboardEvents), period)
+  const events = cohort.events
     .filter((event) => event.flow === flow && event.step === step)
   const latest = events[0]
   const flowLabel = latest?.flowLabel ?? flow
@@ -189,7 +196,7 @@ export default async function FlowDropoffDetailPage({
   return (
     <DashboardPageFrame
       title={`${flowLabel} / ${stepLabel}`}
-      description="이 단계의 수신 로그를 상태별로 나눠 확인합니다. viewed, started, unknown은 성공으로 보지 않고 미완료 후보로 봅니다."
+      description={`${period.description} 코호트의 수신 로그를 상태별로 나눠 확인합니다. viewed, started, unknown은 성공으로 보지 않고 미완료 후보로 봅니다.`}
     >
       <section className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
         {groupedEvents.map((bucket) => (
