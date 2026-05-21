@@ -97,7 +97,10 @@ export interface OpsFlowDropoffStepViewModel {
   blockedRate: number
   abandonedRate: number
   incompleteRate: number
+  reachRate: number
   previousSucceeded: number | null
+  previousReached: number | null
+  dropoffFromPrevious: number | null
   dropoffFromPreviousRate: number | null
   topFailures: Array<{
     code: string
@@ -107,6 +110,16 @@ export interface OpsFlowDropoffStepViewModel {
 }
 
 export interface OpsFlowDropoffViewModel {
+  period: OpsFlowDropoffPeriodOption
+  totalProjects: number
+  finalStepReached: number
+  finalStepReachRate: number
+  largestDropoff: {
+    label: string
+    count: number
+    rate: number
+  } | null
+  basisLabel: string
   steps: OpsFlowDropoffStepViewModel[]
   funnels: Array<{
     flow: string
@@ -123,7 +136,17 @@ export interface OpsFlowDropoffViewModel {
     failureRate: number
     abandonedRate: number
     incompleteRate: number
+    reachRate: number
   }>
+}
+
+export type OpsFlowDropoffPeriod = '7d' | '30d' | '90d' | 'all'
+
+export interface OpsFlowDropoffPeriodOption {
+  id: OpsFlowDropoffPeriod
+  label: string
+  description: string
+  days: number | null
 }
 
 export interface OpsUxBlockerViewModel {
@@ -297,6 +320,35 @@ export interface OpsDashboardViewModel {
 }
 
 const flowOrder = ['analysis', 'planning_setup', 'ai_planning', 'shooting_guide'] as const
+
+export const flowDropoffPeriodOptions: OpsFlowDropoffPeriodOption[] = [
+  {
+    id: '7d',
+    label: '최근 7일',
+    description: '최근 7일 동안 생성된 프로젝트',
+    days: 7,
+  },
+  {
+    id: '30d',
+    label: '최근 30일',
+    description: '최근 30일 동안 생성된 프로젝트',
+    days: 30,
+  },
+  {
+    id: '90d',
+    label: '최근 90일',
+    description: '최근 90일 동안 생성된 프로젝트',
+    days: 90,
+  },
+  {
+    id: 'all',
+    label: '전체',
+    description: '전체 로그에서 발견된 프로젝트',
+    days: null,
+  },
+]
+
+const defaultFlowDropoffPeriod = flowDropoffPeriodOptions[1]
 
 const flowLabels: Record<string, string> = {
   analysis: 'AI 분석',
@@ -506,11 +558,59 @@ function countDistinct<T>(items: T[], getKey: (item: T) => string | null): numbe
   return new Set(items.map(getKey).filter(Boolean)).size
 }
 
+function getDistinctProjectIds(events: OpsEventViewModel[]): Set<string> {
+  return new Set(events.map((event) => event.projectId).filter((projectId): projectId is string => Boolean(projectId)))
+}
+
 function getKSTTodayStart(): string {
   const KST_OFFSET = 9 * 60 * 60 * 1000
   const kstNow = Date.now() + KST_OFFSET
   const kstMidnight = Math.floor(kstNow / (24 * 60 * 60 * 1000)) * (24 * 60 * 60 * 1000)
   return new Date(kstMidnight - KST_OFFSET).toISOString()
+}
+
+function getKSTDateStart(daysAgo: number, now = new Date()): string {
+  const KST_OFFSET = 9 * 60 * 60 * 1000
+  const kstNow = now.getTime() + KST_OFFSET
+  const kstMidnight = Math.floor(kstNow / (24 * 60 * 60 * 1000)) * (24 * 60 * 60 * 1000)
+  return new Date(kstMidnight - KST_OFFSET - daysAgo * 24 * 60 * 60 * 1000).toISOString()
+}
+
+export function resolveOpsFlowDropoffPeriod(value: string | string[] | undefined): OpsFlowDropoffPeriodOption {
+  const id = Array.isArray(value) ? value[0] : value
+  return flowDropoffPeriodOptions.find((option) => option.id === id) ?? defaultFlowDropoffPeriod
+}
+
+export function createOpsFlowDropoffCohort(
+  events: OpsEventViewModel[],
+  period = defaultFlowDropoffPeriod,
+  now = new Date()
+): {
+  events: OpsEventViewModel[]
+  projectIds: Set<string>
+} {
+  const projectFirstSeen = new Map<string, string>()
+
+  events.forEach((event) => {
+    if (!event.projectId) return
+
+    const existing = projectFirstSeen.get(event.projectId)
+    if (!existing || event.createdAt < existing) {
+      projectFirstSeen.set(event.projectId, event.createdAt)
+    }
+  })
+
+  const periodStart = period.days === null ? null : getKSTDateStart(period.days, now)
+  const projectIds = new Set(
+    Array.from(projectFirstSeen.entries())
+      .filter(([, firstSeenAt]) => !periodStart || firstSeenAt >= periodStart)
+      .map(([projectId]) => projectId)
+  )
+
+  return {
+    events: events.filter((event) => event.projectId && projectIds.has(event.projectId)),
+    projectIds,
+  }
 }
 
 function createUserSummaries(events: OpsEventViewModel[]): OpsUserSummaryViewModel[] {
@@ -742,10 +842,18 @@ function createErrorPriorities(events: OpsEventViewModel[]): OpsErrorPriorityVie
     .sort((a, b) => b.affectedUsers - a.affectedUsers || b.count - a.count)
 }
 
-function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel {
+function createFlowDropoff(
+  events: OpsEventViewModel[],
+  period = defaultFlowDropoffPeriod,
+  now = new Date()
+): OpsFlowDropoffViewModel {
+  const cohort = createOpsFlowDropoffCohort(events, period, now)
+  const cohortEvents = cohort.events
+  const cohortProjectIds = cohort.projectIds
+  const totalProjects = cohortProjectIds.size
   const stageGroups = new Map<string, OpsEventViewModel[]>()
 
-  events.forEach((event) => {
+  cohortEvents.forEach((event) => {
     const key = `${event.flow}:${event.step}`
     stageGroups.set(key, [...(stageGroups.get(key) ?? []), event])
   })
@@ -753,14 +861,25 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
   const steps = Array.from(stageGroups.entries())
     .map(([key, group]) => {
       const latest = group[0]
-      const reached = group.length
-      const viewed = group.filter((event) => event.status === 'viewed').length
-      const started = group.filter((event) => event.status === 'started').length
-      const succeeded = group.filter((event) => event.status === 'succeeded').length
-      const failed = group.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.status !== 'abandoned' && event.issues.length > 0)).length
-      const blocked = group.filter((event) => event.status === 'blocked').length
-      const abandoned = group.filter((event) => event.status === 'abandoned').length
-      const incomplete = Math.max(0, reached - succeeded - failed - blocked - abandoned)
+      const reachedProjectIds = getDistinctProjectIds(group)
+      const succeededProjectIds = getDistinctProjectIds(group.filter((event) => event.status === 'succeeded'))
+      const failedProjectIds = getDistinctProjectIds(group.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.status !== 'abandoned' && event.issues.length > 0)))
+      const blockedProjectIds = getDistinctProjectIds(group.filter((event) => event.status === 'blocked'))
+      const abandonedProjectIds = getDistinctProjectIds(group.filter((event) => event.status === 'abandoned'))
+      const terminalProjectIds = new Set([
+        ...succeededProjectIds,
+        ...failedProjectIds,
+        ...blockedProjectIds,
+        ...abandonedProjectIds,
+      ])
+      const reached = reachedProjectIds.size
+      const viewed = getDistinctProjectIds(group.filter((event) => event.status === 'viewed')).size
+      const started = getDistinctProjectIds(group.filter((event) => event.status === 'started')).size
+      const succeeded = succeededProjectIds.size
+      const failed = failedProjectIds.size
+      const blocked = blockedProjectIds.size
+      const abandoned = abandonedProjectIds.size
+      const incomplete = Math.max(0, reached - terminalProjectIds.size)
       const failureCounts = new Map<string, { label: string; count: number }>()
 
       group.forEach((event) => {
@@ -775,7 +894,7 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
 
       return {
         key,
-        href: `/dashboard/flow-dropoff/detail?flow=${encodeURIComponent(latest.flow)}&step=${encodeURIComponent(latest.step)}`,
+        href: `/dashboard/flow-dropoff/detail?flow=${encodeURIComponent(latest.flow)}&step=${encodeURIComponent(latest.step)}&period=${period.id}`,
         flow: latest.flow,
         flowLabel: latest.flowLabel,
         step: latest.step,
@@ -793,7 +912,10 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
         blockedRate: ratio(blocked, reached),
         abandonedRate: ratio(abandoned, reached),
         incompleteRate: ratio(incomplete, reached),
+        reachRate: ratio(reached, totalProjects),
         previousSucceeded: null,
+        previousReached: null,
+        dropoffFromPrevious: null,
         dropoffFromPreviousRate: null,
         topFailures: Array.from(failureCounts.entries())
           .map(([code, value]) => ({
@@ -818,29 +940,64 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
       .find((item) => item.flow === step.flow)
     if (!previous) return step
 
-    const dropoff = previous.succeeded > 0
-      ? Math.max(0, ratio(previous.succeeded - step.reached, previous.succeeded))
+    const dropoffCount = Math.max(0, previous.reached - step.reached)
+    const dropoff = previous.reached > 0
+      ? ratio(dropoffCount, previous.reached)
       : 0
 
     return {
       ...step,
       previousSucceeded: previous.succeeded,
+      previousReached: previous.reached,
+      dropoffFromPrevious: dropoffCount,
       dropoffFromPreviousRate: dropoff,
     }
   })
+  const largestDropoff = stepsWithDropoff
+    .filter((step) => step.dropoffFromPrevious !== null)
+    .sort((a, b) =>
+      (b.dropoffFromPrevious ?? 0) - (a.dropoffFromPrevious ?? 0) ||
+      (b.dropoffFromPreviousRate ?? 0) - (a.dropoffFromPreviousRate ?? 0)
+    )[0]
+  const finalStep = [...stepsWithDropoff]
+    .reverse()
+    .find((step) => step.flow === 'shooting_guide') ?? stepsWithDropoff.at(-1)
 
   return {
+    period,
+    totalProjects,
+    finalStepReached: finalStep?.reached ?? 0,
+    finalStepReachRate: ratio(finalStep?.reached ?? 0, totalProjects),
+    largestDropoff: largestDropoff
+      ? {
+        label: `${largestDropoff.flowLabel} / ${largestDropoff.stepLabel}`,
+        count: largestDropoff.dropoffFromPrevious ?? 0,
+        rate: largestDropoff.dropoffFromPreviousRate ?? 0,
+      }
+      : null,
+    basisLabel: '프로젝트 최초 ops 로그 생성일 기준, project_id 중복 제거',
     steps: stepsWithDropoff,
     funnels: flowOrder.map((flow) => {
-      const flowEvents = events.filter((event) => event.flow === flow)
-      const reached = flowEvents.length
-      const viewed = flowEvents.filter((event) => event.status === 'viewed').length
-      const started = flowEvents.filter((event) => event.status === 'started').length
-      const succeeded = flowEvents.filter((event) => event.status === 'succeeded').length
-      const failed = flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.status !== 'abandoned' && event.issues.length > 0)).length
-      const blocked = flowEvents.filter((event) => event.status === 'blocked').length
-      const abandoned = flowEvents.filter((event) => event.status === 'abandoned').length
-      const incomplete = Math.max(0, reached - succeeded - failed - blocked - abandoned)
+      const flowEvents = cohortEvents.filter((event) => event.flow === flow)
+      const reachedProjectIds = getDistinctProjectIds(flowEvents)
+      const succeededProjectIds = getDistinctProjectIds(flowEvents.filter((event) => event.status === 'succeeded'))
+      const failedProjectIds = getDistinctProjectIds(flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'blocked' && event.status !== 'abandoned' && event.issues.length > 0)))
+      const blockedProjectIds = getDistinctProjectIds(flowEvents.filter((event) => event.status === 'blocked'))
+      const abandonedProjectIds = getDistinctProjectIds(flowEvents.filter((event) => event.status === 'abandoned'))
+      const terminalProjectIds = new Set([
+        ...succeededProjectIds,
+        ...failedProjectIds,
+        ...blockedProjectIds,
+        ...abandonedProjectIds,
+      ])
+      const reached = reachedProjectIds.size
+      const viewed = getDistinctProjectIds(flowEvents.filter((event) => event.status === 'viewed')).size
+      const started = getDistinctProjectIds(flowEvents.filter((event) => event.status === 'started')).size
+      const succeeded = succeededProjectIds.size
+      const failed = failedProjectIds.size
+      const blocked = blockedProjectIds.size
+      const abandoned = abandonedProjectIds.size
+      const incomplete = Math.max(0, reached - terminalProjectIds.size)
 
       return {
         flow,
@@ -857,6 +1014,7 @@ function createFlowDropoff(events: OpsEventViewModel[]): OpsFlowDropoffViewModel
         failureRate: ratio(failed, reached),
         abandonedRate: ratio(abandoned, reached),
         incompleteRate: ratio(incomplete, reached),
+        reachRate: ratio(reached, totalProjects),
       }
     }),
   }
@@ -1180,11 +1338,13 @@ export function createOpsDashboardViewModel({
   sentryEvents,
   deployment = null,
   loadedAt = new Date(),
+  flowDropoffPeriod = defaultFlowDropoffPeriod,
 }: {
   events: OpsEventRow[]
   sentryEvents: SentryEventRow[]
   deployment?: OpsDeploymentSummaryInput | null
   loadedAt?: Date
+  flowDropoffPeriod?: OpsFlowDropoffPeriodOption
 }): OpsDashboardViewModel {
   const eventModels = createOpsEventViewModels(events)
   const mobileEvents = eventModels.filter((e) => e.step === 'mobile_pc_handoff')
@@ -1228,7 +1388,7 @@ export function createOpsDashboardViewModel({
     userSummaries: createUserSummaries(coreEvents),
     projectProgress: groupProgress(coreEvents, 'project'),
     errorPriorities: createErrorPriorities(coreEvents),
-    flowDropoff: createFlowDropoff(coreEvents),
+    flowDropoff: createFlowDropoff(coreEvents, flowDropoffPeriod, loadedAt),
     uxBlockers: createUxBlockers(coreEvents),
     unknownErrors: createUnknownErrors(coreEvents),
     sentryIssues: createSentryIssues(coreEvents, sentryEvents),

@@ -14,7 +14,7 @@ import Link from 'next/link'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { SignOutButton } from '@/components/SignOutButton'
 import { requireOpsSession } from '@/lib/auth/session'
-import { createOpsDashboardViewModel } from '@/lib/ops/dashboardViewModel'
+import { createOpsDashboardViewModel, resolveOpsFlowDropoffPeriod } from '@/lib/ops/dashboardViewModel'
 import { getOpsDashboardData } from '@/lib/ops/events'
 import {
   DeployHealthPanel,
@@ -108,6 +108,7 @@ export default async function DashboardPage() {
     events: dashboardData.dashboardEvents,
     sentryEvents: dashboardData.recentSentryEvents,
     deployment,
+    flowDropoffPeriod: resolveOpsFlowDropoffPeriod('7d'),
   })
 
   return (
@@ -214,7 +215,7 @@ export default async function DashboardPage() {
             <UnknownErrorTable rows={dashboard.unknownErrors.slice(0, 10)} />
           </Panel>
 
-          <Panel title="플로우 이탈" icon={<BarChart3 className="size-4 text-amber-300" />} href="/dashboard/flow-dropoff">
+          <Panel title="플로우 이탈" icon={<BarChart3 className="size-4 text-amber-300" />} href="/dashboard/flow-dropoff?period=7d">
             <div className="grid gap-px bg-white/10 md:grid-cols-2 xl:grid-cols-4">
               {dashboard.flowDropoff.funnels.map((funnel) => (
                 <div key={funnel.flow} className="min-h-24 bg-[#10161d] p-5">

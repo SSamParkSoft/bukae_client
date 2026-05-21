@@ -196,11 +196,12 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1360px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[1440px] border-collapse text-left text-sm">
         <thead className="border-b border-white/10 bg-white/6 text-xs uppercase text-white/45">
           <tr>
             <th className="px-5 py-3 font-medium">flow / step</th>
             <th className="px-5 py-3 font-medium">도달</th>
+            <th className="px-5 py-3 font-medium">전체 대비</th>
             <th className="px-5 py-3 font-medium">viewed</th>
             <th className="px-5 py-3 font-medium">started</th>
             <th className="px-5 py-3 font-medium">succeeded</th>
@@ -225,6 +226,7 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
                 </Link>
               </td>
               <td className="px-5 py-3 text-white/75"><Link href={row.href} className="block">{row.reached}</Link></td>
+              <td className="px-5 py-3 text-white/55"><Link href={row.href} className="block">{row.reachRate}%</Link></td>
               <td className="px-5 py-3 text-white/55"><Link href={row.href} className="block">{row.viewed}</Link></td>
               <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.started}</Link></td>
               <td className="px-5 py-3 text-emerald-200"><Link href={row.href} className="block">{row.succeeded}</Link></td>
@@ -237,7 +239,9 @@ export function FlowDropoffTable({ rows }: { rows: OpsFlowDropoffStepViewModel[]
               <td className="px-5 py-3 text-white/65"><Link href={row.href} className="block">{row.abandonedRate}%</Link></td>
               <td className="px-5 py-3 text-white/65">
                 <Link href={row.href} className="block">
-                  {row.dropoffFromPreviousRate === null ? '-' : `${row.dropoffFromPreviousRate}%`}
+                  {row.dropoffFromPreviousRate === null || row.dropoffFromPrevious === null
+                    ? '-'
+                    : `${row.dropoffFromPrevious}개 (${row.dropoffFromPreviousRate}%)`}
                 </Link>
               </td>
               <td className="px-5 py-3">
