@@ -3,13 +3,12 @@
 import { useRouter } from 'next/navigation'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createAppError, resolveAppError } from '@/lib/errors/appError'
-import { startGenerationFromCommand } from '@/lib/services/generations'
 import { createChatbotEntryHandoff } from '@/features/aiPlanning/lib/chatbotEntryHandoffStorage'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
-import { storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
 
 export interface AiPlanningStepAdvanceState {
   canProceedAiPlanning: boolean
@@ -30,7 +29,6 @@ export function useAiPlanningStepAdvance(
   const isAdvancingAiPlanning = useAiPlanningStore((state) => state.isAdvancing)
   const aiPlanningNextTarget = useAiPlanningStore((state) => state.nextTarget)
   const planningSessionId = useAiPlanningStore((state) => state.planningSessionId)
-  const briefVersionId = useAiPlanningStore((state) => state.briefVersionId)
   const answeredQuestionIds = useAiPlanningStore((state) => state.answeredQuestionIds)
   const setAdvancingAiPlanning = useAiPlanningStore((state) => state.setAdvancing)
   const setAdvanceError = useAiPlanningStore((state) => state.setAdvanceError)
@@ -38,6 +36,11 @@ export function useAiPlanningStepAdvance(
   async function advanceAiPlanningToNextWorkflowStep(nextPath: string) {
     if (!projectId || isAdvancingAiPlanning) return
     if (!canProceedAiPlanning && !generationRequestId) return
+
+    if (!generationRequestId && aiPlanningNextTarget === 'shooting-guide' && isChatbotMode) {
+      openStoredGenerationShootingGuide(nextPath)
+      return
+    }
 
     setAdvancingAiPlanning(true)
     setAdvanceError(null)
@@ -91,6 +94,21 @@ export function useAiPlanningStepAdvance(
     router.push(`/ai-planning?${params.toString()}`)
   }
 
+  function openStoredGenerationShootingGuide(nextPath: string) {
+    setAdvanceError(null)
+
+    const storedGenerationRequestId = getStoredGenerationRequestId(projectId)
+    if (!storedGenerationRequestId) {
+      setAdvanceError(createAppError('invalid_project_state', 'generation_start'))
+      return
+    }
+
+    router.push(buildAnalyzeWorkflowStepPath(nextPath, {
+      projectId,
+      generationRequestId: storedGenerationRequestId,
+    }))
+  }
+
   async function startGenerationOnceAndOpenShootingGuide(nextPath: string) {
     if (generationRequestId) {
       storeGenerationRequestId(projectId!, generationRequestId)
@@ -116,45 +134,7 @@ export function useAiPlanningStepAdvance(
     }
 
     if (isChatbotMode) {
-      const activeBriefVersionId = briefVersionId?.trim() || null
-
-      if (activeBriefVersionId) {
-        const generation = await startGenerationFromCommand(projectId!, {
-          briefVersionId: activeBriefVersionId,
-          generationMode: 'single',
-          variantCount: 1,
-        })
-        trackVercelEvent('planning_completed', {
-          projectId: projectId!,
-          source: 'ai_planning_step_advance',
-          flow: 'ai_planning',
-          step: 'ai_planning_answer',
-          target: 'shooting_guide',
-        })
-        trackVercelEvent('ai_planning_completed', {
-          projectId: projectId!,
-          source: 'ai_planning_step_advance',
-          flow: 'ai_planning',
-          step: 'ai_planning_answer',
-          target: 'shooting_guide',
-        })
-        trackVercelEvent('generation_started', {
-          projectId: projectId!,
-          source: 'ai_planning_step_advance',
-          flow: 'shooting_guide',
-          step: 'shooting_guide_generation',
-          mode: 'single',
-        })
-        storeGenerationRequestId(projectId, generation.generationRequestId)
-        markWorkflowStepCompleted(projectId!, 'generation')
-        router.push(buildAnalyzeWorkflowStepPath(nextPath, {
-          projectId,
-          generationRequestId: generation.generationRequestId,
-        }))
-        return
-      }
-
-      setAdvanceError(createAppError('invalid_project_state', 'generation_start'))
+      openStoredGenerationShootingGuide(nextPath)
       return
     }
 

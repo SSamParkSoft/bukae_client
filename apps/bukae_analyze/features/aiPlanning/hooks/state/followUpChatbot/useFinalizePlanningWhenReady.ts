@@ -4,8 +4,11 @@ import { useEffect } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
+import { startGenerationFromCommand } from '@/lib/services/generations'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
+import { storeGenerationRequestId, getStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import {
   FOLLOW_UP_STAGE_MESSAGES,
   type FollowUpStageMessage,
@@ -18,6 +21,43 @@ import {
 import { hasFinalizePlanningStarted } from '../../../lib/planningPredicates'
 import { waitFinalizedProject, type FinalizedProject } from '../../../lib/planningWorkflow'
 import type { RefState, StateSetter } from './planningEffectTypes'
+
+async function ensureGenerationStarted(
+  projectId: string,
+  finalizedProject: FinalizedProject,
+  traceId: string
+): Promise<string> {
+  const storedGenerationRequestId = getStoredGenerationRequestId(
+    projectId,
+    finalizedProject.briefVersionId
+  )
+  if (storedGenerationRequestId) return storedGenerationRequestId
+
+  const generation = await startGenerationFromCommand(projectId, {
+    briefVersionId: finalizedProject.briefVersionId,
+    generationMode: 'single',
+    variantCount: 1,
+  })
+
+  storeGenerationRequestId(
+    projectId,
+    generation.generationRequestId,
+    finalizedProject.briefVersionId
+  )
+  markWorkflowStepCompleted(projectId, 'generation')
+  trackVercelEvent('generation_started', {
+    projectId,
+    source: 'follow_up_finalize',
+    feature: 'generation',
+    checkPoint: 'generation_start',
+    flow: 'shooting_guide',
+    step: 'shooting_guide_generation',
+    traceId,
+    mode: 'single',
+  })
+
+  return generation.generationRequestId
+}
 
 /** 질문 큐가 소진되고 finalize 조건이 충족되면 최종 기획안을 생성·대기한다. */
 export function useFinalizePlanningWhenReady(params: {
@@ -80,6 +120,7 @@ export function useFinalizePlanningWhenReady(params: {
               '최종 기획안 생성 요청에 실패했습니다.'
             )
             if (recovery.finalizedProject) {
+              await ensureGenerationStarted(projectId, recovery.finalizedProject, traceId)
               applyFinalizedProject(recovery.finalizedProject)
               return
             }
@@ -125,6 +166,7 @@ export function useFinalizePlanningWhenReady(params: {
           step: 'ai_planning_answer',
           traceId,
         })
+        await ensureGenerationStarted(projectId, finalizedProject, traceId)
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return
