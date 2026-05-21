@@ -26,6 +26,7 @@ export interface ReportOperationalErrorOptions {
   checkPoint: string
   traceId?: string
   source?: string
+  diagnostic?: OperationalErrorDiagnostic
   opsProperties?: Record<string, OperationalEventProperty>
   sentry?: {
     flow: SentryFlow
@@ -69,7 +70,7 @@ export function reportOperationalError(
   error: unknown,
   options: ReportOperationalErrorOptions
 ): OperationalErrorDiagnostic {
-  const diagnostic = resolveOperationalError(error, options.appErrorContext)
+  const diagnostic = options.diagnostic ?? resolveOperationalError(error, options.appErrorContext)
   const userEmail = useAuthStore.getState().user?.email ?? null
   const pagePath = typeof window === 'undefined' ? null : window.location.pathname
   const baseProperties = {
