@@ -79,10 +79,12 @@
 
 ### Phase 2. Workflow command 정리
 - 대상: `features/analyzeWorkflow/commands/useAiPlanningStepAdvance.ts`
-- route 결정 로직을 순수 함수로 분리한다.
-- generation request 조회 로직을 작은 helper로 분리한다.
-- 훅은 router 호출과 store setter 호출만 담당하게 줄인다.
-- 새 store는 추가하지 않는다.
+- [x] route 결정 로직을 순수 함수로 분리한다.
+- [x] generation request 조회와 shooting-guide route-first 분기를 작은 helper로 분리한다.
+- [x] 반복 analytics 호출을 helper로 묶는다.
+- [ ] 훅은 router 호출과 store setter 호출만 담당하게 더 줄인다.
+- [x] 새 store는 추가하지 않는다.
+- [x] `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ### Phase 3. Shooting Guide 클라이언트 섬 분리
 - 대상: `features/shootingGuide/ui/ShootingGuidePageClient.tsx`
