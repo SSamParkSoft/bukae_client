@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation'
 import { AppShell } from './_components/AppShell'
 import { getServerCurrentUser } from '@/lib/server/authSession'
 
@@ -9,11 +8,7 @@ export default async function ShellLayout({
 }) {
   const initialUser = await getServerCurrentUser()
 
-  if (!initialUser) {
-    redirect('/login')
-  }
-
   return (
-    <AppShell isAuthenticated initialUser={initialUser}>{children}</AppShell>
+    <AppShell isAuthenticated={Boolean(initialUser)} initialUser={initialUser}>{children}</AppShell>
   )
 }

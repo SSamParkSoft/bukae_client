@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import Image from 'next/image'
+import Link from 'next/link'
 import { getServerCurrentUser } from '@/lib/server/authSession'
 import logo from '@/public/logo.svg'
 
@@ -19,14 +20,16 @@ export default async function LoginPage() {
       <div className="flex flex-col items-center gap-[120px]">
         {/* 로고 + 태그라인 */}
         <div className="flex flex-col items-center gap-4">
-          <Image
-            src={logo}
-            alt="bukae"
-            width={259}
-            height={80}
-            priority
-            style={{ width: 'clamp(130px, 18vw, 259px)', height: 'auto' }}
-          />
+          <Link href="/home" aria-label="홈으로 이동">
+            <Image
+              src={logo}
+              alt="bukae"
+              width={259}
+              height={80}
+              priority
+              style={{ width: 'clamp(130px, 18vw, 259px)', height: 'auto' }}
+            />
+          </Link>
           <p className="font-20-rg text-white/80 tracking-[-0.04em] text-center">
             Plan Your Shorts
           </p>
