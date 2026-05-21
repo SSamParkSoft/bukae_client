@@ -86,7 +86,7 @@ export function ShootingGuidePageClient({
   const generationStartKeyRef = useRef<string | null>(null)
   const trackedGenerationCompletionRef = useRef<Set<string>>(new Set())
   const trackedGenerationFailureRef = useRef<Set<string>>(new Set())
-  const activeGenerationRequestId = generationRequestId ?? startedGenerationRequestId
+  const activeGenerationRequestId = generationRequestId ?? startedGenerationRequestId ?? storedGenerationRequestId
   const activeGenerationStartKey = projectId && briefVersionId
     ? `${projectId}:${briefVersionId}`
     : null
@@ -100,18 +100,26 @@ export function ShootingGuidePageClient({
   }, [])
 
   useEffect(() => {
-    storeGenerationRequestId(projectId, activeGenerationRequestId)
-  }, [activeGenerationRequestId, projectId])
+    storeGenerationRequestId(
+      projectId,
+      activeGenerationRequestId,
+      initialGeneration?.briefVersionId ?? null
+    )
+  }, [
+    activeGenerationRequestId,
+    initialGeneration?.briefVersionId,
+    projectId,
+  ])
 
   useEffect(() => {
-    if (generationRequestId || briefVersionId) return
+    if (generationRequestId) return
     if (!storedGenerationRequestId || !projectId) return
 
     router.replace(buildAnalyzeWorkflowStepPath('/shooting-guide', {
       projectId,
       generationRequestId: storedGenerationRequestId,
     }))
-  }, [generationRequestId, briefVersionId, storedGenerationRequestId, projectId, router])
+  }, [generationRequestId, storedGenerationRequestId, projectId, router])
 
   useEffect(() => {
     const generationStartKey = projectId && briefVersionId && !activeGenerationRequestId
@@ -130,8 +138,12 @@ export function ShootingGuidePageClient({
       variantCount: 1,
     })
       .then((generation) => {
-        if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
-
+        storeGenerationRequestId(
+          projectId,
+          generation.generationRequestId,
+          generation.briefVersionId ?? briefVersionId
+        )
+        markWorkflowStepCompleted(projectId, 'generation')
         trackVercelEvent('generation_started', {
           projectId,
           source: 'shooting_guide_bootstrap',
@@ -142,8 +154,9 @@ export function ShootingGuidePageClient({
           traceId,
           mode: 'single',
         })
-        storeGenerationRequestId(projectId, generation.generationRequestId)
-        markWorkflowStepCompleted(projectId, 'generation')
+
+        if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
+
         setStartedGenerationRequestId(generation.generationRequestId)
         router.replace(buildAnalyzeWorkflowStepPath('/shooting-guide', {
           projectId,
@@ -152,6 +165,16 @@ export function ShootingGuidePageClient({
       })
       .catch((error) => {
         if (!isMountedRef.current || generationStartKeyRef.current !== generationStartKey) return
+        const recoveredGenerationRequestId = getStoredGenerationRequestId(projectId, briefVersionId)
+        if (recoveredGenerationRequestId) {
+          setStartedGenerationRequestId(recoveredGenerationRequestId)
+          router.replace(buildAnalyzeWorkflowStepPath('/shooting-guide', {
+            projectId,
+            generationRequestId: recoveredGenerationRequestId,
+          }))
+          return
+        }
+
         const appError = resolveAppError(error, 'generation_start')
         reportOperationalError(error, {
           eventName: 'generation_failed',
@@ -191,6 +214,16 @@ export function ShootingGuidePageClient({
     initialError
   )
   const isGenerationPollingCompleted = isGenerationCompleted(generation)
+
+  useEffect(() => {
+    if (!projectId || !generation) return
+
+    storeGenerationRequestId(
+      projectId,
+      generation.generationRequestId,
+      generation.briefVersionId
+    )
+  }, [generation, projectId])
 
   useEffect(() => {
     if (!initialError || !projectId) return

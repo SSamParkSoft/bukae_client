@@ -1,0 +1,65 @@
+const ANALYSIS_HANDOFF_STORAGE_PREFIX = 'bukae_analyze:analysis-handoff:'
+
+export interface AnalysisHandoffPayload {
+  sourceUrl: string
+  createdAt: number
+}
+
+function getStorageKey(handoffId: string): string {
+  return `${ANALYSIS_HANDOFF_STORAGE_PREFIX}${handoffId}`
+}
+
+function createHandoffId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+export function createAnalysisHandoff(sourceUrl: string): string | null {
+  if (typeof window === 'undefined') return null
+
+  try {
+    const handoffId = createHandoffId()
+    const payload: AnalysisHandoffPayload = {
+      sourceUrl,
+      createdAt: Date.now(),
+    }
+    window.sessionStorage.setItem(getStorageKey(handoffId), JSON.stringify(payload))
+    return handoffId
+  } catch {
+    return null
+  }
+}
+
+export function getAnalysisHandoff(handoffId: string | null): AnalysisHandoffPayload | null {
+  if (!handoffId || typeof window === 'undefined') return null
+
+  try {
+    const raw = window.sessionStorage.getItem(getStorageKey(handoffId))
+    if (!raw) return null
+
+    const parsed = JSON.parse(raw) as Partial<AnalysisHandoffPayload>
+    if (typeof parsed.sourceUrl !== 'string' || typeof parsed.createdAt !== 'number') {
+      return null
+    }
+
+    return {
+      sourceUrl: parsed.sourceUrl,
+      createdAt: parsed.createdAt,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function clearAnalysisHandoff(handoffId: string | null): void {
+  if (!handoffId || typeof window === 'undefined') return
+
+  try {
+    window.sessionStorage.removeItem(getStorageKey(handoffId))
+  } catch {
+    return
+  }
+}

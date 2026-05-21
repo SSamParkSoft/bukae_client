@@ -13,9 +13,12 @@ import {
 } from '@/lib/services/projectWorkflowState'
 import { createProjectWorkflow, isProjectFailedWorkflow } from '@/lib/types/domain'
 import type { PlanningSession } from '@/lib/types/domain'
+import {
+  POLLING_MAX_DURATION_MS,
+  POLLING_WARNING_THRESHOLD_MS,
+} from '@/lib/utils/pollingThresholds'
 
 const POLLING_INTERVAL_MS = 5000
-const MAX_POLLING_ATTEMPTS = 40
 
 export interface PlanningSessionState {
   session: PlanningSession | null
@@ -130,6 +133,8 @@ export function usePlanningSession(
     let cancelled = false
     let timeoutId: number | null = null
     const traceId = createOperationalTraceId('pt1-question-generation')
+    const startedAt = Date.now()
+    let hasWarnedSlowPolling = false
 
     attemptsRef.current = 0
 
@@ -185,7 +190,31 @@ export function usePlanningSession(
         }
 
         attemptsRef.current += 1
-        if (attemptsRef.current >= MAX_POLLING_ATTEMPTS) {
+        const elapsedMs = Date.now() - startedAt
+
+        if (elapsedMs >= POLLING_WARNING_THRESHOLD_MS && !hasWarnedSlowPolling) {
+          hasWarnedSlowPolling = true
+          trackVercelEvent('ai_planning_question_polling_slow', {
+            projectId,
+            source: 'planning_session_polling',
+            phase: 'polling_slow',
+            feature: 'ai_planning',
+            checkPoint: 'pt1_question_generation',
+            flow: 'ai_planning',
+            step: 'pt1_question_generation',
+            traceId,
+            errorCategory: 'timeout_error',
+            errorMessage: 'PT1 질문 생성 polling 2분 초과',
+            pollingAttempts: attemptsRef.current,
+            pollingElapsedMs: elapsedMs,
+            planningStatus: nextSession.planningStatus,
+            projectStatus: nextSession.projectStatus,
+            currentStep: nextSession.currentStep,
+            clarifyingQuestionCount: nextSession.clarifyingQuestions.length,
+          })
+        }
+
+        if (elapsedMs >= POLLING_MAX_DURATION_MS) {
           const timeoutMessage = 'PT1 질문 생성 시간이 초과되었습니다.'
           const failureKey = `${projectId}:pt1_question_generation:timeout`
           if (!trackedPlanningSessionFailureRef.current.has(failureKey)) {
@@ -202,7 +231,7 @@ export function usePlanningSession(
               errorCategory: 'timeout_error',
               errorMessage: timeoutMessage,
               pollingAttempts: attemptsRef.current,
-              pollingElapsedMs: attemptsRef.current * POLLING_INTERVAL_MS,
+              pollingElapsedMs: elapsedMs,
               planningStatus: nextSession.planningStatus,
               projectStatus: nextSession.projectStatus,
               currentStep: nextSession.currentStep,

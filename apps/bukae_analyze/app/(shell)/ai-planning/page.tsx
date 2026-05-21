@@ -27,12 +27,14 @@ export default async function AiPlanningPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    handoff?: string | string[]
     mode?: string | string[]
     projectId?: string | string[]
     generationRequestId?: string | string[]
   }>
 }) {
-  const { generationRequestId, mode, projectId } = await searchParams
+  const { generationRequestId, handoff, mode, projectId } = await searchParams
+  const resolvedHandoffId = resolveSingleSearchParam(handoff)
   const resolvedProjectId = resolveSingleSearchParam(projectId)
   const resolvedGenerationRequestId = resolveSingleSearchParam(generationRequestId)
 
@@ -55,6 +57,7 @@ export default async function AiPlanningPage({
         projectId={resolvedProjectId}
         mode={resolvedMode}
         generationRequestId={resolvedGenerationRequestId}
+        chatbotEntryHandoffId={resolvedHandoffId}
         feedbackPrompt={AI_PLANNING_CHATBOT_FEEDBACK_PROMPT}
       />
     )
@@ -77,6 +80,7 @@ export default async function AiPlanningPage({
         projectId={resolvedProjectId}
         mode={resolvedMode}
         generationRequestId={resolvedGenerationRequestId}
+        chatbotEntryHandoffId={resolvedHandoffId}
       />
     </div>
   )

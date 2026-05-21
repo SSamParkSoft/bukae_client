@@ -27,6 +27,13 @@ function isAuthError(error: unknown): boolean {
   )
 }
 
+function redirectToLoginAfterAuthFailure(): void {
+  if (typeof window === 'undefined') return
+  if (window.location.pathname === '/login') return
+
+  window.location.assign('/login')
+}
+
 export const apiFetch: ApiFetcher = async (
   url: string,
   options: RequestInit = {}
@@ -49,6 +56,7 @@ export const apiFetch: ApiFetcher = async (
     if (isAuthError(err)) {
       await clearServerAccessToken().catch(() => {})
       useAuthStore.getState().clearUser()
+      redirectToLoginAfterAuthFailure()
     }
     throw err
   }
