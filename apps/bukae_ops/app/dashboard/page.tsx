@@ -21,6 +21,7 @@ import {
   DeployHealthPanel,
   ErrorPriorityTable,
   EventGroupTable,
+  LatestSentryIssueList,
   UserSummaryTable,
   SentryIssueTable,
   UnknownErrorTable,
@@ -202,7 +203,11 @@ export default async function DashboardPage() {
             <EventGroupTable groups={dashboard.recentEventGroups.slice(0, 10)} />
           </Panel>
 
-          <Panel title="Sentry 이슈" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/sentry-issues">
+          <Panel title="최신 Sentry 이슈" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/sentry-issues">
+            <LatestSentryIssueList rows={dashboard.latestSentryIssues.slice(0, 5)} />
+          </Panel>
+
+          <Panel title="Sentry 이슈 우선순위" icon={<AlertTriangle className="size-4 text-red-300" />} href="/dashboard/sentry-issues">
             <SentryIssueTable rows={dashboard.sentryIssues.slice(0, 10)} />
           </Panel>
 
