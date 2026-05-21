@@ -130,9 +130,13 @@ export function verifyVercelDrainSignature(rawBody: string, signature: string | 
   return crypto.timingSafeEqual(expectedBuffer, signatureBuffer)
 }
 
-export function assertAnalyzeProject(records: JsonRecord[]): boolean {
+export function isAnalyzeProjectRecord(record: JsonRecord): boolean {
   const expectedProjectId = process.env.BUKAE_ANALYZE_VERCEL_PROJECT_ID
   if (!expectedProjectId) return false
 
-  return records.every((record) => pickString(record, ['projectId', 'vercelProjectId']) === expectedProjectId)
+  return pickString(record, ['projectId', 'vercelProjectId']) === expectedProjectId
+}
+
+export function filterAnalyzeProjectRecords(records: JsonRecord[]): JsonRecord[] {
+  return records.filter(isAnalyzeProjectRecord)
 }
