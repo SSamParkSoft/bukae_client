@@ -14,10 +14,10 @@ export interface OpsEventViewModel {
   createdAtLabel: string
   projectId: string | null
   handoffId: string | null
+  handoffOpenCount: number | null
   mobileVisitorId: string | null
   userEmail: string | null
   page: string
-  displayUrl: string
   deviceCategory: string | null
   flow: string
   flowLabel: string
@@ -540,10 +540,10 @@ function toEventViewModel(event: OpsEventRow): OpsEventViewModel {
     createdAtLabel: formatDate(event.created_at),
     projectId: event.project_id ?? getString(metadata.projectId),
     handoffId: getString(metadata.handoffId),
+    handoffOpenCount: null,
     mobileVisitorId: getString(metadata.mobileVisitorId),
     userEmail: getOpsEventUserEmail(event),
     page: getString(metadata.page) ?? 'unknown',
-    displayUrl: getString(metadata.handoffUrl) ?? getString(metadata.landingPath) ?? getString(metadata.page) ?? 'unknown',
     deviceCategory: getString(metadata.deviceCategory),
     flow,
     flowLabel: flowLabels[flow] ?? flow,
@@ -727,6 +727,11 @@ function createMobileHandoff(events: OpsEventViewModel[]): OpsMobileHandoffViewM
   const shareFailed = shareEvents.filter((e) => e.status === 'failed').length
   const pcOpenedEvents = events.filter((e) => e.step === 'mobile_pc_open' && e.status === 'succeeded')
   const pcOpened = countDistinct(pcOpenedEvents, (event) => event.handoffId)
+  const pcOpenCounts = pcOpenedEvents.reduce<Map<string, number>>((acc, event) => {
+    if (!event.handoffId) return acc
+    acc.set(event.handoffId, (acc.get(event.handoffId) ?? 0) + 1)
+    return acc
+  }, new Map())
   const sharedHandoffIds = new Set(shareSucceededEvents.map((event) => event.handoffId).filter((handoffId): handoffId is string => Boolean(handoffId)))
   const pcOpenedHandoffIds = new Set(pcOpenedEvents.map((event) => event.handoffId).filter((handoffId): handoffId is string => Boolean(handoffId)))
   const usedAfterOpenHandoffIds = new Set<string>()
@@ -750,7 +755,14 @@ function createMobileHandoff(events: OpsEventViewModel[]): OpsMobileHandoffViewM
   const sharedButNotOpened = Array.from(sharedHandoffIds).filter((handoffId) => !pcOpenedHandoffIds.has(handoffId)).length
   const pcUsedAfterOpen = usedAfterOpenHandoffIds.size
   const pcOpenedWithoutUse = Math.max(0, pcOpened - pcUsedAfterOpen)
-  const recentEvents = [...mobileHandoffEvents].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 50)
+  const recentEvents = [...mobileHandoffEvents]
+    .filter((event) => event.eventName !== 'mobile_access_blocked')
+    .map((event) => ({
+      ...event,
+      handoffOpenCount: event.handoffId ? pcOpenCounts.get(event.handoffId) ?? 0 : null,
+    }))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 50)
 
   return {
     totalVisits: visits,
