@@ -5,6 +5,7 @@ import type {
   OpsErrorPriorityViewModel,
   OpsEventGroupViewModel,
   OpsFlowDropoffStepViewModel,
+  OpsLatestSentryIssueViewModel,
   OpsProgressViewModel,
   OpsSentryIssueViewModel,
   OpsUnknownErrorViewModel,
@@ -446,6 +447,62 @@ export function SentryIssueTable({ rows }: { rows: OpsSentryIssueViewModel[] }) 
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+export function LatestSentryIssueList({ rows }: { rows: OpsLatestSentryIssueViewModel[] }) {
+  if (rows.length === 0) {
+    return <p className="px-5 py-8 text-sm text-white/50">최근 Sentry 이슈가 없습니다.</p>
+  }
+
+  return (
+    <div className="divide-y divide-white/10">
+      {rows.map((row) => {
+        const levelClass = row.level === 'fatal' || row.level === 'error'
+          ? 'border-red-400/30 bg-red-400/10 text-red-200'
+          : row.level === 'warning'
+            ? 'border-amber-400/30 bg-amber-400/10 text-amber-200'
+            : 'border-white/10 bg-white/6 text-white/65'
+
+        return (
+          <div key={row.eventId} className="grid gap-3 px-5 py-4 text-sm lg:grid-cols-[1fr_auto]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded border px-2 py-1 text-xs font-medium ${levelClass}`}>
+                  {row.level ?? 'unknown'}
+                </span>
+                <Link href={row.eventHref} className="min-w-0 truncate font-medium text-white hover:underline">
+                  {row.title}
+                </Link>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-white/45">
+                <span>{row.lastSeenLabel}</span>
+                <span>{row.flowLabel} / {row.stepLabel}</span>
+                <span className="font-mono">{row.path ?? '-'}</span>
+                <span className="font-mono">{row.projectId ?? '-'}</span>
+                <span>{row.userEmail ?? '-'}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 lg:justify-end">
+              <Link href={row.href} className="text-sm font-medium text-sky-300 hover:text-sky-100">
+                이슈 보기
+              </Link>
+              {row.permalink ? (
+                <a
+                  href={row.permalink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-white/60 hover:text-white"
+                >
+                  Sentry
+                  <ExternalLink className="size-3" />
+                </a>
+              ) : null}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

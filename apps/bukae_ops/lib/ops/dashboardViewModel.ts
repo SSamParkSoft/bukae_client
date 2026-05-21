@@ -216,6 +216,16 @@ export interface OpsSentryIssueViewModel {
   href: string
 }
 
+export interface OpsLatestSentryIssueViewModel extends OpsSentryIssueViewModel {
+  level: string | null
+  projectId: string | null
+  userEmail: string | null
+  traceId: string | null
+  path: string | null
+  eventId: string
+  eventHref: string
+}
+
 export interface OpsDeployHealthViewModel {
   deploymentId: string
   release: string
@@ -312,6 +322,7 @@ export interface OpsDashboardViewModel {
   uxBlockers: OpsUxBlockerViewModel[]
   unknownErrors: OpsUnknownErrorViewModel[]
   sentryIssues: OpsSentryIssueViewModel[]
+  latestSentryIssues: OpsLatestSentryIssueViewModel[]
   mobileHandoff: OpsMobileHandoffViewModel
   deployHealth: OpsDeployHealthViewModel | null
   ingestionHealth: {
@@ -1333,6 +1344,43 @@ function createSentryIssues(
     .sort((a, b) => b.affectedUsers - a.affectedUsers || b.count - a.count || new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
 }
 
+function createLatestSentryIssues(sentryEvents: SentryEventRow[]): OpsLatestSentryIssueViewModel[] {
+  return sentryEvents
+    .filter((event) => event.issue_id)
+    .map((event) => {
+      const flow = event.feature ?? 'unknown'
+      const step = event.check_point ?? 'unknown'
+      const issueId = event.issue_id ?? event.id
+
+      return {
+        issueId,
+        title: event.title ?? event.culprit ?? 'Untitled issue',
+        flow,
+        flowLabel: flowLabels[flow] ?? flow,
+        step,
+        stepLabel: stepLabels[step] ?? step,
+        affectedUsers: event.user_email ? 1 : 0,
+        count: 1,
+        firstSeen: event.received_at,
+        firstSeenLabel: formatDate(event.received_at),
+        lastSeen: event.received_at,
+        lastSeenLabel: formatDate(event.received_at),
+        status: getIssueStatus(event),
+        release: event.release,
+        permalink: event.web_url,
+        href: `/sentry/${encodeURIComponent(issueId)}`,
+        level: event.level,
+        projectId: event.project_id,
+        userEmail: event.user_email,
+        traceId: event.trace_id ?? event.action_id,
+        path: event.path,
+        eventId: event.id,
+        eventHref: `/sentry/${encodeURIComponent(issueId)}/events/${event.id}`,
+      }
+    })
+    .sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
+}
+
 function normalizeDeploymentUrl(url: string | null): string | null {
   if (!url) return null
   return url.startsWith('http') ? url : `https://${url}`
@@ -1463,6 +1511,7 @@ export function createOpsDashboardViewModel({
     uxBlockers: createUxBlockers(coreEvents),
     unknownErrors: createUnknownErrors(coreEvents),
     sentryIssues: createSentryIssues(coreEvents, sentryEvents),
+    latestSentryIssues: createLatestSentryIssues(sentryEvents),
     mobileHandoff: createMobileHandoff(eventModels),
     deployHealth: createDeployHealth({
       events: coreEvents,
