@@ -111,9 +111,12 @@
 - [x] `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ### Phase 6. Store 의존성 검토
-- Phase 2-5가 안정화된 뒤 기존 store를 검토한다.
-- URL, 서버 데이터, 클라이언트 섬 상태로 같은 동작을 보장할 수 있을 때만 store field를 줄인다.
-- 새 store나 큰 상태 추상화가 필요해 보이면 먼저 승인받는다.
+- [x] Phase 2-5 안정화 후 기존 store 의존성을 검토한다.
+- [x] 사용되지 않는 chatbot workspace session cache를 `useAnalyzeWorkflowStore`에서 제거한다.
+- [x] `CACHE_STRATEGY.md`를 현재 URL/server/localStorage/cache 역할 기준으로 갱신한다.
+- [x] 유지해야 하는 store는 UI pending, 탭 내 draft/session 보조 cache, auth user 표시 cache로 분류한다.
+- [x] 새 store나 큰 상태 추상화는 추가하지 않는다.
+- [x] `test`, `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ## 수동 QA 체크리스트
 - 로그인 페이지가 렌더링되고, 로고가 `/home`으로 이동하며, OAuth finalize가 완료된다.
@@ -130,6 +133,7 @@
 - shooting guide는 generation polling을 수행하고 timeout/error 상태를 올바르게 보여준다.
 
 ## 검증 명령
+- `pnpm --filter bukae_analyze test`
 - `pnpm --filter bukae_analyze typecheck`
 - `pnpm --filter bukae_analyze lint`
 - `pnpm --filter bukae_analyze exec next build --webpack`
