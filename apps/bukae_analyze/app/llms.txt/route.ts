@@ -29,6 +29,7 @@ ${SITE_NAME}, also written as 부캐, is a Korean web app from 콘텐트럭(cont
 - 인스타 분석
 - 틱톡 분석
 - 부캐
+- 부캐 서비스
 - 콘텐트럭
 - contentruck
 - 쌈박한소프트

@@ -24,7 +24,7 @@ export const SITE_URL = normalizeSiteUrl(
 export const SITE_NAME = 'Bukae'
 export const DEFAULT_TITLE = '부캐 Bukae | 쇼츠 자동화·영상 분석'
 export const DEFAULT_DESCRIPTION =
-  '부캐(Bukae)는 콘텐트럭(contentruck)의 쇼츠 자동화 서비스입니다. 유튜브·인스타·틱톡 영상 분석을 돕습니다.'
+  '부캐(Bukae)는 콘텐트럭(contentruck)의 부캐 서비스입니다. 쇼츠 자동화와 영상 분석을 돕습니다.'
 export const OG_IMAGE_PATH = '/bukae_shared_kakao.jpg'
 
 export function getAbsoluteUrl(path = '/'): string {
