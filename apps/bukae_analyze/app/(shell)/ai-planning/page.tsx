@@ -1,11 +1,18 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { PageTitle } from '@/components/page/PageTitle'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
 import { AiPlanningFlow } from '@/features/aiPlanning'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
+import { noIndexMetadata } from '@/lib/seo'
 
 type AiPlanningMode = 'default' | 'chatbot'
+
+export const metadata: Metadata = {
+  ...noIndexMetadata,
+  title: 'AI 기획',
+}
 
 const AI_PLANNING_CHATBOT_FEEDBACK_PROMPT: FeedbackPromptContent = {
   promptId: 'ai-planning-chatbot',
