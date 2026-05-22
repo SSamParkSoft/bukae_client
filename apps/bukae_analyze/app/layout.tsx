@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   keywords: [
     'Bukae',
     '부캐',
+    '부캐 서비스',
     '콘텐트럭',
     'contentruck',
     '쌈박한소프트',
