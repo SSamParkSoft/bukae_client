@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { PageTitle } from '@/components/page/PageTitle'
 import {
   AnalysisHandoffStart,
@@ -9,8 +10,14 @@ import {
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { fetchAnalysisBootstrap } from '@/lib/server/analysisBootstrap'
 import { getServerAccessToken } from '@/lib/server/authSession'
+import { noIndexMetadata } from '@/lib/seo'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
+
+export const metadata: Metadata = {
+  ...noIndexMetadata,
+  title: 'AI 분석',
+}
 
 const ANALYSIS_FEEDBACK_PROMPT: FeedbackPromptContent = {
   promptId: 'analysis',

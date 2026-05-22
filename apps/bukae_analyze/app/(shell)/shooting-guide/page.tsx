@@ -1,13 +1,20 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import { PageTitle } from '@/components/page/PageTitle'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { getServerAccessToken } from '@/lib/server/authSession'
 import { fetchGenerationBootstrap } from '@/lib/server/generationBootstrap'
 import type { Generation } from '@/lib/types/domain'
+import { noIndexMetadata } from '@/lib/seo'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
 import { ShootingGuidePageClient } from '@/features/shootingGuide'
 import type { FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
+
+export const metadata: Metadata = {
+  ...noIndexMetadata,
+  title: '촬영가이드',
+}
 
 type ShootingGuideSearchParams = Promise<{
   briefVersionId?: string | string[]

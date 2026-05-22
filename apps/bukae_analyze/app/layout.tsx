@@ -1,15 +1,91 @@
 import './globals.css'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import type { Metadata } from 'next'
 import Script from 'next/script'
 import { CinematicBackground } from '@/app/_components/CinematicBackground'
 import { MobileUnsupportedDialog } from '@/app/_components/MobileUnsupportedDialog'
 import { MobileHandoffPcTracker } from '@/app/_components/MobileHandoffPcTracker'
 import { QueryProvider } from '@/app/_components/QueryProvider'
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  OG_IMAGE_PATH,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/seo'
 
-export const metadata = {
-  title: 'Bukae, 당신에게 딱 맞는 부캐',
-  description: 'AI 기반 숏폼 영상 분석 및 맞춤형 촬영가이드 제작 서비스',
+const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+const naverSiteVerification = process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  keywords: [
+    'Bukae',
+    '부캐',
+    '콘텐트럭',
+    'contentruck',
+    '쌈박한소프트',
+    '숏폼 기획',
+    '쇼츠 자동',
+    '쇼츠 자동화',
+    '숏폼 분석',
+    '영상 분석',
+    '유튜브 분석',
+    '인스타 분석',
+    '틱톡 분석',
+    'AI 촬영가이드',
+    '콘텐츠 기획',
+    '레퍼런스 영상 분석',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    url: '/',
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: OG_IMAGE_PATH,
+        width: 1200,
+        height: 1200,
+        alt: 'Bukae - AI 숏폼 기획 및 촬영가이드',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [OG_IMAGE_PATH],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  verification: {
+    ...(googleSiteVerification ? { google: googleSiteVerification } : {}),
+    ...(naverSiteVerification
+      ? { other: { 'naver-site-verification': naverSiteVerification } }
+      : {}),
+  },
   icons: {
     icon: [
       {

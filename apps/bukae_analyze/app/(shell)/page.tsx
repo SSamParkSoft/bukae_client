@@ -3,10 +3,12 @@ import { AnalyzeHomeBenchmarkSubmission } from '@/app/_components/AnalyzeHomeBen
 import { AnalyzeHomeStorageReset } from '@/app/_components/AnalyzeHomeStorageReset'
 import { AnalyzeHomeNoticePopup } from '@/app/_components/AnalyzeHomeNoticePopup'
 import { HomeFooter } from '@/app/_components/HomeFooter'
+import { SeoStructuredData } from '@/app/_components/SeoStructuredData'
 
 export default function AnalyzeHomePage() {
   return (
     <div className="flex flex-1 flex-col">
+      <SeoStructuredData />
       <AnalyzeHomeStorageReset />
       <AnalyzeHomeNoticePopup />
       <div

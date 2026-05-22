@@ -1,15 +1,23 @@
 import { redirect } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { LoginWithGoogleButton } from './LoginWithGoogleButton'
 import { LoginPageTransition } from './LoginPageTransition'
 import { HomeFooter } from '@/app/_components/HomeFooter'
 import { getServerCurrentUser } from '@/lib/server/authSession'
+import { noIndexMetadata } from '@/lib/seo'
 import logo from '@/public/logo.svg'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
 const REDIRECT_URI = process.env.NEXT_PUBLIC_OAUTH_REDIRECT_URI ?? ''
 const LOGIN_HREF = `${API_BASE_URL}/oauth2/authorization/google?redirect_uri=${encodeURIComponent(REDIRECT_URI)}`
+
+export const metadata: Metadata = {
+  ...noIndexMetadata,
+  title: '로그인',
+  description: 'Bukae 계정으로 로그인합니다.',
+}
 
 export default async function LoginPage() {
   const currentUser = await getServerCurrentUser()

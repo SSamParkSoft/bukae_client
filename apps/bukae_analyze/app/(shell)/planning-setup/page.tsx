@@ -1,9 +1,16 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { PageTitle } from '@/components/page/PageTitle'
 import { parsePlanningSetupAnswers } from '@/lib/utils/planningSetupQuery'
+import { noIndexMetadata } from '@/lib/seo'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
 import { PlanningSetupPageClient } from '@/features/planningSetup'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
+
+export const metadata: Metadata = {
+  ...noIndexMetadata,
+  title: '기획 프리세팅',
+}
 
 const PLANNING_SETUP_FEEDBACK_PROMPT: FeedbackPromptContent = {
   promptId: 'planning-setup',
