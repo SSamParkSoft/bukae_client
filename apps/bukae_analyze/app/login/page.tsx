@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { LoginWithGoogleButton } from './LoginWithGoogleButton'
+import { LoginPageTransition } from './LoginPageTransition'
 import { HomeFooter } from '@/app/_components/HomeFooter'
 import { getServerCurrentUser } from '@/lib/server/authSession'
 import logo from '@/public/logo.svg'
@@ -18,7 +19,7 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <LoginPageTransition>
       <div className="flex flex-1 items-center justify-center">
         <div className="flex flex-col items-center gap-[120px]">
           {/* 로고 + 태그라인 */}
@@ -49,6 +50,6 @@ export default async function LoginPage() {
         </div>
       </div>
       <HomeFooter />
-    </div>
+    </LoginPageTransition>
   )
 }

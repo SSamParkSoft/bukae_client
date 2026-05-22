@@ -1,16 +1,35 @@
 'use client'
 
-import { useState } from 'react'
+import { MouseEvent, useState } from 'react'
+import {
+  LOGIN_REDIRECT_NAVIGATION_DELAY_MS,
+  LOGIN_REDIRECT_START_EVENT,
+} from './LoginPageTransition'
 
 export function LoginWithGoogleButton({ href }: { href: string }) {
   const [isPending, setIsPending] = useState(false)
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (isPending) {
+      event.preventDefault()
+      return
+    }
+
+    event.preventDefault()
+    setIsPending(true)
+    window.dispatchEvent(new Event(LOGIN_REDIRECT_START_EVENT))
+
+    window.setTimeout(() => {
+      window.location.assign(href)
+    }, LOGIN_REDIRECT_NAVIGATION_DELAY_MS)
+  }
 
   return (
     <a
       className="gsi-material-button"
       href={href}
       aria-disabled={isPending}
-      onClick={() => setIsPending(true)}
+      onClick={handleClick}
     >
       <div className="gsi-material-button-state" />
       <div className="gsi-material-button-content-wrapper">
@@ -28,12 +47,8 @@ export function LoginWithGoogleButton({ href }: { href: string }) {
             <path fill="none" d="M0 0h48v48H0z" />
           </svg>
         </div>
-        <span className="gsi-material-button-contents">
-          {isPending ? 'Signing in...' : 'Sign in with Google'}
-        </span>
-        <span style={{ display: 'none' }}>
-          {isPending ? 'Signing in...' : 'Sign in with Google'}
-        </span>
+        <span className="gsi-material-button-contents">Sign in with Google</span>
+        <span style={{ display: 'none' }}>Sign in with Google</span>
       </div>
     </a>
   )

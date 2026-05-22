@@ -87,8 +87,11 @@ export function OAuthFinalizeClient() {
   return (
     <AnalysisLoadingOverlay
       visible
-      label="로그인 처리 중..."
+      label="방문해주셔서 감사합니다."
       stageLabel="계정 정보를 확인하고 있습니다."
+      visual="logo"
+      fadeDuration={0.28}
+      messageFadeDuration={0.22}
     />
   )
 }

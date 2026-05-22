@@ -11,7 +11,7 @@ import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 
 function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
-  const { name, profileImageUrl, handleLogout } = useHeaderProfile(initialUser)
+  const { name, profileImageUrl, isLoggingOut, handleLogout } = useHeaderProfile(initialUser)
 
   return (
     <div className="group relative">
@@ -37,10 +37,12 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
       <div className="pointer-events-none absolute right-0 top-full pt-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
         <div className="min-w-[120px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 backdrop-glass-soft">
           <button
+            type="button"
             onClick={handleLogout}
-            className="w-full px-4 py-3 text-left font-14-md text-white/80 hover:bg-white/10 transition-colors"
+            disabled={isLoggingOut}
+            className="w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10 disabled:cursor-wait disabled:text-white/50"
           >
-            로그아웃
+            {isLoggingOut ? '로그아웃 중' : '로그아웃'}
           </button>
         </div>
       </div>
