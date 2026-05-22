@@ -97,9 +97,11 @@
 
 ### Phase 4. AI Planning finalize command 분리
 - 대상: `features/aiPlanning/hooks/state/followUpChatbot/useFinalizePlanningWhenReady.ts`
-- `ensureGenerationStarted`를 도메인 command/helper로 이동한다.
-- 훅은 lifecycle과 state transition만 담당한다.
-- `generationRequestId` 저장은 `briefVersionId`와 묶인 형태를 유지한다.
+- [x] `ensureGenerationStarted`를 도메인 command/helper로 이동한다.
+- [x] 훅은 lifecycle과 state transition 중심으로 줄인다.
+- [x] `generationRequestId` 저장은 `briefVersionId`와 묶인 형태를 유지한다.
+- [x] finalize 관련 analytics helper를 분리해 훅 본문 반복을 줄인다.
+- [x] `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ### Phase 5. Planning Setup 및 PT1 정리
 - planning setup form hook에서 순수 함수로 뺄 수 있는 readonly mapping을 찾는다.
