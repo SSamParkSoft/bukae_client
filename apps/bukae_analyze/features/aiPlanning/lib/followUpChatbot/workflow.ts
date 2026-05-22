@@ -84,6 +84,33 @@ function getLatestQuestionIndexByQuestionId(session: PlanningSession): Map<strin
   return questionIndexes
 }
 
+function getFollowUpQuestionIds(session: PlanningSession): Set<string> {
+  const questionIds = new Set<string>()
+
+  session.messages.forEach((message) => {
+    if (message.messageType !== 'clarifying_question') return
+    if (getPayloadString(message.payload, 'event_type') !== 'pt2_question') return
+
+    const questionId = getPayloadString(message.payload, 'question_id')
+    if (questionId) {
+      questionIds.add(questionId)
+    }
+  })
+
+  return questionIds
+}
+
+function shouldUseQuestionInFollowUpWorkflow(
+  session: PlanningSession,
+  question: PlanningQuestion,
+  followUpQuestionIds: Set<string>
+): boolean {
+  const planningMode = session.planningMode?.toLowerCase() ?? ''
+  if (!planningMode.includes('pt1')) return true
+
+  return followUpQuestionIds.has(question.questionId)
+}
+
 function isAnswerForCurrentQuestion(
   answer: IndexedPlanningMessage,
   question: PlanningQuestion,
@@ -120,11 +147,16 @@ export function createFollowUpQuestionWorkflow(
 
   const answerByQuestionId = getLatestFollowUpAnswersByQuestionId(session)
   const latestQuestionIndexByQuestionId = getLatestQuestionIndexByQuestionId(session)
+  const followUpQuestionIds = getFollowUpQuestionIds(session)
   const transcriptMessages: ChatMessage[] = []
   const activeQuestions: ActiveFollowUpQuestion[] = []
   let answeredQuestionCount = 0
 
   session.clarifyingQuestions.forEach((question) => {
+    if (!shouldUseQuestionInFollowUpWorkflow(session, question, followUpQuestionIds)) {
+      return
+    }
+
     const answer = answerByQuestionId.get(question.questionId)
     const latestQuestionIndex = latestQuestionIndexByQuestionId.get(question.questionId) ?? null
 
