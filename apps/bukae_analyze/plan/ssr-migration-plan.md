@@ -88,10 +88,12 @@
 
 ### Phase 3. Shooting Guide 클라이언트 섬 분리
 - 대상: `features/shootingGuide/ui/ShootingGuidePageClient.tsx`
-- generation bootstrap/start 로직을 전용 훅으로 분리한다.
-- polling timeout analytics를 전용 훅으로 분리한다.
-- page state 선택을 순수 resolver로 분리한다.
-- 렌더링 컴포넌트는 선언형 상태를 받아 표시하는 역할에 가깝게 만든다.
+- [x] generation bootstrap/start 로직을 전용 훅으로 분리한다.
+- [x] polling timeout analytics와 generation 운영 이벤트 추적을 전용 훅으로 분리한다.
+- [x] page state 선택을 순수 resolver로 분리한다.
+- [x] error action 선택을 순수 helper로 분리한다.
+- [x] 렌더링 컴포넌트는 선언형 상태를 받아 표시하는 역할에 가깝게 만든다.
+- [x] `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ### Phase 4. AI Planning finalize command 분리
 - 대상: `features/aiPlanning/hooks/state/followUpChatbot/useFinalizePlanningWhenReady.ts`
