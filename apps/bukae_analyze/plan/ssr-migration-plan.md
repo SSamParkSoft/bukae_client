@@ -104,9 +104,11 @@
 - [x] `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ### Phase 5. Planning Setup 및 PT1 정리
-- planning setup form hook에서 순수 함수로 뺄 수 있는 readonly mapping을 찾는다.
-- PT1 draft/session hook의 인라인 분기 중 순수 함수로 분리 가능한 부분을 정리한다.
-- localStorage는 호환 레이어로만 유지하고 canonical workflow state로 확장하지 않는다.
+- [x] planning setup form hook에서 순수 함수로 뺄 수 있는 readonly mapping을 분리한다.
+- [x] PT1 draft hook의 인라인 draft 선택/갱신 분기를 순수 함수로 분리한다.
+- [x] PT1 session hook의 initial/display/loading 판단을 순수 함수로 분리한다.
+- [x] localStorage는 호환 레이어로만 유지하고 canonical workflow state로 확장하지 않는다.
+- [x] `typecheck`, `lint`, `next build --webpack`를 통과시킨다.
 
 ### Phase 6. Store 의존성 검토
 - Phase 2-5가 안정화된 뒤 기존 store를 검토한다.
