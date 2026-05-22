@@ -1,3 +1,9 @@
+const TERMS_URL =
+  'https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d75678028bd59fb0f236574a1?source=copy_link'
+
+const PRIVACY_POLICY_URL =
+  'https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d7567805ca152d081a9561699?source=copy_link'
+
 export function HomeFooter() {
   return (
     <footer className="relative z-10 w-full shrink-0 px-8 pb-8 pt-6">
@@ -5,7 +11,7 @@ export function HomeFooter() {
         <span className="font-14-rg text-white/70">© 2026 contentruck(콘텐트럭). All rights reserved.</span>
         <div className="flex items-center gap-5">
           <a
-            href="https://bukae.notion.site"
+            href={TERMS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="font-14-rg text-white/70 transition-colors hover:text-white"
@@ -13,7 +19,7 @@ export function HomeFooter() {
             이용약관
           </a>
           <a
-            href="https://bukae.notion.site"
+            href={PRIVACY_POLICY_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="font-14-rg text-white/70 transition-colors hover:text-white"
