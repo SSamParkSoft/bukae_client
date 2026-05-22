@@ -1,0 +1,47 @@
+import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { startGenerationFromCommand } from '@/lib/services/generations'
+import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
+import type { FinalizedProject } from './planningWorkflow'
+
+export async function ensureGenerationStarted(params: {
+  projectId: string
+  finalizedProject: FinalizedProject
+  traceId: string
+}): Promise<string> {
+  const {
+    projectId,
+    finalizedProject,
+    traceId,
+  } = params
+  const storedGenerationRequestId = getStoredGenerationRequestId(
+    projectId,
+    finalizedProject.briefVersionId
+  )
+  if (storedGenerationRequestId) return storedGenerationRequestId
+
+  const generation = await startGenerationFromCommand(projectId, {
+    briefVersionId: finalizedProject.briefVersionId,
+    generationMode: 'single',
+    variantCount: 1,
+  })
+
+  storeGenerationRequestId(
+    projectId,
+    generation.generationRequestId,
+    finalizedProject.briefVersionId
+  )
+  markWorkflowStepCompleted(projectId, 'generation')
+  trackVercelEvent('generation_started', {
+    projectId,
+    source: 'follow_up_finalize',
+    feature: 'generation',
+    checkPoint: 'generation_start',
+    flow: 'shooting_guide',
+    step: 'shooting_guide_generation',
+    traceId,
+    mode: 'single',
+  })
+
+  return generation.generationRequestId
+}

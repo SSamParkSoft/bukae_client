@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence, motion } from 'framer-motion'
 import { LoadingLogoBlock } from '@/components/loading/LoadingLogoBlock'
 
 type Props = {
@@ -7,6 +8,9 @@ type Props = {
   label?: string
   percent?: number | null
   stageLabel?: string | null
+  visual?: 'loading' | 'logo'
+  fadeDuration?: number
+  messageFadeDuration?: number
 }
 
 export function AnalysisLoadingOverlay({
@@ -14,27 +18,61 @@ export function AnalysisLoadingOverlay({
   label = 'AI 분석중...',
   percent,
   stageLabel,
+  visual = 'loading',
+  fadeDuration = 0.18,
+  messageFadeDuration = 0.16,
 }: Props) {
-  if (!visible) return null
-
   const progressLabel = typeof percent === 'number' ? `${percent}%` : null
+  const messageKey = `${label}:${progressLabel ?? ''}:${stageLabel ?? ''}`
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center pb-[8vh]">
-      {/* 배경 딤 */}
-      <div className="absolute inset-0 bg-black/5" />
+    <AnimatePresence>
+      {visible ? (
+        <motion.div
+          className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center pb-[8vh]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: fadeDuration, ease: 'easeOut' }}
+        >
+          {/* 배경 딤 */}
+          <div className="absolute inset-0 bg-black/5" />
 
-      <div className="relative z-10 flex shrink-0 flex-col items-center gap-6">
-        <LoadingLogoBlock size={200} />
-        <div className="flex max-w-[520px] flex-col items-center gap-3 text-center">
-          <p className="font-24-md text-white">
-            {progressLabel ? `${label} ${progressLabel}` : label}
-          </p>
-          {stageLabel ? (
-            <p className="font-16-rg leading-6 text-white/60">{stageLabel}</p>
-          ) : null}
-        </div>
-      </div>
-    </div>
+          <div className="relative z-10 flex shrink-0 flex-col items-center gap-6">
+            {visual === 'logo' ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src="/logo.svg"
+                alt="bukae"
+                width={200}
+                height={62}
+                decoding="async"
+                draggable={false}
+                className="block h-auto w-[200px]"
+              />
+            ) : (
+              <LoadingLogoBlock size={200} />
+            )}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={messageKey}
+                className="flex max-w-[520px] flex-col items-center gap-3 text-center"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: messageFadeDuration, ease: 'easeOut' }}
+              >
+                <p className="font-24-md text-white">
+                  {progressLabel ? `${label} ${progressLabel}` : label}
+                </p>
+                {stageLabel ? (
+                  <p className="font-16-rg leading-6 text-white/60">{stageLabel}</p>
+                ) : null}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   )
 }

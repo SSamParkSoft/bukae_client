@@ -8,6 +8,14 @@ import {
   isPt1PlanningSession,
   type Pt1PlanningSnapshot,
 } from '@/features/aiPlanning/lib/pt1PlanningSnapshotStorage'
+import {
+  getCachedPt1PlanningSession,
+  isPreparingPt1Questions,
+  resolveDisplayedPt1PlanningSession,
+  resolvePt1PlanningInitialSession,
+  shouldFetchPt1PlanningSession,
+  shouldUseStoredPt1PlanningSnapshot,
+} from '@/features/aiPlanning/lib/pt1PlanningSessionState'
 import { useStoredPt1PlanningSnapshot } from '../useStoredPt1PlanningSnapshot'
 
 export function usePt1PlanningSession(params: {
@@ -24,18 +32,22 @@ export function usePt1PlanningSession(params: {
   const storedPt1Snapshot = storedPt1SnapshotState.snapshot
   const cachedPlanningSession = useAnalyzeWorkflowStore((state) => state.getCachedPlanningSession(projectId))
   const cachePlanningSession = useAnalyzeWorkflowStore((state) => state.cachePlanningSession)
-  const cachedPt1PlanningSession = isPt1PlanningSession(cachedPlanningSession)
-    ? cachedPlanningSession
-    : null
-  const shouldUseStoredPt1Snapshot = !isChatbotMode && Boolean(storedPt1Snapshot)
-  const planningInitialSession = shouldUseStoredPt1Snapshot
-    ? storedPt1Snapshot?.session ?? null
-    : cachedPt1PlanningSession ?? null
-  const shouldFetchPlanningSession =
-    !isChatbotMode &&
-    !generationRequestId &&
-    storedPt1SnapshotState.isLoaded &&
-    !shouldUseStoredPt1Snapshot
+  const cachedPt1PlanningSession = getCachedPt1PlanningSession(cachedPlanningSession)
+  const shouldUseStoredSnapshot = shouldUseStoredPt1PlanningSnapshot({
+    isChatbotMode,
+    storedPt1Snapshot,
+  })
+  const planningInitialSession = resolvePt1PlanningInitialSession({
+    shouldUseStoredPt1Snapshot: shouldUseStoredSnapshot,
+    storedPt1Snapshot,
+    cachedPt1PlanningSession,
+  })
+  const shouldFetchPlanningSession = shouldFetchPt1PlanningSession({
+    isChatbotMode,
+    generationRequestId,
+    isStoredSnapshotLoaded: storedPt1SnapshotState.isLoaded,
+    shouldUseStoredPt1Snapshot: shouldUseStoredSnapshot,
+  })
   const planningSessionState = usePlanningSession(
     projectId,
     planningInitialSession,
@@ -49,9 +61,11 @@ export function usePt1PlanningSession(params: {
     cachePlanningSession(projectId, planningSessionState.session)
   }, [cachePlanningSession, planningSessionState.session, projectId])
 
-  const displayedPlanningSession = isChatbotMode || isPt1PlanningSession(planningSessionState.session)
-    ? planningSessionState.session
-    : storedPt1Snapshot?.session ?? null
+  const displayedPlanningSession = resolveDisplayedPt1PlanningSession({
+    isChatbotMode,
+    planningSession: planningSessionState.session,
+    storedPt1Snapshot,
+  })
 
   const questions = useMemo(
     () => displayedPlanningSession?.clarifyingQuestions ?? [],
@@ -63,17 +77,14 @@ export function usePt1PlanningSession(params: {
     [displayedPlanningSession]
   )
 
-  const isLoadingPt1Questions =
-    questions.length === 0 &&
-    (
-      planningSessionState.isLoading ||
-      (
-        !isChatbotMode &&
-        !isPt1PlanningSession(planningSessionState.session) &&
-        !storedPt1SnapshotState.isLoaded
-      ) ||
-      (Boolean(generationRequestId) && !storedPt1SnapshotState.isLoaded)
-    )
+  const isLoadingPt1Questions = isPreparingPt1Questions({
+    questionCount: questions.length,
+    isPlanningSessionLoading: planningSessionState.isLoading,
+    isChatbotMode,
+    planningSession: planningSessionState.session,
+    isStoredSnapshotLoaded: storedPt1SnapshotState.isLoaded,
+    generationRequestId,
+  })
 
   return {
     planningSessionState,

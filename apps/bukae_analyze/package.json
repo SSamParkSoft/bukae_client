@@ -8,6 +8,13 @@
     "start": "next start -p 3002",
     "lint": "eslint",
     "test": "vitest run",
+    "test:utils": "vitest run lib/utils lib/errors",
+    "test:storage": "vitest run lib/storage features/planningSetup/lib/planningSetupAnswerStorage.test.ts store",
+    "test:mappers": "vitest run lib/services/mappers features/planningSetup/lib/intake",
+    "test:workflow": "vitest run features/aiPlanning/lib features/analyzeWorkflow/lib",
+    "test:hook-state": "vitest run hook.test --passWithNoTests",
+    "test:hook-orchestration": "vitest run orchestration.hook.test --passWithNoTests",
+    "test:timing": "vitest run timing --passWithNoTests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -25,12 +32,14 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.2",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.3"

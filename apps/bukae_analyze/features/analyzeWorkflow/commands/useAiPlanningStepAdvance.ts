@@ -10,10 +10,65 @@ import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
 
+type AiPlanningNextTarget = 'chatbot' | 'shooting-guide' | null
+
 export interface AiPlanningStepAdvanceState {
   canProceedAiPlanning: boolean
   isAdvancingAiPlanning: boolean
   advanceAiPlanningToNextWorkflowStep: (nextPath: string) => Promise<void>
+}
+
+function shouldOpenStoredGenerationRoute(params: {
+  isChatbotMode: boolean
+  nextTarget: AiPlanningNextTarget
+}): boolean {
+  return params.isChatbotMode && params.nextTarget === 'shooting-guide'
+}
+
+function getAdvanceErrorContext(nextTarget: AiPlanningNextTarget) {
+  return nextTarget === 'chatbot'
+    ? 'planning_workspace_entry'
+    : 'generation_start'
+}
+
+function buildFollowUpChatbotPath(projectId: string, handoffId: string): string {
+  const params = new URLSearchParams({ projectId })
+  params.set('mode', 'chatbot')
+  params.set('handoff', handoffId)
+
+  return `/ai-planning?${params.toString()}`
+}
+
+function buildShootingGuideGenerationPath(
+  nextPath: string,
+  projectId: string,
+  generationRequestId: string
+): string {
+  return buildAnalyzeWorkflowStepPath(nextPath, {
+    projectId,
+    generationRequestId,
+  })
+}
+
+function trackAiPlanningCompletion(params: {
+  projectId: string
+  reusedGenerationRequest?: boolean
+}) {
+  const {
+    projectId,
+    reusedGenerationRequest = false,
+  } = params
+  const properties = {
+    projectId,
+    source: 'ai_planning_step_advance',
+    flow: 'ai_planning',
+    step: 'ai_planning_answer',
+    target: 'shooting_guide',
+    ...(reusedGenerationRequest ? { reused_generation_request: true } : {}),
+  }
+
+  trackVercelEvent('planning_completed', properties)
+  trackVercelEvent('ai_planning_completed', properties)
 }
 
 export function useAiPlanningStepAdvance(
@@ -37,7 +92,10 @@ export function useAiPlanningStepAdvance(
     if (!projectId || isAdvancingAiPlanning) return
     if (!canProceedAiPlanning && !generationRequestId) return
 
-    if (!generationRequestId && aiPlanningNextTarget === 'shooting-guide' && isChatbotMode) {
+    if (shouldOpenStoredGenerationRoute({
+      isChatbotMode,
+      nextTarget: aiPlanningNextTarget,
+    })) {
       openStoredGenerationShootingGuide(nextPath)
       return
     }
@@ -63,9 +121,7 @@ export function useAiPlanningStepAdvance(
     } catch (error) {
       setAdvanceError(resolveAppError(
         error,
-        aiPlanningNextTarget === 'chatbot'
-          ? 'planning_workspace_entry'
-          : 'generation_start'
+        getAdvanceErrorContext(aiPlanningNextTarget)
       ))
     } finally {
       setAdvancingAiPlanning(false)
@@ -87,15 +143,13 @@ export function useAiPlanningStepAdvance(
       throw new Error('후속 질문 진입 정보를 저장하지 못했습니다.')
     }
 
-    const params = new URLSearchParams({ projectId: projectId! })
-    params.set('mode', 'chatbot')
-    params.set('handoff', handoffId)
     markWorkflowStepCompleted(projectId!, 'planning')
-    router.push(`/ai-planning?${params.toString()}`)
+    router.push(buildFollowUpChatbotPath(projectId!, handoffId))
   }
 
   function openStoredGenerationShootingGuide(nextPath: string) {
     setAdvanceError(null)
+    if (!projectId) return
 
     const storedGenerationRequestId = getStoredGenerationRequestId(projectId)
     if (!storedGenerationRequestId) {
@@ -103,33 +157,26 @@ export function useAiPlanningStepAdvance(
       return
     }
 
-    router.push(buildAnalyzeWorkflowStepPath(nextPath, {
+    router.push(buildShootingGuideGenerationPath(
+      nextPath,
       projectId,
-      generationRequestId: storedGenerationRequestId,
-    }))
+      storedGenerationRequestId
+    ))
   }
 
   async function startGenerationOnceAndOpenShootingGuide(nextPath: string) {
     if (generationRequestId) {
       storeGenerationRequestId(projectId!, generationRequestId)
-      trackVercelEvent('planning_completed', {
+      trackAiPlanningCompletion({
         projectId: projectId!,
-        source: 'ai_planning_step_advance',
-        flow: 'ai_planning',
-        step: 'ai_planning_answer',
-        target: 'shooting_guide',
-        reused_generation_request: true,
-      })
-      trackVercelEvent('ai_planning_completed', {
-        projectId: projectId!,
-        source: 'ai_planning_step_advance',
-        flow: 'ai_planning',
-        step: 'ai_planning_answer',
-        target: 'shooting_guide',
-        reused_generation_request: true,
+        reusedGenerationRequest: true,
       })
       markWorkflowStepCompleted(projectId!, 'generation')
-      router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId, generationRequestId }))
+      router.push(buildShootingGuideGenerationPath(
+        nextPath,
+        projectId!,
+        generationRequestId
+      ))
       return
     }
 
@@ -138,20 +185,7 @@ export function useAiPlanningStepAdvance(
       return
     }
 
-    trackVercelEvent('planning_completed', {
-      projectId: projectId!,
-      source: 'ai_planning_step_advance',
-      flow: 'ai_planning',
-      step: 'ai_planning_answer',
-      target: 'shooting_guide',
-    })
-    trackVercelEvent('ai_planning_completed', {
-      projectId: projectId!,
-      source: 'ai_planning_step_advance',
-      flow: 'ai_planning',
-      step: 'ai_planning_answer',
-      target: 'shooting_guide',
-    })
+    trackAiPlanningCompletion({ projectId: projectId! })
     router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId }))
   }
 

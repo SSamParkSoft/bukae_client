@@ -6,7 +6,6 @@ describe('useAnalyzeWorkflowStore trust boundary', () => {
     useAnalyzeWorkflowStore.setState({
       planningSessionByProjectId: {},
       pt1AnswerDraftByKey: {},
-      chatbotSessionByPlanningSessionId: {},
     })
   })
 
@@ -18,4 +17,11 @@ describe('useAnalyzeWorkflowStore trust boundary', () => {
     expect(state).not.toHaveProperty('markAnalysisCompleted')
   })
 
+  it('does not keep obsolete chatbot workspace session cache', () => {
+    const state = useAnalyzeWorkflowStore.getState()
+
+    expect(state).not.toHaveProperty('chatbotSessionByPlanningSessionId')
+    expect(state).not.toHaveProperty('getCachedChatbotSession')
+    expect(state).not.toHaveProperty('cacheChatbotSession')
+  })
 })

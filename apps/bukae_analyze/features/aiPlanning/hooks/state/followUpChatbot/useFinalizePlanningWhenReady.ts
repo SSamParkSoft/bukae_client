@@ -4,11 +4,8 @@ import { useEffect } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
-import { startGenerationFromCommand } from '@/lib/services/generations'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
-import { storeGenerationRequestId, getStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
-import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import {
   FOLLOW_UP_STAGE_MESSAGES,
   type FollowUpStageMessage,
@@ -18,45 +15,44 @@ import {
   getErrorMessage,
   resolvePlanningRecovery,
 } from '../../../lib/followUpChatbot/recovery'
+import { ensureGenerationStarted } from '../../../lib/generationStartCommand'
 import { hasFinalizePlanningStarted } from '../../../lib/planningPredicates'
 import { waitFinalizedProject, type FinalizedProject } from '../../../lib/planningWorkflow'
 import type { RefState, StateSetter } from './planningEffectTypes'
 
-async function ensureGenerationStarted(
+function trackPlanningFinalizePollingSlow(
   projectId: string,
-  finalizedProject: FinalizedProject,
-  traceId: string
-): Promise<string> {
-  const storedGenerationRequestId = getStoredGenerationRequestId(
+  traceId: string,
+  elapsedMs: number
+) {
+  trackVercelEvent('planning_finalize_polling_slow', {
     projectId,
-    finalizedProject.briefVersionId
-  )
-  if (storedGenerationRequestId) return storedGenerationRequestId
-
-  const generation = await startGenerationFromCommand(projectId, {
-    briefVersionId: finalizedProject.briefVersionId,
-    generationMode: 'single',
-    variantCount: 1,
+    source: 'planning_finalize_wait',
+    feature: 'ai_planning',
+    checkPoint: 'planning_finalize_polling',
+    flow: 'ai_planning',
+    step: 'ai_planning_answer',
+    traceId,
+    opsStatus: 'blocked',
+    errorCategory: 'timeout_error',
+    errorMessage: 'ai-planning에서 polling 2분 초과',
+    pollingElapsedMs: elapsedMs,
   })
+}
 
-  storeGenerationRequestId(
-    projectId,
-    generation.generationRequestId,
-    finalizedProject.briefVersionId
-  )
-  markWorkflowStepCompleted(projectId, 'generation')
-  trackVercelEvent('generation_started', {
+function trackPlanningFinalized(projectId: string, traceId: string) {
+  const properties = {
     projectId,
     source: 'follow_up_finalize',
-    feature: 'generation',
-    checkPoint: 'generation_start',
-    flow: 'shooting_guide',
-    step: 'shooting_guide_generation',
+    feature: 'ai_planning',
+    checkPoint: 'planning_finalize',
+    flow: 'ai_planning',
+    step: 'ai_planning_answer',
     traceId,
-    mode: 'single',
-  })
+  }
 
-  return generation.generationRequestId
+  trackVercelEvent('planning_completed', properties)
+  trackVercelEvent('ai_planning_completed', properties)
 }
 
 /** 질문 큐가 소진되고 finalize 조건이 충족되면 최종 기획안을 생성·대기한다. */
@@ -120,7 +116,11 @@ export function useFinalizePlanningWhenReady(params: {
               '최종 기획안 생성 요청에 실패했습니다.'
             )
             if (recovery.finalizedProject) {
-              await ensureGenerationStarted(projectId, recovery.finalizedProject, traceId)
+              await ensureGenerationStarted({
+                projectId,
+                finalizedProject: recovery.finalizedProject,
+                traceId,
+              })
               applyFinalizedProject(recovery.finalizedProject)
               return
             }
@@ -132,41 +132,16 @@ export function useFinalizePlanningWhenReady(params: {
         setStageMessage(FOLLOW_UP_STAGE_MESSAGES.approving)
         const finalizedProject = await waitFinalizedProject(projectId, {
           onPollingWarning: (elapsedMs) => {
-            trackVercelEvent('planning_finalize_polling_slow', {
-              projectId,
-              source: 'planning_finalize_wait',
-              feature: 'ai_planning',
-              checkPoint: 'planning_finalize_polling',
-              flow: 'ai_planning',
-              step: 'ai_planning_answer',
-              traceId,
-              opsStatus: 'blocked',
-              errorCategory: 'timeout_error',
-              errorMessage: 'ai-planning에서 polling 2분 초과',
-              pollingElapsedMs: elapsedMs,
-            })
+            trackPlanningFinalizePollingSlow(projectId, traceId, elapsedMs)
           },
         })
 
-        trackVercelEvent('planning_completed', {
+        trackPlanningFinalized(projectId, traceId)
+        await ensureGenerationStarted({
           projectId,
-          source: 'follow_up_finalize',
-          feature: 'ai_planning',
-          checkPoint: 'planning_finalize',
-          flow: 'ai_planning',
-          step: 'ai_planning_answer',
+          finalizedProject,
           traceId,
         })
-        trackVercelEvent('ai_planning_completed', {
-          projectId,
-          source: 'follow_up_finalize',
-          feature: 'ai_planning',
-          checkPoint: 'planning_finalize',
-          flow: 'ai_planning',
-          step: 'ai_planning_answer',
-          traceId,
-        })
-        await ensureGenerationStarted(projectId, finalizedProject, traceId)
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return

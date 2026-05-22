@@ -7,6 +7,10 @@ import {
   getStoredPlanningSetupAnswers,
   storePlanningSetupAnswers,
 } from '@/features/planningSetup/lib/planningSetupAnswerStorage'
+import {
+  applyPlanningSetupAnswerPatch,
+  resolvePlanningSetupFormLoad,
+} from '@/features/planningSetup/lib/planningSetupFormState'
 
 export interface PlanningSetupForm {
   answers: PlanningSetupAnswers
@@ -24,13 +28,16 @@ export function usePlanningSetupForm(
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       const storedAnswers = getStoredPlanningSetupAnswers(projectId)
-      const nextAnswers = storedAnswers ?? legacyInitialAnswers
+      const {
+        answers: nextAnswers,
+        shouldPersistInitialAnswers,
+      } = resolvePlanningSetupFormLoad(storedAnswers, legacyInitialAnswers)
 
       setAnswers(nextAnswers)
       setLoadedProjectId(projectId)
       setIsLoaded(true)
 
-      if (!storedAnswers) {
+      if (shouldPersistInitialAnswers) {
         storePlanningSetupAnswers(projectId, nextAnswers)
       }
     }, 0)
@@ -48,7 +55,7 @@ export function usePlanningSetupForm(
   }, [answers, isLoaded, loadedProjectId, projectId])
 
   const update = useCallback((partial: Partial<PlanningSetupAnswers>) => {
-    setAnswers(prev => ({ ...prev, ...partial }))
+    setAnswers((prev) => applyPlanningSetupAnswerPatch(prev, partial))
   }, [])
 
   return { answers, update }
