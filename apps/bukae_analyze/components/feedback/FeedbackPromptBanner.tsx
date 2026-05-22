@@ -1,6 +1,7 @@
 'use client'
 
 import { MessageSquareText, X } from 'lucide-react'
+import { FeedbackFormButton } from './FeedbackFormButton'
 
 export interface FeedbackPromptContent {
   promptId: string
@@ -24,7 +25,7 @@ export function FeedbackPromptBanner({
   onDismiss,
   className = '',
 }: FeedbackPromptBannerProps) {
-  const ctaLabel = content.ctaLabel ?? '의견 보내기'
+  const ctaLabel = content.ctaLabel ?? '피드백 남기기'
 
   return (
     <section className={`rounded-lg border border-highlight/40 bg-highlight/10 px-5 py-4 shadow-[var(--shadow-feedback-prompt)] ${className}`}>
@@ -41,15 +42,11 @@ export function FeedbackPromptBanner({
               {content.description}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <a
+              <FeedbackFormButton
                 href={feedbackUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-highlight px-4 font-14-sm text-brand transition-all hover:scale-[1.02] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
-              >
-                <MessageSquareText size={17} strokeWidth={2} aria-hidden="true" />
-                <span>{ctaLabel}</span>
-              </a>
+                label={ctaLabel}
+                title={ctaLabel}
+              />
               <button
                 type="button"
                 className="h-10 rounded-full px-3 font-14-md text-white/70 transition-colors hover:bg-white/10 hover:text-white"
