@@ -310,6 +310,9 @@ export interface OpsDashboardViewModel {
       reached: number
       succeeded: number
       failed: number
+      reachedHref: string
+      succeededHref: string
+      failedHref: string
     }>
   }
   recentEventGroups: OpsEventGroupViewModel[]
@@ -1479,12 +1482,21 @@ export function createOpsDashboardViewModel({
       risingFailureStage: mostFailedStage,
       flowProgress: flowOrder.map((flow) => {
         const flowEvents = coreEvents.filter((event) => event.flow === flow)
+        const succeededEvents = flowEvents.filter((event) => event.status === 'succeeded')
+        const failedEvents = flowEvents.filter((event) =>
+          event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0)
+        )
+        const flowParam = encodeURIComponent(flow)
+
         return {
           flow,
           label: flowLabels[flow],
-          reached: flowEvents.length,
-          succeeded: flowEvents.filter((event) => event.status === 'succeeded').length,
-          failed: flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0)).length,
+          reached: getDistinctProjectIds(flowEvents).size,
+          succeeded: getDistinctProjectIds(succeededEvents).size,
+          failed: getDistinctProjectIds(failedEvents).size,
+          reachedHref: `/dashboard/overview/flow-progress?flow=${flowParam}&status=reached`,
+          succeededHref: `/dashboard/overview/flow-progress?flow=${flowParam}&status=succeeded`,
+          failedHref: `/dashboard/overview/flow-progress?flow=${flowParam}&status=failed`,
         }
       }),
     },

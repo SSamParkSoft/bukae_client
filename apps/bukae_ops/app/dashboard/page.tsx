@@ -191,9 +191,15 @@ export default async function DashboardPage() {
               {dashboard.overview.flowProgress.map((item) => (
                 <div key={item.flow} className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-5 py-3 text-sm text-white/60">
                   <span className="font-medium text-white">{item.label}</span>
-                  <span>도달 {item.reached}</span>
-                  <span className="text-emerald-200">성공 {item.succeeded}</span>
-                  <span className="text-red-200">실패 {item.failed}</span>
+                  <Link href={item.reachedHref} className="rounded px-2 py-1 transition hover:bg-white/10 hover:text-white">
+                    총 개수 {item.reached}
+                  </Link>
+                  <Link href={item.succeededHref} className="rounded px-2 py-1 text-emerald-200 transition hover:bg-emerald-400/10">
+                    성공 {item.succeeded}
+                  </Link>
+                  <Link href={item.failedHref} className="rounded px-2 py-1 text-red-200 transition hover:bg-red-400/10">
+                    실패 {item.failed}
+                  </Link>
                 </div>
               ))}
             </div>
