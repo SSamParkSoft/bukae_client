@@ -10,6 +10,7 @@ import {
 } from '@/lib/monitoring/operationalError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { getProjectPollingState } from '@/lib/services/projects'
+import { isExpectedUserInputFailureMessage } from '@/lib/utils/failureMessage'
 import {
   POLLING_MAX_DURATION_MS,
   POLLING_WARNING_THRESHOLD_MS,
@@ -245,6 +246,10 @@ export function useAnalysisResource(
         const hasResult = nextSnapshot.result !== null
 
         if (nextSnapshot.errorMessage) {
+          if (isExpectedUserInputFailureMessage(nextSnapshot.errorMessage)) {
+            return
+          }
+
           const failureKey = `${projectId}:${nextSnapshot.errorMessage}`
           if (!trackedAnalysisFailureRef.current.has(failureKey)) {
             trackedAnalysisFailureRef.current.add(failureKey)

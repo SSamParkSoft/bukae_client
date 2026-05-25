@@ -2,10 +2,22 @@ function hasMeaningfulText(value: string | null | undefined): value is string {
   return Boolean(value?.trim())
 }
 
+const VIDEO_TOO_LONG_MESSAGE = '영상이 너무 깁니다. 1분 30초 이하 영상만 분석할 수 있습니다.'
+
+export function isExpectedUserInputFailureMessage(
+  message: string | null | undefined
+): boolean {
+  return Boolean(message?.includes(VIDEO_TOO_LONG_MESSAGE))
+}
+
 export function normalizeFailureMessage(
   message: string | null | undefined
 ): string | null {
   if (!hasMeaningfulText(message)) return null
+
+  if (message.includes(VIDEO_TOO_LONG_MESSAGE)) {
+    return VIDEO_TOO_LONG_MESSAGE
+  }
 
   if (
     message.includes('ActivityError') &&
