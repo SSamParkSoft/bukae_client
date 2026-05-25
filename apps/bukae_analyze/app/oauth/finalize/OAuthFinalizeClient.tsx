@@ -5,9 +5,16 @@ import { useRouter } from 'next/navigation'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
-import { refreshToken } from '@/lib/services/auth'
+import { ApiResponseError, refreshToken } from '@/lib/services/auth'
 import { clearServerAccessToken, syncServerAccessToken } from '@/lib/services/authSession'
 import { useAuthStore } from '@/store/useAuthStore'
+
+function isExpectedAuthFailure(error: unknown): boolean {
+  return (
+    error instanceof ApiResponseError &&
+    (error.status === 401 || error.status === 403)
+  )
+}
 
 export function OAuthFinalizeClient() {
   const router = useRouter()
@@ -31,6 +38,8 @@ export function OAuthFinalizeClient() {
       } catch (error) {
         if (cancelled) return
         const traceId = createOperationalTraceId('oauth-finalize')
+        const shouldCapture = !isExpectedAuthFailure(error)
+
         reportOperationalError(error, {
           eventName: 'auth_finalize_failed',
           appErrorContext: 'oauth_finalize',
@@ -41,16 +50,18 @@ export function OAuthFinalizeClient() {
             source: 'oauth_finalize',
             endpointGroup: 'auth',
           },
-          sentry: {
-            flow: 'oauth_callback',
-            operation: 'finalize_oauth',
-            tags: {
-              endpoint_group: 'auth',
-            },
-            context: {
-              endpoint_group: 'auth',
-            },
-          },
+          sentry: shouldCapture
+            ? {
+                flow: 'oauth_callback',
+                operation: 'finalize_oauth',
+                tags: {
+                  endpoint_group: 'auth',
+                },
+                context: {
+                  endpoint_group: 'auth',
+                },
+              }
+            : undefined,
         })
         clearServerAccessToken().catch((clearError) => {
           reportOperationalError(clearError, {
