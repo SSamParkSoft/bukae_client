@@ -1,9 +1,9 @@
-name: Lint & Typecheck (Viewer)
+name: CI (Viewer)
 
 on:
-  push:
+  pull_request:
     branches:
-      - develop
+      - main
     paths:
       - 'apps/bukae_viewer/**'
       - 'packages/**'
@@ -12,7 +12,7 @@ on:
       - '.nvmrc'
 
 jobs:
-  lint:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,3 +32,6 @@ jobs:
 
       - name: Typecheck (viewer)
         run: pnpm --filter bukae_viewer typecheck
+
+      - name: Build (viewer)
+        run: pnpm --filter bukae_viewer build
