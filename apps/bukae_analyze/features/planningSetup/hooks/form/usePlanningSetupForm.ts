@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import { EMPTY_PLANNING_SETUP_ANSWERS } from '@/lib/utils/planningSetupQuery'
 import {
@@ -24,8 +24,11 @@ export function usePlanningSetupForm(
   const [answers, setAnswers] = useState<PlanningSetupAnswers>(legacyInitialAnswers)
   const [isLoaded, setIsLoaded] = useState(false)
   const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null)
+  const hasUserEditedBeforeLoadRef = useRef(false)
 
   useEffect(() => {
+    hasUserEditedBeforeLoadRef.current = false
+
     const timeoutId = window.setTimeout(() => {
       const storedAnswers = getStoredPlanningSetupAnswers(projectId)
       const {
@@ -33,9 +36,14 @@ export function usePlanningSetupForm(
         shouldPersistInitialAnswers,
       } = resolvePlanningSetupFormLoad(storedAnswers, legacyInitialAnswers)
 
-      setAnswers(nextAnswers)
       setLoadedProjectId(projectId)
       setIsLoaded(true)
+
+      if (hasUserEditedBeforeLoadRef.current) {
+        return
+      }
+
+      setAnswers(nextAnswers)
 
       if (shouldPersistInitialAnswers) {
         storePlanningSetupAnswers(projectId, nextAnswers)
@@ -55,6 +63,7 @@ export function usePlanningSetupForm(
   }, [answers, isLoaded, loadedProjectId, projectId])
 
   const update = useCallback((partial: Partial<PlanningSetupAnswers>) => {
+    hasUserEditedBeforeLoadRef.current = true
     setAnswers((prev) => applyPlanningSetupAnswerPatch(prev, partial))
   }, [])
 

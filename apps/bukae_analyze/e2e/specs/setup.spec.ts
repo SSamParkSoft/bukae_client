@@ -13,7 +13,9 @@ test('fills planning setup step and moves to AI planning', async ({ page }) => {
     .getByPlaceholder(/다이어트 식단/)
     .fill('초보자가 바로 따라할 수 있는 20초 홈트 루틴')
 
-  await page.getByRole('button', { name: '다음 단계' }).click()
+  const nextStepButton = page.getByRole('button', { name: '다음 단계' })
+  await expect(nextStepButton).toBeEnabled()
+  await nextStepButton.click()
 
   await expect(page).toHaveURL(/\/ai-planning\?projectId=e2e-planning-active/, {
     timeout: 15_000,
