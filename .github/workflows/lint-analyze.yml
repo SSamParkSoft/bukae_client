@@ -1,15 +1,6 @@
-name: Lint & Typecheck (Analyze)
+name: CI (Analyze)
 
 on:
-  push:
-    branches:
-      - develop
-    paths:
-      - 'apps/bukae_analyze/**'
-      - 'packages/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - '.nvmrc'
   pull_request:
     branches:
       - main
@@ -21,7 +12,7 @@ on:
       - '.nvmrc'
 
 jobs:
-  lint:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,128 +33,29 @@ jobs:
       - name: Typecheck (analyze)
         run: pnpm --filter bukae_analyze typecheck
 
-  test-utils:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+      - name: Typecheck mock API (analyze)
+        run: pnpm --filter bukae_analyze typecheck:mock-api
 
-      - uses: pnpm/action-setup@v4
+      - name: Tests (analyze)
+        run: pnpm --filter bukae_analyze test
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
+      - name: Build (analyze)
+        run: pnpm --filter bukae_analyze exec next build --webpack
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Resolve Playwright CI mode
+        id: playwright
+        run: |
+          message="$(git log -1 --pretty=%B)"
+          if printf '%s' "$message" | grep -Eiq '\[skip-playwright\]|\[skip-e2e\]'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Utility tests (analyze)
-        run: pnpm --filter bukae_analyze test:utils
+      - name: Install Playwright browsers (analyze)
+        if: steps.playwright.outputs.skip != 'true'
+        run: pnpm --filter bukae_analyze exec playwright install --with-deps chromium
 
-  test-storage:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Storage and state tests (analyze)
-        run: pnpm --filter bukae_analyze test:storage
-
-  test-mappers:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Mapper tests (analyze)
-        run: pnpm --filter bukae_analyze test:mappers
-
-  test-workflow:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Workflow tests (analyze)
-        run: pnpm --filter bukae_analyze test:workflow
-
-  test-hook-state:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lightweight hook state tests (analyze)
-        run: pnpm --filter bukae_analyze test:hook-state
-
-  test-hook-orchestration:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Hook orchestration tests (analyze)
-        run: pnpm --filter bukae_analyze test:hook-orchestration
-
-  test-timing:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Hook and utility call timing tests (analyze)
-        run: pnpm --filter bukae_analyze test:timing
+      - name: E2E (analyze)
+        if: steps.playwright.outputs.skip != 'true'
+        run: pnpm --filter bukae_analyze e2e:ci

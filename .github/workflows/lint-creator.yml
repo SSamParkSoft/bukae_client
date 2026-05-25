@@ -1,9 +1,9 @@
-name: Lint & Typecheck (Creator)
+name: CI (Creator)
 
 on:
-  push:
+  pull_request:
     branches:
-      - develop
+      - main
     paths:
       - 'apps/bukae_creator/**'
       - 'packages/**'
@@ -12,8 +12,20 @@ on:
       - '.nvmrc'
 
 jobs:
-  lint:
+  verify:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SUPABASE_EMAIL_REDIRECT_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_EMAIL_REDIRECT_URL }}
+      NEXT_PUBLIC_OAUTH_REDIRECT_URI: ${{ secrets.NEXT_PUBLIC_OAUTH_REDIRECT_URI }}
+      NEXT_PUBLIC_USE_SHADER_TRANSITIONS: ${{ secrets.NEXT_PUBLIC_USE_SHADER_TRANSITIONS }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,3 +44,6 @@ jobs:
 
       - name: Typecheck (creator)
         run: pnpm --filter bookae_creator typecheck
+
+      - name: Build (creator)
+        run: pnpm build:raw

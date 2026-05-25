@@ -3,7 +3,24 @@
   "version": "0.1.1",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3002",
+    "dev": "next dev --webpack -p 3002",
+    "dev:e2e": "NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:${MOCK_API_PORT:-4010} next dev --webpack -p ${E2E_ANALYZE_PORT:-3002}",
+    "mock-api:e2e": "MOCK_API_PORT=${MOCK_API_PORT:-4010} tsx --tsconfig e2e/mock-api/tsconfig.json e2e/mock-api/src/main.ts",
+    "e2e": "node e2e/run-e2e.mjs final",
+    "e2e:ci": "node e2e/run-e2e.mjs final --ci",
+    "e2e:final": "node e2e/run-e2e.mjs final",
+    "e2e:input": "node e2e/run-e2e.mjs input",
+    "e2e:ai-analysis": "node e2e/run-e2e.mjs ai-analysis",
+    "e2e:setup": "node e2e/run-e2e.mjs setup",
+    "e2e:pt1": "node e2e/run-e2e.mjs pt1",
+    "e2e:chatbot": "node e2e/run-e2e.mjs chatbot",
+    "e2e:ai-planning": "node e2e/run-e2e.mjs ai-planning",
+    "e2e:shooting": "node e2e/run-e2e.mjs shooting-guide",
+    "e2e:shooting-guide": "node e2e/run-e2e.mjs shooting-guide",
+    "e2e:ui": "playwright test --ui",
+    "push": "git push",
+    "push:playwright": "pnpm e2e:final && git push",
+    "push:skip-playwright": "node e2e/ensure-playwright-skip-marker.mjs && git push",
     "build": "next build",
     "start": "next start -p 3002",
     "lint": "eslint",
@@ -15,7 +32,8 @@
     "test:hook-state": "vitest run hook.test --passWithNoTests",
     "test:hook-orchestration": "vitest run orchestration.hook.test --passWithNoTests",
     "test:timing": "vitest run timing --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:mock-api": "tsc -p e2e/mock-api/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@sentry/nextjs": "^10.53.1",
@@ -31,6 +49,10 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@nestjs/common": "^11.1.23",
+    "@nestjs/core": "^11.1.23",
+    "@nestjs/platform-express": "^11.1.23",
+    "@playwright/test": "^1.60.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^20",
@@ -40,7 +62,10 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "jsdom": "^29.1.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "tailwindcss": "^4",
+    "tsx": "^4.21.0",
     "typescript": "^5",
     "vitest": "^4.1.3"
   }

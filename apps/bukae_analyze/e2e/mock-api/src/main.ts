@@ -1,0 +1,683 @@
+import 'reflect-metadata'
+
+import { Body, Controller, Get, Logger, Module, Param, Post, Query, Redirect } from '@nestjs/common'
+import { NestFactory } from '@nestjs/core'
+import { randomUUID } from 'node:crypto'
+
+const PORT = Number(process.env.MOCK_API_PORT ?? 4010)
+const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3002'
+
+const TEST_USER = {
+  email: 'e2e@bukae.test',
+  name: 'E2E Tester',
+  nickname: 'E2E Tester',
+  profileImageUrl: null,
+}
+
+const FIXTURE_PROJECT_IDS: Record<string, string> = {
+  'e2e-analysis-completed': '11111111-1111-4111-8111-111111111111',
+  'e2e-analysis-loading': '22222222-2222-4222-8222-222222222222',
+  'e2e-analysis-failed': '33333333-3333-4333-8333-333333333333',
+  'e2e-generation-completed': '44444444-4444-4444-8444-444444444444',
+  'e2e-generation-loading': '55555555-5555-4555-8555-555555555555',
+  'e2e-generation-failed': '66666666-6666-4666-8666-666666666666',
+  'e2e-planning-active': '77777777-7777-4777-8777-777777777777',
+  'e2e-pt1-active': '88888888-8888-4888-8888-888888888888',
+}
+
+type ProjectState = {
+  projectId: string
+  sourceUrl: string | null
+  status: string
+  currentStep: string | null
+  activeBriefVersionId: string | null
+  lastSummary: string | null
+  analysisStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+  submissionStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+  generationStatus: 'PREPARING' | 'GENERATING_GUIDE' | 'COMPLETED' | 'FAILED'
+  planningAnswers: number
+  generationRequestId: string | null
+  failureMessage: string | null
+}
+
+const projects = new Map<string, ProjectState>()
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
+
+function uuidFor(projectId: string): string {
+  return FIXTURE_PROJECT_IDS[projectId] ?? projectId
+}
+
+function getOrCreateProject(projectId: string): ProjectState {
+  const current = projects.get(projectId)
+  if (current) return current
+
+  const state = createFixtureProject(projectId)
+  projects.set(projectId, state)
+  return state
+}
+
+function createFixtureProject(projectId: string): ProjectState {
+  if (projectId === 'e2e-analysis-failed') {
+    return {
+      projectId,
+      sourceUrl: 'https://www.youtube.com/watch?v=e2e_failed',
+      status: 'FAILED',
+      currentStep: 'CATEGORY_SELECTION',
+      activeBriefVersionId: null,
+      lastSummary: null,
+      analysisStatus: 'FAILED',
+      submissionStatus: 'FAILED',
+      generationStatus: 'FAILED',
+      planningAnswers: 0,
+      generationRequestId: null,
+      failureMessage: '분석 작업이 실패했습니다. 테스트 fixture가 실패 상태를 반환했습니다.',
+    }
+  }
+
+  if (projectId === 'e2e-analysis-loading') {
+    return {
+      projectId,
+      sourceUrl: 'https://www.youtube.com/watch?v=e2e_loading',
+      status: 'PLANNING_IN_PROGRESS',
+      currentStep: 'PLANNING',
+      activeBriefVersionId: null,
+      lastSummary: null,
+      analysisStatus: 'PROCESSING',
+      submissionStatus: 'PROCESSING',
+      generationStatus: 'PREPARING',
+      planningAnswers: 0,
+      generationRequestId: null,
+      failureMessage: null,
+    }
+  }
+
+  if (projectId.startsWith('e2e-generation')) {
+    const failed = projectId === 'e2e-generation-failed'
+    const loading = projectId === 'e2e-generation-loading'
+
+    return {
+      projectId,
+      sourceUrl: 'https://www.youtube.com/watch?v=e2e_generation',
+      status: failed ? 'FAILED' : loading ? 'BRIEF_APPROVED' : 'GENERATION_COMPLETED',
+      currentStep: 'GENERATION',
+      activeBriefVersionId: 'e2e-brief-version-1',
+      lastSummary: '테스트 최종 기획안입니다.',
+      analysisStatus: 'COMPLETED',
+      submissionStatus: 'COMPLETED',
+      generationStatus: failed ? 'FAILED' : loading ? 'GENERATING_GUIDE' : 'COMPLETED',
+      planningAnswers: 2,
+      generationRequestId: failed
+        ? 'e2e-generation-request-failed'
+        : loading
+          ? 'e2e-generation-request-loading'
+          : 'e2e-generation-request-completed',
+      failureMessage: failed ? '촬영가이드 생성에 실패한 테스트 fixture입니다.' : null,
+    }
+  }
+
+  if (projectId === 'e2e-planning-active' || projectId === 'e2e-pt1-active') {
+    return {
+      projectId,
+      sourceUrl: 'https://www.youtube.com/watch?v=e2e_planning',
+      status: 'PLANNING_IN_PROGRESS',
+      currentStep: 'PLANNING',
+      activeBriefVersionId: null,
+      lastSummary: null,
+      analysisStatus: 'COMPLETED',
+      submissionStatus: 'COMPLETED',
+      generationStatus: 'PREPARING',
+      planningAnswers: 0,
+      generationRequestId: null,
+      failureMessage: null,
+    }
+  }
+
+  return {
+    projectId,
+    sourceUrl: 'https://www.youtube.com/watch?v=e2e_completed',
+    status: 'INTAKE_READY',
+    currentStep: 'CATEGORY_SELECTION',
+    activeBriefVersionId: null,
+    lastSummary: '레퍼런스 영상은 빠른 후킹과 명확한 전환 포인트가 강점입니다.',
+    analysisStatus: 'COMPLETED',
+    submissionStatus: 'COMPLETED',
+    generationStatus: 'PREPARING',
+    planningAnswers: 0,
+    generationRequestId: null,
+    failureMessage: null,
+  }
+}
+
+function projectDetail(state: ProjectState) {
+  return {
+    projectId: uuidFor(state.projectId),
+    userId: '99999999-9999-4999-8999-999999999999',
+    status: state.status,
+    currentStep: state.currentStep,
+    category: 'education',
+    title: 'E2E 분석 프로젝트',
+    benchmarkUrl: state.sourceUrl,
+    activeBriefVersionId: state.activeBriefVersionId,
+    activeWorkflowId: null,
+    activeRunId: null,
+    lastErrorCode: state.failureMessage ? 'E2E_FAILURE' : null,
+    lastErrorMessage: state.failureMessage,
+    briefStatus: state.activeBriefVersionId ? 'APPROVED' : null,
+    generationStatus: state.generationStatus,
+    lastSummary: state.lastSummary,
+    failure: state.failureMessage
+      ? {
+        stage: state.currentStep,
+        category: 'mock_failure',
+        summary: state.failureMessage,
+        retryable: true,
+        suggestedAction: '테스트 fixture를 completed 상태로 바꿔 다시 확인하세요.',
+        source: 'mock-api',
+        occurredAt: nowIso(),
+        code: 'E2E_FAILURE',
+        message: state.failureMessage,
+      }
+      : null,
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  }
+}
+
+function benchmarkAnalysis(state: ProjectState) {
+  const failed = state.analysisStatus === 'FAILED'
+  const completed = state.analysisStatus === 'COMPLETED'
+
+  return {
+    submissionStatus: state.submissionStatus,
+    analysisStatus: state.analysisStatus,
+    projectStatus: state.status,
+    currentStep: state.currentStep,
+    readyForCategorySelection: completed,
+    lastErrorMessage: state.failureMessage,
+    analysisProgress: completed
+      ? {
+        stage: 'completed',
+        status: 'COMPLETED',
+        percent: 100,
+        projectId: state.projectId,
+        updatedAt: nowIso(),
+        stageIndex: 4,
+        stageLabel: '분석 완료',
+        stageTotal: 4,
+        benchmarkSubmissionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      }
+      : {
+        stage: failed ? 'failed' : 'analyzing',
+        status: state.analysisStatus,
+        percent: failed ? 100 : 45,
+        projectId: state.projectId,
+        updatedAt: nowIso(),
+        stageIndex: failed ? 4 : 2,
+        stageLabel: failed ? '분석 실패' : '영상 구조 분석 중',
+        stageTotal: 4,
+        benchmarkSubmissionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      },
+    failure: state.failureMessage
+      ? {
+        message: state.failureMessage,
+        summary: state.failureMessage,
+        userMessage: state.failureMessage,
+      }
+      : null,
+    normalized_analysis_tabs: completed
+      ? {
+        source: {
+          video: {
+            status: 'READY',
+            public_url: '',
+          },
+          metadata: {
+            title: 'E2E 레퍼런스 영상',
+            uploader: 'Bukae Test',
+            source_url: state.sourceUrl,
+            view_count: 12000,
+            like_count: 850,
+            comment_count: 41,
+            duration_sec: 42,
+            thumbnail_url: '',
+            platform_type: 'youtube',
+          },
+        },
+        thumbnail: {
+          mainText: '3초 만에 이해되는 핵심 약속',
+          ctrGrade: 'A',
+          coreAnalysis: '큰 텍스트와 명확한 결과 약속으로 클릭 이유를 빠르게 제공합니다.',
+          evidence: ['메인 카피가 결과 중심입니다.', '배경 대비가 높아 모바일에서도 읽기 쉽습니다.'],
+          colors: ['#111827', '#f8fafc', '#22c55e'],
+          facePresence: '없음',
+          emotionTrigger: '궁금증',
+          numberEmphasis: true,
+          layoutComposition: '좌측 텍스트, 우측 결과 이미지',
+        },
+        hook: {
+          status: 'READY',
+          coreCard: {
+            pacing: 'fast',
+            hookRange: '0~3초',
+            openingType: '결과 선공개',
+            emotionTrigger: '나도 할 수 있겠다는 기대감',
+          },
+          evidence: ['첫 문장에서 문제와 결과가 함께 제시됩니다.', '평균 컷 길이: 1.2초'],
+          insightBox: {
+            visualHook: '완성 결과를 먼저 보여줍니다.',
+            firstSentence: '이 방식이면 초보자도 바로 따라할 수 있어요.',
+            viewerPositioning: '초보자를 실패하지 않는 사람으로 위치시킵니다.',
+          },
+          coreAnalysis: '초반 3초 안에 결과와 난이도 장벽 해소를 동시에 전달합니다.',
+          scene_pacing_metrics: {
+            basis: 'fixture',
+            cut_count: 18,
+            duration_sec: 42,
+            avg_cut_duration_sec: 1.2,
+            cut_density_per_10_sec: 4.2,
+          },
+        },
+        structure: {
+          scenes: [
+            {
+              scene_number: 1,
+              scene_role: 'hook',
+              time_range: '0~3초',
+              scene_point: '완성 결과를 먼저 보여주며 기대감을 만듭니다.',
+              why_it_works: '시청자가 볼 이유를 즉시 이해합니다.',
+            },
+            {
+              scene_number: 2,
+              scene_role: 'proof_or_demo',
+              time_range: '3~22초',
+              scene_point: '핵심 과정을 단계별로 보여줍니다.',
+              why_it_works: '실행 가능성을 증명합니다.',
+            },
+          ],
+          targetAudience: '짧은 시간 안에 실행 가능한 방법을 찾는 초보자',
+          targetAudienceKeywords: ['초보자', '짧은 시간', '실행 가능'],
+          editingDirections: [
+            {
+              key: 'pace',
+              title: '빠른 컷 전환',
+              summary: '핵심 장면만 남겨 속도감을 유지합니다.',
+            },
+          ],
+          trendContext: '짧고 구체적인 튜토리얼 포맷에 적합합니다.',
+          ctaStrategy: '마지막에 저장/따라하기를 유도합니다.',
+          directorComment: '결과를 먼저 보여주고 과정을 압축하는 방향이 좋습니다.',
+        },
+      }
+      : undefined,
+    analysisVersion: 'e2e-v1',
+    videoTypeGuess: 'tutorial',
+    hookSummary: completed ? '결과 선공개형 훅' : null,
+    editPace: completed ? 'fast' : null,
+    subtitleStyleSummary: completed ? '짧은 문장 중심' : null,
+    narrationStyleSummary: completed ? '친근한 설명형' : null,
+    persuasionStructureSummary: completed ? '결과 제시 후 단계별 증명' : null,
+    targetAudienceGuess: completed ? '초보 사용자' : null,
+    adaptableElements: completed ? ['결과 선공개', '단계별 증명', '저장 CTA'] : null,
+    doNotCopyElements: completed ? ['과장된 성과 표현'] : null,
+    benchmarkProfile: completed
+      ? {
+        profile_summary: '짧은 시간에 실행 가능성을 설득하는 튜토리얼형 영상입니다.',
+        content_category: 'education',
+        edit_pace: 'fast',
+        hook_summary: '결과 선공개',
+        persuasion_structure: ['결과', '과정', 'CTA'],
+        target_audience_guess: '초보 사용자',
+      }
+      : null,
+  }
+}
+
+function planningSession(state: ProjectState) {
+  const ready = state.planningAnswers >= 2 || Boolean(state.activeBriefVersionId)
+  const planningMode = state.projectId === 'e2e-pt1-active'
+    ? 'pt1'
+    : ready ? 'finalize' : 'chatbot'
+
+  return {
+    planningSessionId: 'e2e-planning-session',
+    planningStatus: ready ? 'READY_FOR_APPROVAL' : 'IN_PROGRESS',
+    planningMode,
+    clarifyingQuestions: ready
+      ? []
+      : [
+        {
+          questionId: 'audience-detail',
+          slotKey: 'audience_detail',
+          title: '누구에게 보여줄까요?',
+          question: '이 콘텐츠를 가장 먼저 설득하고 싶은 사람은 누구인가요?',
+          referenceInsight: '레퍼런스는 초보자를 명확하게 겨냥했습니다.',
+          responseType: 'free_text',
+          required: true,
+          allowCustom: true,
+          customPlaceholder: '예: 운동을 막 시작한 20대 직장인',
+          reasonWhyAsked: '타깃이 명확해야 촬영 장면과 표현 수위를 정할 수 있습니다.',
+        },
+        {
+          questionId: 'proof-detail',
+          slotKey: 'proof_detail',
+          title: '어떤 증거를 보여줄까요?',
+          question: '시청자가 믿을 수 있도록 보여줄 수 있는 결과나 근거가 있나요?',
+          referenceInsight: '레퍼런스는 과정을 빠르게 증명했습니다.',
+          responseType: 'free_text',
+          required: true,
+          allowCustom: true,
+          customPlaceholder: '예: 전후 비교, 실제 사용 장면, 수치',
+          reasonWhyAsked: '촬영 가이드의 proof 장면을 만들기 위해 필요합니다.',
+        },
+      ],
+    canonicalSlotState: {
+      audience_detail: state.planningAnswers > 0 ? '초보 사용자' : null,
+      proof_detail: state.planningAnswers > 1 ? '실제 사용 장면' : null,
+    },
+    candidateAngles: [],
+    messages: [],
+    planningSurface: {
+      readyToFinalize: ready,
+      detailGapState: {
+        is_sufficient: ready,
+      },
+    },
+    planningArtifacts: {
+      ready_to_finalize: ready,
+      detail_gap_state: {
+        is_sufficient: ready,
+      },
+    },
+    readyForApproval: ready,
+    failure: null,
+    projectStatus: state.status,
+    currentStep: state.currentStep,
+  }
+}
+
+function generationResponse(state: ProjectState, generationRequestId: string) {
+  const failed = state.generationStatus === 'FAILED'
+  const completed = state.generationStatus === 'COMPLETED'
+
+  return {
+    projectId: state.projectId,
+    generationRequestId,
+    briefVersionId: state.activeBriefVersionId ?? 'e2e-brief-version-1',
+    generationStatus: state.generationStatus,
+    generationMode: 'single',
+    variantCount: 1,
+    guideUrl: completed ? 'https://example.com/e2e-guide.pdf' : null,
+    scriptUrl: completed ? 'https://example.com/e2e-script.txt' : null,
+    guidePreview: completed
+      ? {
+        title: 'E2E 촬영 가이드',
+        scenes: [
+          {
+            scene_no: 1,
+            title: '첫 장면 - 결과 선공개',
+            start_time_sec: 0,
+            end_time_sec: 3,
+            description: '완성 결과를 먼저 보여주며 기대감을 만듭니다.',
+            visual: '완성된 결과물을 화면 중앙에 크게 보여줍니다.',
+            narration: '이 방식이면 초보자도 바로 따라할 수 있어요.',
+            caption: '초보자도 바로 따라하는 방법',
+            planning_basis: '레퍼런스의 결과 선공개 훅을 적용했습니다.',
+          },
+          {
+            scene_no: 2,
+            title: '두 번째 장면 - 과정 증명',
+            start_time_sec: 3,
+            end_time_sec: 12,
+            description: '핵심 과정을 짧은 컷으로 보여줍니다.',
+            visual: '손동작과 결과 변화를 번갈아 보여줍니다.',
+            narration: '핵심은 순서를 줄이고 결과를 자주 확인하는 겁니다.',
+            caption: '핵심 과정만 빠르게',
+            planning_basis: '짧은 증명 구간으로 이탈을 줄입니다.',
+          },
+        ],
+      }
+      : null,
+    scriptPreview: completed
+      ? 'Scene 1: 결과를 먼저 보여줍니다.\nScene 2: 과정을 짧게 증명합니다.'
+      : '',
+    qaSurface: null,
+    generationQualityReview: null,
+    variantBundle: null,
+    artifacts: [],
+    lastErrorCode: failed ? 'E2E_GENERATION_FAILED' : null,
+    lastErrorMessage: failed ? state.failureMessage : null,
+    failure: failed
+      ? {
+        summary: state.failureMessage,
+        message: state.failureMessage,
+        retryable: true,
+        code: 'E2E_GENERATION_FAILED',
+      }
+      : null,
+    projectStatus: state.status,
+    currentStep: state.currentStep,
+    startedAt: nowIso(),
+    completedAt: completed ? nowIso() : null,
+    updatedAt: nowIso(),
+  }
+}
+
+@Controller()
+class MockApiController {
+  @Get('health')
+  health() {
+    return { ok: true, app: 'bukae_analyze_mock_api' }
+  }
+
+  @Get('oauth2/authorization/google')
+  @Redirect()
+  authorize(@Query('redirect_uri') redirectUri?: string) {
+    return {
+      url: redirectUri || `${ANALYZE_ORIGIN}/oauth/finalize`,
+      statusCode: 302,
+    }
+  }
+
+  @Post('api/v1/auth/refresh')
+  refreshToken() {
+    return {
+      accessToken: 'e2e-access-token',
+      accessExpiresIn: 3600,
+      refreshToken: 'e2e-refresh-token',
+      refreshExpiresIn: 86400,
+      tokenType: 'Bearer',
+    }
+  }
+
+  @Post('api/v1/auth/logout')
+  logout() {
+    return { ok: true }
+  }
+
+  @Get('api/v1/users/me')
+  currentUser() {
+    return TEST_USER
+  }
+
+  @Post('api/v1/projects')
+  createProject(@Body() body?: { title?: string }) {
+    const projectId = randomUUID()
+    const state: ProjectState = {
+      projectId,
+      sourceUrl: null,
+      status: 'INTAKE_READY',
+      currentStep: 'CATEGORY_SELECTION',
+      activeBriefVersionId: null,
+      lastSummary: body?.title ?? null,
+      analysisStatus: 'PENDING',
+      submissionStatus: 'PENDING',
+      generationStatus: 'PREPARING',
+      planningAnswers: 0,
+      generationRequestId: null,
+      failureMessage: null,
+    }
+    projects.set(projectId, state)
+    return projectDetail(state)
+  }
+
+  @Get('api/v1/projects/:projectId')
+  getProject(@Param('projectId') projectId: string) {
+    return projectDetail(getOrCreateProject(projectId))
+  }
+
+  @Post('api/v1/projects/:projectId/benchmark')
+  submitBenchmark(
+    @Param('projectId') projectId: string,
+    @Body() body?: { sourceUrl?: string }
+  ) {
+    const state = getOrCreateProject(projectId)
+    state.sourceUrl = body?.sourceUrl ?? state.sourceUrl ?? 'https://www.youtube.com/watch?v=e2e'
+    state.status = 'INTAKE_READY'
+    state.currentStep = 'CATEGORY_SELECTION'
+    state.submissionStatus = 'COMPLETED'
+    state.analysisStatus = 'COMPLETED'
+
+    return {
+      projectId: uuidFor(projectId),
+      benchmarkSubmissionId: randomUUID(),
+      sourceUrl: state.sourceUrl,
+      normalizedSourceUrl: state.sourceUrl,
+      platformType: 'youtube',
+      submissionStatus: state.submissionStatus,
+      projectStatus: state.status,
+      currentStep: state.currentStep,
+      submittedAt: nowIso(),
+    }
+  }
+
+  @Get('api/v1/projects/:projectId/benchmark-analysis')
+  getBenchmarkAnalysis(@Param('projectId') projectId: string) {
+    return benchmarkAnalysis(getOrCreateProject(projectId))
+  }
+
+  @Get('api/v1/projects/:projectId/benchmark-analysis/scene-transcripts')
+  getSceneTranscripts(@Param('projectId') projectId: string) {
+    const state = getOrCreateProject(projectId)
+    return {
+      projectId: state.projectId,
+      benchmarkSubmissionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      benchmarkAnalysisId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      submissionStatus: state.submissionStatus,
+      analysisStatus: state.analysisStatus,
+      analysisVersion: 'e2e-v1',
+      sourceUrl: state.sourceUrl ?? undefined,
+      normalizedSourceUrl: state.sourceUrl ?? undefined,
+      platformType: 'youtube',
+      language: 'ko',
+      available: true,
+      unavailableReason: null,
+      sceneCount: 2,
+      totalDurationSec: 42,
+      scenes: [
+        {
+          sceneNumber: 1,
+          sceneRole: 'hook',
+          timeRange: '0~3초',
+          startTimeSec: 0,
+          endTimeSec: 3,
+          durationSec: 3,
+          visualSummary: '완성 결과를 먼저 보여줍니다.',
+          spokenTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
+          onScreenText: ['초보자도 바로 따라하는 방법'],
+          displayScript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
+          transcriptAvailability: 'available',
+          confidence: 'high',
+        },
+      ],
+    }
+  }
+
+  @Post('api/v1/projects/:projectId/intake')
+  submitIntake(
+    @Param('projectId') projectId: string,
+    @Body() body?: { category?: string; payload?: Record<string, unknown> }
+  ) {
+    const state = getOrCreateProject(projectId)
+    state.status = 'PLANNING_IN_PROGRESS'
+    state.currentStep = 'PLANNING'
+
+    return {
+      projectId: uuidFor(projectId),
+      intakeSubmissionId: randomUUID(),
+      versionNo: 1,
+      category: body?.category ?? 'education',
+      intakeStatus: 'SUBMITTED',
+      rawFormPayload: body?.payload ?? {},
+      normalizedFormPayload: body?.payload ?? {},
+      productFactSheet: {
+        coreMaterial: body?.payload?.coreMaterial ?? 'E2E 핵심 주제',
+      },
+      projectStatus: state.status,
+      currentStep: state.currentStep,
+      submittedAt: nowIso(),
+    }
+  }
+
+  @Get('api/v1/projects/:projectId/planning')
+  getPlanning(@Param('projectId') projectId: string) {
+    return planningSession(getOrCreateProject(projectId))
+  }
+
+  @Post('api/v1/projects/:projectId/planning/messages')
+  postPlanningMessage(
+    @Param('projectId') projectId: string,
+    @Body() body?: { messageType?: string }
+  ) {
+    const state = getOrCreateProject(projectId)
+    state.status = 'PLANNING_IN_PROGRESS'
+    state.currentStep = 'PLANNING'
+
+    if (body?.messageType === 'finalize_planning') {
+      state.status = 'BRIEF_APPROVED'
+      state.currentStep = 'GENERATION'
+      state.activeBriefVersionId = 'e2e-brief-version-1'
+      state.lastSummary = 'E2E mock API가 만든 최종 기획안입니다.'
+    } else {
+      state.planningAnswers += 1
+    }
+
+    return planningSession(state)
+  }
+
+  @Post('api/v1/projects/:projectId/generations')
+  startGeneration(@Param('projectId') projectId: string) {
+    const state = getOrCreateProject(projectId)
+    state.status = 'GENERATION_COMPLETED'
+    state.currentStep = 'GENERATION'
+    state.activeBriefVersionId = state.activeBriefVersionId ?? 'e2e-brief-version-1'
+    state.generationStatus = 'COMPLETED'
+    state.generationRequestId = state.generationRequestId ?? randomUUID()
+    return generationResponse(state, state.generationRequestId)
+  }
+
+  @Get('api/v1/projects/:projectId/generations/:generationRequestId')
+  getGeneration(
+    @Param('projectId') projectId: string,
+    @Param('generationRequestId') generationRequestId: string
+  ) {
+    const state = getOrCreateProject(projectId)
+    state.generationRequestId = generationRequestId
+    return generationResponse(state, generationRequestId)
+  }
+}
+
+@Module({
+  controllers: [MockApiController],
+})
+class MockApiModule {}
+
+async function bootstrap() {
+  const app = await NestFactory.create(MockApiModule, { cors: true })
+  await app.listen(PORT, '127.0.0.1')
+  Logger.log(`listening on http://127.0.0.1:${PORT}`, 'BukaeMockApi')
+}
+
+void bootstrap()

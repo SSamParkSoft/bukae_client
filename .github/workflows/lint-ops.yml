@@ -1,9 +1,9 @@
-name: Lint & Typecheck (Ops)
+name: CI (Ops)
 
 on:
-  push:
+  pull_request:
     branches:
-      - develop
+      - main
     paths:
       - 'apps/bukae_ops/**'
       - 'packages/**'
@@ -12,7 +12,7 @@ on:
       - '.nvmrc'
 
 jobs:
-  lint:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,3 +32,6 @@ jobs:
 
       - name: Typecheck (ops)
         run: pnpm --filter bukae_ops typecheck
+
+      - name: Build (ops)
+        run: pnpm --filter bukae_ops build
