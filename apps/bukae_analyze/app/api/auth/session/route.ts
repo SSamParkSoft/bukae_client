@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { SERVER_ACCESS_TOKEN_COOKIE } from '@/lib/auth/sessionCookie'
 import { captureAppError, classifyApiError, getErrorStatus } from '@/lib/monitoring/sentry'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
-import { fetchCurrentUserWithToken } from '@/lib/services/auth'
+import { ApiResponseError, fetchCurrentUserWithToken } from '@/lib/services/auth'
 
 function createCookieOptions() {
   return {
@@ -12,6 +12,33 @@ function createCookieOptions() {
     secure: process.env.NODE_ENV === 'production',
     path: '/',
   }
+}
+
+function isExpectedAuthFailure(error: unknown): boolean {
+  return (
+    error instanceof ApiResponseError &&
+    (error.status === 401 || error.status === 403)
+  )
+}
+
+function clearServerAccessTokenCookie(response: NextResponse) {
+  response.cookies.set(SERVER_ACCESS_TOKEN_COOKIE, '', {
+    ...createCookieOptions(),
+    maxAge: 0,
+  })
+  return response
+}
+
+function createAuthFailureResponse(message: string) {
+  return clearServerAccessTokenCookie(
+    NextResponse.json(
+      { message },
+      {
+        status: 401,
+        headers: { 'cache-control': 'no-store' },
+      }
+    )
+  )
 }
 
 export async function POST(request: Request) {
@@ -34,6 +61,10 @@ export async function POST(request: Request) {
     response.cookies.set(SERVER_ACCESS_TOKEN_COOKIE, accessToken, createCookieOptions())
     return response
   } catch (error) {
+    if (isExpectedAuthFailure(error)) {
+      return createAuthFailureResponse('사용자 정보를 불러오지 못했습니다.')
+    }
+
     const traceId = createOperationalTraceId('auth-session-sync')
     captureAppError(error, {
       flow: 'auth',
@@ -81,6 +112,10 @@ export async function GET() {
       { headers: { 'cache-control': 'no-store' } }
     )
   } catch (error) {
+    if (isExpectedAuthFailure(error)) {
+      return createAuthFailureResponse('사용자 정보를 불러오지 못했습니다.')
+    }
+
     const traceId = createOperationalTraceId('auth-session-fetch')
     captureAppError(error, {
       flow: 'auth',
@@ -112,9 +147,5 @@ export async function GET() {
 
 export async function DELETE() {
   const response = NextResponse.json({ ok: true })
-  response.cookies.set(SERVER_ACCESS_TOKEN_COOKIE, '', {
-    ...createCookieOptions(),
-    maxAge: 0,
-  })
-  return response
+  return clearServerAccessTokenCookie(response)
 }

@@ -20,7 +20,7 @@ export default async function UxBlockersPage({
   return (
     <DashboardPageFrame
       title="UX Blockers"
-      description="에러로만 보기 어려운 반복 검증 실패, 시작 후 미완료, 같은 단계 재진입 같은 사용성 병목 후보를 봅니다."
+      description="에러로만 보기 어려운 반복 검증 실패, 시작 후 미완료, 차단 상태 같은 사용성 병목 후보를 봅니다."
     >
       <SectionPanel title="UX blocker 후보">
         <UxBlockerTable rows={paginated.items} />

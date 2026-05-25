@@ -155,7 +155,7 @@ export interface OpsFlowDropoffPeriodOption {
 
 export interface OpsUxBlockerViewModel {
   key: string
-  type: 'validation_loop' | 'stuck_after_start' | 'refresh_loop' | 'blocked_state'
+  type: 'validation_loop' | 'stuck_after_start' | 'blocked_state'
   typeLabel: string
   severity: 'warning' | 'error'
   userEmail: string | null
@@ -310,6 +310,9 @@ export interface OpsDashboardViewModel {
       reached: number
       succeeded: number
       failed: number
+      reachedHref: string
+      succeededHref: string
+      failedHref: string
     }>
   }
   recentEventGroups: OpsEventGroupViewModel[]
@@ -1116,7 +1119,6 @@ function createUxBlockers(events: OpsEventViewModel[]): OpsUxBlockerViewModel[] 
       const failed = sorted.filter((event) => event.status === 'failed').length
       const blocked = sorted.filter((event) => event.status === 'blocked').length
       const started = sorted.filter((event) => event.status === 'started').length
-      const viewed = sorted.filter((event) => event.status === 'viewed').length
       const validationEvents = sorted.filter((event) =>
         event.issues.some((issue) => issue.code === 'validation_error' || issue.code === 'http_400')
       )
@@ -1160,18 +1162,6 @@ function createUxBlockers(events: OpsEventViewModel[]): OpsUxBlockerViewModel[] 
           severity: 'warning',
           evidenceCount: started,
           representativeIssue: 'started 이후 succeeded/failed/blocked 이벤트가 없습니다.',
-        })
-      }
-
-      if (viewed >= 2 && succeeded === 0) {
-        blockers.push({
-          ...base,
-          key: `${key}:refresh_loop`,
-          type: 'refresh_loop',
-          typeLabel: '같은 단계 재진입 반복',
-          severity: 'warning',
-          evidenceCount: viewed,
-          representativeIssue: '같은 step viewed 이벤트가 반복됐습니다.',
         })
       }
 
@@ -1492,12 +1482,21 @@ export function createOpsDashboardViewModel({
       risingFailureStage: mostFailedStage,
       flowProgress: flowOrder.map((flow) => {
         const flowEvents = coreEvents.filter((event) => event.flow === flow)
+        const succeededEvents = flowEvents.filter((event) => event.status === 'succeeded')
+        const failedEvents = flowEvents.filter((event) =>
+          event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0)
+        )
+        const flowParam = encodeURIComponent(flow)
+
         return {
           flow,
           label: flowLabels[flow],
-          reached: flowEvents.length,
-          succeeded: flowEvents.filter((event) => event.status === 'succeeded').length,
-          failed: flowEvents.filter((event) => event.status === 'failed' || (event.status !== 'abandoned' && event.issues.length > 0)).length,
+          reached: getDistinctProjectIds(flowEvents).size,
+          succeeded: getDistinctProjectIds(succeededEvents).size,
+          failed: getDistinctProjectIds(failedEvents).size,
+          reachedHref: `/dashboard/overview/flow-progress?flow=${flowParam}&status=reached`,
+          succeededHref: `/dashboard/overview/flow-progress?flow=${flowParam}&status=succeeded`,
+          failedHref: `/dashboard/overview/flow-progress?flow=${flowParam}&status=failed`,
         }
       }),
     },

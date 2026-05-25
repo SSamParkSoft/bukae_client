@@ -37,4 +37,14 @@ describe('mapProjectPollingState', () => {
       '분석 작업 중 일시적인 오류가 발생했습니다. 새 프로젝트로 다시 시작해주세요.'
     )
   })
+
+  it('normalizes video length limit messages from project failure state', () => {
+    const project = mapProjectPollingState(createProjectDetailDto({
+      lastErrorMessage: 'validation: 영상이 너무 깁니다. 1분 30초 이하 영상만 분석할 수 있습니다.',
+    }))
+
+    expect(project.errorMessage).toBe(
+      '영상이 너무 깁니다. 1분 30초 이하 영상만 분석할 수 있습니다.'
+    )
+  })
 })

@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import type { CurrentUser } from '@/lib/services/auth'
 import { refreshToken } from '@/lib/services/auth'
-import { syncServerAccessToken } from '@/lib/services/authSession'
+import { clearServerAccessToken, syncServerAccessToken } from '@/lib/services/authSession'
 import { useAuthStore } from '@/store/useAuthStore'
 
 interface SessionPayload {
@@ -34,6 +34,7 @@ export function AuthSessionBootstrap() {
               const user = await syncServerAccessToken(refreshed.accessToken)
               if (!cancelled) useAuthStore.getState().setUser(user)
             } catch {
+              await clearServerAccessToken().catch(() => {})
               if (!cancelled) useAuthStore.getState().clearUser()
             }
           } else {

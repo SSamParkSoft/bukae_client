@@ -81,9 +81,9 @@ async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
       projectId: project.projectId,
       source: 'benchmark_url_submission',
       feature: 'analysis',
-      checkPoint: 'benchmark_url_submit',
+      checkPoint: 'analysis_polling',
       flow: 'analysis',
-      step: 'benchmark_url_submit',
+      step: 'analysis_polling',
       traceId,
     })
 
