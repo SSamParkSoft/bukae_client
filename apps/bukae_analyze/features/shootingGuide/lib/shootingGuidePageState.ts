@@ -1,6 +1,10 @@
 import { createAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import type { Generation } from '@/lib/types/domain'
-import { getGenerationStatusMessage, isGenerationCompleted } from './generationState'
+import {
+  getGenerationFailureMessage,
+  getGenerationStatusMessage,
+  isGenerationCompleted,
+} from './generationState'
 import { mapShootingGuideToViewModel } from './mapShootingGuideToViewModel'
 import type { ShootingGuideViewModel } from '../types/viewModel'
 
@@ -34,6 +38,7 @@ export function resolveShootingGuidePageState(params: {
   const shootingGuide = generation && isGenerationCompleted(generation)
     ? generation.shootingGuide
     : null
+  const generationFailureMessage = getGenerationFailureMessage(generation)
   const viewModel = shootingGuide
     ? mapShootingGuideToViewModel(shootingGuide)
     : null
@@ -44,7 +49,7 @@ export function resolveShootingGuidePageState(params: {
   return {
     pageError,
     viewModel,
-    isLoading: !shootingGuide || !viewModel,
+    isLoading: !generationFailureMessage && (!shootingGuide || !viewModel),
     loadingLabel: getGenerationStatusMessage(generation),
   }
 }

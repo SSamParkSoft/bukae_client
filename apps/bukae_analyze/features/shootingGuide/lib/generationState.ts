@@ -4,6 +4,13 @@ import {
   type Generation,
 } from '@/lib/types/domain'
 
+export const GENERATION_SERVER_FAILURE_MESSAGE =
+  '서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+export const GENERATION_GUIDE_CONTRACT_FAILED_CODE = 'generation_guide_contract_failed'
+export const GENERATION_GUIDE_CONTRACT_FAILED_MESSAGE =
+  '예상치 못한 오류가 발생했습니다. 다시 시작해주세요🥲.'
+export const GENERATION_GUIDE_CONTRACT_FAILED_DETAIL = '-llm 오류'
+
 export function isGenerationCompleted(generation: Generation | null): boolean {
   return isGenerationWorkflowCompleted(generation)
 }
@@ -19,12 +26,23 @@ export function getGenerationFailureMessage(generation: Generation | null): stri
     return null
   }
 
-  return (
-    generation.failure?.summary ??
-    generation.lastErrorMessage ??
-    generation.lastErrorCode ??
-    '촬영가이드 생성에 실패했습니다.'
-  )
+  if (getGenerationFailureCode(generation) === GENERATION_GUIDE_CONTRACT_FAILED_CODE) {
+    return GENERATION_GUIDE_CONTRACT_FAILED_MESSAGE
+  }
+
+  return GENERATION_SERVER_FAILURE_MESSAGE
+}
+
+export function getGenerationFailureCode(generation: Generation | null): string | null {
+  return generation?.failure?.code ?? generation?.lastErrorCode ?? null
+}
+
+export function getGenerationFailureDetail(generation: Generation | null): string | null {
+  if (getGenerationFailureCode(generation) === GENERATION_GUIDE_CONTRACT_FAILED_CODE) {
+    return GENERATION_GUIDE_CONTRACT_FAILED_DETAIL
+  }
+
+  return null
 }
 
 export function getGenerationStatusMessage(generation: Generation | null): string {
