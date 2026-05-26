@@ -1,10 +1,13 @@
 import type {
   FaceExposure,
   PlanningSetupAnswers,
+  ReferenceUsageMode,
   ShootingAvailability,
   VideoCategory,
   VideoLength,
 } from '@/lib/types/domain'
+
+export const DEFAULT_REFERENCE_USAGE_MODE: ReferenceUsageMode = 'inspiration_only'
 
 export const EMPTY_PLANNING_SETUP_ANSWERS: PlanningSetupAnswers = {
   category: null,
@@ -16,6 +19,8 @@ export const EMPTY_PLANNING_SETUP_ANSWERS: PlanningSetupAnswers = {
   shooting: null,
   shootingEnvironment: '',
   coreMaterial: '',
+  referenceUsageMode: DEFAULT_REFERENCE_USAGE_MODE,
+  referenceFocusPoint: '',
 }
 
 const VIDEO_CATEGORIES = new Set<VideoCategory | 'custom'>([
@@ -47,6 +52,10 @@ const VIDEO_LENGTHS = new Set<VideoLength | 'custom'>([
 ])
 
 const SHOOTING_AVAILABILITY = new Set<ShootingAvailability>(['yes', 'no'])
+const REFERENCE_USAGE_MODES = new Set<ReferenceUsageMode>([
+  'structure_transfer',
+  'inspiration_only',
+])
 
 function sanitizeString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -66,6 +75,10 @@ function sanitizeFaceExposure(value: unknown): FaceExposure | null {
   if (value === 'custom') return null
 
   return sanitizeNullableEnum(value, FACE_EXPOSURES) as FaceExposure | null
+}
+
+function sanitizeReferenceUsageMode(value: unknown): ReferenceUsageMode {
+  return sanitizeNullableEnum(value, REFERENCE_USAGE_MODES) ?? DEFAULT_REFERENCE_USAGE_MODE
 }
 
 export function parsePlanningSetupAnswers(
@@ -90,6 +103,8 @@ export function parsePlanningSetupAnswers(
       shooting: sanitizeNullableEnum(parsed.shooting, SHOOTING_AVAILABILITY),
       shootingEnvironment: sanitizeString(parsed.shootingEnvironment),
       coreMaterial: sanitizeString(parsed.coreMaterial),
+      referenceUsageMode: sanitizeReferenceUsageMode(parsed.referenceUsageMode),
+      referenceFocusPoint: sanitizeString(parsed.referenceFocusPoint),
     }
   } catch {
     return EMPTY_PLANNING_SETUP_ANSWERS

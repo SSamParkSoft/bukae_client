@@ -13,6 +13,8 @@ function createValidAnswers(overrides: Partial<PlanningSetupAnswers> = {}): Plan
     shooting: null,
     shootingEnvironment: '',
     coreMaterial: '핵심 소재',
+    referenceUsageMode: 'inspiration_only',
+    referenceFocusPoint: '',
     ...overrides,
   }
 }
