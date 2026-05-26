@@ -1,4 +1,10 @@
-import type { VideoCategory, FaceExposure, VideoLength, ShootingAvailability } from '@/lib/types/domain'
+import type {
+  FaceExposure,
+  ReferenceUsageMode,
+  ShootingAvailability,
+  VideoCategory,
+  VideoLength,
+} from '@/lib/types/domain'
 import type { PlanningSetupViewModel } from '../types/viewModel'
 import type { PlanningSetupForm } from '../hooks/form/usePlanningSetupForm'
 
@@ -36,6 +42,12 @@ export function createPlanningSetupViewModel(form: PlanningSetupForm): PlanningS
     coreMaterial: {
       value: answers.coreMaterial,
       onChange: (value: string) => update({ coreMaterial: value }),
+    },
+    referenceUsage: {
+      selected: answers.referenceUsageMode,
+      onSelect: (value: ReferenceUsageMode) => update({ referenceUsageMode: value }),
+      focusPoint: answers.referenceFocusPoint,
+      onFocusPointChange: (value: string) => update({ referenceFocusPoint: value }),
     },
   }
 }

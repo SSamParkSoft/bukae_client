@@ -9,6 +9,7 @@ import { usePlanningStore } from '@/store/usePlanningStore'
 import { CategoryQuestion } from './CategoryQuestion'
 import { CoreMaterialQuestion } from './CoreMaterialQuestion'
 import { FaceExposureQuestion } from './FaceExposureQuestion'
+import { ReferenceUsageQuestion } from './ReferenceUsageQuestion'
 import { ShootingQuestion } from './ShootingQuestion'
 import { VideoLengthQuestion } from './VideoLengthQuestion'
 
@@ -56,6 +57,8 @@ export function PlanningSetupPageClient({
           <ShootingQuestion data={viewModel.shooting} />
           <div className="h-px bg-white/20" />
           <CoreMaterialQuestion data={viewModel.coreMaterial} />
+          <div className="h-px bg-white/20" />
+          <ReferenceUsageQuestion data={viewModel.referenceUsage} />
         </div>
       </div>
     </div>

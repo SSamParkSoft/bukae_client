@@ -1,4 +1,10 @@
-import type { VideoCategory, FaceExposure, VideoLength, ShootingAvailability } from '@/lib/types/domain'
+import type {
+  FaceExposure,
+  ReferenceUsageMode,
+  ShootingAvailability,
+  VideoCategory,
+  VideoLength,
+} from '@/lib/types/domain'
 
 export interface QuestionSectionViewModel<T extends string> {
   selected: T | 'custom' | null
@@ -26,10 +32,18 @@ export interface TextQuestionViewModel {
   onChange: (value: string) => void
 }
 
+export interface ReferenceUsageQuestionViewModel {
+  selected: ReferenceUsageMode
+  onSelect: (value: ReferenceUsageMode) => void
+  focusPoint: string
+  onFocusPointChange: (value: string) => void
+}
+
 export interface PlanningSetupViewModel {
   category: QuestionSectionViewModel<VideoCategory>
   faceExposure: FaceExposureQuestionViewModel
   videoLength: QuestionSectionViewModel<VideoLength>
   shooting: ShootingViewModel
   coreMaterial: TextQuestionViewModel
+  referenceUsage: ReferenceUsageQuestionViewModel
 }
