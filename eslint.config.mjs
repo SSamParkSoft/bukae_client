@@ -40,7 +40,6 @@ const eslintConfig = defineConfig([
     ".next/**",
     "**/.next/**",
     "apps/**/.next/**",
-    "apps/bukae_viewer/.next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

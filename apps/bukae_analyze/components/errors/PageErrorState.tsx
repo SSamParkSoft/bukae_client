@@ -8,6 +8,7 @@ type ErrorStateAction = {
   label: string
   onClick?: () => void
   href?: string
+  external?: boolean
   variant?: 'primary' | 'secondary'
 }
 
@@ -17,6 +18,7 @@ type Props = {
   icon?: LucideIcon
   actions?: ErrorStateAction[]
   className?: string
+  detail?: string | null
 }
 
 function getActionClassName(variant: ErrorStateAction['variant'] = 'primary'): string {
@@ -36,6 +38,7 @@ export function PageErrorState({
   icon: Icon = AlertTriangle,
   actions = [],
   className = '',
+  detail,
 }: Props) {
   return (
     <section className={`flex min-h-[360px] min-w-0 flex-1 flex-col items-center justify-center px-6 py-16 text-center ${className}`}>
@@ -49,11 +52,30 @@ export function PageErrorState({
             {description}
           </p>
         ) : null}
+        {detail ? (
+          <p className="font-12-rg text-white/40">
+            {detail}
+          </p>
+        ) : null}
       </div>
       {actions.length > 0 ? (
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           {actions.map((action) => {
             const className = getActionClassName(action.variant)
+
+            if (action.href && action.external) {
+              return (
+                <a
+                  key={action.label}
+                  href={action.href}
+                  className={className}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {action.label}
+                </a>
+              )
+            }
 
             if (action.href) {
               return (

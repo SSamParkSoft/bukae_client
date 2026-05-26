@@ -8,8 +8,6 @@
 # Usage in Vercel Project Settings -> Build and Deployment -> Ignored Build Step:
 #   bash scripts/vercel-build-check.sh analyze
 #   bash scripts/vercel-build-check.sh ops
-#   bash scripts/vercel-build-check.sh viewer
-#   bash scripts/vercel-build-check.sh creator
 
 set -u
 
@@ -36,14 +34,8 @@ case "$APP_NAME" in
   ops)
     APP_PATH="apps/bukae_ops"
     ;;
-  viewer)
-    APP_PATH="apps/bukae_viewer"
-    ;;
-  creator)
-    APP_PATH="apps/bukae_creator"
-    ;;
   *)
-    echo "Usage: $0 <analyze|ops|viewer|creator>"
+    echo "Usage: $0 <analyze|ops>"
     exit 1
     ;;
 esac

@@ -1,14 +1,17 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useMemo } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
 import { useGenerationOperationalTracking } from '@/features/shootingGuide/hooks/state/useGenerationOperationalTracking'
 import { useShootingGuideGenerationBootstrap } from '@/features/shootingGuide/hooks/state/useShootingGuideGenerationBootstrap'
+import { getGenerationFailureDetail } from '@/features/shootingGuide/lib/generationState'
 import { getShootingGuideErrorActions } from '@/features/shootingGuide/lib/shootingGuideErrorActions'
 import { resolveShootingGuidePageState } from '@/features/shootingGuide/lib/shootingGuidePageState'
+import { buildFeedbackUrl } from '@/lib/utils/feedbackUrl'
 import { SceneCard } from './SceneCard'
 import type { Generation } from '@/lib/types/domain'
 import type { ResolvedAppError } from '@/lib/errors/appError'
@@ -30,6 +33,9 @@ export function ShootingGuidePageClient({
   feedbackPrompt: FeedbackPromptContent
 }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const queryString = searchParams.toString()
   const {
     activeGenerationRequestId,
     storedGenerationRequestId,
@@ -70,6 +76,31 @@ export function ShootingGuidePageClient({
     timeoutError: activeGenerationPollingTimeoutError,
     pollingError: error,
   })
+  const generationFailureDetail = getGenerationFailureDetail(generation)
+  const feedbackUrl = useMemo(
+    () =>
+      buildFeedbackUrl(
+        {
+          formUrl: process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL,
+          currentPageEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_CURRENT_PAGE_ENTRY_ID,
+          projectIdEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_PROJECT_ID_ENTRY_ID,
+          userNameEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_NAME_ENTRY_ID,
+          userEmailEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_EMAIL_ENTRY_ID,
+        },
+        {
+          pathname,
+          search: queryString,
+          projectId,
+        }
+      ),
+    [pathname, projectId, queryString]
+  )
+  const generationFailureActions = [
+    { label: '처음으로', href: '/', variant: 'secondary' as const },
+    ...(feedbackUrl
+      ? [{ label: '버그 신고하기', href: feedbackUrl, external: true }]
+      : []),
+  ]
 
   if (pageError) {
     return (
@@ -83,15 +114,20 @@ export function ShootingGuidePageClient({
     )
   }
 
+  if (generationFailureMessage) {
+    return (
+      <PageErrorState
+        title={generationFailureMessage}
+        detail={generationFailureDetail}
+        icon={FileWarning}
+        className="min-h-[520px]"
+        actions={generationFailureActions}
+      />
+    )
+  }
+
   return (
     <div className="relative min-h-[640px]">
-      {generationFailureMessage ? (
-        <div className="rounded-xl border border-red-300/30 bg-red-500/10 p-6 text-red-100">
-          <p className="font-medium">촬영가이드 생성 중 문제가 발생했습니다.</p>
-          <p className="mt-2 text-sm text-red-100/80">{generationFailureMessage}</p>
-        </div>
-      ) : null}
-
       {viewModel ? (
         <>
           {projectId ? (
