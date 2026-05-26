@@ -1,7 +1,7 @@
 # Bukae Client
 
-AI 기반 숏폼 영상 자동화 서비스 **부캐(Bukae)** 의 프론트엔드 모노레포입니다.  
-크리에이터 대시보드, 분석, 운영 등 **모든 클라이언트 앱**이 이 레포 하나에 관리됩니다.
+AI 기반 숏폼 영상 자동화 서비스 **부캐(Bukae)** 의 프론트엔드 모노레포입니다.
+사용자 분석 앱과 내부 운영 앱을 이 레포에서 관리합니다.
 
 ---
 
@@ -11,8 +11,6 @@ AI 기반 숏폼 영상 자동화 서비스 **부캐(Bukae)** 의 프론트엔�
 |----|------|------|------|
 | `apps/bukae_analyze` | 3002 | 실제 사용자용 SaaS 서비스 Bukae (숏츠 분석 및 촬영 스크립트 자동화) | ✅ 운영 중 |
 | `apps/bukae_ops` | 3003 | 내부 운영 대시보드 | ✅ 운영 중 |
-| `apps/bukae_creator` | 3000 | 크리에이터 대시보드 (영상 제작 전 과정) | ⏸ 미사용 |
-| `apps/bukae_viewer` | 3001 | 상품 구매 연결 미니홈페이지 | ⏸ 미사용 |
 
 ---
 
@@ -52,4 +50,3 @@ CI(`lint.yml`, `build-check.yml`)가 `develop` 브랜치 푸시 시 자동으로
 |----|----------|
 | `bukae_analyze` | TanStack React Query 5 · Zustand 5 · Framer Motion |
 | `bukae_ops` | TanStack React Query 5 · Zustand 5 |
-| `bukae_creator` | PixiJS 8 · Fabric.js 7 · FFmpeg WASM · Google Cloud TTS · ElevenLabs · GSAP |
