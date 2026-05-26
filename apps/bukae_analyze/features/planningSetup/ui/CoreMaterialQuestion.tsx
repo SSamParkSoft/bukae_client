@@ -12,7 +12,7 @@ export function CoreMaterialQuestion({ data }: Props) {
       <SectionHeader
         icon={FileVideo}
         title="영상 소스"
-        subtitle="영상에 쓰일 핵심 소재는 무엇인가요?"
+        subtitle="새로 만들 영상의 소재/상황을 알려주세요."
       />
       <textarea
         value={data.value}

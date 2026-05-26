@@ -43,7 +43,7 @@ export function ReferenceUsageQuestion({ data }: Props) {
           <textarea
             value={data.focusPoint}
             onChange={e => data.onFocusPointChange(e.target.value)}
-            placeholder="예: 첫 3초 후킹 방식, 댓글을 부르는 반전, 빠른 전환 리듬 등"
+            placeholder="예: 대사 흐름, 정적, 리액션, 감정 메커니즘 등"
             rows={3}
             className="w-full px-6 py-4 rounded-lg border border-white/40 bg-transparent font-normal tracking-[-0.04em] leading-[1.4] text-white/80 resize-none focus:outline-none focus:border-white/60 placeholder:text-white/35"
             style={{ fontSize: 'clamp(12px, 0.83vw, 16px)' }}
