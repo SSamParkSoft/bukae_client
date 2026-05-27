@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react'
 import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -16,6 +16,12 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 const PRODUCTION_APP_ORIGIN = 'https://bukae.co.kr'
 const MOBILE_VISITOR_ID_STORAGE_KEY = 'bukae_analyze:mobile-visitor-id'
 const KAKAO_SHARE_IMAGE_STORAGE_KEY = 'bukae_analyze:kakao-share-image-url'
+const MOBILE_PREVIEW_SECTION_SELECTOR = '[data-mobile-preview-section]'
+const SECTION_SNAP_DEBOUNCE_MS = 160
+const WORKFLOW_SNAP_DEBOUNCE_MS = 120
+const WORKFLOW_SCROLL_LOCK_MS = 460
+const WORKFLOW_WHEEL_THRESHOLD = 18
+const WORKFLOW_TOUCH_THRESHOLD = 42
 
 type ShareState = 'idle' | 'sharing' | 'sent' | 'failed'
 type FaqItem = {
@@ -79,6 +85,7 @@ const painPoints = [
 
 const steps = [
   {
+    id: 'workflow-url-input',
     title: '각 페이지 URL 입력',
     description: '분석할 YouTube, Instagram, TikTok 레퍼런스 영상 URL을 입력하고 프로젝트를 시작합니다.',
     image: {
@@ -89,6 +96,7 @@ const steps = [
     },
   },
   {
+    id: 'workflow-video-analysis',
     title: '영상 분석',
     description: '레퍼런스 영상의 썸네일, 훅, 영상 구조, 자막을 분석해 핵심 포인트를 정리합니다.',
     image: {
@@ -99,6 +107,7 @@ const steps = [
     },
   },
   {
+    id: 'workflow-planning-preset',
     title: '기획 프리세팅',
     description: '영상 소스, 노출 범위, 레퍼런스 활용 방식, 촬영 방식, 목표 영상 길이를 정리합니다.',
     image: {
@@ -109,6 +118,7 @@ const steps = [
     },
   },
   {
+    id: 'workflow-pt1-questions',
     title: 'PT.1 질문 답변',
     description: 'AI가 기획에 필요한 핵심 조건을 질문하고, 답변을 바탕으로 방향성을 좁혀갑니다.',
     image: {
@@ -119,6 +129,7 @@ const steps = [
     },
   },
   {
+    id: 'workflow-chatbot-review',
     title: '챗봇 기획 보완',
     description: '생성된 기획안을 보며 부족한 점을 대화로 보완하고, 더 구체적인 실행 방향을 만듭니다.',
     image: {
@@ -129,6 +140,7 @@ const steps = [
     },
   },
   {
+    id: 'workflow-shooting-guide',
     title: '촬영 가이드',
     description: '장면별 촬영 포인트, 대사와 자막 방향, 현장에서 바로 볼 수 있는 가이드를 확인합니다.',
     image: {
@@ -393,6 +405,12 @@ function WorkflowScreenshotFrame({ image }: { image: WorkflowImage }) {
 export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const workflowRailRef = useRef<HTMLDivElement>(null)
+  const workflowScrollRafRef = useRef<number | null>(null)
+  const workflowScrollTimeoutRef = useRef<number | null>(null)
+  const workflowUnlockTimeoutRef = useRef<number | null>(null)
+  const workflowAutoSnappingRef = useRef(false)
+  const workflowInputLockedRef = useRef(false)
+  const workflowTouchStartRef = useRef<{ x: number; y: number } | null>(null)
   const [activeStepIndex, setActiveStepIndex] = useState(0)
 
   useGSAP(() => {
@@ -451,41 +469,187 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
     })
   }, { scope: rootRef })
 
-  const handleWorkflowScroll = () => {
-    const rail = workflowRailRef.current
-    const firstCard = rail?.firstElementChild instanceof HTMLElement
-      ? rail.firstElementChild
-      : null
-    if (!rail || !firstCard) return
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduceMotion) return
 
-    const gap = Number.parseFloat(window.getComputedStyle(rail).columnGap) || 0
-    const cardSpan = firstCard.offsetWidth + gap
-    if (cardSpan <= 0) return
+    let sectionScrollRaf: number | null = null
+    let sectionScrollTimeout: number | null = null
+    let isSectionAutoSnapping = false
 
-    const nextIndex = Math.min(
-      steps.length - 1,
-      Math.max(0, Math.round(rail.scrollLeft / cardSpan))
+    const getSections = () => (
+      Array.from(rootRef.current?.querySelectorAll<HTMLElement>(MOBILE_PREVIEW_SECTION_SELECTOR) ?? [])
     )
-    setActiveStepIndex(nextIndex)
+
+    const findNearestSection = () => {
+      const sections = getSections()
+      if (sections.length === 0) return null
+
+      const viewportCenter = window.innerHeight / 2
+      return sections.reduce<HTMLElement | null>((nearestSection, section) => {
+        if (!nearestSection) return section
+
+        const currentDistance = Math.abs(section.getBoundingClientRect().top + section.offsetHeight / 2 - viewportCenter)
+        const nearestDistance = Math.abs(
+          nearestSection.getBoundingClientRect().top + nearestSection.offsetHeight / 2 - viewportCenter
+        )
+
+        return currentDistance < nearestDistance ? section : nearestSection
+      }, null)
+    }
+
+    const snapToNearestSection = () => {
+      const isNearDocumentBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 48
+      if (isSectionAutoSnapping || isNearDocumentBottom) return
+
+      const nearestSection = findNearestSection()
+      if (!nearestSection || Math.abs(nearestSection.getBoundingClientRect().top) < 2) return
+
+      isSectionAutoSnapping = true
+      nearestSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      window.setTimeout(() => {
+        isSectionAutoSnapping = false
+      }, 520)
+    }
+
+    const handleSectionScroll = () => {
+      if (isSectionAutoSnapping || sectionScrollRaf !== null) return
+
+      sectionScrollRaf = window.requestAnimationFrame(() => {
+        sectionScrollRaf = null
+        if (sectionScrollTimeout !== null) window.clearTimeout(sectionScrollTimeout)
+        sectionScrollTimeout = window.setTimeout(snapToNearestSection, SECTION_SNAP_DEBOUNCE_MS)
+      })
+    }
+
+    window.addEventListener('scroll', handleSectionScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', handleSectionScroll)
+      if (sectionScrollRaf !== null) window.cancelAnimationFrame(sectionScrollRaf)
+      if (sectionScrollTimeout !== null) window.clearTimeout(sectionScrollTimeout)
+      if (workflowScrollRafRef.current !== null) window.cancelAnimationFrame(workflowScrollRafRef.current)
+      if (workflowScrollTimeoutRef.current !== null) window.clearTimeout(workflowScrollTimeoutRef.current)
+      if (workflowUnlockTimeoutRef.current !== null) window.clearTimeout(workflowUnlockTimeoutRef.current)
+    }
+  }, [])
+
+  const getNearestWorkflowStepIndex = () => {
+    const rail = workflowRailRef.current
+    const cards = Array.from(rail?.children ?? []).filter(
+      (child): child is HTMLElement => child instanceof HTMLElement
+    )
+    if (!rail || cards.length === 0) return activeStepIndex
+
+    const railCenter = rail.scrollLeft + rail.clientWidth / 2
+    const nearestCardIndex = cards.reduce((nearestIndex, card, index) => {
+      const cardCenter = card.offsetLeft + card.offsetWidth / 2
+      const nearestCard = cards[nearestIndex]
+      const nearestCenter = nearestCard.offsetLeft + nearestCard.offsetWidth / 2
+
+      return Math.abs(cardCenter - railCenter) < Math.abs(nearestCenter - railCenter)
+        ? index
+        : nearestIndex
+    }, 0)
+
+    return Math.min(steps.length - 1, Math.max(0, nearestCardIndex))
+  }
+
+  const setWorkflowScrollLock = () => {
+    workflowAutoSnappingRef.current = true
+    workflowInputLockedRef.current = true
+    if (workflowUnlockTimeoutRef.current !== null) window.clearTimeout(workflowUnlockTimeoutRef.current)
+
+    workflowUnlockTimeoutRef.current = window.setTimeout(() => {
+      workflowAutoSnappingRef.current = false
+      workflowInputLockedRef.current = false
+    }, WORKFLOW_SCROLL_LOCK_MS)
+  }
+
+  const scrollWorkflowStepIntoView = (index: number) => {
+    const rail = workflowRailRef.current
+    const card = rail?.children.item(index)
+    if (!rail || !(card instanceof HTMLElement)) return
+
+    const targetLeft = card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2
+    const maxScrollLeft = rail.scrollWidth - rail.clientWidth
+    const nextScrollLeft = Math.min(maxScrollLeft, Math.max(0, targetLeft))
+
+    setWorkflowScrollLock()
+    rail.scrollTo({
+      left: nextScrollLeft,
+      behavior: 'smooth',
+    })
+    setActiveStepIndex(index)
+  }
+
+  const handleWorkflowScroll = () => {
+    if (workflowAutoSnappingRef.current || workflowScrollRafRef.current !== null) return
+
+    workflowScrollRafRef.current = window.requestAnimationFrame(() => {
+      workflowScrollRafRef.current = null
+      const nextIndex = getNearestWorkflowStepIndex()
+      setActiveStepIndex(nextIndex)
+
+      if (workflowScrollTimeoutRef.current !== null) {
+        window.clearTimeout(workflowScrollTimeoutRef.current)
+      }
+
+      workflowScrollTimeoutRef.current = window.setTimeout(() => {
+        const snappedIndex = getNearestWorkflowStepIndex()
+        scrollWorkflowStepIntoView(snappedIndex)
+      }, WORKFLOW_SNAP_DEBOUNCE_MS)
+    })
+  }
+
+  const handleWorkflowWheel = (event: WheelEvent<HTMLDivElement>) => {
+    const primaryDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      ? event.deltaX
+      : event.deltaY
+
+    if (Math.abs(primaryDelta) < WORKFLOW_WHEEL_THRESHOLD) return
+
+    event.preventDefault()
+    if (workflowInputLockedRef.current) return
+
+    const direction = primaryDelta > 0 ? 1 : -1
+    const nextIndex = Math.min(steps.length - 1, Math.max(0, activeStepIndex + direction))
+    scrollWorkflowStepIntoView(nextIndex)
+  }
+
+  const handleWorkflowTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches.item(0)
+    if (!touch) return
+    workflowTouchStartRef.current = { x: touch.clientX, y: touch.clientY }
+  }
+
+  const handleWorkflowTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const touchStart = workflowTouchStartRef.current
+    const touch = event.changedTouches.item(0)
+    workflowTouchStartRef.current = null
+    if (!touchStart || !touch || workflowInputLockedRef.current) return
+
+    const deltaX = touch.clientX - touchStart.x
+    const deltaY = touch.clientY - touchStart.y
+    if (Math.abs(deltaX) < WORKFLOW_TOUCH_THRESHOLD || Math.abs(deltaX) < Math.abs(deltaY)) return
+
+    const direction = deltaX < 0 ? 1 : -1
+    const nextIndex = Math.min(steps.length - 1, Math.max(0, activeStepIndex + direction))
+    scrollWorkflowStepIntoView(nextIndex)
   }
 
   const handleWorkflowIndicatorClick = (index: number) => {
-    const rail = workflowRailRef.current
-    const card = rail?.children.item(index)
-    if (!(card instanceof HTMLElement)) return
-
-    card.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-      inline: 'start',
-    })
-    setActiveStepIndex(index)
+    scrollWorkflowStepIntoView(index)
   }
 
   return (
     <div ref={rootRef} className="relative z-10 flex min-h-screen flex-col text-white">
       <main className="flex-1">
-        <section className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8">
+        <section
+          id="mobile-preview-hero"
+          data-mobile-preview-section
+          className="relative mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8"
+        >
           <div className="hero-reveal mb-8 flex justify-center">
             <Image src="/logo.svg" alt="Bukae(부캐)" width={164} height={50} priority className="h-auto w-[164px]" />
           </div>
@@ -506,7 +670,11 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </button>
         </section>
 
-        <section id="mobile-preview-why" className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
+        <section
+          id="mobile-preview-why"
+          data-mobile-preview-section
+          className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
+        >
           <div className="reveal max-w-3xl">
             <SectionLabel>Why Bukae(부캐)</SectionLabel>
             <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
@@ -528,7 +696,11 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
+        <section
+          id="mobile-preview-how-it-works"
+          data-mobile-preview-section
+          className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
+        >
           <div className="reveal">
             <SectionLabel>How it works</SectionLabel>
             <h2 className="mt-3 flex flex-col gap-2 max-w-3xl font-32-sm text-white">
@@ -542,13 +714,17 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           <div
             ref={workflowRailRef}
             onScroll={handleWorkflowScroll}
+            onWheel={handleWorkflowWheel}
+            onTouchStart={handleWorkflowTouchStart}
+            onTouchEnd={handleWorkflowTouchEnd}
             aria-label="Bukae(부캐) 사용 흐름"
-            className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [-webkit-overflow-scrolling:touch]"
+            className="mt-10 flex touch-pan-y snap-x snap-mandatory gap-5 overflow-x-auto px-[7vw] pb-5 scroll-smooth [-webkit-overflow-scrolling:touch] lg:px-[calc((100%_-_760px)/2)]"
           >
             {steps.map((step, index) => (
               <article
+                id={step.id}
                 key={step.title}
-                className="reveal grid w-[min(86vw,760px)] flex-none snap-start gap-6 rounded-lg border border-white/10 bg-white/[0.04] p-4 backdrop-blur lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:p-5"
+                className="reveal grid w-[min(86vw,760px)] flex-none snap-center gap-6 rounded-lg border border-white/10 bg-white/[0.04] p-4 backdrop-blur lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:p-5"
               >
                 <div>
                   <p className="font-14-sm text-highlight/80">{String(index + 1).padStart(2, '0')}</p>
@@ -577,7 +753,11 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </div>
         </section>
 
-        <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center">
+        <section
+          id="mobile-preview-reference-transfer"
+          data-mobile-preview-section
+          className="mx-auto grid min-h-[100svh] w-full max-w-6xl content-center gap-6 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-10"
+        >
           <div className="reveal">
             <SectionLabel>Reference transfer</SectionLabel>
               <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
@@ -608,7 +788,11 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-4xl px-5 py-20 sm:px-8">
+        <section
+          id="mobile-preview-faq"
+          data-mobile-preview-section
+          className="mx-auto flex min-h-[100svh] w-full max-w-4xl flex-col justify-center px-5 py-20 sm:px-8"
+        >
           <div className="reveal text-center">
             <SectionLabel>FAQ</SectionLabel>
             <h2 className="mt-3 font-32-sm text-white">자주 묻는 질문</h2>
@@ -630,7 +814,11 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </div>
         </section>
 
-        <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8">
+        <section
+          id="mobile-preview-cta"
+          data-mobile-preview-section
+          className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
+        >
           <div className="max-w-4xl">
             <p className="reveal font-32-sm text-white">Bukae(부캐). Chat. Plan. Create.</p>
             <h2 className="reveal mt-3 max-w-3xl font-32-sm text-white sm:text-[72px] sm:leading-none">
