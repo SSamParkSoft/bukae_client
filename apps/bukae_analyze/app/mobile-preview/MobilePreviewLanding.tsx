@@ -23,6 +23,13 @@ type FaqItem = {
   answer: string
 }
 
+type WorkflowImage = {
+  src: string
+  alt: string
+  width: number
+  height: number
+}
+
 interface KakaoSdk {
   init: (key: string) => void
   isInitialized: () => boolean
@@ -74,27 +81,62 @@ const steps = [
   {
     title: '각 페이지 URL 입력',
     description: '분석할 YouTube, Instagram, TikTok 레퍼런스 영상 URL을 입력하고 프로젝트를 시작합니다.',
-    captureLabel: 'URL 입력 화면 캡처 영역',
+    image: {
+      src: '/bukae_capture/bukae-ai-shorts-planning-url-input.webp',
+      alt: 'Bukae(부캐) AI 숏폼 기획 서비스의 레퍼런스 영상 URL 입력 화면',
+      width: 1920,
+      height: 930,
+    },
+  },
+  {
+    title: '영상 분석',
+    description: '레퍼런스 영상의 썸네일, 훅, 영상 구조, 자막을 분석해 핵심 포인트를 정리합니다.',
+    image: {
+      src: '/bukae_capture/bukae-ai-reference-video-analysis.webp',
+      alt: 'Bukae(부캐) AI 숏폼 기획을 위한 레퍼런스 영상 썸네일 훅 영상 구조 자막 분석 화면',
+      width: 1920,
+      height: 986,
+    },
   },
   {
     title: '기획 프리세팅',
     description: '영상 소스, 노출 범위, 레퍼런스 활용 방식, 촬영 방식, 목표 영상 길이를 정리합니다.',
-    captureLabel: '기획 프리세팅 화면 캡처 영역',
+    image: {
+      src: '/bukae_capture/bukae-ai-planning-preset-setup.webp',
+      alt: 'Bukae(부캐) AI 숏폼 기획을 위한 영상 소스와 레퍼런스 활용 프리세팅 화면',
+      width: 1920,
+      height: 930,
+    },
   },
   {
     title: 'PT.1 질문 답변',
     description: 'AI가 기획에 필요한 핵심 조건을 질문하고, 답변을 바탕으로 방향성을 좁혀갑니다.',
-    captureLabel: 'PT.1 화면 캡처 영역',
+    image: {
+      src: '/bukae_capture/bukae-ai-planning-pt1-questions.webp',
+      alt: 'Bukae(부캐) AI 숏폼 기획 PT.1 질문 답변 화면',
+      width: 1920,
+      height: 940,
+    },
   },
   {
     title: '챗봇 기획 보완',
     description: '생성된 기획안을 보며 부족한 점을 대화로 보완하고, 더 구체적인 실행 방향을 만듭니다.',
-    captureLabel: '챗봇 화면 캡처 영역',
+    image: {
+      src: '/bukae_capture/bukae-ai-planning-chatbot-review.webp',
+      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완하는 화면',
+      width: 1920,
+      height: 930,
+    },
   },
   {
     title: '촬영 가이드',
     description: '장면별 촬영 포인트, 대사와 자막 방향, 현장에서 바로 볼 수 있는 가이드를 확인합니다.',
-    captureLabel: '촬영 가이드 화면 캡처 영역',
+    image: {
+      src: '/bukae_capture/bukae-ai-shooting-guide.webp',
+      alt: 'Bukae(부캐) AI 숏폼 촬영 가이드와 장면별 촬영 포인트 화면',
+      width: 1920,
+      height: 940,
+    },
   },
 ]
 
@@ -333,20 +375,18 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-function WorkflowScreenshotFrame({ label }: { label: string }) {
+function WorkflowScreenshotFrame({ image }: { image: WorkflowImage }) {
   return (
-    <div className="screen-shot rounded-lg border border-white/10 bg-white/[0.06] p-3 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-glass-strong">
-      <div className="aspect-[16/10] rounded-lg border border-dashed border-white/20 bg-brand/55 p-4">
-        <div className="flex h-full flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <span className="font-14-sm text-white">Bukae(부캐)</span>
-            <span className="rounded-full border border-highlight/25 px-3 py-1 font-12-md text-highlight">화면 캡처</span>
-          </div>
-          <div>
-            <p className="font-20-md text-white">{label}</p>
-            <p className="mt-2 font-14-rg text-white/50">실제 서비스 화면 이미지를 이 영역에 배치합니다.</p>
-          </div>
-        </div>
+    <div className="screen-shot rounded-lg border border-white/10 bg-white/[0.06] p-2 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-glass-strong">
+      <div className="aspect-[2/1] overflow-hidden rounded-lg border border-white/10 bg-brand/55">
+        <Image
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          sizes="(max-width: 1024px) 86vw, 760px"
+          className="h-full w-full object-contain"
+        />
       </div>
     </div>
   )
@@ -463,7 +503,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
           <div className="reveal max-w-3xl">
             <SectionLabel>Why Bukae(부캐)</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">레퍼런스는 많은데, 내 콘텐츠로 만들기 어렵다면</h2>
+            <h2 className="mt-3 font-32-sm text-white">레퍼런스는 많은데, <br /> 내 콘텐츠로 만들기 어렵다면</h2>
             <p className="mt-4 font-20-rg text-white/68">
               Bukae(부캐)는 참고 영상을 분석해 내 주제에 맞는 숏폼 기획 흐름으로 바꿔줍니다. <br /> 아이디어 정리부터 촬영 방향까지, 막막한 시작점을 빠르게 잡아보세요.
             </p>
@@ -502,7 +542,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
                   <h3 className="mt-3 font-28-md text-white">{step.title}</h3>
                   <p className="mt-3 font-16-rg text-white/64">{step.description}</p>
                 </div>
-                <WorkflowScreenshotFrame label={step.captureLabel} />
+                <WorkflowScreenshotFrame image={step.image} />
               </article>
             ))}
           </div>
@@ -527,10 +567,9 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center">
           <div className="reveal">
             <SectionLabel>Reference transfer</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">레퍼런스의 흐름은 살리고, 주제는 내 콘텐츠로</h2>
+            <h2 className="mt-3 font-32-sm text-white">레퍼런스의 흐름은 살리고, <br /> 주제는 내 콘텐츠로</h2>
             <p className="mt-4 font-20-rg text-white/68">
-              레퍼런스 영상의 흐름과 구성을 참고하되, 영상 주제, 장소, 제품, 타깃만 내 콘텐츠에 맞게 바꿔
-              기획할 수 있어요.
+              좋은 영상의 구성을 참고해서 <br /> 나만의 영상을 만들어보세요.
             </p>
           </div>
           <div className="reveal rounded-lg border border-white/10 bg-white/[0.06] p-5 backdrop-glass-strong">
