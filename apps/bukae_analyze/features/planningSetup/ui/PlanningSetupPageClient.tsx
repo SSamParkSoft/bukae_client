@@ -46,9 +46,11 @@ export function PlanningSetupPageClient({
 
       <div className="flex">
         <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
-          <CategoryQuestion data={viewModel.category} />
+          <CoreMaterialQuestion data={viewModel.coreMaterial} />
           <div className="h-px bg-white/20" />
-          <VideoLengthQuestion data={viewModel.videoLength} />
+          <ReferenceUsageQuestion data={viewModel.referenceUsage} />
+          <div className="h-px bg-white/20" />
+          <CategoryQuestion data={viewModel.category} />
         </div>
 
         <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
@@ -56,9 +58,7 @@ export function PlanningSetupPageClient({
           <div className="h-px bg-white/20" />
           <ShootingQuestion data={viewModel.shooting} />
           <div className="h-px bg-white/20" />
-          <CoreMaterialQuestion data={viewModel.coreMaterial} />
-          <div className="h-px bg-white/20" />
-          <ReferenceUsageQuestion data={viewModel.referenceUsage} />
+          <VideoLengthQuestion data={viewModel.videoLength} />
         </div>
       </div>
     </div>
