@@ -102,7 +102,7 @@ const steps = [
     title: '기획 프리세팅',
     description: '영상 소스, 노출 범위, 레퍼런스 활용 방식, 촬영 방식, 목표 영상 길이를 정리합니다.',
     image: {
-      src: '/bukae_capture/bukae-ai-planning-preset-setup.webp',
+      src: '/bukae_capture/bukae-ai-planning-preset-form.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 영상 소스와 레퍼런스 활용 프리세팅 화면',
       width: 1920,
       height: 930,
@@ -377,17 +377,15 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function WorkflowScreenshotFrame({ image }: { image: WorkflowImage }) {
   return (
-    <div className="screen-shot rounded-lg border border-white/10 bg-white/[0.06] p-2 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-glass-strong">
-      <div className="aspect-[2/1] overflow-hidden rounded-lg border border-white/10 bg-brand/55">
-        <Image
-          src={image.src}
-          alt={image.alt}
-          width={image.width}
-          height={image.height}
-          sizes="(max-width: 1024px) 86vw, 760px"
-          className="h-full w-full object-contain"
-        />
-      </div>
+    <div className="screen-shot overflow-hidden rounded-lg shadow-[0_24px_80px_rgba(0,0,0,0.35)]">
+      <Image
+        src={image.src}
+        alt={image.alt}
+        width={image.width}
+        height={image.height}
+        sizes="(max-width: 1024px) 86vw, 760px"
+        className="block h-auto w-full"
+      />
     </div>
   )
 }
