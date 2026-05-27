@@ -653,8 +653,10 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           <div className="hero-reveal mb-8 flex justify-center">
             <Image src="/logo.svg" alt="Bukae(부캐)" width={164} height={50} priority className="h-auto w-[164px]" />
           </div>
-          <p className="hero-reveal font-32-sm text-white">Bukae, 당신에게 딱 맞는 부캐</p>
-          <p className="hero-reveal mx-auto mt-6 max-w-2xl font-24-rg text-white/80">
+          <h1 className="hero-reveal mx-auto max-w-[calc(100vw-40px)] whitespace-nowrap text-[clamp(28px,7vw,32px)] font-semibold leading-[1.18] tracking-normal text-white">
+            Bukae, 당신에게 딱 맞는 부캐
+          </h1>
+          <p className="hero-reveal mx-auto mt-6 max-w-2xl text-[clamp(21px,5.4vw,24px)] font-normal leading-[1.35] tracking-normal text-white/80">
             레퍼런스 하나로 숏폼 기획 완성하세요.
           </p>
           <p className="hero-reveal mx-auto mt-5 max-w-2xl font-16-rg text-white/62">
