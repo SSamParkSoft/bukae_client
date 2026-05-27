@@ -418,15 +418,12 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           <div className="hero-reveal mb-8 flex justify-center">
             <Image src="/logo.svg" alt="Bukae(부캐)" width={164} height={50} priority className="h-auto w-[164px]" />
           </div>
-          <p className="hero-reveal font-32-sm text-white">당신에게 딱 맞춘 부캐</p>
-          <h1 className="hero-reveal mx-auto mt-3 max-w-4xl font-32-sm text-white sm:text-[72px] sm:leading-none">
-            Bukae(부캐)
-          </h1>
+          <p className="hero-reveal font-32-sm text-white">Bukae, 당신에게 딱 맞는 부캐</p>
           <p className="hero-reveal mx-auto mt-6 max-w-2xl font-24-rg text-white/80">
-            레퍼런스 영상 하나로, 내 숏폼 기획을 빠르게 완성하세요.
+            레퍼런스 하나로 숏폼 기획 완성하세요.
           </p>
           <p className="hero-reveal mx-auto mt-5 max-w-2xl font-16-rg text-white/62">
-            AI 영상 기획부터 촬영 가이드까지, PC에서 이어지는 숏폼 제작 흐름을 모바일에서 먼저 확인해보세요.
+            AI가 콘셉트부터 촬영 가이드까지 정리해드려요.
           </p>
         </section>
 
@@ -452,10 +449,9 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
           <div className="reveal">
             <SectionLabel>How it works</SectionLabel>
-            <h2 className="mt-3 max-w-3xl font-32-sm text-white">실제 화면 흐름으로 보는 Bukae(부캐)</h2>
+            <h2 className="mt-3 max-w-3xl font-32-sm text-white">실제 화면 흐름으로 보는 <br /> Bukae(부캐)</h2>
             <p className="mt-4 max-w-3xl font-20-rg text-white/68">
-              레퍼런스 URL 입력부터 기획 프리세팅, PT.1, 챗봇 보완, 촬영 가이드까지 이어지는 과정을 실제
-              서비스 화면 캡처로 보여줄 예정입니다.
+            레퍼런스 링크만 넣으면 기획 흐름이 완성돼요.
             </p>
           </div>
           <div className="mt-10 space-y-12">
