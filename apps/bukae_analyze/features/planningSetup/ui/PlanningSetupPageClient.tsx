@@ -50,15 +50,15 @@ export function PlanningSetupPageClient({
           <div className="h-px bg-white/20" />
           <ReferenceUsageQuestion data={viewModel.referenceUsage} />
           <div className="h-px bg-white/20" />
-          <CategoryQuestion data={viewModel.category} />
+          <VideoLengthQuestion data={viewModel.videoLength} />
         </div>
 
         <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
+          <CategoryQuestion data={viewModel.category} />
+          <div className="h-px bg-white/20" />
           <FaceExposureQuestion data={viewModel.faceExposure} />
           <div className="h-px bg-white/20" />
           <ShootingQuestion data={viewModel.shooting} />
-          <div className="h-px bg-white/20" />
-          <VideoLengthQuestion data={viewModel.videoLength} />
         </div>
       </div>
     </div>
