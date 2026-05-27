@@ -13,6 +13,8 @@ function createValidAnswers(overrides: Partial<PlanningSetupAnswers> = {}): Plan
     shooting: null,
     shootingEnvironment: '',
     coreMaterial: '핵심 소재',
+    referenceUsageMode: 'inspiration_only',
+    referenceFocusPoint: '',
     ...overrides,
   }
 }
@@ -33,5 +35,19 @@ describe('mapPlanningSetupAnswersToIntakeRequest', () => {
       category: 'custom',
       categoryCustom: '직접 입력',
     }))).toThrow('기획 프리세팅 입력값이 올바르지 않습니다.')
+  })
+
+  it('maps reference transfer fields with a trimmed optional focus point', () => {
+    expect(mapPlanningSetupAnswersToIntakeRequest(createValidAnswers({
+      referenceUsageMode: 'structure_transfer',
+      referenceFocusPoint: '  첫 3초 후킹  ',
+    })).payload).toMatchObject({
+      referenceUsageMode: 'structure_transfer',
+      referenceFocusPoint: '첫 3초 후킹',
+    })
+
+    expect(mapPlanningSetupAnswersToIntakeRequest(createValidAnswers({
+      referenceFocusPoint: ' ',
+    })).payload).not.toHaveProperty('referenceFocusPoint')
   })
 })

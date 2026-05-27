@@ -1,4 +1,4 @@
-import type { VideoCategory } from './planningSetup'
+import type { ReferenceUsageMode, VideoCategory } from './planningSetup'
 import type { ProjectWorkflow } from './workflow'
 
 export interface IntakeSubmissionState {
@@ -95,6 +95,8 @@ export interface IntakeSubmissionCommand {
     shootPlanned: boolean
     shootEnvironment: string
     coreMaterial: string
+    referenceUsageMode: ReferenceUsageMode
+    referenceFocusPoint?: string
   }
 }
 

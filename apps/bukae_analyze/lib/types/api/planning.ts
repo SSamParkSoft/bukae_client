@@ -141,6 +141,8 @@ export interface IntakeSubmissionRequestDto {
     shootPlanned: boolean
     shootEnvironment: string
     coreMaterial: string
+    referenceUsageMode: 'structure_transfer' | 'inspiration_only'
+    referenceFocusPoint?: string
   }
 }
 

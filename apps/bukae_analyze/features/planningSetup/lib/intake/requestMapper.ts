@@ -45,6 +45,7 @@ export function mapPlanningSetupAnswersToIntakeRequest(
 ) {
   const targetDurationSec = resolveTargetDurationSec(answers)
   const faceExposurePlan = resolveFaceExposurePlan(answers)
+  const referenceFocusPoint = trim(answers.referenceFocusPoint)
 
   if (targetDurationSec === null || faceExposurePlan === null) {
     throw new Error('기획 프리세팅 입력값이 올바르지 않습니다.')
@@ -60,6 +61,8 @@ export function mapPlanningSetupAnswersToIntakeRequest(
       shootPlanned: answers.shooting === 'yes',
       shootEnvironment: answers.shooting === 'yes' ? trim(answers.shootingEnvironment) : '',
       coreMaterial: trim(answers.coreMaterial),
+      referenceUsageMode: answers.referenceUsageMode,
+      ...(referenceFocusPoint ? { referenceFocusPoint } : {}),
     },
   }
 }

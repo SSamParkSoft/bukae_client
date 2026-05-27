@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EMPTY_PLANNING_SETUP_ANSWERS } from '@/lib/utils/planningSetupQuery'
+import {
+  DEFAULT_REFERENCE_USAGE_MODE,
+  EMPTY_PLANNING_SETUP_ANSWERS,
+  parsePlanningSetupAnswers,
+} from '@/lib/utils/planningSetupQuery'
 import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import {
   clearStoredPlanningSetupAnswers,
@@ -68,6 +72,8 @@ function createAnswers(overrides: Partial<PlanningSetupAnswers> = {}): PlanningS
     shooting: 'yes',
     shootingEnvironment: '실내 책상 앞',
     coreMaterial: '제품 사용 장면',
+    referenceUsageMode: DEFAULT_REFERENCE_USAGE_MODE,
+    referenceFocusPoint: '',
     ...overrides,
   }
 }
@@ -113,6 +119,23 @@ describe('planningSetupAnswerStorage', () => {
     expect(getPlanningSetupAnswerSnapshot('broken')).toEqual(
       EMPTY_PLANNING_SETUP_ANSWERS
     )
+  })
+
+  it('keeps legacy drafts valid with the default reference usage mode', () => {
+    const answers = parsePlanningSetupAnswers(JSON.stringify({
+      category: 'information',
+      faceExposure: 'voiceover',
+      videoLength: '15-30s',
+      shooting: null,
+      shootingEnvironment: '',
+      coreMaterial: '기존 소재',
+    }))
+
+    expect(answers).toMatchObject({
+      coreMaterial: '기존 소재',
+      referenceUsageMode: 'inspiration_only',
+      referenceFocusPoint: '',
+    })
   })
 
   it('notifies same-tab subscribers when the draft changes', () => {

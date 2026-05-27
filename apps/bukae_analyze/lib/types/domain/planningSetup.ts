@@ -14,6 +14,8 @@ export type VideoLength = 'under-15s' | '15-30s' | '30-45s' | '45-60s'
 
 export type ShootingAvailability = 'yes' | 'no'
 
+export type ReferenceUsageMode = 'structure_transfer' | 'inspiration_only'
+
 export interface PlanningSetupAnswers {
   category: VideoCategory | 'custom' | null
   categoryCustom: string
@@ -24,4 +26,6 @@ export interface PlanningSetupAnswers {
   shooting: ShootingAvailability | null
   shootingEnvironment: string
   coreMaterial: string
+  referenceUsageMode: ReferenceUsageMode
+  referenceFocusPoint: string
 }
