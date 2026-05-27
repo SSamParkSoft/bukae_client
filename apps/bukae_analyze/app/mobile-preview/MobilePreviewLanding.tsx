@@ -453,13 +453,16 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
             레퍼런스 링크만 넣으면 기획 흐름이 완성돼요.
             </p>
           </div>
-          <div className="mt-10 space-y-12">
+          <div
+            aria-label="Bukae(부캐) 사용 흐름"
+            className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [-webkit-overflow-scrolling:touch]"
+          >
             {steps.map((step, index) => (
               <article
                 key={step.title}
-                className="reveal grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
+                className="reveal grid w-[min(86vw,760px)] flex-none snap-start gap-6 rounded-lg border border-white/10 bg-white/[0.04] p-4 backdrop-blur lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:p-5"
               >
-                <div className={index % 2 === 1 ? 'lg:order-2' : undefined}>
+                <div>
                   <p className="font-14-sm text-highlight/80">{String(index + 1).padStart(2, '0')}</p>
                   <h3 className="mt-3 font-28-md text-white">{step.title}</h3>
                   <p className="mt-3 font-16-rg text-white/64">{step.description}</p>
