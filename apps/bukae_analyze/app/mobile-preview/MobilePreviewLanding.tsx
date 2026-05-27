@@ -354,6 +354,8 @@ function WorkflowScreenshotFrame({ label }: { label: string }) {
 
 export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   const rootRef = useRef<HTMLDivElement>(null)
+  const workflowRailRef = useRef<HTMLDivElement>(null)
+  const [activeStepIndex, setActiveStepIndex] = useState(0)
 
   useGSAP(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -411,6 +413,37 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
     })
   }, { scope: rootRef })
 
+  const handleWorkflowScroll = () => {
+    const rail = workflowRailRef.current
+    const firstCard = rail?.firstElementChild instanceof HTMLElement
+      ? rail.firstElementChild
+      : null
+    if (!rail || !firstCard) return
+
+    const gap = Number.parseFloat(window.getComputedStyle(rail).columnGap) || 0
+    const cardSpan = firstCard.offsetWidth + gap
+    if (cardSpan <= 0) return
+
+    const nextIndex = Math.min(
+      steps.length - 1,
+      Math.max(0, Math.round(rail.scrollLeft / cardSpan))
+    )
+    setActiveStepIndex(nextIndex)
+  }
+
+  const handleWorkflowIndicatorClick = (index: number) => {
+    const rail = workflowRailRef.current
+    const card = rail?.children.item(index)
+    if (!(card instanceof HTMLElement)) return
+
+    card.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'start',
+    })
+    setActiveStepIndex(index)
+  }
+
   return (
     <div ref={rootRef} className="relative z-10 flex min-h-screen flex-col text-white">
       <main className="flex-1">
@@ -454,6 +487,8 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
             </p>
           </div>
           <div
+            ref={workflowRailRef}
+            onScroll={handleWorkflowScroll}
             aria-label="Bukae(부캐) 사용 흐름"
             className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [-webkit-overflow-scrolling:touch]"
           >
@@ -469,6 +504,22 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
                 </div>
                 <WorkflowScreenshotFrame label={step.captureLabel} />
               </article>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-center gap-2" aria-label="Bukae(부캐) 사용 흐름 위치">
+            {steps.map((step, index) => (
+              <button
+                key={step.title}
+                type="button"
+                aria-label={`${step.title} 보기`}
+                aria-current={activeStepIndex === index ? 'step' : undefined}
+                onClick={() => handleWorkflowIndicatorClick(index)}
+                className={`h-2.5 w-2.5 rounded-full transition-all ${
+                  activeStepIndex === index
+                    ? 'scale-110 bg-highlight shadow-[0_0_14px_rgba(174,255,250,0.55)]'
+                    : 'bg-highlight/25 hover:bg-highlight/50'
+                }`}
+              />
             ))}
           </div>
         </section>
