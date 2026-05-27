@@ -428,13 +428,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           <p className="hero-reveal mx-auto mt-5 max-w-2xl font-16-rg text-white/62">
             AI 영상 기획부터 촬영 가이드까지, PC에서 이어지는 숏폼 제작 흐름을 모바일에서 먼저 확인해보세요.
           </p>
-          <div className="hero-reveal mx-auto mt-10 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
-            {['레퍼런스 분석', 'AI 기획안', '촬영 가이드'].map((item) => (
-              <div key={item} className="rounded-lg border border-white/10 bg-white/[0.05] px-4 py-3">
-                <p className="font-14-md text-white/82">{item}</p>
-              </div>
-            ))}
-          </div>
         </section>
 
         <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
