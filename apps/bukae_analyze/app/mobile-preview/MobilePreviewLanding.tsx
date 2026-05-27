@@ -430,10 +430,9 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
           <div className="reveal max-w-3xl">
             <SectionLabel>Why Bukae(부캐)</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">숏폼 기획, 어디서부터 시작해야 할지 막막할 때</h2>
+            <h2 className="mt-3 font-32-sm text-white">레퍼런스는 많은데, 내 콘텐츠로 만들기 어렵다면</h2>
             <p className="mt-4 font-20-rg text-white/68">
-              레퍼런스 영상은 많지만 내 콘텐츠로 바꾸는 과정은 여전히 어렵습니다. Bukae(부캐)는 AI 영상 기획의
-              출발점을 잡고, 쇼츠 기획과 릴스 기획을 촬영 가능한 흐름으로 정리합니다.
+              Bukae(부캐)는 참고 영상을 분석해 내 주제에 맞는 숏폼 기획 흐름으로 바꿔줍니다. <br /> 아이디어 정리부터 촬영 방향까지, 막막한 시작점을 빠르게 잡아보세요.
             </p>
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
