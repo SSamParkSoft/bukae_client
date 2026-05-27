@@ -5,7 +5,7 @@ import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowRight, Check, ChevronDown, Clapperboard, Link2, MonitorUp, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -70,29 +70,32 @@ const painPoints = [
   '영상 주제는 있어도 촬영 가이드까지 연결하기 어렵습니다.',
 ]
 
-const steps = [
+const workflowSteps = [
   {
-    icon: Link2,
-    title: '레퍼런스 영상 입력',
-    description: '분석하고 싶은 쇼츠, 릴스, 틱톡 URL을 넣습니다.',
+    title: '각 페이지 URL 입력',
+    description: '분석할 YouTube, Instagram, TikTok 레퍼런스 영상 URL을 입력하고 프로젝트를 시작합니다.',
+    captureLabel: 'URL 입력 화면 캡처 영역',
   },
   {
-    icon: Sparkles,
-    title: 'AI가 구조와 포인트 분석',
-    description: '후킹, 장면 전환, 톤, 시청 지속 포인트를 정리합니다.',
+    title: '기획 프리세팅',
+    description: '영상 소스, 노출 범위, 레퍼런스 활용 방식, 촬영 방식, 목표 영상 길이를 정리합니다.',
+    captureLabel: '기획 프리세팅 화면 캡처 영역',
   },
   {
-    icon: Clapperboard,
-    title: '내 주제에 맞는 기획안 생성',
-    description: '주제와 타깃에 맞춰 새 숏폼 기획과 촬영 가이드를 만듭니다.',
+    title: 'PT.1 질문 답변',
+    description: 'AI가 기획에 필요한 핵심 조건을 질문하고, 답변을 바탕으로 방향성을 좁혀갑니다.',
+    captureLabel: 'PT.1 화면 캡처 영역',
   },
-]
-
-const outputItems = [
-  '첫 3초 후킹',
-  '장면 구성',
-  '대사와 자막 방향',
-  '촬영 가이드',
+  {
+    title: '챗봇 기획 보완',
+    description: '생성된 기획안을 보며 부족한 점을 대화로 보완하고, 더 구체적인 실행 방향을 만듭니다.',
+    captureLabel: '챗봇 화면 캡처 영역',
+  },
+  {
+    title: '촬영 가이드',
+    description: '장면별 촬영 포인트, 대사와 자막 방향, 현장에서 바로 볼 수 있는 가이드를 확인합니다.',
+    captureLabel: '촬영 가이드 화면 캡처 영역',
+  },
 ]
 
 function createVisitorId(): string {
@@ -330,27 +333,19 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ProductScreenMock() {
+function WorkflowScreenshotFrame({ label }: { label: string }) {
   return (
-    <div className="screen-shot rounded-lg border border-white/10 bg-white/[0.06] p-4 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-glass-strong">
-      <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-        <span className="font-14-sm text-white">Bukae(부캐)</span>
-        <span className="rounded-full border border-highlight/25 px-3 py-1 font-12-md text-highlight">AI 기획</span>
-      </div>
-      <div className="space-y-3">
-        <div className="rounded-lg border border-white/10 bg-brand/50 p-4">
-          <p className="font-12-rg text-white/45">레퍼런스 분석</p>
-          <p className="mt-2 font-20-md text-white">시선을 잡는 첫 장면과 반복 시청 포인트를 찾았어요.</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {['핵심 훅', '장면 흐름', '자막 톤', '촬영 포인트'].map((item) => (
-            <div key={item} className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-              <p className="font-14-md text-white">{item}</p>
-              <div className="mt-3 h-1.5 rounded-full bg-white/10">
-                <div className="h-full w-2/3 rounded-full bg-highlight/80" />
-              </div>
-            </div>
-          ))}
+    <div className="screen-shot rounded-lg border border-white/10 bg-white/[0.06] p-3 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-glass-strong">
+      <div className="aspect-[16/10] rounded-lg border border-dashed border-white/20 bg-brand/55 p-4">
+        <div className="flex h-full flex-col justify-between">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <span className="font-14-sm text-white">Bukae(부캐)</span>
+            <span className="rounded-full border border-highlight/25 px-3 py-1 font-12-md text-highlight">화면 캡처</span>
+          </div>
+          <div>
+            <p className="font-20-md text-white">{label}</p>
+            <p className="mt-2 font-14-rg text-white/50">실제 서비스 화면 이미지를 이 영역에 배치합니다.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -419,51 +414,26 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   return (
     <div ref={rootRef} className="relative z-10 flex min-h-screen flex-col text-white">
       <main className="flex-1">
-        <section className="mx-auto grid min-h-screen w-full max-w-6xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
-          <div>
-            <div className="hero-reveal mb-8">
-              <Image src="/logo.svg" alt="Bukae(부캐)" width={150} height={46} priority className="h-auto w-[150px]" />
-            </div>
-            <SectionLabel>Mobile preview</SectionLabel>
-            <h1 className="hero-reveal mt-4 max-w-3xl font-32-sm text-white sm:text-[64px] sm:leading-none">
-              모바일에서는 미리 보고, PC에서 기획을 완성하세요
-            </h1>
-            <p className="hero-reveal mt-6 max-w-2xl font-20-rg text-white/72">
-              Bukae(부캐)는 레퍼런스 영상 분석부터 AI 숏폼 기획, 촬영 가이드까지 한 번에 이어지는 PC 기반
-              작업 환경입니다.
-            </p>
-            <div className="hero-reveal mt-8 grid gap-3 sm:grid-cols-3">
-              {['레퍼런스 분석', '기획안 생성', '촬영 가이드'].map((item) => (
-                <div key={item} className="rounded-lg border border-white/10 bg-white/[0.05] px-4 py-3">
-                  <p className="font-14-md text-white/82">{item}</p>
-                </div>
-              ))}
-            </div>
+        <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8">
+          <div className="hero-reveal mb-8 flex justify-center">
+            <Image src="/logo.svg" alt="Bukae(부캐)" width={164} height={50} priority className="h-auto w-[164px]" />
           </div>
-          <div className="hero-reveal rounded-lg border border-white/10 bg-white/[0.06] p-4 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-glass-strong">
-            <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-              <span className="font-14-sm text-white">Bukae(부캐)</span>
-              <span className="rounded-full border border-highlight/25 px-3 py-1 font-12-md text-highlight">PC 권장</span>
-            </div>
-            <div className="space-y-3">
-              <div className="rounded-lg bg-brand/50 p-4">
-                <p className="font-12-rg text-white/45">입력</p>
-                <p className="mt-2 font-16-md text-white">레퍼런스 영상 URL과 바꾸고 싶은 주제</p>
+          <p className="hero-reveal font-32-sm text-white">당신에게 딱 맞춘 부캐</p>
+          <h1 className="hero-reveal mx-auto mt-3 max-w-4xl font-32-sm text-white sm:text-[72px] sm:leading-none">
+            Bukae(부캐)
+          </h1>
+          <p className="hero-reveal mx-auto mt-6 max-w-2xl font-24-rg text-white/80">
+            레퍼런스 영상 하나로, 내 숏폼 기획을 빠르게 완성하세요.
+          </p>
+          <p className="hero-reveal mx-auto mt-5 max-w-2xl font-16-rg text-white/62">
+            AI 영상 기획부터 촬영 가이드까지, PC에서 이어지는 숏폼 제작 흐름을 모바일에서 먼저 확인해보세요.
+          </p>
+          <div className="hero-reveal mx-auto mt-10 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
+            {['레퍼런스 분석', 'AI 기획안', '촬영 가이드'].map((item) => (
+              <div key={item} className="rounded-lg border border-white/10 bg-white/[0.05] px-4 py-3">
+                <p className="font-14-md text-white/82">{item}</p>
               </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                  <p className="font-14-md text-white">영상 구조</p>
-                </div>
-                <ArrowRight className="h-5 w-5 text-highlight" aria-hidden="true" />
-                <div className="rounded-lg border border-highlight/25 bg-highlight/10 p-3">
-                  <p className="font-14-md text-white">내 콘텐츠</p>
-                </div>
-              </div>
-              <div className="rounded-lg bg-white/[0.04] p-4">
-                <p className="font-12-rg text-white/45">결과</p>
-                <p className="mt-2 font-20-md text-white">기획안, 장면 흐름, 촬영 포인트를 한 화면에서 확인</p>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
 
@@ -486,35 +456,29 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </div>
         </section>
 
-        <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
           <div className="reveal">
             <SectionLabel>How it works</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">레퍼런스 URL만 넣으면 기획 흐름이 잡혀요</h2>
-            <div className="mt-8 space-y-4">
-              {steps.map((step) => {
-                const Icon = step.icon
-                return (
-                  <div key={step.title} className="step-card flex gap-4 rounded-lg border border-white/10 bg-white/[0.05] p-5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-highlight/12 text-highlight">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <h3 className="font-20-md text-white">{step.title}</h3>
-                      <p className="mt-2 font-14-rg text-white/62">{step.description}</p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <h2 className="mt-3 max-w-3xl font-32-sm text-white">실제 화면 흐름으로 보는 Bukae(부캐)</h2>
+            <p className="mt-4 max-w-3xl font-20-rg text-white/68">
+              레퍼런스 URL 입력부터 기획 프리세팅, PT.1, 챗봇 보완, 촬영 가이드까지 이어지는 과정을 실제
+              서비스 화면 캡처로 보여줄 예정입니다.
+            </p>
           </div>
-          <div className="reveal">
-            <Image
-              src="/bukae_shared_kakao.jpg"
-              alt="Bukae(부캐) 서비스 화면 이미지"
-              width={1200}
-              height={1200}
-              className="screen-shot aspect-square w-full rounded-lg border border-white/10 object-cover shadow-[0_24px_80px_rgba(0,0,0,0.42)]"
-            />
+          <div className="mt-10 space-y-12">
+            {workflowSteps.map((step, index) => (
+              <article
+                key={step.title}
+                className="reveal grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
+              >
+                <div className={index % 2 === 1 ? 'lg:order-2' : undefined}>
+                  <p className="font-14-sm text-highlight/80">{String(index + 1).padStart(2, '0')}</p>
+                  <h3 className="mt-3 font-28-md text-white">{step.title}</h3>
+                  <p className="mt-3 font-16-rg text-white/64">{step.description}</p>
+                </div>
+                <WorkflowScreenshotFrame label={step.captureLabel} />
+              </article>
+            ))}
           </div>
         </section>
 
@@ -547,32 +511,10 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           </div>
         </section>
 
-        <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <ProductScreenMock />
-          <div className="reveal">
-            <SectionLabel>Output preview</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">기획안에서 촬영 가이드까지</h2>
-            <p className="mt-4 font-20-rg text-white/68">
-              레퍼런스 영상 분석 결과를 바탕으로 바로 촬영에 쓸 수 있는 AI 숏폼 기획안을 만듭니다.
-            </p>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              {outputItems.map((item) => (
-                <div key={item} className="output-item rounded-lg border border-white/10 bg-white/[0.05] p-4">
-                  <p className="font-16-md text-white">{item}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         <section className="mx-auto w-full max-w-4xl px-5 py-20 sm:px-8">
           <div className="reveal text-center">
             <SectionLabel>FAQ</SectionLabel>
             <h2 className="mt-3 font-32-sm text-white">자주 묻는 질문</h2>
-            <p className="mt-4 font-16-rg text-white/62">
-              FAQ는 토글로 접고 펼칠 수 있지만, 검색 엔진이 읽을 수 있도록 질문과 답변을 페이지 HTML에 함께
-              렌더링합니다.
-            </p>
           </div>
           <div className="mt-10 space-y-3">
             {faqItems.map((item, index) => (
@@ -592,9 +534,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         </section>
 
         <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8">
-          <div className="reveal mb-8 flex h-12 w-12 items-center justify-center rounded-full bg-highlight/15 text-highlight">
-            <MonitorUp className="h-6 w-6" aria-hidden="true" />
-          </div>
           <div className="max-w-4xl">
             <p className="reveal font-32-sm text-white">Bukae(부캐). Chat. Plan. Create.</p>
             <h2 className="reveal mt-3 max-w-3xl font-32-sm text-white sm:text-[72px] sm:leading-none">
