@@ -4,7 +4,6 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import type { Metadata } from 'next'
 import Script from 'next/script'
 import { CinematicBackground } from '@/app/_components/CinematicBackground'
-import { MobileUnsupportedDialog } from '@/app/_components/MobileUnsupportedDialog'
 import { MobileHandoffPcTracker } from '@/app/_components/MobileHandoffPcTracker'
 import { QueryProvider } from '@/app/_components/QueryProvider'
 import {
@@ -109,7 +108,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CinematicBackground />
         <QueryProvider>{children}</QueryProvider>
         <MobileHandoffPcTracker />
-        <MobileUnsupportedDialog />
         <Script
           src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.6/kakao.min.js"
           strategy="afterInteractive"

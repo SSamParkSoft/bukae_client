@@ -643,7 +643,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   }
 
   return (
-    <div ref={rootRef} className="relative z-10 flex min-h-screen flex-col text-white">
+    <div ref={rootRef} data-mobile-preview-root className="relative z-10 flex min-h-screen flex-col text-white">
       <main className="flex-1">
         <section
           id="mobile-preview-hero"
