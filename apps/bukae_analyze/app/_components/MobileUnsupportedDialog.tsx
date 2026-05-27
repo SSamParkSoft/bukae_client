@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -305,6 +306,7 @@ function KakaoTalkSymbol() {
 }
 
 export function MobileUnsupportedDialog() {
+  const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [shareUrl, setShareUrl] = useState('')
   const [handoffId, setHandoffId] = useState('')
@@ -328,6 +330,7 @@ export function MobileUnsupportedDialog() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (pathname === '/mobile-preview') return
       if (!isMobileBrowser()) return
 
       const mobileVisitorId = getOrCreateMobileVisitorId()
@@ -360,7 +363,7 @@ export function MobileUnsupportedDialog() {
     }, 0)
 
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     if (!isOpen) return
