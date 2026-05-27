@@ -112,7 +112,7 @@ const steps = [
     title: 'PT.1 질문 답변',
     description: 'AI가 기획에 필요한 핵심 조건을 질문하고, 답변을 바탕으로 방향성을 좁혀갑니다.',
     image: {
-      src: '/bukae_capture/bukae-ai-planning-pt1-questions.webp',
+      src: '/bukae_capture/bukae-ai-pt1-question-answer-screen.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획 PT.1 질문 답변 화면',
       width: 1920,
       height: 940,
