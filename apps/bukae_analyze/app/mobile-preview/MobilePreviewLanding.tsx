@@ -5,7 +5,7 @@ import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowRight, Check, ChevronDown } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -485,7 +485,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   return (
     <div ref={rootRef} className="relative z-10 flex min-h-screen flex-col text-white">
       <main className="flex-1">
-        <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8">
+        <section className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8">
           <div className="hero-reveal mb-8 flex justify-center">
             <Image src="/logo.svg" alt="Bukae(부캐)" width={164} height={50} priority className="h-auto w-[164px]" />
           </div>
@@ -496,14 +496,26 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
           <p className="hero-reveal mx-auto mt-5 max-w-2xl font-16-rg text-white/62">
             AI가 콘셉트부터 촬영 가이드까지 정리해드려요.
           </p>
+          <button
+            type="button"
+            aria-label="다음 섹션으로 이동"
+            onClick={() => document.getElementById('mobile-preview-why')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hero-reveal absolute bottom-8 left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center text-white/70 transition-colors hover:text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+          >
+            <ArrowDown className="h-8 w-8 animate-bounce" aria-hidden="true" />
+          </button>
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
+        <section id="mobile-preview-why" className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
           <div className="reveal max-w-3xl">
             <SectionLabel>Why Bukae(부캐)</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">레퍼런스는 많은데, <br /> 내 콘텐츠로 만들기 어렵다면</h2>
-            <p className="mt-4 font-20-rg text-white/68">
-              Bukae(부캐)는 참고 영상을 분석해 내 주제에 맞는 숏폼 기획 흐름으로 바꿔줍니다. <br /> 아이디어 정리부터 촬영 방향까지, 막막한 시작점을 빠르게 잡아보세요.
+            <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
+              <span>레퍼런스는 많은데,</span>
+              <span>내 콘텐츠로 만들기 어렵다면</span>
+            </h2>
+            <p className="mt-4 flex flex-col gap-2 font-20-rg text-white/68">
+              <span>Bukae(부캐)는 참고 영상을 분석해 내 주제에 맞는 숏폼 기획 흐름으로 바꿔줍니다.</span>
+              <span>아이디어 정리부터 촬영 방향까지, 막막한 시작점을 빠르게 잡아보세요.</span>
             </p>
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -519,7 +531,10 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         <section className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
           <div className="reveal">
             <SectionLabel>How it works</SectionLabel>
-            <h2 className="mt-3 max-w-3xl font-32-sm text-white">실제 화면 흐름으로 보는 <br /> Bukae(부캐)</h2>
+            <h2 className="mt-3 flex flex-col gap-2 max-w-3xl font-32-sm text-white">
+              <span>실제 화면 흐름으로 보는</span>
+              <span>Bukae(부캐)</span>
+            </h2>
             <p className="mt-4 max-w-3xl font-20-rg text-white/68">
             레퍼런스 링크만 넣으면 기획 흐름이 완성돼요.
             </p>
@@ -565,7 +580,10 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center">
           <div className="reveal">
             <SectionLabel>Reference transfer</SectionLabel>
-            <h2 className="mt-3 font-32-sm text-white">레퍼런스의 흐름은 살리고, <br /> 주제는 내 콘텐츠로</h2>
+              <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
+                <span>레퍼런스의 흐름은 살리고,</span>
+                <span>주제는 내 콘텐츠로</span>
+              </h2>
             <p className="mt-4 font-20-rg text-white/68">
               좋은 영상의 구성을 참고해서 <br /> 나만의 영상을 만들어보세요.
             </p>
