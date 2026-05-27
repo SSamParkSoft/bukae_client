@@ -43,7 +43,7 @@ export function ReferenceUsageQuestion({ data }: Props) {
           <textarea
             value={data.focusPoint}
             onChange={e => data.onFocusPointChange(e.target.value)}
-            placeholder="예: 대사 흐름, 정적, 리액션, 감정 메커니즘 등"
+            placeholder="예: 레퍼런스 영상의 흐름과 구성을 참고하되, 영상 주제를 OO로 바꾸고 싶어요."
             rows={3}
             className="w-full px-6 py-4 rounded-lg border border-white/40 bg-transparent font-normal tracking-[-0.04em] leading-[1.4] text-white/80 resize-none focus:outline-none focus:border-white/60 placeholder:text-white/35"
             style={{ fontSize: 'clamp(12px, 0.83vw, 16px)' }}
