@@ -70,7 +70,7 @@ const painPoints = [
   '영상 주제는 있어도 촬영 가이드까지 연결하기 어렵습니다.',
 ]
 
-const workflowSteps = [
+const steps = [
   {
     title: '각 페이지 URL 입력',
     description: '분석할 YouTube, Instagram, TikTok 레퍼런스 영상 URL을 입력하고 프로젝트를 시작합니다.',
@@ -466,7 +466,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
             </p>
           </div>
           <div className="mt-10 space-y-12">
-            {workflowSteps.map((step, index) => (
+            {steps.map((step, index) => (
               <article
                 key={step.title}
                 className="reveal grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
