@@ -67,6 +67,7 @@ describe('mapPlanningSetupAnswersToIntakeRequest', () => {
         coreMaterial: '레퍼런스 템플릿을 기반으로 콘텐츠를 구성합니다.',
         referenceUsageMode: 'structure_transfer',
         referenceFocusPoint: '레퍼런스의 자막 흐름과 씬 구성을 템플릿으로 활용',
+        selectedCreationMode: 'reference_template',
       },
     })
   })

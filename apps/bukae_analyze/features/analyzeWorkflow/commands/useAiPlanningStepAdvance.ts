@@ -9,6 +9,11 @@ import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionS
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import { postPlanningMessage } from '@/lib/services/planning'
+import {
+  buildReferenceTemplateGenerationPayload,
+  getStoredReferenceTemplateDraft,
+} from '@/lib/storage/referenceTemplateStorage'
 
 type AiPlanningNextTarget = 'chatbot' | 'shooting-guide' | null
 
@@ -107,6 +112,7 @@ export function useAiPlanningStepAdvance(
 
     try {
       if (aiPlanningNextTarget === 'chatbot') {
+        await persistReferenceTemplateSlotValuesIfNeeded()
         openFollowUpChatbotWorkspace()
         return
       }
@@ -149,6 +155,36 @@ export function useAiPlanningStepAdvance(
 
     markWorkflowStepCompleted(projectId!, 'planning')
     router.push(buildFollowUpChatbotPath(projectId!, handoffId))
+  }
+
+  async function persistReferenceTemplateSlotValuesIfNeeded() {
+    if (!projectId) return
+    const draft = getStoredReferenceTemplateDraft(projectId)
+    if (draft?.selectedCreationMode !== 'reference_template') return
+
+    const slotValues = Object.fromEntries(
+      Object.entries(draft.slotValues)
+        .map(([key, value]) => [key, value.trim()] as const)
+        .filter(([, value]) => value.length > 0)
+    )
+    const referenceTemplatePayload = buildReferenceTemplateGenerationPayload(draft)
+
+    await postPlanningMessage(projectId, {
+      message: '레퍼런스 템플릿 가변영역 입력을 planning 입력으로 제출합니다.',
+      messageType: 'reference_template_slot_values',
+      payload: {
+        event_type: 'reference_template_slot_values',
+        answer_source: 'reference_template',
+        reference_template_preparation_id: draft.preparationId,
+        referenceTemplatePreparationId: draft.preparationId,
+        slot_values: slotValues,
+        slotValues,
+        custom_slots: draft.customSlots,
+        customSlots: draft.customSlots,
+        reference_template_payload: referenceTemplatePayload,
+        referenceTemplatePayload: referenceTemplatePayload,
+      },
+    })
   }
 
   function openStoredGenerationShootingGuide(nextPath: string) {

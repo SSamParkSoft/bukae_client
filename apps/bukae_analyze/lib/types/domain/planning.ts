@@ -97,6 +97,9 @@ export interface IntakeSubmissionCommand {
     coreMaterial: string
     referenceUsageMode: ReferenceUsageMode
     referenceFocusPoint?: string
+    selectedCreationMode?: 'reference_template' | 'reference_mood'
+    referenceTemplatePreparationId?: string | null
+    referenceTemplatePayload?: Record<string, unknown>
   }
 }
 
