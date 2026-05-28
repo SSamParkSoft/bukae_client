@@ -3,6 +3,7 @@ import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
   patchStoredReferenceTemplateDraft,
+  subscribeReferenceTemplateDraftChanges,
   storeReferenceTemplatePreparation,
 } from './referenceTemplateStorage'
 
@@ -32,6 +33,24 @@ class FakeLocalStorage {
 
 class FakeWindow {
   readonly localStorage = new FakeLocalStorage()
+  private readonly listeners = new Map<string, Set<(event: Event) => void>>()
+
+  addEventListener(type: string, listener: (event: Event) => void): void {
+    const listeners = this.listeners.get(type) ?? new Set()
+    listeners.add(listener)
+    this.listeners.set(type, listeners)
+  }
+
+  removeEventListener(type: string, listener: (event: Event) => void): void {
+    this.listeners.get(type)?.delete(listener)
+  }
+
+  dispatchEvent(event: Event): boolean {
+    this.listeners.get(event.type)?.forEach((listener) => {
+      listener(event)
+    })
+    return true
+  }
 }
 
 describe('referenceTemplateStorage', () => {
@@ -52,6 +71,24 @@ describe('referenceTemplateStorage', () => {
     expect(getStoredReferenceTemplateDraft('project-a')?.selectedCreationMode).toBe('reference_template')
     expect(getStoredReferenceTemplateDraft('project-a')?.slotValues.slotA).toBe('브랜드 톤')
     expect(getStoredReferenceTemplateDraft('project-b')).toBeNull()
+  })
+
+  it('notifies subscribers when draft changes', () => {
+    const onStoreChange = vi.fn()
+    const unsubscribe = subscribeReferenceTemplateDraftChanges(onStoreChange)
+
+    patchStoredReferenceTemplateDraft('project-a', {
+      selectedCreationMode: 'reference_template',
+    })
+
+    expect(onStoreChange).toHaveBeenCalledTimes(1)
+
+    unsubscribe()
+    patchStoredReferenceTemplateDraft('project-a', {
+      selectedCreationMode: 'reference_mood',
+    })
+
+    expect(onStoreChange).toHaveBeenCalledTimes(1)
   })
 
   it('builds generation payload from completed preparation state', () => {

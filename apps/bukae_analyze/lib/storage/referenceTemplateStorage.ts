@@ -9,6 +9,7 @@ import type {
 
 const STORAGE_PREFIX = 'bukae_analyze:reference-template:'
 const STORAGE_VERSION = 1
+const REFERENCE_TEMPLATE_DRAFT_CHANGE_EVENT = 'bukae_analyze:reference-template-draft-change'
 
 export interface ReferenceTemplateDraft {
   selectedCreationMode: CreationMode | null
@@ -39,6 +40,32 @@ interface StoredReferenceTemplateDraft extends ReferenceTemplateDraft {
 
 function getStorageKey(projectId: string): string {
   return `${STORAGE_PREFIX}${projectId}`
+}
+
+function emitReferenceTemplateDraftChange(): void {
+  if (typeof window === 'undefined') return
+
+  window.dispatchEvent(new Event(REFERENCE_TEMPLATE_DRAFT_CHANGE_EVENT))
+}
+
+export function subscribeReferenceTemplateDraftChanges(
+  onStoreChange: () => void
+): () => void {
+  if (typeof window === 'undefined') return () => {}
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key?.startsWith(STORAGE_PREFIX)) {
+      onStoreChange()
+    }
+  }
+
+  window.addEventListener(REFERENCE_TEMPLATE_DRAFT_CHANGE_EVENT, onStoreChange)
+  window.addEventListener('storage', handleStorage)
+
+  return () => {
+    window.removeEventListener(REFERENCE_TEMPLATE_DRAFT_CHANGE_EVENT, onStoreChange)
+    window.removeEventListener('storage', handleStorage)
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -115,6 +142,7 @@ function writeDraft(projectId: string, draft: ReferenceTemplateDraft): void {
       updatedAt: new Date().toISOString(),
     }
     window.localStorage.setItem(getStorageKey(projectId), JSON.stringify(snapshot))
+    emitReferenceTemplateDraftChange()
   } catch {
     return
   }
@@ -189,6 +217,7 @@ export function clearStoredReferenceTemplateDrafts(): void {
     keysToRemove.forEach((key) => {
       window.localStorage.removeItem(key)
     })
+    emitReferenceTemplateDraftChange()
   } catch {
     return
   }

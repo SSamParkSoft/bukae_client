@@ -8,7 +8,10 @@ import {
   getPlanningSetupAnswerSnapshot,
   subscribePlanningSetupAnswerChanges,
 } from '@/features/planningSetup/lib/planningSetupAnswerStorage'
-import { getStoredReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
+import {
+  getStoredReferenceTemplateDraft,
+  subscribeReferenceTemplateDraftChanges,
+} from '@/lib/storage/referenceTemplateStorage'
 import {
   getMaxAccessibleStepIndex,
   hasCompletedStep,
@@ -57,6 +60,11 @@ export function useAnalyzeWorkflowStepAccess(
     () => projectId ? getMaxAccessibleStepIndex(projectId) : 0,
     () => 0
   )
+  const selectedCreationMode = useSyncExternalStore(
+    subscribeReferenceTemplateDraftChanges,
+    () => projectId ? getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode ?? null : null,
+    () => null
+  )
 
   useEffect(() => {
     if (!projectId) return
@@ -72,7 +80,7 @@ export function useAnalyzeWorkflowStepAccess(
     )
     const isPlanningSetupComplete = hasProject && (
       currentStepIndex > 1 ||
-      (projectId ? getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode === 'reference_template' : false) ||
+      selectedCreationMode === 'reference_template' ||
       (isPlanningSetupStep && validatePlanningSetupAnswers(planningAnswers) === null)
     )
     const isAiPlanningComplete = hasProject && (
@@ -119,5 +127,6 @@ export function useAnalyzeWorkflowStepAccess(
     maxAccessible,
     planningAnswers,
     projectId,
+    selectedCreationMode,
   ])
 }
