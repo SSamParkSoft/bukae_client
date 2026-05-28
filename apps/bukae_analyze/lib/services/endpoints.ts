@@ -32,6 +32,10 @@ export const API_ENDPOINTS = {
     generation:        (projectId: string, generationRequestId: string) => `${BASE}/projects/${projectId}/generations/${generationRequestId}`,
     generationArtifact: (projectId: string, generationRequestId: string, artifactType: string) =>
       `${BASE}/projects/${projectId}/generations/${generationRequestId}/artifacts/${artifactType}`,
+    referenceTemplatePreparations: (projectId: string) =>
+      `${BASE}/projects/${projectId}/planning/reference-template/preparations`,
+    referenceTemplatePreparation: (projectId: string, preparationId: string) =>
+      `${BASE}/projects/${projectId}/planning/reference-template/preparations/${preparationId}`,
     timeline:          (projectId: string) => `${BASE}/projects/${projectId}/timeline`,
     sceneTranscripts:  (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis/scene-transcripts`,
   },

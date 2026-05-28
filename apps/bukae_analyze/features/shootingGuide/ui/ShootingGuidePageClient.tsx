@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { FileWarning } from 'lucide-react'
+import { FileText, FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
@@ -101,6 +101,12 @@ export function ShootingGuidePageClient({
       ? [{ label: '버그 신고하기', href: feedbackUrl, external: true }]
       : []),
   ]
+  const documentHref = projectId && activeGenerationRequestId
+    ? `/shooting-guide/document?${new URLSearchParams({
+      projectId,
+      generationRequestId: activeGenerationRequestId,
+    }).toString()}`
+    : null
 
   if (pageError) {
     return (
@@ -136,6 +142,17 @@ export function ShootingGuidePageClient({
               content={feedbackPrompt}
               className="mb-6"
             />
+          ) : null}
+          {documentHref ? (
+            <div className="mb-6 flex justify-end">
+              <a
+                href={documentHref}
+                className="inline-flex items-center gap-2 rounded-lg bg-white/12 px-4 py-2 font-14-md text-white transition-colors hover:bg-white/18"
+              >
+                <FileText className="size-4" strokeWidth={1.8} aria-hidden />
+                문서로 보기
+              </a>
+            </div>
           ) : null}
           {viewModel.scenes.map((scene) => (
             <SceneCard key={scene.sceneLabel} scene={scene} />

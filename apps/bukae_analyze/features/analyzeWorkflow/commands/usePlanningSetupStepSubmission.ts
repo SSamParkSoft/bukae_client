@@ -10,6 +10,7 @@ import { usePlanningStore } from '@/store/usePlanningStore'
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getPlanningSetupAnswerSnapshot } from '@/features/planningSetup/lib/planningSetupAnswerStorage'
+import { getStoredReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
 import {
   hasSubmittedIntake,
   hasCompletedStep,
@@ -35,6 +36,19 @@ export function usePlanningSetupStepSubmission(
     if (!projectId || isSubmittingPlanningSetup) return
 
     const traceId = createOperationalTraceId('planning-setup-submit')
+    const referenceTemplateDraft = getStoredReferenceTemplateDraft(projectId)
+    if (referenceTemplateDraft?.selectedCreationMode === 'reference_template') {
+      if (referenceTemplateDraft.status !== 'completed' || !referenceTemplateDraft.result) {
+        setSubmitError('레퍼런스 템플릿 준비가 완료된 뒤 다음 단계로 이동할 수 있습니다.')
+        return
+      }
+
+      markWorkflowStepCompleted(projectId, 'planning')
+      setSubmitError(null)
+      router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId, generationRequestId }))
+      return
+    }
+
     const planningAnswers = getPlanningSetupAnswerSnapshot(projectId)
     const validationError = validatePlanningSetupAnswers(planningAnswers)
     if (validationError) {

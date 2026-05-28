@@ -1,12 +1,15 @@
 // --- Domain Command Types (mutation 입력) ---
 
 import type { ProjectWorkflow } from './workflow'
+import type { CreationMode, ReferenceTemplateGenerationPayload } from './referenceTemplate'
 import { isProjectGenerationCompleted } from './workflow'
 
 export interface GenerationStartCommand {
   briefVersionId: string
   generationMode: 'single'
   variantCount: number
+  selectedCreationMode?: CreationMode
+  referenceTemplate?: ReferenceTemplateGenerationPayload | null
 }
 
 // --- Domain Model Types ---

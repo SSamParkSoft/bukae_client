@@ -491,9 +491,28 @@ export function mapGeneration(dto: GenerationResponseDto): Generation {
 // --- Command → DTO 변환 ---
 
 export function mapGenerationStartToDto(command: GenerationStartCommand): GenerationRequestDto {
+  const referenceTemplate = command.referenceTemplate
+  const referenceTemplatePayload: Record<string, unknown> | undefined = referenceTemplate
+    ? {
+      displayFramework: referenceTemplate.displayFramework,
+      slots: [...referenceTemplate.aiSlots, ...referenceTemplate.customSlots],
+      aiSlots: referenceTemplate.aiSlots,
+      customSlots: referenceTemplate.customSlots,
+      slotValues: referenceTemplate.slotValues,
+      generationContext: referenceTemplate.generationContext,
+    }
+    : undefined
+
   return {
     briefVersionId: command.briefVersionId,
     generationMode: command.generationMode,
     variantCount: command.variantCount,
+    ...(command.selectedCreationMode ? { selectedCreationMode: command.selectedCreationMode } : {}),
+    ...(referenceTemplate
+      ? {
+        referenceTemplatePreparationId: referenceTemplate.preparationId,
+        referenceTemplatePayload,
+      }
+      : {}),
   }
 }
