@@ -40,7 +40,7 @@ export default async function ShootingGuideDocumentPage({
       accessToken,
       projectId: resolvedProjectId,
       generationRequestId: resolvedGenerationRequestId,
-      artifactType: 'GUIDE_JSON',
+      artifactType: 'SCRIPT_MD',
     }).catch(() => null)
   }
 
