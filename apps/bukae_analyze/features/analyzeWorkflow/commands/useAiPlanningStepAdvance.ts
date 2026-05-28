@@ -31,10 +31,12 @@ function getAdvanceErrorContext(nextTarget: AiPlanningNextTarget) {
     : 'generation_start'
 }
 
-function buildFollowUpChatbotPath(projectId: string, handoffId: string): string {
+function buildFollowUpChatbotPath(projectId: string, handoffId?: string | null): string {
   const params = new URLSearchParams({ projectId })
   params.set('mode', 'chatbot')
-  params.set('handoff', handoffId)
+  if (handoffId) {
+    params.set('handoff', handoffId)
+  }
 
   return `/ai-planning?${params.toString()}`
 }
@@ -130,7 +132,9 @@ export function useAiPlanningStepAdvance(
 
   function openFollowUpChatbotWorkspace() {
     if (!planningSessionId) {
-      throw new Error('후속 질문 세션 정보가 없습니다.')
+      markWorkflowStepCompleted(projectId!, 'planning')
+      router.push(buildFollowUpChatbotPath(projectId!))
+      return
     }
 
     const handoffId = createChatbotEntryHandoff({

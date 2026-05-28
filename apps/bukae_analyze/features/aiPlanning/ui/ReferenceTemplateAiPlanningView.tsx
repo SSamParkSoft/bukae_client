@@ -41,9 +41,9 @@ export function ReferenceTemplateAiPlanningView({
 
   useEffect(() => {
     setNavigationState({
-      stage: canProceed ? 'pt1_ready_for_generation' : 'pt1_preparing_questions',
+      stage: canProceed ? 'pt1_ready_for_chatbot' : 'pt1_preparing_questions',
       canProceed,
-      nextTarget: 'shooting-guide',
+      nextTarget: 'chatbot',
       planningSessionId: null,
       answeredQuestionIds: [],
       isSavingPt1Answers: false,
