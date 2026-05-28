@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { Plus, RefreshCw } from 'lucide-react'
 import type { ReferenceTemplateSlot } from '@/lib/types/domain'
 import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
@@ -58,17 +58,20 @@ function SlotInput({
 export function ReferenceTemplateWorkspace({
   draft,
   errorMessage,
+  isLoading = false,
   onRetry,
   onAddCustomSlot,
   onSlotValueChange,
 }: {
   draft: ReferenceTemplateDraft | null
   errorMessage: string | null
+  isLoading?: boolean
   onRetry: () => void
   onAddCustomSlot: (selectedText: string) => void
   onSlotValueChange: (slotId: string, value: string) => void
 }) {
   const [selectedText, setSelectedText] = useState('')
+  const [selectionPosition, setSelectionPosition] = useState<{ x: number; y: number } | null>(null)
   const framework = draft?.result?.displayFramework ?? []
   const slots = [
     ...(draft?.aiSlots ?? []),
@@ -76,9 +79,19 @@ export function ReferenceTemplateWorkspace({
   ]
   const hasFramework = framework.length > 0
 
-  function captureSelection() {
+  function captureSelection(event: ReactMouseEvent<HTMLDivElement>) {
     const selection = window.getSelection()?.toString().trim() ?? ''
     setSelectedText(selection)
+    setSelectionPosition(selection ? { x: event.clientX, y: event.clientY } : null)
+  }
+
+  function addSelectedTextAsSlot() {
+    if (!selectedText) return
+
+    onAddCustomSlot(selectedText)
+    setSelectedText('')
+    setSelectionPosition(null)
+    window.getSelection()?.removeAllRanges()
   }
 
   return (
@@ -100,15 +113,17 @@ export function ReferenceTemplateWorkspace({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,0.85fr)_minmax(420px,1.15fr)]">
-        <div className="rounded-lg border border-white/12 bg-white/6 p-5">
-          <div className="mb-5">
+      <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(320px,0.85fr)_minmax(420px,1.15fr)]">
+        <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
+          <div className="mb-5 shrink-0">
             <p className="font-16-md text-highlight">가변영역 입력</p>
             <h2 className="mt-1 font-24-md text-white">바꿀 부분만 채워주세요</h2>
           </div>
 
-          <div className="space-y-4">
-            {slots.length > 0 ? slots.map((slot) => (
+          <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
+            {isLoading ? (
+              <ReferenceTemplateLoadingState />
+            ) : slots.length > 0 ? slots.map((slot) => (
               <SlotInput
                 key={slot.slotId}
                 slot={slot}
@@ -126,32 +141,21 @@ export function ReferenceTemplateWorkspace({
           </div>
         </div>
 
-        <div className="rounded-lg border border-white/12 bg-white/6 p-5">
-          <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
+          <div className="mb-5 shrink-0">
             <div>
               <p className="font-16-md text-highlight">자막과 씬 프레임워크</p>
               <h2 className="mt-1 font-24-md text-white">선택한 문장을 가변영역으로 추가</h2>
             </div>
-            <button
-              type="button"
-              disabled={!selectedText}
-              onClick={() => {
-                onAddCustomSlot(selectedText)
-                setSelectedText('')
-                window.getSelection()?.removeAllRanges()
-              }}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white/12 px-4 py-2 font-14-md text-white transition-colors hover:bg-white/18 disabled:cursor-not-allowed disabled:text-white/30"
-            >
-              <Plus className="size-4" strokeWidth={1.8} aria-hidden />
-              가변영역으로 추가
-            </button>
           </div>
 
           <div
             onMouseUp={captureSelection}
-            className="max-h-[680px] space-y-4 overflow-y-auto pr-1"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1"
           >
-            {hasFramework ? framework.map((block) => (
+            {isLoading ? (
+              <ReferenceTemplateLoadingState />
+            ) : hasFramework ? framework.map((block) => (
               <article key={block.blockId} className="rounded-lg bg-black/20 p-4">
                 <h3 className="font-18-md text-white">{block.title}</h3>
                 <p className="mt-3 whitespace-pre-wrap font-16-rg leading-7 text-white/72">
@@ -168,13 +172,40 @@ export function ReferenceTemplateWorkspace({
             )}
           </div>
 
-          {selectedText ? (
-            <p className="mt-4 rounded-lg bg-highlight/10 px-4 py-3 font-14-rg text-highlight">
-              선택됨: {selectedText}
-            </p>
+          {selectedText && selectionPosition ? (
+            <button
+              type="button"
+              onClick={addSelectedTextAsSlot}
+              className="fixed z-50 inline-flex -translate-x-1/2 translate-y-3 items-center gap-2 rounded-lg border border-highlight/50 bg-black/90 px-4 py-2 font-14-md text-highlight shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur transition-colors hover:bg-highlight/14"
+              style={{
+                left: selectionPosition.x,
+                top: selectionPosition.y,
+              }}
+            >
+              <Plus className="size-4" strokeWidth={1.8} aria-hidden />
+              가변영역으로 추가
+            </button>
           ) : null}
         </div>
       </div>
     </section>
+  )
+}
+
+function ReferenceTemplateLoadingState() {
+  return (
+    <div className="space-y-3">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <div
+          key={index}
+          className="rounded-lg border border-white/10 bg-white/8 p-4"
+        >
+          <div className="h-4 w-24 animate-pulse rounded bg-white/16" />
+          <div className="mt-4 h-3 w-full animate-pulse rounded bg-white/10" />
+          <div className="mt-2 h-3 w-5/6 animate-pulse rounded bg-white/10" />
+          <div className="mt-2 h-3 w-2/3 animate-pulse rounded bg-white/10" />
+        </div>
+      ))}
+    </div>
   )
 }

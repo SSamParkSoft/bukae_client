@@ -38,6 +38,16 @@ export function ReferenceTemplateAiPlanningView({
       slotValues: draft.slotValues,
     })
   }, [referenceTemplate.draft])
+  const shouldShowTemplateLoading = (
+    !referenceTemplate.draft ||
+    referenceTemplate.draft.status === 'idle' ||
+    referenceTemplate.isPreparing ||
+    (
+      referenceTemplate.draft.selectedCreationMode === 'reference_template' &&
+      referenceTemplate.draft.status !== 'failed' &&
+      !referenceTemplate.draft.result
+    )
+  )
 
   useEffect(() => {
     setNavigationState({
@@ -54,6 +64,7 @@ export function ReferenceTemplateAiPlanningView({
     <ReferenceTemplateWorkspace
       draft={referenceTemplate.draft}
       errorMessage={referenceTemplate.errorMessage}
+      isLoading={shouldShowTemplateLoading}
       onRetry={referenceTemplate.retryPreparation}
       onAddCustomSlot={referenceTemplate.addCustomSlotFromSelectedText}
       onSlotValueChange={referenceTemplate.updateSlotValue}
