@@ -30,10 +30,12 @@ function isPendingStatus(status: ReferenceTemplateDraft['status']): boolean {
 }
 
 export function useReferenceTemplatePreparation(projectId: string) {
-  const [draft, setDraft] = useState<ReferenceTemplateDraft | null>(() => (
-    getStoredReferenceTemplateDraft(projectId)
-  ))
+  const [draft, setDraft] = useState<ReferenceTemplateDraft | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    setDraft(getStoredReferenceTemplateDraft(projectId))
+  }, [projectId])
 
   const selectCreationMode = useCallback((mode: CreationMode) => {
     setErrorMessage(null)
