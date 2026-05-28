@@ -1,9 +1,12 @@
 'use client'
 
 import { useEffect, useMemo } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ReferenceTemplateWorkspace } from '@/features/planningSetup/ui/ReferenceTemplateWorkspace'
 import { useReferenceTemplatePreparation } from '@/features/planningSetup/hooks/state/useReferenceTemplatePreparation'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
+import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
+import { buildFeedbackUrl } from '@/lib/utils/feedbackUrl'
 
 function hasFilledAllSlots(params: {
   slotIds: string[]
@@ -23,6 +26,10 @@ export function ReferenceTemplateAiPlanningView({
   const referenceTemplate = useReferenceTemplatePreparation(projectId)
   const { startPreparation } = referenceTemplate
   const setNavigationState = useAiPlanningStore((state) => state.setNavigationState)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const queryString = searchParams.toString()
 
   useEffect(() => {
     void startPreparation()
@@ -48,6 +55,24 @@ export function ReferenceTemplateAiPlanningView({
       !referenceTemplate.draft.result
     )
   )
+  const feedbackUrl = useMemo(
+    () =>
+      buildFeedbackUrl(
+        {
+          formUrl: process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL,
+          currentPageEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_CURRENT_PAGE_ENTRY_ID,
+          projectIdEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_PROJECT_ID_ENTRY_ID,
+          userNameEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_NAME_ENTRY_ID,
+          userEmailEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_EMAIL_ENTRY_ID,
+        },
+        {
+          pathname,
+          search: queryString,
+          projectId,
+        }
+      ),
+    [pathname, projectId, queryString]
+  )
 
   useEffect(() => {
     setNavigationState({
@@ -65,7 +90,11 @@ export function ReferenceTemplateAiPlanningView({
       draft={referenceTemplate.draft}
       errorMessage={referenceTemplate.errorMessage}
       isLoading={shouldShowTemplateLoading}
-      onRetry={referenceTemplate.retryPreparation}
+      feedbackUrl={feedbackUrl}
+      onStartOver={() => {
+        clearAnalyzeWorkflowStorage()
+        router.push('/')
+      }}
       onAddCustomSlot={referenceTemplate.addCustomSlotFromSelectedText}
       onSlotValueChange={referenceTemplate.updateSlotValue}
     />

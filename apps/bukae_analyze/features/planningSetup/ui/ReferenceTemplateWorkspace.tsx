@@ -1,15 +1,20 @@
 'use client'
 
 import { Fragment, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { Plus, RefreshCw } from 'lucide-react'
+import { FileWarning, Plus } from 'lucide-react'
+import { PageErrorState } from '@/components/errors/PageErrorState'
 import type { ReferenceTemplateSlot } from '@/lib/types/domain'
 import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
+import {
+  buildReferenceTemplatePlaceholderCandidates,
+  isReferenceTemplatePlaceholder,
+} from '../lib/referenceTemplateFrameworkPlaceholders'
 
 const SLOT_PLACEHOLDER_PATTERN = /(\[[^\[\]\n]{1,24}\])/g
 
-function renderFrameworkBody(body: string) {
+function renderFrameworkBody(body: string, slotPlaceholderCandidates: Set<string>) {
   return body.split(SLOT_PLACEHOLDER_PATTERN).map((part, index) => {
-    const isPlaceholder = SLOT_PLACEHOLDER_PATTERN.test(part)
+    const isPlaceholder = isReferenceTemplatePlaceholder(part, slotPlaceholderCandidates)
     SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
 
     if (!isPlaceholder) {
@@ -59,14 +64,16 @@ export function ReferenceTemplateWorkspace({
   draft,
   errorMessage,
   isLoading = false,
-  onRetry,
+  feedbackUrl,
+  onStartOver,
   onAddCustomSlot,
   onSlotValueChange,
 }: {
   draft: ReferenceTemplateDraft | null
   errorMessage: string | null
   isLoading?: boolean
-  onRetry: () => void
+  feedbackUrl: string | null
+  onStartOver: () => void
   onAddCustomSlot: (selectedText: string) => void
   onSlotValueChange: (slotId: string, value: string) => void
 }) {
@@ -78,6 +85,8 @@ export function ReferenceTemplateWorkspace({
     ...(draft?.customSlots ?? []),
   ]
   const hasFramework = framework.length > 0
+  const isFailed = draft?.selectedCreationMode === 'reference_template' && draft.status === 'failed'
+  const slotPlaceholderCandidates = buildReferenceTemplatePlaceholderCandidates(draft?.aiSlots ?? [])
 
   function captureSelection(event: ReactMouseEvent<HTMLDivElement>) {
     const selection = window.getSelection()?.toString().trim() ?? ''
@@ -96,24 +105,24 @@ export function ReferenceTemplateWorkspace({
 
   return (
     <section className="mx-6 mb-16">
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="mb-5 flex items-center justify-between gap-4 rounded-lg border border-highlight/30 bg-white/8 px-5 py-4"
-        >
-          <p className="font-16-rg leading-6 text-highlight">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white/12 px-4 py-2 font-14-md text-white hover:bg-white/18"
-          >
-            <RefreshCw className="size-4" strokeWidth={1.8} aria-hidden />
-            다시 시도
-          </button>
-        </div>
+      {isFailed ? (
+        <PageErrorState
+          title="레퍼런스 템플릿을 준비하지 못했어요"
+          description={errorMessage ?? '서버에서 내부 재시도 후에도 준비 작업이 실패했습니다.'}
+          detail="처음부터 다시 시작하거나 같은 문제가 반복되면 버그를 신고해주세요."
+          icon={FileWarning}
+          className="min-h-[520px] rounded-lg border border-white/12 bg-white/6"
+          actions={[
+            { label: '처음부터 다시 시작', onClick: onStartOver },
+            ...(feedbackUrl
+              ? [{ label: '버그 신고하기', href: feedbackUrl, external: true, variant: 'secondary' as const }]
+              : []),
+          ]}
+        />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(320px,0.85fr)_minmax(420px,1.15fr)]">
+      {isFailed ? null : (
+        <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(320px,0.85fr)_minmax(420px,1.15fr)]">
         <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
           <div className="mb-5 shrink-0">
             <p className="font-16-md text-highlight">가변영역 입력</p>
@@ -159,7 +168,7 @@ export function ReferenceTemplateWorkspace({
               <article key={block.blockId} className="rounded-lg bg-black/20 p-4">
                 <h3 className="font-18-md text-white">{block.title}</h3>
                 <p className="mt-3 whitespace-pre-wrap font-16-rg leading-7 text-white/72">
-                  {renderFrameworkBody(block.body)}
+                  {renderFrameworkBody(block.body, slotPlaceholderCandidates)}
                 </p>
               </article>
             )) : (
@@ -187,7 +196,8 @@ export function ReferenceTemplateWorkspace({
             </button>
           ) : null}
         </div>
-      </div>
+        </div>
+      )}
     </section>
   )
 }
