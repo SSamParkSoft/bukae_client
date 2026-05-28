@@ -8,6 +8,7 @@ import {
   getPlanningSetupAnswerSnapshot,
   subscribePlanningSetupAnswerChanges,
 } from '@/features/planningSetup/lib/planningSetupAnswerStorage'
+import { getStoredReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
 import {
   getMaxAccessibleStepIndex,
   hasCompletedStep,
@@ -71,6 +72,7 @@ export function useAnalyzeWorkflowStepAccess(
     )
     const isPlanningSetupComplete = hasProject && (
       currentStepIndex > 1 ||
+      (projectId ? getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode === 'reference_template' : false) ||
       (isPlanningSetupStep && validatePlanningSetupAnswers(planningAnswers) === null)
     )
     const isAiPlanningComplete = hasProject && (

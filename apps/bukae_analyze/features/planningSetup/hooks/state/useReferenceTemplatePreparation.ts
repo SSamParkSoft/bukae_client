@@ -35,15 +35,25 @@ export function useReferenceTemplatePreparation(projectId: string) {
   ))
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const selectCreationMode = useCallback(async (mode: CreationMode) => {
+  const selectCreationMode = useCallback((mode: CreationMode) => {
     setErrorMessage(null)
     const nextDraft = patchStoredReferenceTemplateDraft(projectId, {
       selectedCreationMode: mode,
     })
     setDraft(nextDraft)
+  }, [projectId])
 
-    if (mode !== 'reference_template') return
-    if (nextDraft.preparationId || nextDraft.result) return
+  const startPreparation = useCallback(async () => {
+    const currentDraft = getStoredReferenceTemplateDraft(projectId)
+    if (currentDraft?.selectedCreationMode !== 'reference_template') return
+    if (isPendingStatus(currentDraft.status)) {
+      setDraft(currentDraft)
+      return
+    }
+    if (currentDraft.preparationId || currentDraft.result) {
+      setDraft(currentDraft)
+      return
+    }
 
     const pendingDraft = patchStoredReferenceTemplateDraft(projectId, {
       status: 'pending',
@@ -137,6 +147,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     errorMessage,
     isPreparing: draft?.selectedCreationMode === 'reference_template' && isPendingStatus(draft.status),
     selectCreationMode,
+    startPreparation,
     retryPreparation,
     addCustomSlotFromSelectedText,
     updateSlotValue,
@@ -146,6 +157,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     errorMessage,
     retryPreparation,
     selectCreationMode,
+    startPreparation,
     updateSlotValue,
   ])
 }

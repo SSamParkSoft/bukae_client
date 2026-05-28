@@ -1,18 +1,20 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import { usePlanningSetupForm } from '@/features/planningSetup/hooks/form/usePlanningSetupForm'
 import { createPlanningSetupViewModel } from '@/features/planningSetup/lib/createPlanningSetupViewModel'
 import { usePlanningStore } from '@/store/usePlanningStore'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
+import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
+import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import { CategoryQuestion } from './CategoryQuestion'
 import { CreationModeSelection } from './CreationModeSelection'
 import { CoreMaterialQuestion } from './CoreMaterialQuestion'
 import { FaceExposureQuestion } from './FaceExposureQuestion'
 import { ReferenceUsageQuestion } from './ReferenceUsageQuestion'
-import { ReferenceTemplateWorkspace } from './ReferenceTemplateWorkspace'
 import { ShootingQuestion } from './ShootingQuestion'
 import { VideoLengthQuestion } from './VideoLengthQuestion'
 import { useReferenceTemplatePreparation } from '../hooks/state/useReferenceTemplatePreparation'
@@ -24,6 +26,7 @@ export function PlanningSetupPageClient({
   projectId: string
   legacyInitialAnswers: PlanningSetupAnswers
 }) {
+  const router = useRouter()
   const form = usePlanningSetupForm(projectId, legacyInitialAnswers)
   const viewModel = createPlanningSetupViewModel(form)
   const submitError = usePlanningStore((state) => state.submitError)
@@ -37,6 +40,13 @@ export function PlanningSetupPageClient({
       step: 'planning_setup_submit',
     })
   }, [projectId])
+
+  useEffect(() => {
+    if (selectedCreationMode !== 'reference_template') return
+
+    markWorkflowStepCompleted(projectId, 'planning')
+    router.replace(buildAnalyzeWorkflowStepPath('/ai-planning', { projectId }))
+  }, [projectId, router, selectedCreationMode])
 
   return (
     <div className="relative pb-32">
@@ -52,18 +62,16 @@ export function PlanningSetupPageClient({
 
       <CreationModeSelection
         selectedMode={selectedCreationMode}
-        onSelect={referenceTemplate.selectCreationMode}
+        onSelect={(mode) => {
+          referenceTemplate.selectCreationMode(mode)
+          if (mode === 'reference_template') {
+            markWorkflowStepCompleted(projectId, 'planning')
+            router.push(buildAnalyzeWorkflowStepPath('/ai-planning', { projectId }))
+          }
+        }}
       />
 
-      {selectedCreationMode === 'reference_template' ? (
-        <ReferenceTemplateWorkspace
-          draft={referenceTemplate.draft}
-          errorMessage={referenceTemplate.errorMessage}
-          onRetry={referenceTemplate.retryPreparation}
-          onAddCustomSlot={referenceTemplate.addCustomSlotFromSelectedText}
-          onSlotValueChange={referenceTemplate.updateSlotValue}
-        />
-      ) : (
+      {selectedCreationMode === 'reference_mood' ? (
         <div className="flex">
           <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
             <CoreMaterialQuestion data={viewModel.coreMaterial} />
@@ -81,7 +89,7 @@ export function PlanningSetupPageClient({
             <ShootingQuestion data={viewModel.shooting} />
           </div>
         </div>
-      )}
+      ) : null}
 
       <AnalysisLoadingOverlay
         visible={referenceTemplate.isPreparing}
