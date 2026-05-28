@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanningSetupAnswers } from '@/lib/types/domain'
-import { mapPlanningSetupAnswersToIntakeRequest } from './requestMapper'
+import {
+  mapPlanningSetupAnswersToIntakeRequest,
+  mapReferenceTemplateSelectionToIntakeRequest,
+} from './requestMapper'
 
 function createValidAnswers(overrides: Partial<PlanningSetupAnswers> = {}): PlanningSetupAnswers {
   return {
@@ -49,5 +52,22 @@ describe('mapPlanningSetupAnswersToIntakeRequest', () => {
     expect(mapPlanningSetupAnswersToIntakeRequest(createValidAnswers({
       referenceFocusPoint: ' ',
     })).payload).not.toHaveProperty('referenceFocusPoint')
+  })
+
+  it('creates a canonical intake request for the reference template flow', () => {
+    expect(mapReferenceTemplateSelectionToIntakeRequest()).toEqual({
+      category: 'product-promo',
+      payload: {
+        categoryCustom: '',
+        faceExposurePlan: 'custom',
+        faceExposureCustom: '레퍼런스 템플릿 기반 구성',
+        targetDurationSec: 30,
+        shootPlanned: false,
+        shootEnvironment: '',
+        coreMaterial: '레퍼런스 템플릿을 기반으로 콘텐츠를 구성합니다.',
+        referenceUsageMode: 'structure_transfer',
+        referenceFocusPoint: '레퍼런스의 자막 흐름과 씬 구성을 템플릿으로 활용',
+      },
+    })
   })
 })

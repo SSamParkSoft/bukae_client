@@ -106,13 +106,13 @@ export function useAiPlanningStepAdvance(
     setAdvanceError(null)
 
     try {
-      if (generationRequestId) {
-        await startGenerationOnceAndOpenShootingGuide(nextPath)
+      if (aiPlanningNextTarget === 'chatbot') {
+        openFollowUpChatbotWorkspace()
         return
       }
 
-      if (aiPlanningNextTarget === 'chatbot') {
-        openFollowUpChatbotWorkspace()
+      if (generationRequestId) {
+        await startGenerationOnceAndOpenShootingGuide(nextPath)
         return
       }
 

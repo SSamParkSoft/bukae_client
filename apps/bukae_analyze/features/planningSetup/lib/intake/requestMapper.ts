@@ -66,3 +66,20 @@ export function mapPlanningSetupAnswersToIntakeRequest(
     },
   }
 }
+
+export function mapReferenceTemplateSelectionToIntakeRequest() {
+  return {
+    category: 'product-promo' as const,
+    payload: {
+      categoryCustom: '',
+      faceExposurePlan: 'custom',
+      faceExposureCustom: '레퍼런스 템플릿 기반 구성',
+      targetDurationSec: 30,
+      shootPlanned: false,
+      shootEnvironment: '',
+      coreMaterial: '레퍼런스 템플릿을 기반으로 콘텐츠를 구성합니다.',
+      referenceUsageMode: 'structure_transfer' as const,
+      referenceFocusPoint: '레퍼런스의 자막 흐름과 씬 구성을 템플릿으로 활용',
+    },
+  }
+}

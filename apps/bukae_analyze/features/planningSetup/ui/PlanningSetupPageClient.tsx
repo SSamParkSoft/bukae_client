@@ -1,15 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import { usePlanningSetupForm } from '@/features/planningSetup/hooks/form/usePlanningSetupForm'
 import { createPlanningSetupViewModel } from '@/features/planningSetup/lib/createPlanningSetupViewModel'
 import { usePlanningStore } from '@/store/usePlanningStore'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
-import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
-import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import { CategoryQuestion } from './CategoryQuestion'
 import { CreationModeSelection } from './CreationModeSelection'
 import { CoreMaterialQuestion } from './CoreMaterialQuestion'
@@ -26,7 +23,6 @@ export function PlanningSetupPageClient({
   projectId: string
   legacyInitialAnswers: PlanningSetupAnswers
 }) {
-  const router = useRouter()
   const form = usePlanningSetupForm(projectId, legacyInitialAnswers)
   const viewModel = createPlanningSetupViewModel(form)
   const submitError = usePlanningStore((state) => state.submitError)
@@ -40,13 +36,6 @@ export function PlanningSetupPageClient({
       step: 'planning_setup_submit',
     })
   }, [projectId])
-
-  useEffect(() => {
-    if (selectedCreationMode !== 'reference_template') return
-
-    markWorkflowStepCompleted(projectId, 'planning')
-    router.replace(buildAnalyzeWorkflowStepPath('/ai-planning', { projectId }))
-  }, [projectId, router, selectedCreationMode])
 
   return (
     <div className="relative pb-32">
@@ -64,10 +53,6 @@ export function PlanningSetupPageClient({
         selectedMode={selectedCreationMode}
         onSelect={(mode) => {
           referenceTemplate.selectCreationMode(mode)
-          if (mode === 'reference_template') {
-            markWorkflowStepCompleted(projectId, 'planning')
-            router.push(buildAnalyzeWorkflowStepPath('/ai-planning', { projectId }))
-          }
         }}
       />
 
