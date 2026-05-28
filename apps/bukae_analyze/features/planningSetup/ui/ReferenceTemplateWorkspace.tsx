@@ -1,9 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Plus, RefreshCw } from 'lucide-react'
 import type { ReferenceTemplateSlot } from '@/lib/types/domain'
 import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
+
+const SLOT_PLACEHOLDER_PATTERN = /(\[[^\[\]\n]{1,24}\])/g
+
+function renderFrameworkBody(body: string) {
+  return body.split(SLOT_PLACEHOLDER_PATTERN).map((part, index) => {
+    const isPlaceholder = SLOT_PLACEHOLDER_PATTERN.test(part)
+    SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
+
+    if (!isPlaceholder) {
+      return <Fragment key={`${part}-${index}`}>{part}</Fragment>
+    }
+
+    return (
+      <span
+        key={`${part}-${index}`}
+        className="mx-0.5 inline-flex translate-y-[-1px] rounded-md border border-highlight/35 bg-highlight/14 px-1.5 py-0.5 font-15-md leading-5 text-highlight"
+      >
+        {part}
+      </span>
+    )
+  })
+}
 
 function SlotInput({
   slot,
@@ -133,7 +155,7 @@ export function ReferenceTemplateWorkspace({
               <article key={block.blockId} className="rounded-lg bg-black/20 p-4">
                 <h3 className="font-18-md text-white">{block.title}</h3>
                 <p className="mt-3 whitespace-pre-wrap font-16-rg leading-7 text-white/72">
-                  {block.body}
+                  {renderFrameworkBody(block.body)}
                 </p>
               </article>
             )) : (
