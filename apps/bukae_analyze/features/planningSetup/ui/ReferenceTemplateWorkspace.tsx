@@ -86,7 +86,7 @@ export function ReferenceTemplateWorkspace({
   ]
   const hasFramework = framework.length > 0
   const isFailed = draft?.selectedCreationMode === 'reference_template' && draft.status === 'failed'
-  const slotPlaceholderCandidates = buildReferenceTemplatePlaceholderCandidates(draft?.aiSlots ?? [])
+  const slotPlaceholderCandidates = buildReferenceTemplatePlaceholderCandidates(slots)
 
   function captureSelection(event: ReactMouseEvent<HTMLDivElement>) {
     const selection = window.getSelection()?.toString().trim() ?? ''

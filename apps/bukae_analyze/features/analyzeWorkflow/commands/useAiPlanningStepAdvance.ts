@@ -94,6 +94,7 @@ export function useAiPlanningStepAdvance(
   const answeredQuestionIds = useAiPlanningStore((state) => state.answeredQuestionIds)
   const setAdvancingAiPlanning = useAiPlanningStore((state) => state.setAdvancing)
   const setAdvanceError = useAiPlanningStore((state) => state.setAdvanceError)
+  const setChatbotInitialSession = useAiPlanningStore((state) => state.setChatbotInitialSession)
 
   async function advanceAiPlanningToNextWorkflowStep(nextPath: string) {
     if (!projectId || isAdvancingAiPlanning) return
@@ -169,7 +170,7 @@ export function useAiPlanningStepAdvance(
     )
     const referenceTemplatePayload = buildReferenceTemplateGenerationPayload(draft)
 
-    await postPlanningMessage(projectId, {
+    const nextSession = await postPlanningMessage(projectId, {
       message: '레퍼런스 템플릿 가변영역 입력을 planning 입력으로 제출합니다.',
       messageType: 'reference_template_slot_values',
       payload: {
@@ -185,6 +186,7 @@ export function useAiPlanningStepAdvance(
         referenceTemplatePayload: referenceTemplatePayload,
       },
     })
+    setChatbotInitialSession(nextSession)
   }
 
   function openStoredGenerationShootingGuide(nextPath: string) {

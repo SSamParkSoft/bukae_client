@@ -89,19 +89,28 @@ function mapDisplayFramework(value: unknown): ReferenceTemplateFrameworkBlock[] 
       return scenes.map((scene, index) => ({
         blockId: readString(scene, ['sceneId', 'scene_id', 'id'], `scene-${index + 1}`),
         title: readString(scene, ['role', 'title'], `Scene ${index + 1}`),
-        body: readString(scene, [
-          'text',
-          'subtitle',
-          'spokenTranscript',
-          'spoken_transcript',
-          'visualSummary',
-          'visual_summary',
-        ]),
+        body: buildSceneFrameworkBody(scene),
       }))
     }
   }
 
   return []
+}
+
+function buildSceneFrameworkBody(scene: Record<string, unknown>): string {
+  const explicitBody = readString(scene, ['body', 'text', 'content'])
+  if (explicitBody) return explicitBody
+
+  const subtitle = readString(scene, ['subtitle'])
+  const spokenTranscript = readString(scene, ['spokenTranscript', 'spoken_transcript'])
+  const visualSummary = readString(scene, ['visualSummary', 'visual_summary'])
+  const lines = [
+    subtitle ? `자막: ${subtitle}` : '',
+    spokenTranscript && spokenTranscript !== subtitle ? `씬/대사: ${spokenTranscript}` : '',
+    visualSummary && !subtitle && !spokenTranscript ? `화면: ${visualSummary}` : '',
+  ].filter(Boolean)
+
+  return lines.join('\n')
 }
 
 export function mapReferenceTemplatePreparation(
