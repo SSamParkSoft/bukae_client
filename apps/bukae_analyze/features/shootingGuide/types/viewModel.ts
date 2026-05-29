@@ -3,6 +3,7 @@ export interface ShootingSceneContentItemViewModel {
   lines: string[]
   withBullet?: boolean
   withLeading?: boolean
+  muted?: boolean
 }
 
 export interface ShootingSceneViewModel {

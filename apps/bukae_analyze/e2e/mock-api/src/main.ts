@@ -22,6 +22,7 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
   'e2e-generation-loading': '55555555-5555-4555-8555-555555555555',
   'e2e-generation-failed': '66666666-6666-4666-8666-666666666666',
   'e2e-planning-active': '77777777-7777-4777-8777-777777777777',
+  'e2e-planning-setup-active': '77777777-7777-4777-8777-777777777778',
   'e2e-pt1-active': '88888888-8888-4888-8888-888888888888',
 }
 
@@ -118,7 +119,7 @@ function createFixtureProject(projectId: string): ProjectState {
     }
   }
 
-  if (projectId === 'e2e-planning-active' || projectId === 'e2e-pt1-active') {
+  if (projectId === 'e2e-planning-active' || projectId === 'e2e-planning-setup-active' || projectId === 'e2e-pt1-active') {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_planning',
@@ -398,6 +399,63 @@ function planningSession(state: ProjectState) {
   }
 }
 
+function referenceTemplatePreparation(state: ProjectState, preparationId = 'e2e-reference-template-preparation') {
+  return {
+    preparationId,
+    status: 'COMPLETED',
+    projectId: uuidFor(state.projectId),
+    benchmarkAnalysisId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    displayFramework: {
+      scenes: [
+        {
+          sceneId: 'reference_scene_1',
+          role: 'hook',
+          subtitle: '[핵심 상황]을 바로 해결하는 방법',
+          spokenTranscript: '[핵심 상황]을 바로 해결하는 방법을 보여드릴게요.',
+          transition: {
+            type: 'cut',
+            label: '바로 다음 장면으로 전환',
+            evidence: '짧은 훅 뒤에 곧바로 과정 장면으로 넘어갑니다.',
+            confidence: 0.9,
+          },
+        },
+        {
+          sceneId: 'reference_scene_2',
+          role: 'proof_or_demo',
+          subtitle: '[핵심 소재]만 준비하면 됩니다',
+          spokenTranscript: '[핵심 소재]만 준비하면 바로 따라할 수 있어요.',
+          transition: {
+            type: 'cut',
+            label: '바로 다음 장면으로 전환',
+            evidence: '같은 흐름에서 설명 장면으로 이어집니다.',
+            confidence: 0.82,
+          },
+        },
+      ],
+    },
+    slots: [
+      {
+        slotId: 'core-situation',
+        label: '핵심 상황',
+        guide: '새 영상에서 해결할 상황을 입력해주세요.',
+        originalText: '초보자도 따라하기',
+      },
+      {
+        slotId: 'core-material',
+        label: '핵심 소재',
+        guide: '새 영상에서 보여줄 소재를 입력해주세요.',
+        originalText: '준비물',
+      },
+    ],
+    sourceMappings: [],
+    generationContext: {
+      source: 'e2e-reference-template',
+    },
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  }
+}
+
 function generationResponse(state: ProjectState, generationRequestId: string) {
   const failed = state.generationStatus === 'FAILED'
   const completed = state.generationStatus === 'COMPLETED'
@@ -624,6 +682,19 @@ class MockApiController {
   @Get('api/v1/projects/:projectId/planning')
   getPlanning(@Param('projectId') projectId: string) {
     return planningSession(getOrCreateProject(projectId))
+  }
+
+  @Post('api/v1/projects/:projectId/planning/reference-template/preparations')
+  startReferenceTemplatePreparation(@Param('projectId') projectId: string) {
+    return referenceTemplatePreparation(getOrCreateProject(projectId))
+  }
+
+  @Get('api/v1/projects/:projectId/planning/reference-template/preparations/:preparationId')
+  getReferenceTemplatePreparation(
+    @Param('projectId') projectId: string,
+    @Param('preparationId') preparationId: string
+  ) {
+    return referenceTemplatePreparation(getOrCreateProject(projectId), preparationId)
   }
 
   @Post('api/v1/projects/:projectId/planning/messages')

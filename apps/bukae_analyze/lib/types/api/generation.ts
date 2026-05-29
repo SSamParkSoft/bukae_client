@@ -58,4 +58,8 @@ export interface GenerationRequestDto {
   briefVersionId?: string
   generationMode?: 'single'
   variantCount?: number
+  selectedCreationMode?: 'reference_template' | 'reference_mood'
+  benchmarkAnalysisId?: string | null
+  referenceTemplatePreparationId?: string | null
+  referenceTemplatePayload?: Record<string, unknown>
 }

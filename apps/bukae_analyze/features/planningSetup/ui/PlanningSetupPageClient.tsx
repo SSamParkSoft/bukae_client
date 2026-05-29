@@ -6,12 +6,15 @@ import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import { usePlanningSetupForm } from '@/features/planningSetup/hooks/form/usePlanningSetupForm'
 import { createPlanningSetupViewModel } from '@/features/planningSetup/lib/createPlanningSetupViewModel'
 import { usePlanningStore } from '@/store/usePlanningStore'
+import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { CategoryQuestion } from './CategoryQuestion'
+import { CreationModeSelection } from './CreationModeSelection'
 import { CoreMaterialQuestion } from './CoreMaterialQuestion'
 import { FaceExposureQuestion } from './FaceExposureQuestion'
 import { ReferenceUsageQuestion } from './ReferenceUsageQuestion'
 import { ShootingQuestion } from './ShootingQuestion'
 import { VideoLengthQuestion } from './VideoLengthQuestion'
+import { useReferenceTemplatePreparation } from '../hooks/state/useReferenceTemplatePreparation'
 
 export function PlanningSetupPageClient({
   projectId,
@@ -23,6 +26,8 @@ export function PlanningSetupPageClient({
   const form = usePlanningSetupForm(projectId, legacyInitialAnswers)
   const viewModel = createPlanningSetupViewModel(form)
   const submitError = usePlanningStore((state) => state.submitError)
+  const referenceTemplate = useReferenceTemplatePreparation(projectId)
+  const selectedCreationMode = referenceTemplate.draft?.selectedCreationMode ?? null
 
   useEffect(() => {
     trackVercelEvent('planning_setup_page_viewed', {
@@ -33,7 +38,7 @@ export function PlanningSetupPageClient({
   }, [projectId])
 
   return (
-    <div className="pb-32">
+    <div className="relative pb-32">
       {submitError ? (
         <div
           role="alert"
@@ -44,23 +49,38 @@ export function PlanningSetupPageClient({
         </div>
       ) : null}
 
-      <div className="flex">
-        <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
-          <CoreMaterialQuestion data={viewModel.coreMaterial} />
-          <div className="h-px bg-white/20" />
-          <ReferenceUsageQuestion data={viewModel.referenceUsage} />
-          <div className="h-px bg-white/20" />
-          <VideoLengthQuestion data={viewModel.videoLength} />
-        </div>
+      <CreationModeSelection
+        selectedMode={selectedCreationMode}
+        onSelect={(mode) => {
+          referenceTemplate.selectCreationMode(mode)
+        }}
+      />
 
-        <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
-          <CategoryQuestion data={viewModel.category} />
-          <div className="h-px bg-white/20" />
-          <FaceExposureQuestion data={viewModel.faceExposure} />
-          <div className="h-px bg-white/20" />
-          <ShootingQuestion data={viewModel.shooting} />
+      {selectedCreationMode === 'reference_mood' ? (
+        <div className="flex">
+          <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
+            <CoreMaterialQuestion data={viewModel.coreMaterial} />
+            <div className="h-px bg-white/20" />
+            <ReferenceUsageQuestion data={viewModel.referenceUsage} />
+            <div className="h-px bg-white/20" />
+            <VideoLengthQuestion data={viewModel.videoLength} />
+          </div>
+
+          <div className="flex flex-1 min-w-0 flex-col gap-10 px-6">
+            <CategoryQuestion data={viewModel.category} />
+            <div className="h-px bg-white/20" />
+            <FaceExposureQuestion data={viewModel.faceExposure} />
+            <div className="h-px bg-white/20" />
+            <ShootingQuestion data={viewModel.shooting} />
+          </div>
         </div>
-      </div>
+      ) : null}
+
+      <AnalysisLoadingOverlay
+        visible={referenceTemplate.isPreparing}
+        label="레퍼런스 템플릿을 준비하고 있어요"
+        stageLabel="자막 흐름과 씬 구성을 템플릿으로 정리하는 중입니다."
+      />
     </div>
   )
 }

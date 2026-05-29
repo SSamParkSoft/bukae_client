@@ -143,11 +143,14 @@ export interface IntakeSubmissionRequestDto {
     coreMaterial: string
     referenceUsageMode: 'structure_transfer' | 'inspiration_only'
     referenceFocusPoint?: string
+    selectedCreationMode?: 'reference_template' | 'reference_mood'
+    referenceTemplatePreparationId?: string | null
+    referenceTemplatePayload?: Record<string, unknown>
   }
 }
 
 export interface PlanningMessageRequestDto {
   message: string
-  messageType: 'slot_answer' | 'planning_workspace_entered' | 'free_text' | 'finalize_planning'
+  messageType: 'slot_answer' | 'planning_workspace_entered' | 'free_text' | 'finalize_planning' | 'reference_template_slot_values'
   payload: Record<string, unknown>
 }

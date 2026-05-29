@@ -28,6 +28,10 @@ if (mode === 'local') {
   playwrightArgs.push('--headed', '--workers=1')
 }
 
+if (mode === 'ci' && scenario === 'final') {
+  playwrightArgs.push('--workers=1')
+}
+
 const result = spawnSync('playwright', playwrightArgs, {
   stdio: 'inherit',
   shell: process.platform === 'win32',

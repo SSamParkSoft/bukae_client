@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Send } from 'lucide-react'
 import { SupportedVideoUrlSchema } from '@/lib/utils/supportedVideoUrl'
 
@@ -129,8 +129,13 @@ export function BenchmarkUrlSubmissionForm({
   submitError?: string | null
 }) {
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [isHydrated, setIsHydrated] = useState(false)
   const displayedError = validationError ?? submitError
   const hasError = Boolean(displayedError)
+
+  useEffect(() => {
+    setIsHydrated(true)
+  }, [])
 
   const validateUrl = (value: string): string | null => {
     if (!value.trim()) return null
@@ -179,11 +184,11 @@ export function BenchmarkUrlSubmissionForm({
             className="min-w-0 flex-1 bg-transparent font-20-rg text-white outline-none placeholder:text-white/60 2xl:font-24-rg disabled:opacity-50"
             autoComplete="url"
             inputMode="url"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !isHydrated}
           />
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !isHydrated}
             className="inline-flex shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ width: 'clamp(40px, 2.5vw, 48px)', height: 'clamp(40px, 2.5vw, 48px)' }}
             aria-label="분석 시작"

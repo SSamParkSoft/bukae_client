@@ -1,3 +1,6 @@
 export { resolveTargetDurationSec } from './duration'
-export { mapPlanningSetupAnswersToIntakeRequest } from './requestMapper'
+export {
+  mapPlanningSetupAnswersToIntakeRequest,
+  mapReferenceTemplateSelectionToIntakeRequest,
+} from './requestMapper'
 export { validatePlanningSetupAnswers } from './validation'

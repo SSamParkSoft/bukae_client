@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { validatePlanningSetupAnswers } from '@/features/planningSetup/lib/intakeRequest'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
 import { usePlanningStore } from '@/store/usePlanningStore'
@@ -8,6 +8,10 @@ import {
   getPlanningSetupAnswerSnapshot,
   subscribePlanningSetupAnswerChanges,
 } from '@/features/planningSetup/lib/planningSetupAnswerStorage'
+import {
+  getStoredReferenceTemplateDraft,
+  subscribeReferenceTemplateDraftChanges,
+} from '@/lib/storage/referenceTemplateStorage'
 import {
   getMaxAccessibleStepIndex,
   hasCompletedStep,
@@ -38,6 +42,7 @@ export function useAnalyzeWorkflowStepAccess(
     isChatbotMode,
   } = routeState
   const isSubmittingPlanningSetup = usePlanningStore((state) => state.isSubmitting)
+  const [hasHydrated, setHasHydrated] = useState(false)
   const planningAnswers = useSyncExternalStore(
     subscribePlanningSetupAnswerChanges,
     () => projectId ? getPlanningSetupAnswerSnapshot(projectId) : getPlanningSetupAnswerSnapshot(''),
@@ -56,6 +61,15 @@ export function useAnalyzeWorkflowStepAccess(
     () => projectId ? getMaxAccessibleStepIndex(projectId) : 0,
     () => 0
   )
+  const selectedCreationMode = useSyncExternalStore(
+    subscribeReferenceTemplateDraftChanges,
+    () => projectId ? getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode ?? null : null,
+    () => null
+  )
+
+  useEffect(() => {
+    setHasHydrated(true)
+  }, [])
 
   useEffect(() => {
     if (!projectId) return
@@ -71,7 +85,8 @@ export function useAnalyzeWorkflowStepAccess(
     )
     const isPlanningSetupComplete = hasProject && (
       currentStepIndex > 1 ||
-      (isPlanningSetupStep && validatePlanningSetupAnswers(planningAnswers) === null)
+      (hasHydrated && selectedCreationMode === 'reference_template') ||
+      (hasHydrated && isPlanningSetupStep && validatePlanningSetupAnswers(planningAnswers) === null)
     )
     const isAiPlanningComplete = hasProject && (
       currentStepIndex > 2 ||
@@ -108,6 +123,7 @@ export function useAnalyzeWorkflowStepAccess(
     currentStepIndex,
     generationRequestId,
     hasCompletedAnalysis,
+    hasHydrated,
     isAdvancingAiPlanning,
     isAiPlanningStep,
     isAnalysisStep,
@@ -117,5 +133,6 @@ export function useAnalyzeWorkflowStepAccess(
     maxAccessible,
     planningAnswers,
     projectId,
+    selectedCreationMode,
   ])
 }

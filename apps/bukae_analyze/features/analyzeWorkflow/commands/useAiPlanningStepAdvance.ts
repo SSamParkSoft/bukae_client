@@ -9,6 +9,11 @@ import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionS
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import { postPlanningMessage } from '@/lib/services/planning'
+import {
+  buildReferenceTemplateGenerationPayload,
+  getStoredReferenceTemplateDraft,
+} from '@/lib/storage/referenceTemplateStorage'
 
 type AiPlanningNextTarget = 'chatbot' | 'shooting-guide' | null
 
@@ -31,10 +36,12 @@ function getAdvanceErrorContext(nextTarget: AiPlanningNextTarget) {
     : 'generation_start'
 }
 
-function buildFollowUpChatbotPath(projectId: string, handoffId: string): string {
+function buildFollowUpChatbotPath(projectId: string, handoffId?: string | null): string {
   const params = new URLSearchParams({ projectId })
   params.set('mode', 'chatbot')
-  params.set('handoff', handoffId)
+  if (handoffId) {
+    params.set('handoff', handoffId)
+  }
 
   return `/ai-planning?${params.toString()}`
 }
@@ -87,6 +94,7 @@ export function useAiPlanningStepAdvance(
   const answeredQuestionIds = useAiPlanningStore((state) => state.answeredQuestionIds)
   const setAdvancingAiPlanning = useAiPlanningStore((state) => state.setAdvancing)
   const setAdvanceError = useAiPlanningStore((state) => state.setAdvanceError)
+  const setChatbotInitialSession = useAiPlanningStore((state) => state.setChatbotInitialSession)
 
   async function advanceAiPlanningToNextWorkflowStep(nextPath: string) {
     if (!projectId || isAdvancingAiPlanning) return
@@ -104,13 +112,14 @@ export function useAiPlanningStepAdvance(
     setAdvanceError(null)
 
     try {
-      if (generationRequestId) {
-        await startGenerationOnceAndOpenShootingGuide(nextPath)
+      if (aiPlanningNextTarget === 'chatbot') {
+        await persistReferenceTemplateSlotValuesIfNeeded()
+        openFollowUpChatbotWorkspace()
         return
       }
 
-      if (aiPlanningNextTarget === 'chatbot') {
-        openFollowUpChatbotWorkspace()
+      if (generationRequestId) {
+        await startGenerationOnceAndOpenShootingGuide(nextPath)
         return
       }
 
@@ -130,7 +139,9 @@ export function useAiPlanningStepAdvance(
 
   function openFollowUpChatbotWorkspace() {
     if (!planningSessionId) {
-      throw new Error('후속 질문 세션 정보가 없습니다.')
+      markWorkflowStepCompleted(projectId!, 'planning')
+      router.push(buildFollowUpChatbotPath(projectId!))
+      return
     }
 
     const handoffId = createChatbotEntryHandoff({
@@ -145,6 +156,37 @@ export function useAiPlanningStepAdvance(
 
     markWorkflowStepCompleted(projectId!, 'planning')
     router.push(buildFollowUpChatbotPath(projectId!, handoffId))
+  }
+
+  async function persistReferenceTemplateSlotValuesIfNeeded() {
+    if (!projectId) return
+    const draft = getStoredReferenceTemplateDraft(projectId)
+    if (draft?.selectedCreationMode !== 'reference_template') return
+
+    const slotValues = Object.fromEntries(
+      Object.entries(draft.slotValues)
+        .map(([key, value]) => [key, value.trim()] as const)
+        .filter(([, value]) => value.length > 0)
+    )
+    const referenceTemplatePayload = buildReferenceTemplateGenerationPayload(draft)
+
+    const nextSession = await postPlanningMessage(projectId, {
+      message: '레퍼런스 템플릿 바꿀 항목 입력을 planning 입력으로 제출합니다.',
+      messageType: 'reference_template_slot_values',
+      payload: {
+        event_type: 'reference_template_slot_values',
+        answer_source: 'reference_template',
+        reference_template_preparation_id: draft.preparationId,
+        referenceTemplatePreparationId: draft.preparationId,
+        slot_values: slotValues,
+        slotValues,
+        custom_slots: draft.customSlots,
+        customSlots: draft.customSlots,
+        reference_template_payload: referenceTemplatePayload,
+        referenceTemplatePayload: referenceTemplatePayload,
+      },
+    })
+    setChatbotInitialSession(nextSession)
   }
 
   function openStoredGenerationShootingGuide(nextPath: string) {

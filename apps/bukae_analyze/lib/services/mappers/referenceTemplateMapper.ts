@@ -1,0 +1,169 @@
+import type { ReferenceTemplatePreparationResponseDto } from '@/lib/types/api/referenceTemplate'
+import type {
+  ReferenceTemplateFrameworkBlock,
+  ReferenceTemplatePreparation,
+  ReferenceTemplatePreparationStatus,
+  ReferenceTemplateSceneTransition,
+  ReferenceTemplateSlot,
+} from '@/lib/types/domain'
+
+function parseOptionalDate(value: string | null | undefined): Date | null {
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function normalizeStatus(value: string | null | undefined): ReferenceTemplatePreparationStatus {
+  switch (value) {
+    case 'PENDING':
+    case 'QUEUED':
+    case 'pending':
+    case 'queued':
+      return 'pending'
+    case 'RUNNING':
+    case 'PROCESSING':
+    case 'PREPARING':
+    case 'running':
+    case 'processing':
+    case 'preparing':
+      return 'running'
+    case 'COMPLETED':
+    case 'completed':
+      return 'completed'
+    case 'FAILED':
+    case 'failed':
+      return 'failed'
+    default:
+      return 'unknown'
+  }
+}
+
+function readString(record: Record<string, unknown>, keys: string[], fallback = ''): string {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+
+  return fallback
+}
+
+function mapFrameworkBlock(
+  block: Record<string, unknown>,
+  index: number
+): ReferenceTemplateFrameworkBlock {
+  const transition = mapSceneTransition(block.transition)
+
+  return {
+    blockId: readString(block, ['blockId', 'block_id', 'id'], `framework-${index + 1}`),
+    title: readString(block, ['title'], `프레임워크 ${index + 1}`),
+    body: readString(block, ['body', 'text', 'content']),
+    ...(transition ? { transition } : {}),
+  }
+}
+
+function mapSceneTransition(value: unknown): ReferenceTemplateSceneTransition | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined
+  }
+
+  const record = value as Record<string, unknown>
+  const type = readString(record, ['type', 'transitionType', 'transition_type'], 'unknown')
+  const allowedType: ReferenceTemplateSceneTransition['type'] =
+    type === 'cut' || type === 'fade' || type === 'slide' || type === 'zoom' || type === 'hold'
+      ? type
+      : 'unknown'
+  const confidence = typeof record.confidence === 'number'
+    ? Math.max(0, Math.min(1, record.confidence))
+    : 0
+
+  return {
+    type: allowedType,
+    label: readString(record, ['label'], '전환 방식 판단 불가'),
+    evidence: readString(record, ['evidence', 'reason']),
+    confidence,
+  }
+}
+
+function mapSlot(slot: Record<string, unknown>, index: number): ReferenceTemplateSlot {
+  return {
+    slotId: readString(slot, ['slotId', 'slot_id', 'id'], `ai-slot-${index + 1}`),
+    label: readString(slot, ['label', 'name'], `바꿀 항목 ${index + 1}`),
+    guide: readString(slot, ['guide', 'placeholder'], '변경할 내용을 입력해주세요.'),
+    originalText: readString(slot, ['originalText', 'original_text']),
+    source: 'ai',
+  }
+}
+
+function readRecordArray(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> => (
+      item !== null &&
+      typeof item === 'object' &&
+      !Array.isArray(item)
+    ))
+    : []
+}
+
+function mapDisplayFramework(value: unknown): ReferenceTemplateFrameworkBlock[] {
+  if (Array.isArray(value)) {
+    return readRecordArray(value).map(mapFrameworkBlock)
+  }
+
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>
+    const scenes = readRecordArray(record.scenes)
+    if (scenes.length > 0) {
+      return scenes.map((scene, index) => {
+        const transition = mapSceneTransition(scene.transition)
+        return {
+          blockId: readString(scene, ['sceneId', 'scene_id', 'id'], `scene-${index + 1}`),
+          title: readString(scene, ['role', 'title'], `Scene ${index + 1}`),
+          body: buildSceneFrameworkBody(scene),
+          ...(transition ? { transition } : {}),
+        }
+      })
+    }
+  }
+
+  return []
+}
+
+function buildSceneFrameworkBody(scene: Record<string, unknown>): string {
+  const explicitBody = readString(scene, ['body', 'text', 'content'])
+  if (explicitBody) return explicitBody
+
+  const subtitle = readString(scene, ['subtitle'])
+  const spokenTranscript = readString(scene, ['spokenTranscript', 'spoken_transcript'])
+  const visualSummary = readString(scene, ['visualSummary', 'visual_summary'])
+  const lines = [
+    subtitle ? `자막: ${subtitle}` : '',
+    spokenTranscript && spokenTranscript !== subtitle ? `씬/대사: ${spokenTranscript}` : '',
+    visualSummary && !subtitle && !spokenTranscript ? `화면: ${visualSummary}` : '',
+  ].filter(Boolean)
+
+  return lines.join('\n')
+}
+
+export function mapReferenceTemplatePreparation(
+  dto: ReferenceTemplatePreparationResponseDto
+): ReferenceTemplatePreparation {
+  const displayFramework = mapDisplayFramework(dto.displayFramework ?? dto.display_framework)
+  const slots = readRecordArray(dto.slots).map(mapSlot)
+
+  return {
+    preparationId: dto.preparationId ?? dto.preparation_id ?? '',
+    status: normalizeStatus(dto.status),
+    projectId: dto.projectId ?? dto.project_id ?? null,
+    benchmarkAnalysisId: dto.benchmarkAnalysisId ?? dto.benchmark_analysis_id ?? null,
+    createdAt: parseOptionalDate(dto.createdAt ?? dto.created_at),
+    updatedAt: parseOptionalDate(dto.updatedAt ?? dto.updated_at),
+    result: displayFramework.length > 0 || slots.length > 0
+      ? {
+        displayFramework,
+        slots,
+        sourceMappings: dto.sourceMappings ?? dto.source_mappings ?? [],
+        generationContext: dto.generationContext ?? dto.generation_context ?? null,
+      }
+      : null,
+  }
+}

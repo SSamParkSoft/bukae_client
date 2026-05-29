@@ -101,7 +101,6 @@ export function ShootingGuidePageClient({
       ? [{ label: '버그 신고하기', href: feedbackUrl, external: true }]
       : []),
   ]
-
   if (pageError) {
     return (
       <PageErrorState

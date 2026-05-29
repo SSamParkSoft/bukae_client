@@ -5,7 +5,7 @@ import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowDown, ArrowRight, Check, ChevronDown } from 'lucide-react'
+import { ArrowDown, ArrowRight, ChevronDown, Frown } from 'lucide-react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -80,14 +80,15 @@ declare global {
 const painPoints = [
   '레퍼런스는 있는데 내 주제로 바꾸기 어렵습니다.',
   '후킹, 장면 흐름, 자막 방향을 매번 새로 짜야 합니다.',
-  '영상 주제는 있어도 촬영 가이드까지 연결하기 어렵습니다.',
+  '영상기획이 있어도 어떻게 촬영해야할지가 막막합니다.',
 ]
 
 const steps = [
   {
     id: 'workflow-url-input',
     title: '각 페이지 URL 입력',
-    description: '분석할 YouTube, Instagram, TikTok 레퍼런스 영상 URL을 입력하고 프로젝트를 시작합니다.',
+    description: '분석할 레퍼런스 영상 URL을 입력해요.',
+    description2: '지원: YouTube, Instagram, TikTok',
     image: {
       src: '/bukae_capture/bukae-ai-shorts-planning-url-input.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획 서비스의 레퍼런스 영상 URL 입력 화면',
@@ -98,7 +99,8 @@ const steps = [
   {
     id: 'workflow-video-analysis',
     title: '영상 분석',
-    description: '레퍼런스 영상의 썸네일, 훅, 영상 구조, 자막을 분석해 핵심 포인트를 정리합니다.',
+    description: '레퍼런스의 썸네일, 훅, 영상 구조, 자막을 분석해요.',
+    description2: '레퍼런스의 주제를 파악하는 단계에요.',
     image: {
       src: '/bukae_capture/bukae-ai-reference-video-analysis.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 레퍼런스 영상 썸네일 훅 영상 구조 자막 분석 화면',
@@ -109,7 +111,8 @@ const steps = [
   {
     id: 'workflow-planning-preset',
     title: '기획 프리세팅',
-    description: '영상 소스, 노출 범위, 레퍼런스 활용 방식, 촬영 방식, 목표 영상 길이를 정리합니다.',
+    description: '어떤 방식의 영상을 만들지 선택하는 단계에요. ',
+    description2: '새로운 기능도 추가 예정이에요.',
     image: {
       src: '/bukae_capture/bukae-ai-planning-preset-form.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 영상 소스와 레퍼런스 활용 프리세팅 화면',
@@ -119,8 +122,9 @@ const steps = [
   },
   {
     id: 'workflow-pt1-questions',
-    title: 'PT.1 질문 답변',
-    description: 'AI가 기획에 필요한 핵심 조건을 질문하고, 답변을 바탕으로 방향성을 좁혀갑니다.',
+    title: 'PT.1 의견 반영',
+    description: 'AI가 씬과 자막에서 필요한 부분을 추출해요.',
+    description2: '당신의 의견을 반영해 콘티를 준비해요.',
     image: {
       src: '/bukae_capture/bukae-ai-pt1-question-answer-screen.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획 PT.1 질문 답변 화면',
@@ -131,10 +135,11 @@ const steps = [
   {
     id: 'workflow-chatbot-review',
     title: '챗봇 기획 보완',
-    description: '생성된 기획안을 보며 부족한 점을 대화로 보완하고, 더 구체적인 실행 방향을 만듭니다.',
+    description: '콘티 제작 전 부족한 점을 대화로 보완해요.',
+    description2: '더 구체적인 실행 방향을 만들 수 있어요.',
     image: {
       src: '/bukae_capture/bukae-ai-planning-chatbot-review.webp',
-      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완하는 화면',
+      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완해 더 구체적인 실행 방향을 만드는 화면',
       width: 1920,
       height: 930,
     },
@@ -142,12 +147,25 @@ const steps = [
   {
     id: 'workflow-shooting-guide',
     title: '촬영 가이드',
-    description: '장면별 촬영 포인트, 대사와 자막 방향, 현장에서 바로 볼 수 있는 가이드를 확인합니다.',
+    description: '분석 결과를 바탕으로 나만의 콘티를 받아보세요.',
+    description2: 'AI촬영감독의 자세한 디렉팅도 포함돼요.',
     image: {
       src: '/bukae_capture/bukae-ai-shooting-guide.webp',
-      alt: 'Bukae(부캐) AI 숏폼 촬영 가이드와 장면별 촬영 포인트 화면',
+      alt: 'Bukae(부캐) AI 숏폼 기획안을 바탕으로 촬영 가이드와 스크립트를 생성하는 화면',
       width: 1920,
       height: 940,
+    },
+  },
+  {
+    id: 'workflow-pdf-download',
+    title: 'PDF로 저장',
+    description: '완성된 콘티를 PDF로 저장할 수 있어요.',
+    description2: '저장한 PDF를 실제 촬영할 때 이용해보세요.',
+    image: {
+      src: '/bukae_capture/bukae-ai-pdfwebp.webp',
+      alt: 'Bukae(부캐) 촬영가이드와 스크립트를 PDF로 저장하는 화면',
+      width: 1928,
+      height: 950,
     },
   },
 ]
@@ -685,13 +703,13 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
             </h2>
             <p className="mt-4 flex flex-col gap-2 font-20-rg text-white/68">
               <span>Bukae(부캐)는 참고 영상을 분석해 내 주제에 맞는 숏폼 기획 흐름으로 바꿔줍니다.</span>
-              <span>아이디어 정리부터 촬영 방향까지, 막막한 시작점을 빠르게 잡아보세요.</span>
+              <span>이런 고민을 하고 계시지 않으신가요?</span>
             </p>
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {painPoints.map((point) => (
               <div key={point} className="step-card rounded-lg border border-white/10 bg-white/[0.05] p-5 backdrop-blur">
-                <Check className="mb-4 h-5 w-5 text-highlight" aria-hidden="true" />
+                <Frown className="mb-4 h-5 w-5 text-red-500" aria-hidden="true" />
                 <p className="font-16-md text-white/82">{point}</p>
               </div>
             ))}
@@ -732,6 +750,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
                   <p className="font-14-sm text-highlight/80">{String(index + 1).padStart(2, '0')}</p>
                   <h3 className="mt-3 font-28-md text-white">{step.title}</h3>
                   <p className="mt-3 font-16-rg text-white/64">{step.description}</p>
+                  <p className="mt-3 font-16-rg text-white/64">{step.description2}</p>
                 </div>
                 <WorkflowScreenshotFrame image={step.image} />
               </article>

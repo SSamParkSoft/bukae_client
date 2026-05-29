@@ -1,7 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { mapPlanningSetupAnswersToIntakeRequest, validatePlanningSetupAnswers } from '@/features/planningSetup/lib/intakeRequest'
+import {
+  mapPlanningSetupAnswersToIntakeRequest,
+  mapReferenceTemplateSelectionToIntakeRequest,
+  validatePlanningSetupAnswers,
+} from '@/features/planningSetup/lib/intakeRequest'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -10,6 +14,7 @@ import { usePlanningStore } from '@/store/usePlanningStore'
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getPlanningSetupAnswerSnapshot } from '@/features/planningSetup/lib/planningSetupAnswerStorage'
+import { getStoredReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
 import {
   hasSubmittedIntake,
   hasCompletedStep,
@@ -35,8 +40,12 @@ export function usePlanningSetupStepSubmission(
     if (!projectId || isSubmittingPlanningSetup) return
 
     const traceId = createOperationalTraceId('planning-setup-submit')
+    const isReferenceTemplateFlow =
+      getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode === 'reference_template'
     const planningAnswers = getPlanningSetupAnswerSnapshot(projectId)
-    const validationError = validatePlanningSetupAnswers(planningAnswers)
+    const validationError = isReferenceTemplateFlow
+      ? null
+      : validatePlanningSetupAnswers(planningAnswers)
     if (validationError) {
       setSubmitError(validationError)
       trackVercelEvent('planning_setup_blocked', {
@@ -55,7 +64,10 @@ export function usePlanningSetupStepSubmission(
     }
 
     const nextHref = buildAnalyzeWorkflowStepPath(nextPath, { projectId, generationRequestId })
-    if (hasSubmittedIntake(projectId) || hasCompletedStep(projectId, 'planning')) {
+    if (
+      hasSubmittedIntake(projectId) ||
+      (!isReferenceTemplateFlow && hasCompletedStep(projectId, 'planning'))
+    ) {
       markWorkflowStepCompleted(projectId, 'planning')
       setSubmitError(null)
       trackVercelEvent('planning_setup_submit_succeeded', {
@@ -83,7 +95,12 @@ export function usePlanningSetupStepSubmission(
     })
 
     try {
-      await submitIntakeCommand(projectId, mapPlanningSetupAnswersToIntakeRequest(planningAnswers))
+      await submitIntakeCommand(
+        projectId,
+        isReferenceTemplateFlow
+          ? mapReferenceTemplateSelectionToIntakeRequest()
+          : mapPlanningSetupAnswersToIntakeRequest(planningAnswers)
+      )
       markIntakeSubmitted(projectId)
       markWorkflowStepCompleted(projectId, 'planning')
       trackVercelEvent('planning_setup_submit_succeeded', {

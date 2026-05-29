@@ -48,7 +48,23 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function asString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
+  return typeof value === 'string' ? unwrapStringifiedList(value) : ''
+}
+
+function unwrapStringifiedList(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return value
+
+  try {
+    const parsed = JSON.parse(trimmed.replaceAll("'", '"')) as unknown
+    if (!Array.isArray(parsed)) return value
+    return parsed
+      .map((item) => typeof item === 'string' ? item.trim() : '')
+      .filter(Boolean)
+      .join(' ')
+  } catch {
+    return value
+  }
 }
 
 function asNumber(value: unknown): number {
@@ -491,9 +507,28 @@ export function mapGeneration(dto: GenerationResponseDto): Generation {
 // --- Command → DTO 변환 ---
 
 export function mapGenerationStartToDto(command: GenerationStartCommand): GenerationRequestDto {
+  const referenceTemplate = command.referenceTemplate
+  const referenceTemplatePayload: Record<string, unknown> | undefined = referenceTemplate
+    ? {
+      displayFramework: referenceTemplate.displayFramework,
+      slots: [...referenceTemplate.aiSlots, ...referenceTemplate.customSlots],
+      aiSlots: referenceTemplate.aiSlots,
+      customSlots: referenceTemplate.customSlots,
+      slotValues: referenceTemplate.slotValues,
+      generationContext: referenceTemplate.generationContext,
+    }
+    : undefined
+
   return {
     briefVersionId: command.briefVersionId,
     generationMode: command.generationMode,
     variantCount: command.variantCount,
+    ...(command.selectedCreationMode ? { selectedCreationMode: command.selectedCreationMode } : {}),
+    ...(referenceTemplate
+      ? {
+        referenceTemplatePreparationId: referenceTemplate.preparationId,
+        referenceTemplatePayload,
+      }
+      : {}),
   }
 }
