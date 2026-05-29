@@ -2,7 +2,7 @@ import { MousePointer2 } from 'lucide-react'
 
 export function ReferenceTemplateDragGuideHint() {
   return (
-    <div className="group absolute right-6 top-20 z-30 hidden lg:block">
+    <div className="group absolute right-6 top-12 z-30 hidden lg:block">
       <button
         type="button"
         className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/8 px-4 py-2 font-14-md text-white/70 transition-colors hover:border-highlight/45 hover:bg-highlight/10 hover:text-highlight"
