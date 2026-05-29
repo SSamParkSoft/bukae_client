@@ -24,7 +24,21 @@ export interface ReferenceTemplateFrameworkBlock {
 }
 
 export interface ReferenceTemplateSceneTransition {
-  type: 'cut' | 'fade' | 'slide' | 'zoom' | 'hold' | 'unknown'
+  type:
+    | 'cut'
+    | 'jump_cut'
+    | 'match_cut'
+    | 'fade'
+    | 'dissolve'
+    | 'slide'
+    | 'wipe'
+    | 'zoom'
+    | 'whip_pan'
+    | 'flash'
+    | 'glitch'
+    | 'mask'
+    | 'hold'
+    | 'unknown'
   label: string
   evidence: string
   confidence: number
