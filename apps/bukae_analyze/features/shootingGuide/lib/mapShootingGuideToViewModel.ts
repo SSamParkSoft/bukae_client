@@ -73,14 +73,9 @@ export function mapShootingGuideToViewModel(domain: ShootingGuide): ShootingGuid
         toContentItem('카메라', scene.cameraAction),
         toContentItem('전환', scene.transition),
         toContentItem('필수 노출', scene.mustShow),
-        toContentItem('금지 연출', scene.forbiddenMoves),
       ]),
       audioScriptItems: compactItems([
         toContentItem('나레이션', scene.audioNarration ?? scene.audioScript),
-        (() => {
-          const item = toContentItem('필수 멘트', scene.mustSay)
-          return item ? { ...item, withBullet: true } : null
-        })(),
       ]),
       subtitleScriptItems: compactItems([
         toContentItem('자막', scene.subtitleText ?? scene.subtitleScript),

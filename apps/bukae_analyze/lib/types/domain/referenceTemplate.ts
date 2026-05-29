@@ -20,6 +20,14 @@ export interface ReferenceTemplateFrameworkBlock {
   blockId: string
   title: string
   body: string
+  transition?: ReferenceTemplateSceneTransition
+}
+
+export interface ReferenceTemplateSceneTransition {
+  type: 'cut' | 'fade' | 'slide' | 'zoom' | 'hold' | 'unknown'
+  label: string
+  evidence: string
+  confidence: number
 }
 
 export interface ReferenceTemplatePreparationResult {

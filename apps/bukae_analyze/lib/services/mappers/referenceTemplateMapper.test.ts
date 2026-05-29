@@ -32,4 +32,34 @@ describe('mapReferenceTemplatePreparation', () => {
       ].join('\n'),
     }])
   })
+
+  it('preserves scene transition analysis when provided', () => {
+    const preparation = mapReferenceTemplatePreparation({
+      preparationId: 'prep-a',
+      status: 'COMPLETED',
+      slots: [],
+      displayFramework: {
+        scenes: [{
+          sceneId: 'scene-1',
+          role: 'hook',
+          subtitle: '자막',
+          transition: {
+            type: 'slide',
+            label: '화면이 오른쪽으로 밀리듯 바뀌는 전환',
+            evidence: '다음 화면이 옆에서 들어옵니다.',
+            confidence: 0.76,
+          },
+        }],
+      },
+      sourceMappings: [],
+      generationContext: null,
+    })
+
+    expect(preparation.result?.displayFramework[0]?.transition).toEqual({
+      type: 'slide',
+      label: '화면이 오른쪽으로 밀리듯 바뀌는 전환',
+      evidence: '다음 화면이 옆에서 들어옵니다.',
+      confidence: 0.76,
+    })
+  })
 })

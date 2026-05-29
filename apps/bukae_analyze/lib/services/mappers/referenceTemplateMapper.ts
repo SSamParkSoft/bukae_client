@@ -3,6 +3,7 @@ import type {
   ReferenceTemplateFrameworkBlock,
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationStatus,
+  ReferenceTemplateSceneTransition,
   ReferenceTemplateSlot,
 } from '@/lib/types/domain'
 
@@ -50,10 +51,36 @@ function mapFrameworkBlock(
   block: Record<string, unknown>,
   index: number
 ): ReferenceTemplateFrameworkBlock {
+  const transition = mapSceneTransition(block.transition)
+
   return {
     blockId: readString(block, ['blockId', 'block_id', 'id'], `framework-${index + 1}`),
     title: readString(block, ['title'], `프레임워크 ${index + 1}`),
     body: readString(block, ['body', 'text', 'content']),
+    ...(transition ? { transition } : {}),
+  }
+}
+
+function mapSceneTransition(value: unknown): ReferenceTemplateSceneTransition | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined
+  }
+
+  const record = value as Record<string, unknown>
+  const type = readString(record, ['type', 'transitionType', 'transition_type'], 'unknown')
+  const allowedType: ReferenceTemplateSceneTransition['type'] =
+    type === 'cut' || type === 'fade' || type === 'slide' || type === 'zoom' || type === 'hold'
+      ? type
+      : 'unknown'
+  const confidence = typeof record.confidence === 'number'
+    ? Math.max(0, Math.min(1, record.confidence))
+    : 0
+
+  return {
+    type: allowedType,
+    label: readString(record, ['label'], '전환 방식 판단 불가'),
+    evidence: readString(record, ['evidence', 'reason']),
+    confidence,
   }
 }
 
@@ -86,11 +113,15 @@ function mapDisplayFramework(value: unknown): ReferenceTemplateFrameworkBlock[] 
     const record = value as Record<string, unknown>
     const scenes = readRecordArray(record.scenes)
     if (scenes.length > 0) {
-      return scenes.map((scene, index) => ({
-        blockId: readString(scene, ['sceneId', 'scene_id', 'id'], `scene-${index + 1}`),
-        title: readString(scene, ['role', 'title'], `Scene ${index + 1}`),
-        body: buildSceneFrameworkBody(scene),
-      }))
+      return scenes.map((scene, index) => {
+        const transition = mapSceneTransition(scene.transition)
+        return {
+          blockId: readString(scene, ['sceneId', 'scene_id', 'id'], `scene-${index + 1}`),
+          title: readString(scene, ['role', 'title'], `Scene ${index + 1}`),
+          body: buildSceneFrameworkBody(scene),
+          ...(transition ? { transition } : {}),
+        }
+      })
     }
   }
 
