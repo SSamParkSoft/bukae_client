@@ -48,7 +48,23 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function asString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
+  return typeof value === 'string' ? unwrapStringifiedList(value) : ''
+}
+
+function unwrapStringifiedList(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return value
+
+  try {
+    const parsed = JSON.parse(trimmed.replaceAll("'", '"')) as unknown
+    if (!Array.isArray(parsed)) return value
+    return parsed
+      .map((item) => typeof item === 'string' ? item.trim() : '')
+      .filter(Boolean)
+      .join(' ')
+  } catch {
+    return value
+  }
 }
 
 function asNumber(value: unknown): number {
