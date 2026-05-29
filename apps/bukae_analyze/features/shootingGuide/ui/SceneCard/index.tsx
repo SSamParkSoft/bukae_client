@@ -35,7 +35,7 @@ export function SceneCard({ scene }: SceneCardProps) {
         description={scene.description}
       />
       <div className="flex">
-        <div className="w-full p-6 space-y-10">
+        <div className="w-3/5 p-6 space-y-10">
           <SceneContentItem title="비주얼 촬영 가이드" items={scene.visualGuideItems} columns={2} />
           <div className="h-px bg-white/20" />
           <div className="flex gap-10 items-stretch">
@@ -47,6 +47,9 @@ export function SceneCard({ scene }: SceneCardProps) {
               <SceneContentItem title="자막 스크립트" items={scene.subtitleScriptItems} />
             </div>
           </div>
+        </div>
+        <div className="w-2/5 p-6 bg-white/20">
+          <SceneContentItem title="AI 촬영감독 코멘트" items={scene.planningBasisItems} />
         </div>
       </div>
     </div>
