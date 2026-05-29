@@ -150,6 +150,17 @@ const steps = [
       height: 940,
     },
   },
+  {
+    id: 'workflow-pdf-download',
+    title: 'PDF로 저장',
+    description: '완성된 촬영가이드와 스크립트는 PDF로 저장해 촬영 현장이나 팀 공유용으로 바로 활용할 수 있습니다.',
+    image: {
+      src: '/bukae_capture/bukae-ai-pdfwebp.webp',
+      alt: 'Bukae(부캐) 촬영가이드와 스크립트를 PDF로 저장하는 화면',
+      width: 1928,
+      height: 950,
+    },
+  },
 ]
 
 function createVisitorId(): string {
