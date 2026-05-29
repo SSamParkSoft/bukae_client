@@ -1,8 +1,8 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { FileText, FileWarning } from 'lucide-react'
+import { Download, FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
@@ -11,7 +11,9 @@ import { useShootingGuideGenerationBootstrap } from '@/features/shootingGuide/ho
 import { getGenerationFailureDetail } from '@/features/shootingGuide/lib/generationState'
 import { getShootingGuideErrorActions } from '@/features/shootingGuide/lib/shootingGuideErrorActions'
 import { resolveShootingGuidePageState } from '@/features/shootingGuide/lib/shootingGuidePageState'
+import { buildShootingGuidePrintHtml } from '@/features/shootingGuide/lib/shootingGuidePrintDocument'
 import { buildFeedbackUrl } from '@/lib/utils/feedbackUrl'
+import { getGenerationArtifactContent } from '@/lib/services/generationArtifacts'
 import { SceneCard } from './SceneCard'
 import type { Generation } from '@/lib/types/domain'
 import type { ResolvedAppError } from '@/lib/errors/appError'
@@ -36,6 +38,7 @@ export function ShootingGuidePageClient({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const queryString = searchParams.toString()
+  const [isDownloadingDocument, setIsDownloadingDocument] = useState(false)
   const {
     activeGenerationRequestId,
     storedGenerationRequestId,
@@ -101,12 +104,31 @@ export function ShootingGuidePageClient({
       ? [{ label: '버그 신고하기', href: feedbackUrl, external: true }]
       : []),
   ]
-  const documentHref = projectId && activeGenerationRequestId
-    ? `/shooting-guide/document?${new URLSearchParams({
-      projectId,
-      generationRequestId: activeGenerationRequestId,
-    }).toString()}`
-    : null
+  const canDownloadDocument = Boolean(projectId && activeGenerationRequestId)
+
+  const handleDownloadDocument = async () => {
+    if (!projectId || !activeGenerationRequestId || typeof window === 'undefined') {
+      return
+    }
+
+    setIsDownloadingDocument(true)
+    try {
+      const artifact = await getGenerationArtifactContent(projectId, activeGenerationRequestId, 'SCRIPT_MD')
+      const printWindow = window.open('', '_blank')
+      if (!printWindow) {
+        window.alert('팝업이 차단되어 PDF 문서를 열 수 없습니다.')
+        return
+      }
+      printWindow.document.open()
+      printWindow.document.write(buildShootingGuidePrintHtml(artifact.text))
+      printWindow.document.close()
+      printWindow.focus()
+    } catch {
+      window.alert('PDF 문서를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.')
+    } finally {
+      setIsDownloadingDocument(false)
+    }
+  }
 
   if (pageError) {
     return (
@@ -143,15 +165,17 @@ export function ShootingGuidePageClient({
               className="mb-6"
             />
           ) : null}
-          {documentHref ? (
+          {canDownloadDocument ? (
             <div className="mb-6 flex justify-end">
-              <a
-                href={documentHref}
-                className="inline-flex items-center gap-2 rounded-lg bg-white/12 px-4 py-2 font-14-md text-white transition-colors hover:bg-white/18"
+              <button
+                type="button"
+                onClick={handleDownloadDocument}
+                disabled={isDownloadingDocument}
+                className="inline-flex items-center gap-2 rounded-lg bg-white/12 px-4 py-2 font-14-md text-white transition-colors hover:bg-white/18 disabled:cursor-not-allowed disabled:opacity-55"
               >
-                <FileText className="size-4" strokeWidth={1.8} aria-hidden />
-                문서로 보기
-              </a>
+                <Download className="size-4" strokeWidth={1.8} aria-hidden />
+                {isDownloadingDocument ? '문서 준비 중' : 'PDF 다운로드'}
+              </button>
             </div>
           ) : null}
           {viewModel.scenes.map((scene) => (
