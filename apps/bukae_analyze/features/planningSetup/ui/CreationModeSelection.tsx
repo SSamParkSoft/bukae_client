@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { FileStack, Sparkles } from 'lucide-react'
 import type { CreationMode } from '@/lib/types/domain'
 
@@ -10,6 +11,12 @@ export function CreationModeSelection({
   selectedMode: CreationMode | null
   onSelect: (mode: CreationMode) => void
 }) {
+  const [isHydrated, setIsHydrated] = useState(false)
+
+  useEffect(() => {
+    setIsHydrated(true)
+  }, [])
+
   return (
     <section className="mx-6 mb-10">
       <div className="mb-5 flex items-end justify-between gap-4">
@@ -22,8 +29,9 @@ export function CreationModeSelection({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <button
           type="button"
+          disabled={!isHydrated}
           onClick={() => onSelect('reference_template')}
-          className={`group min-h-[220px] rounded-lg border p-6 text-left transition-colors ${
+          className={`group min-h-[220px] rounded-lg border p-6 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             selectedMode === 'reference_template'
               ? 'border-highlight bg-highlight/15'
               : 'border-white/15 bg-white/8 hover:border-white/35 hover:bg-white/12'
