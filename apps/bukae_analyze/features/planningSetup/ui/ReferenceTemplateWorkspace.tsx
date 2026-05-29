@@ -125,8 +125,8 @@ export function ReferenceTemplateWorkspace({
         <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(320px,0.85fr)_minmax(420px,1.15fr)]">
         <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
           <div className="mb-5 shrink-0">
-            <p className="font-16-md text-highlight">가변영역 입력</p>
-            <h2 className="mt-1 font-24-md text-white">바꿀 부분만 채워주세요</h2>
+            <p className="font-16-md text-highlight">바꿀 항목 입력</p>
+            <h2 className="mt-1 font-24-md text-white">제작할 영상에 맞게 변경이 필요해요</h2>
           </div>
 
           <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
@@ -141,9 +141,9 @@ export function ReferenceTemplateWorkspace({
               />
             )) : (
               <div className="rounded-lg border border-dashed border-white/15 px-5 py-8 text-center">
-                <p className="font-16-md text-white">아직 추출된 가변영역이 없습니다.</p>
+                <p className="font-16-md text-white">아직 바꿀 항목이 없습니다.</p>
                 <p className="mt-2 font-14-rg leading-5 text-white/50">
-                  템플릿 준비가 완료되면 AI 슬롯이 표시됩니다. 오른쪽 문장을 드래그해 직접 슬롯을 추가할 수도 있습니다.
+                  템플릿 준비가 완료되면 AI가 찾은 항목이 표시됩니다. 오른쪽 문장을 드래그해 직접 추가할 수도 있습니다.
                 </p>
               </div>
             )}
@@ -154,7 +154,7 @@ export function ReferenceTemplateWorkspace({
           <div className="mb-5 shrink-0">
             <div>
               <p className="font-16-md text-highlight">자막과 씬 프레임워크</p>
-              <h2 className="mt-1 font-24-md text-white">선택한 문장을 가변영역으로 추가</h2>
+              <h2 className="mt-1 font-24-md text-white">선택한 문장을 바꿀 항목으로 추가</h2>
             </div>
           </div>
 
@@ -192,7 +192,7 @@ export function ReferenceTemplateWorkspace({
               }}
             >
               <Plus className="size-4" strokeWidth={1.8} aria-hidden />
-              가변영역으로 추가
+              바꿀 항목으로 추가
             </button>
           ) : null}
         </div>

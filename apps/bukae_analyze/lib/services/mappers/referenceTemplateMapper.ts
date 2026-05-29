@@ -87,7 +87,7 @@ function mapSceneTransition(value: unknown): ReferenceTemplateSceneTransition | 
 function mapSlot(slot: Record<string, unknown>, index: number): ReferenceTemplateSlot {
   return {
     slotId: readString(slot, ['slotId', 'slot_id', 'id'], `ai-slot-${index + 1}`),
-    label: readString(slot, ['label', 'name'], `가변영역 ${index + 1}`),
+    label: readString(slot, ['label', 'name'], `바꿀 항목 ${index + 1}`),
     guide: readString(slot, ['guide', 'placeholder'], '변경할 내용을 입력해주세요.'),
     originalText: readString(slot, ['originalText', 'original_text']),
     source: 'ai',

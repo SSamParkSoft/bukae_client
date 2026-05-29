@@ -171,7 +171,7 @@ export function useAiPlanningStepAdvance(
     const referenceTemplatePayload = buildReferenceTemplateGenerationPayload(draft)
 
     const nextSession = await postPlanningMessage(projectId, {
-      message: '레퍼런스 템플릿 가변영역 입력을 planning 입력으로 제출합니다.',
+      message: '레퍼런스 템플릿 바꿀 항목 입력을 planning 입력으로 제출합니다.',
       messageType: 'reference_template_slot_values',
       payload: {
         event_type: 'reference_template_slot_values',

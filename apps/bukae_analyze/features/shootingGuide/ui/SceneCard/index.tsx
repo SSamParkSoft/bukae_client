@@ -4,19 +4,14 @@ import { SceneContentItem } from './SceneContentItem'
 function SceneCardHeader({
   sceneLabel,
   durationLabel,
-  description,
 }: {
   sceneLabel: string
   durationLabel: string
-  description: string
 }) {
   return (
     <div className="flex items-center justify-between px-6 py-4 border-b border-white/20">
       <span className="font-medium text-white bg-white/10 rounded-lg px-6 py-4" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
         {sceneLabel}&nbsp;&nbsp;({durationLabel})
-      </span>
-      <span className="tracking-[-0.04em] leading-[1.6] text-highlight bg-white/20 rounded-md px-4 py-2" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
-        {description}
       </span>
     </div>
   )
@@ -32,7 +27,6 @@ export function SceneCard({ scene }: SceneCardProps) {
       <SceneCardHeader
         sceneLabel={scene.sceneLabel}
         durationLabel={scene.durationLabel}
-        description={scene.description}
       />
       <div className="flex">
         <div className="w-3/5 p-6 space-y-10">

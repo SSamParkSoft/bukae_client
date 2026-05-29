@@ -55,6 +55,14 @@ function toContentItem(
   }
 }
 
+function toRequiredContentItem(
+  label: string,
+  value: string | string[] | undefined,
+  fallbackLabel: string
+): ShootingSceneContentItemViewModel {
+  return toContentItem(label, value) ?? { label, lines: [fallbackLabel], muted: true }
+}
+
 function compactItems(
   items: Array<ShootingSceneContentItemViewModel | null>
 ): ShootingSceneContentItemViewModel[] {
@@ -75,10 +83,10 @@ export function mapShootingGuideToViewModel(domain: ShootingGuide): ShootingGuid
         toContentItem('필수 노출', scene.mustShow),
       ]),
       audioScriptItems: compactItems([
-        toContentItem('나레이션', scene.audioNarration ?? scene.audioScript),
+        toRequiredContentItem('나레이션', scene.audioNarration ?? scene.audioScript, '나레이션이 없는 구간이에요'),
       ]),
       subtitleScriptItems: compactItems([
-        toContentItem('자막', scene.subtitleText ?? scene.subtitleScript),
+        toRequiredContentItem('자막', scene.subtitleText ?? scene.subtitleScript, '자막이 없는 구간이에요'),
       ]),
       planningBasisItems: compactItems([
         (() => {

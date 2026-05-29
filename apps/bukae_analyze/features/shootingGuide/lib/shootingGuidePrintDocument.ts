@@ -93,8 +93,33 @@ function renderMarkdownDocumentToHtml(text: string) {
   return html.join('\n')
 }
 
+function removeForbiddenDirectionBlocks(markdown: string) {
+  const lines = markdown.split('\n')
+  const kept: string[] = []
+  let skippingForbiddenItems = false
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (/^[-*]\s*금지\s*연출\s*:?\s*$/.test(trimmed)) {
+      skippingForbiddenItems = true
+      continue
+    }
+
+    if (skippingForbiddenItems) {
+      if (/^\s{2,}[-*]\s+/.test(line)) {
+        continue
+      }
+      skippingForbiddenItems = false
+    }
+
+    kept.push(line)
+  }
+
+  return kept.join('\n')
+}
+
 export function buildShootingGuidePrintHtml(markdown: string) {
-  const documentHtml = renderMarkdownDocumentToHtml(markdown.trim())
+  const documentHtml = renderMarkdownDocumentToHtml(removeForbiddenDirectionBlocks(markdown).trim())
 
   return `<!doctype html>
 <html lang="ko">

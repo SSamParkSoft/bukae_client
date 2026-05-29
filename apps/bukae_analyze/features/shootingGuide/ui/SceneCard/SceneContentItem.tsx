@@ -30,9 +30,9 @@ export function SceneContentItem({ title, items, columns = 1 }: SceneContentItem
               <ul className={`min-w-0 list-none ${item.withLeading ? 'space-y-3' : 'space-y-1'}`} role="list">
                 {item.lines.map((line, index) => (
                   <li key={`${item.label}-${index}`} className="flex gap-2">
-                    <span className="shrink-0 select-none text-white/80" aria-hidden>•</span>
+                    <span className={`shrink-0 select-none ${item.muted ? 'text-white/45' : 'text-white/80'}`} aria-hidden>•</span>
                     <span
-                      className="min-w-0 flex-1 whitespace-pre-line tracking-[-0.04em] leading-[1.8] text-white"
+                      className={`min-w-0 flex-1 whitespace-pre-line tracking-[-0.04em] leading-[1.8] ${item.muted ? 'text-white/55' : 'text-white'}`}
                       style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}
                     >
                       {line}
@@ -45,7 +45,7 @@ export function SceneContentItem({ title, items, columns = 1 }: SceneContentItem
                 {item.lines.map((line, index) => (
                   <p
                     key={`${item.label}-${index}`}
-                    className="whitespace-pre-line tracking-[-0.04em] leading-[1.6] text-white"
+                    className={`whitespace-pre-line tracking-[-0.04em] leading-[1.6] ${item.muted ? 'text-white/55' : 'text-white'}`}
                     style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}
                   >
                     {line}

@@ -6,7 +6,7 @@ export default function AiPlanningLoading() {
     <div className="pt-10">
       <PageTitle
         title="AI 기획"
-        description="레퍼런스 영상 분석을 바탕으로 질문에 답해 주세요. AI가 다음 영상의 기획 방향을 제안해 드릴게요."
+        description="레퍼런스 영상의 자막과 장면 구조를 바탕으로, 바꿀 항목만 입력해 새 촬영가이드와 자막을 만들어드려요."
       />
       <div className="mx-6 mt-6 mb-10 h-px bg-white/40" />
       <PlanningSessionLoading />

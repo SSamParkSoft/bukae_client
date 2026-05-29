@@ -9,6 +9,7 @@ import type { Generation } from '@/lib/types/domain'
 import { noIndexMetadata } from '@/lib/seo'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
 import { ShootingGuidePageClient } from '@/features/shootingGuide'
+import { ShootingGuideDocumentDownloadButton } from '@/features/shootingGuide/ui/ShootingGuideDocumentDownloadButton'
 import type { FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
 
 export const metadata: Metadata = {
@@ -21,6 +22,12 @@ type ShootingGuideSearchParams = Promise<{
   generationRequestId?: string | string[]
   projectId?: string | string[]
 }>
+
+interface ResolvedShootingGuideSearchParams {
+  briefVersionId: string | null
+  generationRequestId: string | null
+  projectId: string | null
+}
 
 const SHOOTING_GUIDE_FEEDBACK_PROMPT: FeedbackPromptContent = {
   promptId: 'shooting-guide',
@@ -40,14 +47,15 @@ function ShootingGuideContentLoading() {
 }
 
 async function ShootingGuideContent({
-  searchParams,
+  resolvedSearchParams,
 }: {
-  searchParams: ShootingGuideSearchParams
+  resolvedSearchParams: ResolvedShootingGuideSearchParams
 }) {
-  const { briefVersionId, generationRequestId, projectId } = await searchParams
-  const resolvedBriefVersionId = resolveSingleSearchParam(briefVersionId)
-  const resolvedProjectId = resolveSingleSearchParam(projectId)
-  const resolvedGenerationRequestId = resolveSingleSearchParam(generationRequestId)
+  const {
+    briefVersionId: resolvedBriefVersionId,
+    projectId: resolvedProjectId,
+    generationRequestId: resolvedGenerationRequestId,
+  } = resolvedSearchParams
   const accessToken = await getServerAccessToken()
 
   let generation: Generation | null = null
@@ -77,19 +85,32 @@ async function ShootingGuideContent({
   )
 }
 
-export default function ShootingGuidePage({
+export default async function ShootingGuidePage({
   searchParams,
 }: {
   searchParams: ShootingGuideSearchParams
 }) {
+  const { briefVersionId, generationRequestId, projectId } = await searchParams
+  const resolvedSearchParams = {
+    briefVersionId: resolveSingleSearchParam(briefVersionId),
+    projectId: resolveSingleSearchParam(projectId),
+    generationRequestId: resolveSingleSearchParam(generationRequestId),
+  }
+
   return (
     <div className="px-8 pt-10 pb-16 space-y-4">
       <PageTitle
         title="촬영가이드 & 스크립트"
         description="분석 결과를 바탕으로 촬영 가이드와 스크립트를 제공해요."
+        action={(
+          <ShootingGuideDocumentDownloadButton
+            projectId={resolvedSearchParams.projectId}
+            generationRequestId={resolvedSearchParams.generationRequestId}
+          />
+        )}
       />
       <Suspense fallback={<ShootingGuideContentLoading />}>
-        <ShootingGuideContent searchParams={searchParams} />
+        <ShootingGuideContent resolvedSearchParams={resolvedSearchParams} />
       </Suspense>
     </div>
   )
