@@ -30,10 +30,10 @@ export function SceneCard({ scene }: SceneCardProps) {
       />
       <div className="flex">
         <div className="w-3/5 p-6 space-y-10">
-          <SceneContentItem title="비주얼 촬영 가이드" items={scene.visualGuideItems} columns={2} />
+          <SceneContentItem title="AI 추천 촬영가이드" items={scene.visualGuideItems} columns={2} />
           <div className="h-px bg-white/20" />
           <div>
-            <SceneContentItem title="오디오 스크립트" items={scene.audioScriptItems} />
+            <SceneContentItem title="AI 추천 스크립트" items={scene.audioScriptItems} />
           </div>
         </div>
         <div className="w-2/5 p-6 bg-white/20">
