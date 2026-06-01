@@ -3,7 +3,7 @@
 import { Fragment, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { FileWarning, Plus } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
-import type { ReferenceTemplateSlot } from '@/lib/types/domain'
+import type { ReferenceTemplateFrameworkBlock, ReferenceTemplateSlot } from '@/lib/types/domain'
 import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
 import {
   buildReferenceTemplatePlaceholderCandidates,
@@ -11,8 +11,87 @@ import {
 } from '../lib/referenceTemplateFrameworkPlaceholders'
 
 const SLOT_PLACEHOLDER_PATTERN = /(\[[^\[\]\n]{1,24}\])/g
+const SCROLL_AREA_CLASSNAME = 'min-h-0 flex-1 space-y-4 overflow-y-scroll pr-2 [scrollbar-color:rgba(255,255,255,0.24)_rgba(255,255,255,0.06)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/6'
 
-function renderFrameworkBody(body: string, slotPlaceholderCandidates: Set<string>) {
+function normalizePlaceholderToken(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  const innerText = trimmed.replace(/^\[|\]$/g, '').trim()
+  if (!innerText) return null
+
+  return `[${innerText}]`
+}
+
+function formatNumberedPlaceholder(token: string, occurrence: number, total: number): string {
+  if (total <= 1) return token
+
+  const innerText = token.replace(/^\[|\]$/g, '').trim()
+  return `[${innerText} ${occurrence}]`
+}
+
+function countFrameworkPlaceholders(
+  framework: ReferenceTemplateFrameworkBlock[],
+  slotPlaceholderCandidates: Set<string>
+): Map<string, number> {
+  const totals = new Map<string, number>()
+
+  framework.forEach((block) => {
+    block.body.split(SLOT_PLACEHOLDER_PATTERN).forEach((part) => {
+      if (!isReferenceTemplatePlaceholder(part, slotPlaceholderCandidates)) return
+      totals.set(part, (totals.get(part) ?? 0) + 1)
+    })
+  })
+
+  return totals
+}
+
+function getSlotPlaceholderTokens(slot: ReferenceTemplateSlot): string[] {
+  return [slot.label, slot.originalText]
+    .map(normalizePlaceholderToken)
+    .filter((token): token is string => Boolean(token))
+}
+
+function filterSlotsForFramework(
+  slots: ReferenceTemplateSlot[],
+  framework: ReferenceTemplateFrameworkBlock[]
+): ReferenceTemplateSlot[] {
+  const frameworkText = framework.map((block) => block.body).join('\n')
+  if (!frameworkText.trim()) return slots
+
+  const aiMatches = slots.filter((slot) => (
+    slot.source === 'custom' ||
+    getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token))
+  ))
+
+  return aiMatches.some((slot) => slot.source === 'ai') ? aiMatches : slots
+}
+
+function buildSlotDisplayLabels(slots: ReferenceTemplateSlot[]): Map<string, string> {
+  const baseLabels = slots.map((slot) => normalizePlaceholderToken(slot.label) ?? slot.label)
+  const totals = baseLabels.reduce((acc, label) => {
+    acc.set(label, (acc.get(label) ?? 0) + 1)
+    return acc
+  }, new Map<string, number>())
+  const occurrences = new Map<string, number>()
+  const labels = new Map<string, string>()
+
+  slots.forEach((slot, index) => {
+    const baseLabel = baseLabels[index] ?? slot.label
+    const occurrence = (occurrences.get(baseLabel) ?? 0) + 1
+    occurrences.set(baseLabel, occurrence)
+    labels.set(slot.slotId, formatNumberedPlaceholder(baseLabel, occurrence, totals.get(baseLabel) ?? 1))
+  })
+
+  return labels
+}
+
+function renderFrameworkBody(
+  body: string,
+  slotPlaceholderCandidates: Set<string>,
+  placeholderTotals: Map<string, number>,
+  placeholderOccurrences: Map<string, number>
+) {
   return body.split(SLOT_PLACEHOLDER_PATTERN).map((part, index) => {
     const isPlaceholder = isReferenceTemplatePlaceholder(part, slotPlaceholderCandidates)
     SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
@@ -21,12 +100,16 @@ function renderFrameworkBody(body: string, slotPlaceholderCandidates: Set<string
       return <Fragment key={`${part}-${index}`}>{part}</Fragment>
     }
 
+    const occurrence = (placeholderOccurrences.get(part) ?? 0) + 1
+    placeholderOccurrences.set(part, occurrence)
+    const displayToken = formatNumberedPlaceholder(part, occurrence, placeholderTotals.get(part) ?? 1)
+
     return (
       <span
-        key={`${part}-${index}`}
+        key={`${part}-${index}-${occurrence}`}
         className="mx-0.5 inline-flex translate-y-[-1px] rounded-md border border-highlight/35 bg-highlight/14 px-1.5 py-0.5 font-15-md leading-5 text-highlight"
       >
-        {part}
+        {displayToken}
       </span>
     )
   })
@@ -34,16 +117,18 @@ function renderFrameworkBody(body: string, slotPlaceholderCandidates: Set<string
 
 function SlotInput({
   slot,
+  displayLabel,
   value,
   onChange,
 }: {
   slot: ReferenceTemplateSlot
+  displayLabel: string
   value: string
   onChange: (value: string) => void
 }) {
   return (
     <label className="block rounded-lg border border-white/10 bg-white/8 p-4">
-      <span className="font-16-md text-white">{slot.label}</span>
+      <span className="font-16-md text-white">{displayLabel}</span>
       {slot.originalText ? (
         <span className="mt-1 block font-14-rg leading-5 text-white/45">
           원문: {slot.originalText}
@@ -84,9 +169,13 @@ export function ReferenceTemplateWorkspace({
     ...(draft?.aiSlots ?? []),
     ...(draft?.customSlots ?? []),
   ]
+  const visibleSlots = filterSlotsForFramework(slots, framework)
   const hasFramework = framework.length > 0
   const isFailed = draft?.selectedCreationMode === 'reference_template' && draft.status === 'failed'
-  const slotPlaceholderCandidates = buildReferenceTemplatePlaceholderCandidates(slots)
+  const slotPlaceholderCandidates = buildReferenceTemplatePlaceholderCandidates(visibleSlots)
+  const placeholderTotals = countFrameworkPlaceholders(framework, slotPlaceholderCandidates)
+  const placeholderOccurrences = new Map<string, number>()
+  const slotDisplayLabels = buildSlotDisplayLabels(visibleSlots)
 
   function captureSelection(event: ReactMouseEvent<HTMLDivElement>) {
     const selection = window.getSelection()?.toString().trim() ?? ''
@@ -122,34 +211,7 @@ export function ReferenceTemplateWorkspace({
       ) : null}
 
       {isFailed ? null : (
-        <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(320px,0.85fr)_minmax(420px,1.15fr)]">
-        <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
-          <div className="mb-5 shrink-0">
-            <p className="font-16-md text-highlight">바꿀 항목 입력</p>
-            <h2 className="mt-1 font-24-md text-white">제작할 영상에 맞게 변경이 필요해요</h2>
-          </div>
-
-          <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
-            {isLoading ? (
-              <ReferenceTemplateLoadingState />
-            ) : slots.length > 0 ? slots.map((slot) => (
-              <SlotInput
-                key={slot.slotId}
-                slot={slot}
-                value={draft?.slotValues[slot.slotId] ?? ''}
-                onChange={(value) => onSlotValueChange(slot.slotId, value)}
-              />
-            )) : (
-              <div className="rounded-lg border border-dashed border-white/15 px-5 py-8 text-center">
-                <p className="font-16-md text-white">아직 바꿀 항목이 없습니다.</p>
-                <p className="mt-2 font-14-rg leading-5 text-white/50">
-                  템플릿 준비가 완료되면 AI가 찾은 항목이 표시됩니다. 오른쪽 문장을 드래그해 직접 추가할 수도 있습니다.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
+        <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(420px,1.15fr)_minmax(320px,0.85fr)]">
         <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
           <div className="mb-5 shrink-0">
             <div>
@@ -160,7 +222,7 @@ export function ReferenceTemplateWorkspace({
 
           <div
             onMouseUp={captureSelection}
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1"
+            className={SCROLL_AREA_CLASSNAME}
           >
             {isLoading ? (
               <ReferenceTemplateLoadingState />
@@ -168,7 +230,12 @@ export function ReferenceTemplateWorkspace({
               <article key={block.blockId} className="rounded-lg bg-black/20 p-4">
                 <h3 className="font-18-md text-white">{block.title}</h3>
                 <p className="mt-3 whitespace-pre-wrap font-16-rg leading-7 text-white/72">
-                  {renderFrameworkBody(block.body, slotPlaceholderCandidates)}
+                  {renderFrameworkBody(
+                    block.body,
+                    slotPlaceholderCandidates,
+                    placeholderTotals,
+                    placeholderOccurrences
+                  )}
                 </p>
               </article>
             )) : (
@@ -195,6 +262,34 @@ export function ReferenceTemplateWorkspace({
               바꿀 항목으로 추가
             </button>
           ) : null}
+        </div>
+
+        <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
+          <div className="mb-5 shrink-0">
+            <p className="font-16-md text-highlight">바꿀 항목 입력</p>
+            <h2 className="mt-1 font-24-md text-white">제작할 영상에 맞게 변경이 필요해요</h2>
+          </div>
+
+          <div className={SCROLL_AREA_CLASSNAME}>
+            {isLoading ? (
+              <ReferenceTemplateLoadingState />
+            ) : visibleSlots.length > 0 ? visibleSlots.map((slot) => (
+              <SlotInput
+                key={slot.slotId}
+                slot={slot}
+                displayLabel={slotDisplayLabels.get(slot.slotId) ?? slot.label}
+                value={draft?.slotValues[slot.slotId] ?? ''}
+                onChange={(value) => onSlotValueChange(slot.slotId, value)}
+              />
+            )) : (
+              <div className="rounded-lg border border-dashed border-white/15 px-5 py-8 text-center">
+                <p className="font-16-md text-white">아직 바꿀 항목이 없습니다.</p>
+                <p className="mt-2 font-14-rg leading-5 text-white/50">
+                  템플릿 준비가 완료되면 AI가 찾은 항목이 표시됩니다. 왼쪽 문장을 드래그해 직접 추가할 수도 있습니다.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
         </div>
       )}

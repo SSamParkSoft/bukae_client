@@ -132,10 +132,19 @@ function buildSceneFrameworkBody(scene: Record<string, unknown>): string {
   const explicitBody = readString(scene, ['body', 'text', 'content'])
   if (explicitBody) return explicitBody
 
+  const scriptSource = readString(scene, ['scriptSource', 'script_source']).toLowerCase()
+  const displayScript = readString(scene, ['displayScript', 'display_script'])
+  const scriptField = readString(scene, ['script'])
   const subtitle = readString(scene, ['subtitle'])
   const spokenTranscript = readString(scene, ['spokenTranscript', 'spoken_transcript'])
-  const script = readString(scene, ['script', 'displayScript', 'display_script']) || spokenTranscript || subtitle
   const visualSummary = readString(scene, ['visualSummary', 'visual_summary'])
+  const script = selectSceneScript({
+    scriptSource,
+    displayScript,
+    scriptField,
+    spokenTranscript,
+    subtitle,
+  })
   const lines = [
     script ? `스크립트: ${script}` : '',
     visualSummary && !script ? `화면: ${visualSummary}` : '',
@@ -144,11 +153,68 @@ function buildSceneFrameworkBody(scene: Record<string, unknown>): string {
   return lines.join('\n')
 }
 
+function selectSceneScript({
+  scriptSource,
+  displayScript,
+  scriptField,
+  spokenTranscript,
+  subtitle,
+}: {
+  scriptSource: string
+  displayScript: string
+  scriptField: string
+  spokenTranscript: string
+  subtitle: string
+}): string {
+  if (scriptSource === 'scene_context') return ''
+  if (scriptSource === 'narration') {
+    return spokenTranscript || displayScript || scriptField
+  }
+  if (scriptSource === 'subtitle') {
+    return displayScript || scriptField || subtitle
+  }
+
+  return displayScript || scriptField || spokenTranscript || subtitle
+}
+
+function normalizePlaceholderToken(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  const innerText = trimmed.replace(/^\[|\]$/g, '').trim()
+  if (!innerText) return null
+
+  return `[${innerText}]`
+}
+
+function getSlotPlaceholderTokens(slot: ReferenceTemplateSlot): string[] {
+  return [slot.label, slot.originalText]
+    .map(normalizePlaceholderToken)
+    .filter((token): token is string => Boolean(token))
+}
+
+function filterSlotsForDisplayFramework(
+  slots: ReferenceTemplateSlot[],
+  displayFramework: ReferenceTemplateFrameworkBlock[]
+): ReferenceTemplateSlot[] {
+  const frameworkText = displayFramework.map((block) => block.body).join('\n')
+  if (!frameworkText.trim()) return slots
+
+  const matchedSlots = slots.filter((slot) => (
+    getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token))
+  ))
+
+  return matchedSlots.length > 0 ? matchedSlots : slots
+}
+
 export function mapReferenceTemplatePreparation(
   dto: ReferenceTemplatePreparationResponseDto
 ): ReferenceTemplatePreparation {
   const displayFramework = mapDisplayFramework(dto.displayFramework ?? dto.display_framework)
-  const slots = readRecordArray(dto.slots).map(mapSlot)
+  const slots = filterSlotsForDisplayFramework(
+    readRecordArray(dto.slots).map(mapSlot),
+    displayFramework
+  )
 
   return {
     preparationId: dto.preparationId ?? dto.preparation_id ?? '',
