@@ -153,7 +153,7 @@ export function ReferenceTemplateWorkspace({
         <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
           <div className="mb-5 shrink-0">
             <div>
-              <p className="font-16-md text-highlight">자막과 씬 프레임워크</p>
+              <p className="font-16-md text-highlight">스크립트 프레임워크</p>
               <h2 className="mt-1 font-24-md text-white">선택한 문장을 바꿀 항목으로 추가</h2>
             </div>
           </div>
@@ -175,7 +175,7 @@ export function ReferenceTemplateWorkspace({
               <div className="rounded-lg border border-dashed border-white/15 px-5 py-10 text-center">
                 <p className="font-16-md text-white">표시할 프레임워크가 아직 없습니다.</p>
                 <p className="mt-2 font-14-rg leading-5 text-white/50">
-                  백엔드 preparation이 완료되면 자막 흐름과 씬 구성이 여기에 표시됩니다.
+                  백엔드 preparation이 완료되면 스크립트 흐름과 씬 구성이 여기에 표시됩니다.
                 </p>
               </div>
             )}

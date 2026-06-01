@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mapReferenceTemplatePreparation } from './referenceTemplateMapper'
 
 describe('mapReferenceTemplatePreparation', () => {
-  it('keeps both subtitle and spoken transcript placeholders in scene framework body', () => {
+  it('maps scene framework body to a single source script line', () => {
     const preparation = mapReferenceTemplatePreparation({
       preparationId: 'prep-a',
       status: 'COMPLETED',
@@ -26,11 +26,28 @@ describe('mapReferenceTemplatePreparation', () => {
     expect(preparation.result?.displayFramework).toEqual([{
       blockId: 'scene-1',
       title: 'hook',
-      body: [
-        '자막: [인물/핵심 대상]를 떠난 [팀명/그룹명]',
-        '씬/대사: [인물/핵심 대상]와 [팀명/그룹명]의 이야기를 나누는 걸로 알려져 있는데',
-      ].join('\n'),
+      body: '스크립트: [인물/핵심 대상]와 [팀명/그룹명]의 이야기를 나누는 걸로 알려져 있는데',
     }])
+  })
+
+  it('uses subtitle as the single script when spoken transcript is absent', () => {
+    const preparation = mapReferenceTemplatePreparation({
+      preparationId: 'prep-a',
+      status: 'COMPLETED',
+      slots: [],
+      displayFramework: {
+        scenes: [{
+          sceneId: 'scene-1',
+          role: 'hook',
+          subtitle: '[핵심 상황]만 화면에 보이는 장면',
+          spokenTranscript: '',
+        }],
+      },
+      sourceMappings: [],
+      generationContext: null,
+    })
+
+    expect(preparation.result?.displayFramework[0]?.body).toBe('스크립트: [핵심 상황]만 화면에 보이는 장면')
   })
 
   it('preserves scene transition analysis when provided', () => {

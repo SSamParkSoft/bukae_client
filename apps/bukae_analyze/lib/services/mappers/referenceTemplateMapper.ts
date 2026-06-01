@@ -134,11 +134,11 @@ function buildSceneFrameworkBody(scene: Record<string, unknown>): string {
 
   const subtitle = readString(scene, ['subtitle'])
   const spokenTranscript = readString(scene, ['spokenTranscript', 'spoken_transcript'])
+  const script = readString(scene, ['script', 'displayScript', 'display_script']) || spokenTranscript || subtitle
   const visualSummary = readString(scene, ['visualSummary', 'visual_summary'])
   const lines = [
-    subtitle ? `자막: ${subtitle}` : '',
-    spokenTranscript && spokenTranscript !== subtitle ? `씬/대사: ${spokenTranscript}` : '',
-    visualSummary && !subtitle && !spokenTranscript ? `화면: ${visualSummary}` : '',
+    script ? `스크립트: ${script}` : '',
+    visualSummary && !script ? `화면: ${visualSummary}` : '',
   ].filter(Boolean)
 
   return lines.join('\n')
