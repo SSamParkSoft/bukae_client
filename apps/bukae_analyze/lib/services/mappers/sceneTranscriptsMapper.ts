@@ -20,6 +20,7 @@ export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTran
       spokenTranscript: scene.spokenTranscript,
       onScreenText: scene.onScreenText,
       displayScript: scene.displayScript,
+      scriptSource: scene.scriptSource,
       transcriptAvailability: scene.transcriptAvailability,
       confidence: scene.confidence,
       notes: scene.notes,

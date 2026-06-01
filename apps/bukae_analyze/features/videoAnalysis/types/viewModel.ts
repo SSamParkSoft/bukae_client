@@ -65,6 +65,7 @@ export interface SceneTranscriptItemViewModel {
   spokenTranscript?: string
   onScreenText?: string[]
   visualSummary?: string
+  scriptSource?: string
   hasTranscript: boolean
   confidence?: string
   notes?: string
