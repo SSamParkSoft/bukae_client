@@ -32,14 +32,8 @@ export function SceneCard({ scene }: SceneCardProps) {
         <div className="w-3/5 p-6 space-y-10">
           <SceneContentItem title="비주얼 촬영 가이드" items={scene.visualGuideItems} columns={2} />
           <div className="h-px bg-white/20" />
-          <div className="flex gap-10 items-stretch">
-            <div className="min-w-0 flex-1">
-              <SceneContentItem title="오디오 스크립트" items={scene.audioScriptItems} />
-            </div>
-            <div className="w-px shrink-0 bg-white/20" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <SceneContentItem title="자막 스크립트" items={scene.subtitleScriptItems} />
-            </div>
+          <div>
+            <SceneContentItem title="오디오 스크립트" items={scene.audioScriptItems} />
           </div>
         </div>
         <div className="w-2/5 p-6 bg-white/20">
