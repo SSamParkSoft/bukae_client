@@ -1,7 +1,14 @@
 'use client'
 
-import { Fragment, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { FileWarning, Plus } from 'lucide-react'
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react'
+import { FileWarning, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import type { ReferenceTemplateFrameworkBlock, ReferenceTemplateSlot } from '@/lib/types/domain'
 import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
@@ -11,7 +18,74 @@ import {
 } from '../lib/referenceTemplateFrameworkPlaceholders'
 
 const SLOT_PLACEHOLDER_PATTERN = /(\[[^\[\]\n]{1,24}\])/g
-const SCROLL_AREA_CLASSNAME = 'min-h-0 flex-1 space-y-4 overflow-y-scroll pr-2 [scrollbar-color:rgba(255,255,255,0.24)_rgba(255,255,255,0.06)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/6'
+const SCROLL_AREA_CLASSNAME = 'h-full space-y-4 overflow-y-scroll pr-6 [scrollbar-color:rgba(255,255,255,0.45)_rgba(255,255,255,0.12)] [scrollbar-gutter:stable] [scrollbar-width:auto] [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-2 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-white/45 [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/12'
+const PANEL_CLASSNAME = 'flex h-[calc(100vh-260px)] min-h-[520px] min-w-0 flex-col overflow-hidden rounded-lg border border-white/12 bg-white/6 p-5'
+const SLOT_PILL_CLASSNAME = 'mx-0.5 inline-flex translate-y-[-1px] rounded-md border border-highlight/35 bg-highlight/14 px-1.5 py-0.5 font-15-md leading-5 text-highlight'
+
+function PersistentScrollArea({
+  children,
+  onMouseUp,
+}: {
+  children: ReactNode
+  onMouseUp?: (event: ReactMouseEvent<HTMLDivElement>) => void
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const [thumb, setThumb] = useState({ top: 4, height: 64 })
+
+  function updateThumb() {
+    const element = scrollRef.current
+    if (!element) return
+
+    const { scrollTop, scrollHeight, clientHeight } = element
+    if (scrollHeight <= clientHeight) {
+      setThumb({ top: 4, height: Math.max(48, clientHeight - 8) })
+      return
+    }
+
+    const trackHeight = Math.max(0, clientHeight - 8)
+    const height = Math.max(48, Math.round((clientHeight / scrollHeight) * trackHeight))
+    const maxTop = Math.max(4, trackHeight - height + 4)
+    const top = 4 + Math.round((scrollTop / (scrollHeight - clientHeight)) * (maxTop - 4))
+    setThumb({ top, height })
+  }
+
+  useEffect(() => {
+    updateThumb()
+
+    const element = scrollRef.current
+    if (!element) return
+
+    const resizeObserver = new ResizeObserver(updateThumb)
+    resizeObserver.observe(element)
+
+    return () => resizeObserver.disconnect()
+  }, [children])
+
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={scrollRef}
+        onScroll={updateThumb}
+        onMouseUp={onMouseUp}
+        className={SCROLL_AREA_CLASSNAME}
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute bottom-0 right-0 top-0 w-2 rounded-full bg-white/16"
+      >
+        <div
+          className="absolute left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-highlight/80 shadow-[0_0_12px_rgba(139,255,244,0.28)]"
+          style={{
+            height: thumb.height,
+            top: thumb.top,
+          }}
+        />
+      </div>
+    </div>
+  )
+}
 
 function normalizePlaceholderToken(value: string): string | null {
   const trimmed = value.trim()
@@ -57,7 +131,17 @@ function filterSlotsForFramework(
   framework: ReferenceTemplateFrameworkBlock[]
 ): ReferenceTemplateSlot[] {
   const frameworkText = framework.map((block) => block.body).join('\n')
-  if (!frameworkText.trim()) return slots
+  const frameworkSlotIds = new Set(framework.flatMap((block) => block.slotIds ?? []))
+  if (frameworkSlotIds.size > 0) {
+    return slots.filter((slot) => (
+      slot.source === 'custom'
+        ? Boolean(slot.originalText.trim() && frameworkText.includes(slot.originalText.trim()))
+        : frameworkSlotIds.has(slot.slotId) &&
+          getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token))
+    ))
+  }
+
+  if (!frameworkText.trim()) return slots.filter((slot) => slot.source === 'custom')
 
   const aiMatches = slots.filter((slot) => (
     slot.source === 'custom' ||
@@ -86,28 +170,139 @@ function buildSlotDisplayLabels(slots: ReferenceTemplateSlot[]): Map<string, str
   return labels
 }
 
+function getSlotDisplayText(
+  slot: ReferenceTemplateSlot | undefined,
+  slotDisplayLabels: Map<string, string>,
+  slotValues: Record<string, string>
+) {
+  if (!slot) return ''
+
+  return slotValues[slot.slotId]?.trim() || slotDisplayLabels.get(slot.slotId) || slot.label
+}
+
+function replaceAllLiteral(value: string, search: string, replacement: string): string {
+  if (!search) return value
+
+  return value.split(search).join(replacement)
+}
+
+function buildVisibleFrameworkBody(
+  body: string,
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>
+): string {
+  return slots.reduce((nextBody, slot) => {
+    const replacement = slotValues[slot.slotId]?.trim()
+    if (!replacement) return nextBody
+
+    const candidates = [
+      ...getSlotPlaceholderTokens(slot),
+      slot.originalText.trim(),
+    ].filter(Boolean)
+
+    return candidates.reduce((candidateBody, candidate) => (
+      replaceAllLiteral(candidateBody, candidate, replacement)
+    ), nextBody)
+  }, body)
+}
+
+function findNextCustomTextMatch(
+  text: string,
+  customSlots: ReferenceTemplateSlot[],
+  fromIndex: number
+): { index: number; slot: ReferenceTemplateSlot } | null {
+  let match: { index: number; slot: ReferenceTemplateSlot } | null = null
+
+  customSlots.forEach((slot) => {
+    const value = slot.originalText.trim()
+    if (!value) return
+    const index = text.indexOf(value, fromIndex)
+    if (index < 0) return
+    if (!match || index < match.index || (index === match.index && value.length > match.slot.originalText.length)) {
+      match = { index, slot }
+    }
+  })
+
+  return match
+}
+
+function renderCustomSlotText(
+  part: string,
+  customSlots: ReferenceTemplateSlot[],
+  slotDisplayLabels: Map<string, string>,
+  slotValues: Record<string, string>,
+  keyPrefix: string
+) {
+  if (customSlots.length === 0) return <Fragment key={keyPrefix}>{part}</Fragment>
+
+  const nodes: ReactNode[] = []
+  let cursor = 0
+  let matchIndex = 0
+
+  while (cursor < part.length) {
+    const match = findNextCustomTextMatch(part, customSlots, cursor)
+    if (!match) {
+      nodes.push(<Fragment key={`${keyPrefix}-text-${cursor}`}>{part.slice(cursor)}</Fragment>)
+      break
+    }
+
+    if (match.index > cursor) {
+      nodes.push(<Fragment key={`${keyPrefix}-text-${cursor}`}>{part.slice(cursor, match.index)}</Fragment>)
+    }
+
+    nodes.push(
+      <span
+        key={`${keyPrefix}-custom-${matchIndex}`}
+        className={SLOT_PILL_CLASSNAME}
+      >
+        {getSlotDisplayText(match.slot, slotDisplayLabels, slotValues)}
+      </span>
+    )
+    cursor = match.index + match.slot.originalText.length
+    matchIndex += 1
+  }
+
+  return nodes
+}
+
 function renderFrameworkBody(
   body: string,
+  blockSlotIds: string[] | undefined,
   slotPlaceholderCandidates: Set<string>,
   placeholderTotals: Map<string, number>,
-  placeholderOccurrences: Map<string, number>
+  placeholderOccurrences: Map<string, number>,
+  slots: ReferenceTemplateSlot[],
+  customSlots: ReferenceTemplateSlot[],
+  slotDisplayLabels: Map<string, string>,
+  slotValues: Record<string, string>
 ) {
   return body.split(SLOT_PLACEHOLDER_PATTERN).map((part, index) => {
     const isPlaceholder = isReferenceTemplatePlaceholder(part, slotPlaceholderCandidates)
     SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
 
     if (!isPlaceholder) {
-      return <Fragment key={`${part}-${index}`}>{part}</Fragment>
+      return renderCustomSlotText(part, customSlots, slotDisplayLabels, slotValues, `${part}-${index}`)
     }
 
     const occurrence = (placeholderOccurrences.get(part) ?? 0) + 1
     placeholderOccurrences.set(part, occurrence)
-    const displayToken = formatNumberedPlaceholder(part, occurrence, placeholderTotals.get(part) ?? 1)
+    const blockSlots = blockSlotIds?.length
+      ? blockSlotIds
+        .map((slotId) => slots.find((slot) => slot.slotId === slotId))
+        .filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
+      : slots
+    const matchingSlots = blockSlots.filter((slot) => getSlotPlaceholderTokens(slot).includes(part))
+    const slot = matchingSlots[occurrence - 1] ?? matchingSlots[0]
+    const displayToken = getSlotDisplayText(
+      slot,
+      slotDisplayLabels,
+      slotValues
+    ) || formatNumberedPlaceholder(part, occurrence, placeholderTotals.get(part) ?? 1)
 
     return (
       <span
         key={`${part}-${index}-${occurrence}`}
-        className="mx-0.5 inline-flex translate-y-[-1px] rounded-md border border-highlight/35 bg-highlight/14 px-1.5 py-0.5 font-15-md leading-5 text-highlight"
+        className={SLOT_PILL_CLASSNAME}
       >
         {displayToken}
       </span>
@@ -152,6 +347,9 @@ export function ReferenceTemplateWorkspace({
   feedbackUrl,
   onStartOver,
   onAddCustomSlot,
+  onRemoveSelectedText,
+  onUndoLastEdit,
+  onResetEdits,
   onSlotValueChange,
 }: {
   draft: ReferenceTemplateDraft | null
@@ -160,10 +358,17 @@ export function ReferenceTemplateWorkspace({
   feedbackUrl: string | null
   onStartOver: () => void
   onAddCustomSlot: (selectedText: string) => void
+  onRemoveSelectedText: (selectedText: string, options?: { removeEmptyBlock?: boolean }) => void
+  onUndoLastEdit: () => void
+  onResetEdits: () => void
   onSlotValueChange: (slotId: string, value: string) => void
 }) {
   const [selectedText, setSelectedText] = useState('')
   const [selectionPosition, setSelectionPosition] = useState<{ x: number; y: number } | null>(null)
+  const [isUndoMenuOpen, setIsUndoMenuOpen] = useState(false)
+  const [pendingFullScriptRemoval, setPendingFullScriptRemoval] = useState<string | null>(null)
+  const undoMenuRef = useRef<HTMLDivElement | null>(null)
+  const lastAddedSelectionRef = useRef<string | null>(null)
   const framework = draft?.result?.displayFramework ?? []
   const slots = [
     ...(draft?.aiSlots ?? []),
@@ -172,10 +377,33 @@ export function ReferenceTemplateWorkspace({
   const visibleSlots = filterSlotsForFramework(slots, framework)
   const hasFramework = framework.length > 0
   const isFailed = draft?.selectedCreationMode === 'reference_template' && draft.status === 'failed'
+  const canUndoEdit = (draft?.editHistory.length ?? 0) > 0
   const slotPlaceholderCandidates = buildReferenceTemplatePlaceholderCandidates(visibleSlots)
   const placeholderTotals = countFrameworkPlaceholders(framework, slotPlaceholderCandidates)
   const placeholderOccurrences = new Map<string, number>()
   const slotDisplayLabels = buildSlotDisplayLabels(visibleSlots)
+  const customSlots = visibleSlots
+    .filter((slot) => slot.source === 'custom')
+    .filter((slot) => slot.originalText.trim())
+    .sort((a, b) => b.originalText.length - a.originalText.length)
+
+  useEffect(() => {
+    if (!isUndoMenuOpen) return
+
+    function closeOnOutsideClick(event: MouseEvent) {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (undoMenuRef.current?.contains(target)) return
+      setIsUndoMenuOpen(false)
+    }
+
+    window.addEventListener('mousedown', closeOnOutsideClick)
+    return () => window.removeEventListener('mousedown', closeOnOutsideClick)
+  }, [isUndoMenuOpen])
+
+  useEffect(() => {
+    if (!canUndoEdit) setIsUndoMenuOpen(false)
+  }, [canUndoEdit])
 
   function captureSelection(event: ReactMouseEvent<HTMLDivElement>) {
     const selection = window.getSelection()?.toString().trim() ?? ''
@@ -185,11 +413,76 @@ export function ReferenceTemplateWorkspace({
 
   function addSelectedTextAsSlot() {
     if (!selectedText) return
+    if (lastAddedSelectionRef.current === selectedText) return
 
+    lastAddedSelectionRef.current = selectedText
     onAddCustomSlot(selectedText)
     setSelectedText('')
     setSelectionPosition(null)
     window.getSelection()?.removeAllRanges()
+    window.setTimeout(() => {
+      lastAddedSelectionRef.current = null
+    }, 300)
+  }
+
+  function clearTextSelection() {
+    setSelectedText('')
+    setSelectionPosition(null)
+    window.getSelection()?.removeAllRanges()
+  }
+
+  function willRemoveEntireFrameworkBlock(text: string): boolean {
+    const normalizedText = text.trim()
+    if (!normalizedText) return false
+
+    return framework.some((block) => {
+      const visibleBody = buildVisibleFrameworkBody(block.body, visibleSlots, draft?.slotValues ?? {})
+      const index = visibleBody.indexOf(normalizedText)
+      if (index < 0) return false
+      const nextBody = `${visibleBody.slice(0, index)}${visibleBody.slice(index + normalizedText.length)}`
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n[ \t]+/g, '\n')
+        .trim()
+      return !nextBody
+    })
+  }
+
+  function removeSelectedTextFromFramework() {
+    if (!selectedText) return
+
+    if (willRemoveEntireFrameworkBlock(selectedText)) {
+      setPendingFullScriptRemoval(selectedText)
+      setSelectedText('')
+      setSelectionPosition(null)
+      window.getSelection()?.removeAllRanges()
+      return
+    }
+
+    onRemoveSelectedText(selectedText)
+    clearTextSelection()
+  }
+
+  function confirmKeepEmptyScriptScene() {
+    if (!pendingFullScriptRemoval) return
+    onRemoveSelectedText(pendingFullScriptRemoval)
+    setPendingFullScriptRemoval(null)
+  }
+
+  function confirmRemoveScriptScene() {
+    if (!pendingFullScriptRemoval) return
+    onRemoveSelectedText(pendingFullScriptRemoval, { removeEmptyBlock: true })
+    setPendingFullScriptRemoval(null)
+  }
+
+  function undoLastEdit() {
+    onUndoLastEdit()
+    setIsUndoMenuOpen(false)
+  }
+
+  function resetEdits() {
+    onResetEdits()
+    setIsUndoMenuOpen(false)
   }
 
   return (
@@ -211,19 +504,48 @@ export function ReferenceTemplateWorkspace({
       ) : null}
 
       {isFailed ? null : (
-        <div className="grid grid-cols-1 gap-5 xl:h-[calc(100vh-260px)] xl:min-h-[560px] xl:grid-cols-[minmax(420px,1.15fr)_minmax(320px,0.85fr)]">
-        <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
-          <div className="mb-5 shrink-0">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(420px,1.15fr)_minmax(320px,0.85fr)]">
+        <div className={PANEL_CLASSNAME}>
+          <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
             <div>
               <p className="font-16-md text-highlight">스크립트 프레임워크</p>
               <h2 className="mt-1 font-24-md text-white">선택한 문장을 바꿀 항목으로 추가</h2>
             </div>
+            <div ref={undoMenuRef} className="relative">
+              <button
+                type="button"
+                aria-label="변경 되돌리기"
+                aria-expanded={isUndoMenuOpen}
+                disabled={!canUndoEdit}
+                onClick={() => setIsUndoMenuOpen((isOpen) => !isOpen)}
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-white/14 bg-white/8 text-white/70 transition-colors hover:border-highlight/45 hover:bg-highlight/12 hover:text-highlight disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/14 disabled:hover:bg-white/8 disabled:hover:text-white/70"
+              >
+                <RotateCcw className="size-4" strokeWidth={1.8} aria-hidden />
+              </button>
+              {canUndoEdit && isUndoMenuOpen ? (
+                <div className="absolute right-0 top-10 z-40 w-44 rounded-lg border border-white/12 bg-black/92 p-1 shadow-[0_14px_40px_rgba(0,0,0,0.45)] backdrop-blur">
+                  <button
+                    type="button"
+                    onClick={undoLastEdit}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-14-md text-white/78 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <Undo2 className="size-4" strokeWidth={1.8} aria-hidden />
+                    이전 하나만 되돌리기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetEdits}
+                    className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-14-md text-white/78 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <RotateCcw className="size-4" strokeWidth={1.8} aria-hidden />
+                    전체 되돌리기
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
 
-          <div
-            onMouseUp={captureSelection}
-            className={SCROLL_AREA_CLASSNAME}
-          >
+          <PersistentScrollArea onMouseUp={captureSelection}>
             {isLoading ? (
               <ReferenceTemplateLoadingState />
             ) : hasFramework ? framework.map((block) => (
@@ -232,9 +554,14 @@ export function ReferenceTemplateWorkspace({
                 <p className="mt-3 whitespace-pre-wrap font-16-rg leading-7 text-white/72">
                   {renderFrameworkBody(
                     block.body,
+                    block.slotIds,
                     slotPlaceholderCandidates,
                     placeholderTotals,
-                    placeholderOccurrences
+                    placeholderOccurrences,
+                    visibleSlots,
+                    customSlots,
+                    slotDisplayLabels,
+                    draft?.slotValues ?? {}
                   )}
                 </p>
               </article>
@@ -246,31 +573,68 @@ export function ReferenceTemplateWorkspace({
                 </p>
               </div>
             )}
-          </div>
+          </PersistentScrollArea>
 
           {selectedText && selectionPosition ? (
-            <button
-              type="button"
-              onClick={addSelectedTextAsSlot}
-              className="fixed z-50 inline-flex -translate-x-1/2 translate-y-3 items-center gap-2 rounded-lg border border-highlight/50 bg-black/90 px-4 py-2 font-14-md text-highlight shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur transition-colors hover:bg-highlight/14"
+            <div
+              className="fixed z-50 flex -translate-x-1/2 translate-y-3 flex-col gap-1 rounded-lg border border-white/12 bg-black/90 p-1 shadow-[0_10px_34px_rgba(0,0,0,0.42)] backdrop-blur"
               style={{
                 left: selectionPosition.x,
                 top: selectionPosition.y,
               }}
             >
-              <Plus className="size-4" strokeWidth={1.8} aria-hidden />
-              바꿀 항목으로 추가
-            </button>
+              <button
+                type="button"
+                onClick={addSelectedTextAsSlot}
+                className="inline-flex items-center gap-2 rounded-md border border-highlight/35 bg-highlight/8 px-4 py-2 font-14-md text-highlight transition-colors hover:border-highlight/60 hover:bg-highlight/14"
+              >
+                <Plus className="size-4" strokeWidth={1.8} aria-hidden />
+                바꿀 항목으로 추가
+              </button>
+              <button
+                type="button"
+                onClick={removeSelectedTextFromFramework}
+                className="inline-flex items-center gap-2 rounded-md border border-red-400/35 bg-red-500/10 px-4 py-2 font-14-md text-red-200 transition-colors hover:border-red-300/60 hover:bg-red-500/18 hover:text-red-100"
+              >
+                <Trash2 className="size-4" strokeWidth={1.8} aria-hidden />
+                해당 부분 삭제
+              </button>
+            </div>
+          ) : null}
+
+          {pendingFullScriptRemoval ? (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/58 px-6 backdrop-blur-sm">
+              <div className="w-full max-w-sm rounded-xl border border-white/14 bg-[#111318] p-5 shadow-[0_22px_70px_rgba(0,0,0,0.55)]">
+                <h3 className="font-20-md text-white">스크립트 정보가 다 없어져요.</h3>
+                <p className="mt-2 font-15-rg leading-6 text-white/62">맞으신가요?</p>
+                <div className="mt-5 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={confirmKeepEmptyScriptScene}
+                    className="rounded-lg border border-highlight/35 bg-highlight/10 px-4 py-2.5 font-15-md text-highlight transition-colors hover:border-highlight/60 hover:bg-highlight/16"
+                  >
+                    맞아요
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmRemoveScriptScene}
+                    className="rounded-lg border border-red-400/35 bg-red-500/10 px-4 py-2.5 font-15-md text-red-200 transition-colors hover:border-red-300/60 hover:bg-red-500/18 hover:text-red-100"
+                  >
+                    씬도 없애기
+                  </button>
+                </div>
+              </div>
+            </div>
           ) : null}
         </div>
 
-        <div className="flex min-h-0 flex-col rounded-lg border border-white/12 bg-white/6 p-5">
+        <div className={PANEL_CLASSNAME}>
           <div className="mb-5 shrink-0">
             <p className="font-16-md text-highlight">바꿀 항목 입력</p>
             <h2 className="mt-1 font-24-md text-white">제작할 영상에 맞게 변경이 필요해요</h2>
           </div>
 
-          <div className={SCROLL_AREA_CLASSNAME}>
+          <PersistentScrollArea>
             {isLoading ? (
               <ReferenceTemplateLoadingState />
             ) : visibleSlots.length > 0 ? visibleSlots.map((slot) => (
@@ -289,7 +653,7 @@ export function ReferenceTemplateWorkspace({
                 </p>
               </div>
             )}
-          </div>
+          </PersistentScrollArea>
         </div>
         </div>
       )}

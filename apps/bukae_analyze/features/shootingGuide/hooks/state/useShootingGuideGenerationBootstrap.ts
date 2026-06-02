@@ -10,6 +10,10 @@ import { startGenerationFromCommand } from '@/lib/services/generations'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import {
+  buildReferenceTemplateGenerationPayload,
+  getStoredReferenceTemplateDraft,
+} from '@/lib/storage/referenceTemplateStorage'
 import type { Generation } from '@/lib/types/domain'
 
 export interface ShootingGuideGenerationBootstrapState {
@@ -90,11 +94,20 @@ export function useShootingGuideGenerationBootstrap(params: {
     if (startingGenerationKeyRef.current === generationStartKey) return
     startingGenerationKeyRef.current = generationStartKey
     const traceId = createOperationalTraceId('generation-start')
+    const referenceTemplate = buildReferenceTemplateGenerationPayload(
+      getStoredReferenceTemplateDraft(projectId)
+    )
 
     void startGenerationFromCommand(projectId, {
       briefVersionId,
       generationMode: 'single',
       variantCount: 1,
+      ...(referenceTemplate
+        ? {
+          selectedCreationMode: 'reference_template',
+          referenceTemplate,
+        }
+        : {}),
     })
       .then((generation) => {
         storeGenerationRequestId(

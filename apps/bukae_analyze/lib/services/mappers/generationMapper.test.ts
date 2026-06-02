@@ -11,6 +11,15 @@ describe('mapGenerationStartToDto', () => {
       referenceTemplate: {
         preparationId: 'prep-a',
         displayFramework: [{ blockId: 'block-a', title: 'Hook', body: '원문' }],
+        finalScriptScenes: [{ sceneId: 'block-a', title: 'Hook', script: '새 문장' }],
+        replacementDirectives: [{
+          slotId: 'custom-a',
+          label: '사용자 지정',
+          originalText: '원문',
+          replacementText: '새 문장',
+          source: 'custom',
+          applyTo: ['script', 'visualGuide', 'directorComment'],
+        }],
         aiSlots: [],
         customSlots: [{
           slotId: 'custom-a',
@@ -26,7 +35,18 @@ describe('mapGenerationStartToDto', () => {
 
     expect(dto.selectedCreationMode).toBe('reference_template')
     expect(dto.referenceTemplatePreparationId).toBe('prep-a')
+    expect(dto.referenceTemplatePayload?.finalScriptScenes).toEqual([
+      { sceneId: 'block-a', title: 'Hook', script: '새 문장' },
+    ])
     expect(dto.referenceTemplatePayload?.slotValues).toEqual({ 'custom-a': '새 문장' })
+    expect(dto.referenceTemplatePayload?.replacementDirectives).toEqual([{
+      slotId: 'custom-a',
+      label: '사용자 지정',
+      originalText: '원문',
+      replacementText: '새 문장',
+      source: 'custom',
+      applyTo: ['script', 'visualGuide', 'directorComment'],
+    }])
     expect(dto.referenceTemplatePayload?.slots).toEqual([
       {
         slotId: 'custom-a',

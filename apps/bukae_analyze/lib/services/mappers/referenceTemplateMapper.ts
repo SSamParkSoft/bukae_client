@@ -47,16 +47,22 @@ function readString(record: Record<string, unknown>, keys: string[], fallback = 
   return fallback
 }
 
+function stripScriptPrefix(value: string): string {
+  return value.replace(/^스크립트\s*:\s*/i, '').trim()
+}
+
 function mapFrameworkBlock(
   block: Record<string, unknown>,
   index: number
 ): ReferenceTemplateFrameworkBlock {
   const transition = mapSceneTransition(block.transition)
+  const slotIds = readStringArray(block.slotIds ?? block.slot_ids)
 
   return {
     blockId: readString(block, ['blockId', 'block_id', 'id'], `framework-${index + 1}`),
     title: readString(block, ['title'], `프레임워크 ${index + 1}`),
-    body: readString(block, ['body', 'text', 'content']),
+    body: stripScriptPrefix(readString(block, ['body', 'text', 'content'])),
+    ...(slotIds.length > 0 ? { slotIds } : {}),
     ...(transition ? { transition } : {}),
   }
 }
@@ -104,6 +110,12 @@ function readRecordArray(value: unknown): Record<string, unknown>[] {
     : []
 }
 
+function readStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim())
+    : []
+}
+
 function mapDisplayFramework(value: unknown): ReferenceTemplateFrameworkBlock[] {
   if (Array.isArray(value)) {
     return readRecordArray(value).map(mapFrameworkBlock)
@@ -115,10 +127,12 @@ function mapDisplayFramework(value: unknown): ReferenceTemplateFrameworkBlock[] 
     if (scenes.length > 0) {
       return scenes.map((scene, index) => {
         const transition = mapSceneTransition(scene.transition)
+        const slotIds = readStringArray(scene.slotIds ?? scene.slot_ids)
         return {
           blockId: readString(scene, ['sceneId', 'scene_id', 'id'], `scene-${index + 1}`),
           title: readString(scene, ['role', 'title'], `Scene ${index + 1}`),
           body: buildSceneFrameworkBody(scene),
+          ...(slotIds.length > 0 ? { slotIds } : {}),
           ...(transition ? { transition } : {}),
         }
       })
@@ -146,7 +160,7 @@ function buildSceneFrameworkBody(scene: Record<string, unknown>): string {
     subtitle,
   })
   const lines = [
-    script ? `스크립트: ${script}` : '',
+    script ? stripScriptPrefix(script) : '',
     visualSummary && !script ? `화면: ${visualSummary}` : '',
   ].filter(Boolean)
 
@@ -195,13 +209,25 @@ function getSlotPlaceholderTokens(slot: ReferenceTemplateSlot): string[] {
 
 function filterSlotsForDisplayFramework(
   slots: ReferenceTemplateSlot[],
-  displayFramework: ReferenceTemplateFrameworkBlock[]
+  displayFramework: ReferenceTemplateFrameworkBlock[],
+  sourceMappings: Record<string, unknown>[]
 ): ReferenceTemplateSlot[] {
+  const mappedSlotIds = new Set(
+    sourceMappings
+      .map((mapping) => readString(mapping, ['slotId', 'slot_id']))
+      .filter(Boolean)
+  )
+  if (mappedSlotIds.size > 0) {
+    return slots.filter((slot) => mappedSlotIds.has(slot.slotId))
+  }
+
   const frameworkText = displayFramework.map((block) => block.body).join('\n')
   if (!frameworkText.trim()) return slots
 
   const matchedSlots = slots.filter((slot) => (
-    getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token))
+    normalizePlaceholderToken(slot.originalText)
+      ? frameworkText.includes(normalizePlaceholderToken(slot.originalText) as string)
+      : false
   ))
 
   return matchedSlots.length > 0 ? matchedSlots : slots
@@ -211,9 +237,11 @@ export function mapReferenceTemplatePreparation(
   dto: ReferenceTemplatePreparationResponseDto
 ): ReferenceTemplatePreparation {
   const displayFramework = mapDisplayFramework(dto.displayFramework ?? dto.display_framework)
+  const sourceMappings = dto.sourceMappings ?? dto.source_mappings ?? []
   const slots = filterSlotsForDisplayFramework(
     readRecordArray(dto.slots).map(mapSlot),
-    displayFramework
+    displayFramework,
+    readRecordArray(sourceMappings)
   )
 
   return {
@@ -227,7 +255,7 @@ export function mapReferenceTemplatePreparation(
       ? {
         displayFramework,
         slots,
-        sourceMappings: dto.sourceMappings ?? dto.source_mappings ?? [],
+        sourceMappings,
         generationContext: dto.generationContext ?? dto.generation_context ?? null,
       }
       : null,

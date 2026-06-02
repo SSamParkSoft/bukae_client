@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -11,11 +11,17 @@ import { useShootingGuideGenerationBootstrap } from '@/features/shootingGuide/ho
 import { getGenerationFailureDetail } from '@/features/shootingGuide/lib/generationState'
 import { getShootingGuideErrorActions } from '@/features/shootingGuide/lib/shootingGuideErrorActions'
 import { resolveShootingGuidePageState } from '@/features/shootingGuide/lib/shootingGuidePageState'
-import { buildFeedbackUrl } from '@/lib/utils/feedbackUrl'
+import { useFeedbackUrl } from '@/lib/hooks/useFeedbackUrl'
 import { SceneCard } from './SceneCard'
 import type { Generation } from '@/lib/types/domain'
 import type { ResolvedAppError } from '@/lib/errors/appError'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
+import type { ShootingGuideViewModel } from '@/features/shootingGuide/types/viewModel'
+import {
+  buildReferenceTemplateGenerationPayload,
+  getStoredReferenceTemplateDraft,
+} from '@/lib/storage/referenceTemplateStorage'
+import { useShootingGuideDocumentStore } from '@/store/useShootingGuideDocumentStore'
 
 export function ShootingGuidePageClient({
   projectId,
@@ -33,9 +39,8 @@ export function ShootingGuidePageClient({
   feedbackPrompt: FeedbackPromptContent
 }) {
   const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const queryString = searchParams.toString()
+  const setDocumentViewModel = useShootingGuideDocumentStore((state) => state.setViewModel)
+  const resetDocumentViewModel = useShootingGuideDocumentStore((state) => state.reset)
   const {
     activeGenerationRequestId,
     storedGenerationRequestId,
@@ -61,6 +66,14 @@ export function ShootingGuidePageClient({
     error,
     initialError,
   })
+  const finalScriptScenesById = useMemo(() => {
+    if (!projectId) return {}
+    const payload = buildReferenceTemplateGenerationPayload(getStoredReferenceTemplateDraft(projectId))
+
+    return Object.fromEntries(
+      (payload?.finalScriptScenes ?? []).map((scene) => [scene.sceneId, scene.script])
+    )
+  }, [activeGenerationRequestId, projectId])
   const {
     pageError,
     viewModel,
@@ -72,29 +85,36 @@ export function ShootingGuidePageClient({
     briefVersionId,
     storedGenerationRequestId,
     generation,
+    finalScriptScenesById,
     startError: activeGenerationStartError,
     timeoutError: activeGenerationPollingTimeoutError,
     pollingError: error,
   })
+  const [scriptOverrides, setScriptOverrides] = useState<Record<string, string>>({})
   const generationFailureDetail = getGenerationFailureDetail(generation)
-  const feedbackUrl = useMemo(
-    () =>
-      buildFeedbackUrl(
-        {
-          formUrl: process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL,
-          currentPageEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_CURRENT_PAGE_ENTRY_ID,
-          projectIdEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_PROJECT_ID_ENTRY_ID,
-          userNameEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_NAME_ENTRY_ID,
-          userEmailEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_EMAIL_ENTRY_ID,
-        },
-        {
-          pathname,
-          search: queryString,
-          projectId,
+  const editableViewModel = useMemo<ShootingGuideViewModel | null>(() => {
+    if (!viewModel) return null
+
+    return {
+      scenes: viewModel.scenes.map((scene) => {
+        const override = scriptOverrides[scene.sceneKey]
+        if (!override) return scene
+
+        return {
+          ...scene,
+          audioScriptItems: [{ label: '스크립트', lines: [override] }],
         }
-      ),
-    [pathname, projectId, queryString]
-  )
+      }),
+    }
+  }, [scriptOverrides, viewModel])
+  useEffect(() => {
+    setScriptOverrides({})
+  }, [activeGenerationRequestId])
+  useEffect(() => {
+    setDocumentViewModel(editableViewModel)
+    return () => resetDocumentViewModel()
+  }, [editableViewModel, resetDocumentViewModel, setDocumentViewModel])
+  const feedbackUrl = useFeedbackUrl({ projectId })
   const generationFailureActions = [
     { label: '처음으로', href: '/', variant: 'secondary' as const },
     ...(feedbackUrl
@@ -136,8 +156,17 @@ export function ShootingGuidePageClient({
               className="mb-6"
             />
           ) : null}
-          {viewModel.scenes.map((scene) => (
-            <SceneCard key={scene.sceneLabel} scene={scene} />
+          {editableViewModel?.scenes.map((scene) => (
+            <SceneCard
+              key={scene.sceneKey}
+              scene={scene}
+              onScriptChange={(sceneKey, script) => {
+                setScriptOverrides((prev) => ({
+                  ...prev,
+                  [sceneKey]: script,
+                }))
+              }}
+            />
           ))}
         </>
       ) : null}

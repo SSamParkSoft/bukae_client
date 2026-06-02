@@ -8,17 +8,22 @@ import {
 import {
   getStoredReferenceTemplateDraft,
   patchStoredReferenceTemplateDraft,
+  recordCustomSlotAddedToReferenceTemplateDraft,
+  removeTextFromReferenceTemplateDraft,
+  resetReferenceTemplateDraftEdits,
   storeReferenceTemplatePreparation,
   type ReferenceTemplateDraft,
+  undoLastReferenceTemplateDraftEdit,
 } from '@/lib/storage/referenceTemplateStorage'
+import { clearStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
 import type { CreationMode, ReferenceTemplateSlot } from '@/lib/types/domain'
 
-function createCustomSlot(selectedText: string): ReferenceTemplateSlot {
+function createCustomSlot(selectedText: string, customSlotNumber: number): ReferenceTemplateSlot {
   const now = Date.now()
 
   return {
     slotId: `custom-${now}`,
-    label: '사용자 지정',
+    label: `[사용자 지정 ${customSlotNumber}]`,
     guide: '변경할 내용을 입력해주세요.',
     originalText: selectedText.trim(),
     source: 'custom',
@@ -103,9 +108,13 @@ export function useReferenceTemplatePreparation(projectId: string) {
 
     setDraft((current) => {
       const base = current ?? getStoredReferenceTemplateDraft(projectId)
-      const customSlots = [...(base?.customSlots ?? []), createCustomSlot(text)]
-      return patchStoredReferenceTemplateDraft(projectId, { customSlots })
+      const existingCustomSlots = base?.customSlots ?? []
+      return recordCustomSlotAddedToReferenceTemplateDraft(
+        projectId,
+        createCustomSlot(text, existingCustomSlots.length + 1)
+      )
     })
+    clearStoredGenerationRequestId(projectId)
   }, [projectId])
 
   const updateSlotValue = useCallback((slotId: string, value: string) => {
@@ -115,24 +124,54 @@ export function useReferenceTemplatePreparation(projectId: string) {
         ...(base?.slotValues ?? {}),
         [slotId]: value,
       }
-      return patchStoredReferenceTemplateDraft(projectId, { slotValues })
+      const nextDraft = patchStoredReferenceTemplateDraft(projectId, { slotValues })
+      clearStoredGenerationRequestId(projectId)
+      return nextDraft
     })
+  }, [projectId])
+
+  const removeSelectedTextFromFramework = useCallback((
+    selectedText: string,
+    options: { removeEmptyBlock?: boolean } = {}
+  ) => {
+    const nextDraft = removeTextFromReferenceTemplateDraft(projectId, selectedText, options)
+    clearStoredGenerationRequestId(projectId)
+    if (nextDraft) setDraft(nextDraft)
+  }, [projectId])
+
+  const undoLastEdit = useCallback(() => {
+    const nextDraft = undoLastReferenceTemplateDraftEdit(projectId)
+    clearStoredGenerationRequestId(projectId)
+    if (nextDraft) setDraft(nextDraft)
+  }, [projectId])
+
+  const resetEdits = useCallback(() => {
+    const nextDraft = resetReferenceTemplateDraftEdits(projectId)
+    clearStoredGenerationRequestId(projectId)
+    if (nextDraft) setDraft(nextDraft)
   }, [projectId])
 
   return useMemo(() => ({
     draft,
     errorMessage,
     isPreparing: draft?.selectedCreationMode === 'reference_template' && isPendingStatus(draft.status),
+    canUndoReferenceTemplateEdit: (draft?.editHistory.length ?? 0) > 0,
     selectCreationMode,
     startPreparation,
     addCustomSlotFromSelectedText,
+    removeSelectedTextFromFramework,
+    undoLastEdit,
+    resetEdits,
     updateSlotValue,
   }), [
     addCustomSlotFromSelectedText,
     draft,
     errorMessage,
+    removeSelectedTextFromFramework,
+    resetEdits,
     selectCreationMode,
     startPreparation,
+    undoLastEdit,
     updateSlotValue,
   ])
 }

@@ -26,7 +26,7 @@ describe('mapReferenceTemplatePreparation', () => {
     expect(preparation.result?.displayFramework).toEqual([{
       blockId: 'scene-1',
       title: 'hook',
-      body: '스크립트: [인물/핵심 대상]와 [팀명/그룹명]의 이야기를 나누는 걸로 알려져 있는데',
+      body: '[인물/핵심 대상]와 [팀명/그룹명]의 이야기를 나누는 걸로 알려져 있는데',
     }])
   })
 
@@ -47,7 +47,7 @@ describe('mapReferenceTemplatePreparation', () => {
       generationContext: null,
     })
 
-    expect(preparation.result?.displayFramework[0]?.body).toBe('스크립트: [핵심 상황]만 화면에 보이는 장면')
+    expect(preparation.result?.displayFramework[0]?.body).toBe('[핵심 상황]만 화면에 보이는 장면')
   })
 
   it('uses visual summary for scene context instead of subtitle text', () => {
@@ -126,6 +126,34 @@ describe('mapReferenceTemplatePreparation', () => {
     })
   })
 
+  it('preserves scene slot ids for duplicate placeholder labels', () => {
+    const preparation = mapReferenceTemplatePreparation({
+      preparationId: 'prep-a',
+      status: 'COMPLETED',
+      slots: [{
+        slotId: 'slot-a',
+        label: '핵심 상황',
+        originalText: '감사제',
+      }, {
+        slotId: 'slot-b',
+        label: '핵심 상황',
+        originalText: '수주잔고 1.5조원 감소',
+      }],
+      displayFramework: {
+        scenes: [{
+          sceneId: 'scene-1',
+          role: 'proof_or_demo',
+          slotIds: ['slot-b'],
+          spokenTranscript: '[핵심 상황] 대형 악재 터진 거 같은데요',
+        }],
+      },
+      sourceMappings: [],
+      generationContext: null,
+    })
+
+    expect(preparation.result?.displayFramework[0]?.slotIds).toEqual(['slot-b'])
+  })
+
   it('keeps only slots that appear in the display framework when there is a match', () => {
     const preparation = mapReferenceTemplatePreparation({
       preparationId: 'prep-a',
@@ -142,7 +170,7 @@ describe('mapReferenceTemplatePreparation', () => {
       displayFramework: [{
         blockId: 'block-a',
         title: 'proof_or_demo',
-        body: '스크립트: 어제 산 주식이 [핵심 상황]가 터져가지고',
+        body: '어제 산 주식이 [핵심 상황]가 터져가지고',
       }],
       sourceMappings: [],
       generationContext: null,
@@ -153,6 +181,41 @@ describe('mapReferenceTemplatePreparation', () => {
       label: '[핵심 상황]',
       guide: '변경할 내용을 입력해주세요.',
       originalText: '핵심 상황',
+      source: 'ai',
+    }])
+  })
+
+  it('uses source mappings instead of duplicate labels when filtering visible slots', () => {
+    const preparation = mapReferenceTemplatePreparation({
+      preparationId: 'prep-a',
+      status: 'COMPLETED',
+      slots: [{
+        slotId: 'slot-a',
+        label: '[핵심 상황]',
+        originalText: '감사제',
+      }, {
+        slotId: 'slot-b',
+        label: '[핵심 상황]',
+        originalText: '₩89,900',
+      }],
+      displayFramework: [{
+        blockId: 'block-a',
+        title: 'hook',
+        body: '[핵심 상황] 오늘부터 시작!!',
+      }],
+      sourceMappings: [{
+        slotId: 'slot-a',
+        sceneId: 'reference_scene_1',
+        originalText: '감사제',
+      }],
+      generationContext: null,
+    })
+
+    expect(preparation.result?.slots).toEqual([{
+      slotId: 'slot-a',
+      label: '[핵심 상황]',
+      guide: '변경할 내용을 입력해주세요.',
+      originalText: '감사제',
       source: 'ai',
     }])
   })

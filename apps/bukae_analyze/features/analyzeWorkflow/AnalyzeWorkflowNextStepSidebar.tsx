@@ -2,6 +2,8 @@
 
 import { AnimatePresence } from 'framer-motion'
 import { LAYOUT } from '@/lib/config/layout'
+import { ShootingGuideDocumentDownloadButton } from '@/features/shootingGuide/ui/ShootingGuideDocumentDownloadButton'
+import { useAnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { useAnalyzeWorkflowNextStep } from '@/features/analyzeWorkflow/useAnalyzeWorkflowNextStep'
 import { WorkflowStepArrowButton } from '@/features/analyzeWorkflow/ui/WorkflowStepArrowButton'
 import {
@@ -9,6 +11,7 @@ import {
   type WorkflowStepStatusCard,
 } from '@/features/analyzeWorkflow/ui/WorkflowStepStatusCards'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
+import { useShootingGuideDocumentStore } from '@/store/useShootingGuideDocumentStore'
 
 const PT1_SAVE_STATUS_CARDS: WorkflowStepStatusCard[] = [
   {
@@ -71,6 +74,8 @@ function renderWorkflowStepStatusCards(
 }
 
 export function AnalyzeWorkflowNextStepSidebar() {
+  const routeState = useAnalyzeWorkflowRouteState()
+  const documentViewModel = useShootingGuideDocumentStore((state) => state.viewModel)
   const {
     shouldRenderNextStepButton,
     isNextStepButtonDisabled,
@@ -113,6 +118,27 @@ export function AnalyzeWorkflowNextStepSidebar() {
         cards: PT1_SAVE_STATUS_CARDS,
       }
       : null
+
+  if (routeState.pathname.startsWith('/shooting-guide')) {
+    return (
+      <aside
+        className="relative shrink-0"
+        style={{ width: LAYOUT.SIDEBAR_WIDTH }}
+      >
+        <div
+          className="absolute left-0 right-0 flex flex-col items-center gap-3"
+          style={{ bottom: LAYOUT.NAV_BUTTON_BOTTOM }}
+        >
+          <ShootingGuideDocumentDownloadButton
+            projectId={routeState.projectId}
+            generationRequestId={routeState.generationRequestId}
+            viewModel={documentViewModel}
+            className="w-[clamp(160px,6.25vw+112px,232px)] h-[clamp(44px,1.39vw+33px,60px)]"
+          />
+        </div>
+      </aside>
+    )
+  }
 
   if (!shouldRenderNextStepButton) return null
 

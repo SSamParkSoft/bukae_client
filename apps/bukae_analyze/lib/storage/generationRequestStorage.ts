@@ -68,3 +68,13 @@ export function storeGenerationRequestId(
     return
   }
 }
+
+export function clearStoredGenerationRequestId(projectId: string | null): void {
+  if (!projectId || typeof window === 'undefined') return
+
+  try {
+    window.localStorage.removeItem(getStorageKey(projectId))
+  } catch {
+    return
+  }
+}

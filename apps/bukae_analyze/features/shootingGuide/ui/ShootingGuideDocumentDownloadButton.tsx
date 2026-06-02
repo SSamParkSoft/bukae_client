@@ -4,19 +4,24 @@ import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { buildShootingGuidePrintHtml } from '@/features/shootingGuide/lib/shootingGuidePrintDocument'
 import { getGenerationArtifactContent } from '@/lib/services/generationArtifacts'
+import type { ShootingGuideViewModel } from '@/features/shootingGuide/types/viewModel'
 
 export function ShootingGuideDocumentDownloadButton({
   projectId,
   generationRequestId,
+  viewModel,
+  className = '',
 }: {
   projectId: string | null
   generationRequestId: string | null
+  viewModel: ShootingGuideViewModel | null
+  className?: string
 }) {
   const [isDownloadingDocument, setIsDownloadingDocument] = useState(false)
-  const canDownloadDocument = Boolean(projectId && generationRequestId)
+  const canDownloadDocument = Boolean(projectId && generationRequestId && viewModel?.scenes.length)
 
   const handleDownloadDocument = async () => {
-    if (!projectId || !generationRequestId || typeof window === 'undefined') {
+    if (!projectId || !generationRequestId || !viewModel || typeof window === 'undefined') {
       return
     }
 
@@ -29,7 +34,7 @@ export function ShootingGuideDocumentDownloadButton({
         return
       }
       printWindow.document.open()
-      printWindow.document.write(buildShootingGuidePrintHtml(artifact.text))
+      printWindow.document.write(buildShootingGuidePrintHtml(artifact.text, viewModel))
       printWindow.document.close()
       printWindow.focus()
     } catch {
@@ -39,16 +44,20 @@ export function ShootingGuideDocumentDownloadButton({
     }
   }
 
-  if (!canDownloadDocument) return null
-
   return (
     <button
       type="button"
       onClick={handleDownloadDocument}
-      disabled={isDownloadingDocument}
-      className="absolute right-6 top-12 inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/8 px-4 py-2 font-14-md text-white/70 transition-colors hover:border-highlight/45 hover:bg-highlight/10 hover:text-highlight disabled:cursor-not-allowed disabled:opacity-55"
+      disabled={!canDownloadDocument || isDownloadingDocument}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg border border-highlight/50 bg-highlight px-4 py-2 font-medium tracking-[-0.04em] leading-[1.4] text-brand transition-colors hover:bg-highlight/90 disabled:cursor-not-allowed disabled:border-white/12 disabled:bg-white/8 disabled:text-white/40 ${className}`}
+      style={{ fontSize: 'clamp(15px, 1.04vw, 20px)' }}
     >
-      <Download className="size-4" strokeWidth={1.8} aria-hidden />
+      <Download
+        className="shrink-0"
+        style={{ width: 'clamp(17px, 1.25vw, 24px)', height: 'clamp(17px, 1.25vw, 24px)' }}
+        strokeWidth={1.7}
+        aria-hidden
+      />
       {isDownloadingDocument ? '문서 준비 중' : 'PDF 다운로드'}
     </button>
   )

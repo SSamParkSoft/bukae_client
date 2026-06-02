@@ -20,6 +20,7 @@ export interface ReferenceTemplateFrameworkBlock {
   blockId: string
   title: string
   body: string
+  slotIds?: string[]
   transition?: ReferenceTemplateSceneTransition
 }
 
@@ -44,6 +45,22 @@ export interface ReferenceTemplateSceneTransition {
   confidence: number
 }
 
+export interface ReferenceTemplateFinalScriptScene {
+  sceneId: string
+  title: string
+  script: string
+  transition?: ReferenceTemplateSceneTransition
+}
+
+export interface ReferenceTemplateReplacementDirective {
+  slotId: string
+  label: string
+  originalText: string
+  replacementText: string
+  source: 'ai' | 'custom'
+  applyTo: ('script' | 'visualGuide' | 'directorComment')[]
+}
+
 export interface ReferenceTemplatePreparationResult {
   displayFramework: ReferenceTemplateFrameworkBlock[]
   slots: ReferenceTemplateSlot[]
@@ -64,6 +81,8 @@ export interface ReferenceTemplatePreparation {
 export interface ReferenceTemplateGenerationPayload {
   preparationId: string | null
   displayFramework: ReferenceTemplateFrameworkBlock[]
+  finalScriptScenes: ReferenceTemplateFinalScriptScene[]
+  replacementDirectives: ReferenceTemplateReplacementDirective[]
   aiSlots: ReferenceTemplateSlot[]
   customSlots: ReferenceTemplateSlot[]
   slotValues: Record<string, string>

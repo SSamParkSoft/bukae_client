@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  clearStoredGenerationRequestId,
   getStoredGenerationRequestId,
   storeGenerationRequestId,
 } from './generationRequestStorage'
@@ -13,6 +14,10 @@ class FakeLocalStorage {
 
   setItem(key: string, value: string): void {
     this.values.set(key, value)
+  }
+
+  removeItem(key: string): void {
+    this.values.delete(key)
   }
 }
 
@@ -47,6 +52,14 @@ describe('generationRequestStorage', () => {
   it('ignores empty identifiers', () => {
     storeGenerationRequestId(null, 'generation-a')
     storeGenerationRequestId('project-a', null)
+
+    expect(getStoredGenerationRequestId('project-a')).toBeNull()
+  })
+
+  it('clears generation request by project id', () => {
+    storeGenerationRequestId('project-a', 'generation-a', 'brief-a')
+
+    clearStoredGenerationRequestId('project-a')
 
     expect(getStoredGenerationRequestId('project-a')).toBeNull()
   })

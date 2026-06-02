@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BenchmarkAnalysisResponseDto } from '@/lib/types/api/benchmarkAnalysis'
-import { mapBenchmarkAnalysisPollingState } from './benchmarkAnalysisMapper'
+import { mapBenchmarkAnalysisPollingState, mapBenchmarkAnalysisSnapshot } from './benchmarkAnalysisMapper'
 
 function createBenchmarkAnalysisResponse(
   overrides: Partial<BenchmarkAnalysisResponseDto> = {}
@@ -19,6 +19,24 @@ function createBenchmarkAnalysisResponse(
 }
 
 describe('mapBenchmarkAnalysisPollingState', () => {
+  it('normalizes Korean thumbnail color names to hex colors', () => {
+    const snapshot = mapBenchmarkAnalysisSnapshot(createBenchmarkAnalysisResponse({
+      normalized_analysis_tabs: {
+        thumbnail: {
+          ctrGrade: 'A',
+          evidence: [],
+          colors: ['빨간색', '흰색', '#0f0', '빨간색'],
+        },
+      },
+    }))
+
+    expect(snapshot.result?.videoAnalysis.thumbnail.colors).toEqual([
+      '#EF4444',
+      '#FFFFFF',
+      '#00FF00',
+    ])
+  })
+
   it('normalizes ActivityError userMessage for failed benchmark analysis', () => {
     const polling = mapBenchmarkAnalysisPollingState(createBenchmarkAnalysisResponse({
       analysisStatus: 'FAILED',

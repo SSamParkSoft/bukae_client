@@ -7,6 +7,7 @@ export interface ShootingSceneContentItemViewModel {
 }
 
 export interface ShootingSceneViewModel {
+  sceneKey: string
   sceneLabel: string
   durationLabel: string
   description: string

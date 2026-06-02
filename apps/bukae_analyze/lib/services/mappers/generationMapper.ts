@@ -516,6 +516,8 @@ export function mapGenerationStartToDto(command: GenerationStartCommand): Genera
   const referenceTemplatePayload: Record<string, unknown> | undefined = referenceTemplate
     ? {
       displayFramework: referenceTemplate.displayFramework,
+      finalScriptScenes: referenceTemplate.finalScriptScenes,
+      replacementDirectives: referenceTemplate.replacementDirectives,
       slots: [...referenceTemplate.aiSlots, ...referenceTemplate.customSlots],
       aiSlots: referenceTemplate.aiSlots,
       customSlots: referenceTemplate.customSlots,

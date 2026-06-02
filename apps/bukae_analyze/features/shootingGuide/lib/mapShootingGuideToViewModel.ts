@@ -5,6 +5,10 @@ import type {
   ShootingSceneViewModel,
 } from '../types/viewModel'
 
+export interface MapShootingGuideToViewModelOptions {
+  finalScriptScenesById?: Record<string, string>
+}
+
 function formatSceneName(name: string): string {
   // "scene_1_hook" → "hook", "scene_2_problem" → "problem"
   return name.replace(/^scene_\d+_/, '')
@@ -69,35 +73,73 @@ function compactItems(
   return items.filter((item): item is ShootingSceneContentItemViewModel => item !== null)
 }
 
-export function mapShootingGuideToViewModel(domain: ShootingGuide): ShootingGuideViewModel {
+function firstFilledText(...values: Array<string | string[] | undefined>): string | string[] | undefined {
+  return values.find((value) => {
+    if (Array.isArray(value)) return value.some((item) => item.trim())
+    return Boolean(value?.trim())
+  })
+}
+
+function getFinalScriptForScene(
+  options: MapShootingGuideToViewModelOptions | undefined,
+  sceneNumber: number,
+  sceneName: string
+): string | undefined {
+  const finalScriptScenesById = options?.finalScriptScenesById
+  if (!finalScriptScenesById) return undefined
+
+  for (const key of [sceneName, `reference_scene_${sceneNumber}`, `SCENE_${sceneNumber}`]) {
+    if (Object.prototype.hasOwnProperty.call(finalScriptScenesById, key)) {
+      return finalScriptScenesById[key]?.trim() ?? ''
+    }
+  }
+
+  return undefined
+}
+
+export function mapShootingGuideToViewModel(
+  domain: ShootingGuide,
+  options?: MapShootingGuideToViewModelOptions
+): ShootingGuideViewModel {
   return {
-    scenes: domain.scenes.map((scene): ShootingSceneViewModel => ({
-      sceneLabel: `SCENE ${scene.sceneNumber} : ${formatSceneName(scene.sceneName)}`,
-      durationLabel: `${scene.startTimeSec.toFixed(1)}s − ${scene.endTimeSec.toFixed(1)}s`,
-      description: scene.description,
-      visualGuideItems: compactItems([
-        toContentItem('화면/피사체', scene.visualSubject ?? scene.visualGuide),
-        toContentItem('샷 타입', scene.shotType),
-        toContentItem('카메라', scene.cameraAction),
-        toContentItem('전환', scene.transition),
-        toContentItem('필수 노출', scene.mustShow),
-      ]),
-      audioScriptItems: compactItems([
-        toRequiredContentItem('스크립트', scene.audioNarration ?? scene.audioScript, '스크립트가 없는 구간이에요'),
-      ]),
-      subtitleScriptItems: compactItems([
-        toRequiredContentItem('자막', scene.subtitleText ?? scene.subtitleScript, '자막이 없는 구간이에요'),
-      ]),
-      planningBasisItems: compactItems([
-        (() => {
-          const raw = scene.directorNote ?? scene.planningBasis
-          if (!raw?.trim()) return null
-          return { label: 'AI 디렉팅', lines: formatDirectorNote(raw), withBullet: true, withLeading: true }
-        })(),
-        toContentItem('감정 목표', scene.emotionTarget),
-        toContentItem('증거 요구사항', scene.proofRequirement),
-        toContentItem('증거 삽입', scene.proofInsertion),
-      ]),
-    })),
+    scenes: domain.scenes.map((scene): ShootingSceneViewModel => {
+      const finalScript = getFinalScriptForScene(options, scene.sceneNumber, scene.sceneName)
+
+      return {
+        sceneKey: `${scene.sceneNumber}-${scene.sceneName}-${scene.startTimeSec}-${scene.endTimeSec}`,
+        sceneLabel: `SCENE ${scene.sceneNumber} : ${formatSceneName(scene.sceneName)}`,
+        durationLabel: `${scene.startTimeSec.toFixed(1)}s − ${scene.endTimeSec.toFixed(1)}s`,
+        description: scene.description,
+        visualGuideItems: compactItems([
+          toContentItem('화면/피사체', scene.visualSubject ?? scene.visualGuide),
+          toContentItem('샷 타입', scene.shotType),
+          toContentItem('카메라', scene.cameraAction),
+          toContentItem('전환', scene.transition),
+          toContentItem('필수 노출', scene.mustShow),
+        ]),
+        audioScriptItems: compactItems([
+          toRequiredContentItem(
+            '스크립트',
+            finalScript !== undefined
+              ? finalScript
+              : firstFilledText(scene.audioNarration, scene.audioScript),
+            '스크립트가 없는 구간이에요'
+          ),
+        ]),
+        subtitleScriptItems: compactItems([
+          toRequiredContentItem('자막', firstFilledText(scene.subtitleText, scene.subtitleScript), '자막이 없는 구간이에요'),
+        ]),
+        planningBasisItems: compactItems([
+          (() => {
+            const raw = scene.directorNote ?? scene.planningBasis
+            if (!raw?.trim()) return null
+            return { label: 'AI 디렉팅', lines: formatDirectorNote(raw), withBullet: true, withLeading: true }
+          })(),
+          toContentItem('감정 목표', scene.emotionTarget),
+          toContentItem('증거 요구사항', scene.proofRequirement),
+          toContentItem('증거 삽입', scene.proofInsertion),
+        ]),
+      }
+    }),
   }
 }
