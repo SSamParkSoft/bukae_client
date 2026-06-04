@@ -6,7 +6,7 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="flex shrink-0 items-center justify-center rounded bg-white/15 font-16-md text-white"
           style={{ width: 28, height: 28 }}>
           {scene.sceneNumber}

@@ -21,7 +21,7 @@ describe('mapSceneTranscripts', () => {
     expect(result.scenes[0].displayScriptSource).toBe('narration')
   })
 
-  it('derives subtitle displayScriptSource only when displayScript matches screen text and narration is absent', () => {
+  it('derives subtitle displayScriptSource when displayScript matches screen text', () => {
     const result = mapSceneTranscripts({
       sceneCount: 1,
       totalDurationSec: 8,
@@ -37,7 +37,24 @@ describe('mapSceneTranscripts', () => {
     expect(result.scenes[0].displayScriptSource).toBe('subtitle')
   })
 
-  it('derives narration when spokenTranscript exists even if onScreenText exists', () => {
+  it('derives subtitle when displayScript matches screen text instead of different narration', () => {
+    const result = mapSceneTranscripts({
+      sceneCount: 1,
+      totalDurationSec: 8,
+      scenes: [
+        {
+          sceneNumber: 17,
+          displayScript: '화면 자막',
+          spokenTranscript: '내레이션',
+          onScreenText: ['화면 자막'],
+        },
+      ],
+    })
+
+    expect(result.scenes[0].displayScriptSource).toBe('subtitle')
+  })
+
+  it('derives narration when displayScript matches spokenTranscript even if onScreenText exists', () => {
     const result = mapSceneTranscripts({
       sceneCount: 1,
       totalDurationSec: 8,
@@ -47,6 +64,23 @@ describe('mapSceneTranscripts', () => {
           displayScript: '내레이션',
           spokenTranscript: '내레이션',
           onScreenText: ['내레이션'],
+        },
+      ],
+    })
+
+    expect(result.scenes[0].displayScriptSource).toBe('narration')
+  })
+
+  it('falls back safely when displayScriptSource is not a known contract value', () => {
+    const result = mapSceneTranscripts({
+      sceneCount: 1,
+      totalDurationSec: 8,
+      scenes: [
+        {
+          sceneNumber: 17,
+          displayScript: '내레이션',
+          spokenTranscript: '내레이션',
+          displayScriptSource: 'scene_context',
         },
       ],
     })
