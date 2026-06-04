@@ -13,6 +13,7 @@ export interface ReferenceTemplateSlot {
   label: string
   guide: string
   originalText: string
+  reason?: string
   source: 'ai' | 'custom'
 }
 

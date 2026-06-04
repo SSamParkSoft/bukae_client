@@ -20,14 +20,6 @@ function hasFilledAllSlots(params: {
   return slotIds.every((slotId) => slotValues[slotId]?.trim())
 }
 
-function getMissingSlotIds(params: {
-  slotIds: string[]
-  slotValues: Record<string, string>
-}): string[] {
-  const { slotIds, slotValues } = params
-  return slotIds.filter((slotId) => !slotValues[slotId]?.trim())
-}
-
 function normalizePlaceholderToken(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null
@@ -98,49 +90,6 @@ export function ReferenceTemplateAiPlanningView({
       slotValues: draft.slotValues,
     })
   }, [referenceTemplate.draft])
-  useEffect(() => {
-    const draft = referenceTemplate.draft
-    const framework = draft?.result?.displayFramework ?? []
-    const frameworkText = framework.map((block) => block.body).join('\n')
-    const slots = draft ? [...draft.aiSlots, ...draft.customSlots] : []
-    const requiredSlotIds = draft ? getRequiredSlotIds(draft) : []
-    const missingSlotIds = draft
-      ? getMissingSlotIds({ slotIds: requiredSlotIds, slotValues: draft.slotValues })
-      : []
-    const slotDiagnostics = slots.map((slot) => ({
-      slotId: slot.slotId,
-      label: slot.label,
-      source: slot.source,
-      originalText: slot.originalText,
-      value: draft?.slotValues[slot.slotId] ?? '',
-      hasValue: Boolean(draft?.slotValues[slot.slotId]?.trim()),
-      isRequired: requiredSlotIds.includes(slot.slotId),
-      isMissing: missingSlotIds.includes(slot.slotId),
-      visibleInFramework: isSlotVisibleInFramework(slot, frameworkText),
-    }))
-    const blockers = [
-      !draft ? 'draft_missing' : null,
-      draft?.selectedCreationMode !== 'reference_template' ? 'selected_creation_mode_is_not_reference_template' : null,
-      draft && draft.status !== 'completed' ? 'draft_status_is_not_completed' : null,
-      draft && !draft.result ? 'draft_result_missing' : null,
-      missingSlotIds.length > 0 ? 'required_slots_missing_values' : null,
-    ].filter(Boolean)
-
-    console.warn('[reference-template-next-step] proceed state', {
-      canProceed,
-      blockers,
-      projectId,
-      draftStatus: draft?.status ?? null,
-      selectedCreationMode: draft?.selectedCreationMode ?? null,
-      hasResult: Boolean(draft?.result),
-      displayFrameworkBlockCount: framework.length,
-      requiredSlotCount: requiredSlotIds.length,
-      requiredSlotIds,
-      missingSlotIds,
-      slotValueKeys: Object.keys(draft?.slotValues ?? {}),
-      slotDiagnostics,
-    })
-  }, [canProceed, projectId, referenceTemplate.draft])
   const shouldShowTemplateLoading = (
     !referenceTemplate.draft ||
     referenceTemplate.draft.status === 'idle' ||

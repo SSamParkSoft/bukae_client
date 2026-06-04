@@ -228,9 +228,6 @@ export function BenchmarkUrlSubmissionForm({
           <span className="text-white/70">{URL_SUBMISSION_META.poweredBy.name}</span>
         </p>
       </div>
-      <p className="mt-3 inline-flex rounded-full border border-highlight/30 bg-highlight/10 px-4 py-2 font-14-md text-highlight">
-        1분 30초 이하 길이의 영상을 첨부해 주세요.
-      </p>
     </form>
   )
 }

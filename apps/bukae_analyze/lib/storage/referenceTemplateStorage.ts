@@ -120,6 +120,7 @@ function parseSlot(value: unknown): ReferenceTemplateSlot | null {
     label: value.label,
     guide: typeof value.guide === 'string' ? value.guide : '',
     originalText: typeof value.originalText === 'string' ? value.originalText : '',
+    reason: typeof value.reason === 'string' ? value.reason : undefined,
     source: value.source === 'custom' ? 'custom' : 'ai',
   }
 }

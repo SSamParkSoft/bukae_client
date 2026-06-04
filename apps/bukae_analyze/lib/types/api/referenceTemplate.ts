@@ -10,6 +10,8 @@ const ReferenceTemplateSlotSchema = z
     placeholder: z.string().optional(),
     originalText: z.string().optional(),
     original_text: z.string().optional(),
+    reason: z.string().optional(),
+    evidence: z.string().optional(),
   })
   .passthrough()
 

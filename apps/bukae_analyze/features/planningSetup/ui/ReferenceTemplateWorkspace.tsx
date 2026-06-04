@@ -132,12 +132,19 @@ function filterSlotsForFramework(
 ): ReferenceTemplateSlot[] {
   const frameworkText = framework.map((block) => block.body).join('\n')
   const frameworkSlotIds = new Set(framework.flatMap((block) => block.slotIds ?? []))
+  const isSlotTextVisible = (slot: ReferenceTemplateSlot) => {
+    const originalText = slot.originalText.trim()
+    return (
+      getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token)) ||
+      Boolean(originalText && frameworkText.includes(originalText))
+    )
+  }
+
   if (frameworkSlotIds.size > 0) {
     return slots.filter((slot) => (
       slot.source === 'custom'
         ? Boolean(slot.originalText.trim() && frameworkText.includes(slot.originalText.trim()))
-        : frameworkSlotIds.has(slot.slotId) &&
-          getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token))
+        : frameworkSlotIds.has(slot.slotId) && isSlotTextVisible(slot)
     ))
   }
 
@@ -145,7 +152,7 @@ function filterSlotsForFramework(
 
   const aiMatches = slots.filter((slot) => (
     slot.source === 'custom' ||
-    getSlotPlaceholderTokens(slot).some((token) => frameworkText.includes(token))
+    isSlotTextVisible(slot)
   ))
 
   return aiMatches.some((slot) => slot.source === 'ai') ? aiMatches : slots
@@ -206,14 +213,14 @@ function buildVisibleFrameworkBody(
   }, body)
 }
 
-function findNextCustomTextMatch(
+function findNextSlotTextMatch(
   text: string,
-  customSlots: ReferenceTemplateSlot[],
+  literalMatchSlots: ReferenceTemplateSlot[],
   fromIndex: number
 ): { index: number; slot: ReferenceTemplateSlot } | null {
   let match: { index: number; slot: ReferenceTemplateSlot } | null = null
 
-  customSlots.forEach((slot) => {
+  literalMatchSlots.forEach((slot) => {
     const value = slot.originalText.trim()
     if (!value) return
     const index = text.indexOf(value, fromIndex)
@@ -226,21 +233,21 @@ function findNextCustomTextMatch(
   return match
 }
 
-function renderCustomSlotText(
+function renderSlotText(
   part: string,
-  customSlots: ReferenceTemplateSlot[],
+  literalMatchSlots: ReferenceTemplateSlot[],
   slotDisplayLabels: Map<string, string>,
   slotValues: Record<string, string>,
   keyPrefix: string
 ) {
-  if (customSlots.length === 0) return <Fragment key={keyPrefix}>{part}</Fragment>
+  if (literalMatchSlots.length === 0) return <Fragment key={keyPrefix}>{part}</Fragment>
 
   const nodes: ReactNode[] = []
   let cursor = 0
   let matchIndex = 0
 
   while (cursor < part.length) {
-    const match = findNextCustomTextMatch(part, customSlots, cursor)
+    const match = findNextSlotTextMatch(part, literalMatchSlots, cursor)
     if (!match) {
       nodes.push(<Fragment key={`${keyPrefix}-text-${cursor}`}>{part.slice(cursor)}</Fragment>)
       break
@@ -252,7 +259,7 @@ function renderCustomSlotText(
 
     nodes.push(
       <span
-        key={`${keyPrefix}-custom-${matchIndex}`}
+        key={`${keyPrefix}-slot-${matchIndex}`}
         className={SLOT_PILL_CLASSNAME}
       >
         {getSlotDisplayText(match.slot, slotDisplayLabels, slotValues)}
@@ -272,7 +279,7 @@ function renderFrameworkBody(
   placeholderTotals: Map<string, number>,
   placeholderOccurrences: Map<string, number>,
   slots: ReferenceTemplateSlot[],
-  customSlots: ReferenceTemplateSlot[],
+  literalMatchSlots: ReferenceTemplateSlot[],
   slotDisplayLabels: Map<string, string>,
   slotValues: Record<string, string>
 ) {
@@ -281,7 +288,7 @@ function renderFrameworkBody(
     SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
 
     if (!isPlaceholder) {
-      return renderCustomSlotText(part, customSlots, slotDisplayLabels, slotValues, `${part}-${index}`)
+      return renderSlotText(part, literalMatchSlots, slotDisplayLabels, slotValues, `${part}-${index}`)
     }
 
     const occurrence = (placeholderOccurrences.get(part) ?? 0) + 1
@@ -382,8 +389,7 @@ export function ReferenceTemplateWorkspace({
   const placeholderTotals = countFrameworkPlaceholders(framework, slotPlaceholderCandidates)
   const placeholderOccurrences = new Map<string, number>()
   const slotDisplayLabels = buildSlotDisplayLabels(visibleSlots)
-  const customSlots = visibleSlots
-    .filter((slot) => slot.source === 'custom')
+  const literalMatchSlots = visibleSlots
     .filter((slot) => slot.originalText.trim())
     .sort((a, b) => b.originalText.length - a.originalText.length)
 
@@ -559,7 +565,7 @@ export function ReferenceTemplateWorkspace({
                     placeholderTotals,
                     placeholderOccurrences,
                     visibleSlots,
-                    customSlots,
+                    literalMatchSlots,
                     slotDisplayLabels,
                     draft?.slotValues ?? {}
                   )}
