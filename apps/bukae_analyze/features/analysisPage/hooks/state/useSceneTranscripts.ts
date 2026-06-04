@@ -29,12 +29,11 @@ function mapToViewModel(data: SceneTranscriptsResult): SceneTranscriptsViewModel
     durationLabel: scene.durationSec != null ? formatDurationSec(scene.durationSec) : undefined,
     displayScript: scene.displayScript || undefined,
     spokenTranscript: scene.spokenTranscript || undefined,
-    onScreenText: scene.scriptSource === 'scene_context'
-      ? undefined
-      : scene.onScreenText?.length ? scene.onScreenText : undefined,
+    onScreenText: scene.onScreenText?.length ? scene.onScreenText : undefined,
     visualSummary: scene.visualSummary || undefined,
+    displayScriptSource: scene.displayScriptSource,
     scriptSource: scene.scriptSource,
-    hasTranscript: Boolean(scene.displayScript || scene.spokenTranscript || (
+    hasTranscript: Boolean(scene.displayScript || scene.onScreenText?.length || (
       scene.scriptSource === 'scene_context' && scene.visualSummary
     )),
     confidence: scene.confidence,

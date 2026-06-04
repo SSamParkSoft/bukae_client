@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+const DisplayScriptSourceSchema = z.enum(['narration', 'subtitle', 'none'])
+
 const SceneTranscriptItemSchema = z.object({
   sceneNumber: z.number(),
   sceneRole: z.string().optional(),
@@ -11,6 +13,7 @@ const SceneTranscriptItemSchema = z.object({
   spokenTranscript: z.string().optional(),
   onScreenText: z.array(z.string()).optional(),
   displayScript: z.string().optional(),
+  displayScriptSource: DisplayScriptSourceSchema.nullable().optional(),
   scriptSource: z.string().optional(),
   transcriptAvailability: z.string().optional(),
   confidence: z.string().optional(),

@@ -2,9 +2,7 @@ import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/type
 import { SectionLabel } from '../AnalysisPrimitives'
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
-  const primaryText = scene.displayScript || scene.spokenTranscript || (
-    scene.scriptSource === 'scene_context' ? scene.visualSummary : undefined
-  )
+  const displayScript = scene.displayScript
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -23,6 +21,11 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
             {scene.durationLabel}
           </span>
         )}
+        {scene.displayScriptSource === 'subtitle' && (
+          <span className="shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight">
+            자막 표시중
+          </span>
+        )}
         {scene.sceneRole && (
           <span className="ml-auto shrink-0 font-12-md text-white/50">
             {scene.sceneRole}
@@ -30,9 +33,9 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         )}
       </div>
 
-      {primaryText && (
+      {displayScript && (
         <p className="font-16-rg leading-relaxed text-white/90">
-          {primaryText}
+          {displayScript}
         </p>
       )}
 
@@ -49,13 +52,13 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         </div>
       )}
 
-      {scene.visualSummary && scene.visualSummary !== primaryText && (
+      {scene.visualSummary && scene.visualSummary !== displayScript && (
         <p className="font-12-rg text-white/40 leading-relaxed">
           {scene.visualSummary}
         </p>
       )}
 
-      {!scene.hasTranscript && !primaryText && (
+      {!scene.hasTranscript && !displayScript && (
         <p className="font-12-rg text-white/30 italic">자막 없음</p>
       )}
     </div>
