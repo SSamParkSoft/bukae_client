@@ -16,16 +16,20 @@ export function SceneContentItem({ title, items, columns = 1 }: SceneContentItem
 
   return (
     <div className="space-y-2">
-      <p className="tracking-[-0.04em] text-white/60" style={{ fontSize: 'clamp(16px, 1.04vw, 20px)' }}>{title}</p>
+      {title ? (
+        <p className="tracking-[-0.04em] text-white/60" style={{ fontSize: 'clamp(16px, 1.04vw, 20px)' }}>{title}</p>
+      ) : null}
       <div className={listClassName}>
         {items.map((item) => (
           <div
             key={item.label}
             className="space-y-1 px-4"
           >
-            <p className="whitespace-nowrap text-highlight tracking-[-0.04em] leading-[1.6]" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
-              {item.label}
-            </p>
+            {item.label ? (
+              <p className="whitespace-nowrap text-highlight tracking-[-0.04em] leading-[1.6]" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
+                {item.label}
+              </p>
+            ) : null}
             {item.withBullet ? (
               <ul className={`min-w-0 list-none ${item.withLeading ? 'space-y-3' : 'space-y-1'}`} role="list">
                 {item.lines.map((line, index) => (

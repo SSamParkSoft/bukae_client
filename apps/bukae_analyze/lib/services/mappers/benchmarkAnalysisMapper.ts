@@ -107,6 +107,56 @@ function normalizePacing(raw: string): HookAnalysis['pacing'] {
   return 'slow'
 }
 
+const KOREAN_COLOR_HEX_ALIASES: Record<string, string> = {
+  검은색: '#111111',
+  검정색: '#111111',
+  흰색: '#FFFFFF',
+  하얀색: '#FFFFFF',
+  빨간색: '#EF4444',
+  붉은색: '#EF4444',
+  불꽃색: '#FF5A1F',
+  파란색: '#3B82F6',
+  푸른색: '#3B82F6',
+  초록색: '#22C55E',
+  녹색: '#22C55E',
+  노란색: '#FACC15',
+  보라색: '#A855F7',
+  분홍색: '#EC4899',
+  핑크색: '#EC4899',
+  주황색: '#F97316',
+  회색: '#9CA3AF',
+  은색: '#D1D5DB',
+  금색: '#F59E0B',
+  갈색: '#92400E',
+  베이지색: '#D6B98C',
+}
+
+function normalizeHexColor(value: string): string | null {
+  const text = value.trim()
+  if (!text) return null
+
+  const sixDigitHex = text.match(/^#?([0-9a-fA-F]{6})$/)
+  if (sixDigitHex) return `#${sixDigitHex[1].toUpperCase()}`
+
+  const threeDigitHex = text.match(/^#?([0-9a-fA-F]{3})$/)
+  if (threeDigitHex) {
+    return `#${threeDigitHex[1].toUpperCase().split('').map((char) => `${char}${char}`).join('')}`
+  }
+
+  return KOREAN_COLOR_HEX_ALIASES[text] ?? null
+}
+
+function normalizeThumbnailColors(colors: string[] | undefined): string[] {
+  const normalized: string[] = []
+
+  colors?.forEach((color) => {
+    const hex = normalizeHexColor(color)
+    if (hex && !normalized.includes(hex)) normalized.push(hex)
+  })
+
+  return normalized
+}
+
 function mapThumbnailAnalysis(dto: BenchmarkAnalysisResponseDto): ThumbnailAnalysis {
   const thumbnail = dto.normalized_analysis_tabs?.thumbnail
   const sourceMetadata = dto.normalized_analysis_tabs?.source?.metadata
@@ -114,7 +164,7 @@ function mapThumbnailAnalysis(dto: BenchmarkAnalysisResponseDto): ThumbnailAnaly
   return {
     imageUrl: thumbnail?.imageUrl ?? sourceMetadata?.thumbnail_url ?? '',
     mainText: thumbnail?.mainText ?? '',
-    colors: thumbnail?.colors ?? [],
+    colors: normalizeThumbnailColors(thumbnail?.colors),
     ctrGrade: thumbnail?.ctrGrade ?? '',
     why: thumbnail?.coreAnalysis,
     evidence: thumbnail?.evidence ?? [],

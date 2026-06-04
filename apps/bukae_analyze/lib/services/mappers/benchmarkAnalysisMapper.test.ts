@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BenchmarkAnalysisResponseDto } from '@/lib/types/api/benchmarkAnalysis'
-import { mapBenchmarkAnalysisPollingState } from './benchmarkAnalysisMapper'
+import { mapBenchmarkAnalysisPollingState, mapBenchmarkAnalysisSnapshot } from './benchmarkAnalysisMapper'
 
 function createBenchmarkAnalysisResponse(
   overrides: Partial<BenchmarkAnalysisResponseDto> = {}
@@ -19,6 +19,24 @@ function createBenchmarkAnalysisResponse(
 }
 
 describe('mapBenchmarkAnalysisPollingState', () => {
+  it('normalizes Korean thumbnail color names to hex colors', () => {
+    const snapshot = mapBenchmarkAnalysisSnapshot(createBenchmarkAnalysisResponse({
+      normalized_analysis_tabs: {
+        thumbnail: {
+          ctrGrade: 'A',
+          evidence: [],
+          colors: ['빨간색', '흰색', '#0f0', '빨간색'],
+        },
+      },
+    }))
+
+    expect(snapshot.result?.videoAnalysis.thumbnail.colors).toEqual([
+      '#EF4444',
+      '#FFFFFF',
+      '#00FF00',
+    ])
+  })
+
   it('normalizes ActivityError userMessage for failed benchmark analysis', () => {
     const polling = mapBenchmarkAnalysisPollingState(createBenchmarkAnalysisResponse({
       analysisStatus: 'FAILED',
@@ -38,14 +56,14 @@ describe('mapBenchmarkAnalysisPollingState', () => {
     const polling = mapBenchmarkAnalysisPollingState(createBenchmarkAnalysisResponse({
       analysisStatus: 'FAILED',
       failure: {
-        userMessage: 'validation: 영상이 너무 깁니다. 1분 30초 이하 영상만 분석할 수 있습니다.',
+        userMessage: 'validation: 영상이 3분을 초과했습니다. 3분 이하 영상만 분석할 수 있습니다.',
         summary: null,
         message: null,
       },
     }))
 
     expect(polling.errorMessage).toBe(
-      '영상이 너무 깁니다. 1분 30초 이하 영상만 분석할 수 있습니다.'
+      '영상이 3분을 초과했습니다. 3분 이하 영상만 분석할 수 있습니다.'
     )
   })
 })

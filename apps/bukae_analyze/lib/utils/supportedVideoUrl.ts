@@ -31,7 +31,7 @@ function isInstagramVideoUrl(url: URL): boolean {
 
   if (hostname !== 'instagram.com') return false
 
-  return ['p', 'reel', 'tv'].includes(segments[0] ?? '') && Boolean(segments[1])
+  return ['p', 'reel', 'reels', 'tv'].includes(segments[0] ?? '') && Boolean(segments[1])
 }
 
 function isTiktokVideoUrl(url: URL): boolean {
@@ -62,4 +62,3 @@ export const SupportedVideoUrlSchema = z
 export function parseSupportedVideoUrl(value: string): string {
   return SupportedVideoUrlSchema.parse(value)
 }
-

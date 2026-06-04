@@ -2,6 +2,10 @@ import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/type
 import { SectionLabel } from '../AnalysisPrimitives'
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
+  const primaryText = scene.displayScript || scene.spokenTranscript || (
+    scene.scriptSource === 'scene_context' ? scene.visualSummary : undefined
+  )
+
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
       <div className="flex items-center gap-3">
@@ -26,15 +30,9 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         )}
       </div>
 
-      {scene.displayScript && (
+      {primaryText && (
         <p className="font-16-rg leading-relaxed text-white/90">
-          {scene.displayScript}
-        </p>
-      )}
-
-      {!scene.displayScript && scene.spokenTranscript && (
-        <p className="font-16-rg leading-relaxed text-white/90">
-          {scene.spokenTranscript}
+          {primaryText}
         </p>
       )}
 
@@ -51,13 +49,13 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         </div>
       )}
 
-      {scene.visualSummary && (
+      {scene.visualSummary && scene.visualSummary !== primaryText && (
         <p className="font-12-rg text-white/40 leading-relaxed">
           {scene.visualSummary}
         </p>
       )}
 
-      {!scene.hasTranscript && (
+      {!scene.hasTranscript && !primaryText && (
         <p className="font-12-rg text-white/30 italic">자막 없음</p>
       )}
     </div>

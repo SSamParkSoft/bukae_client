@@ -21,7 +21,7 @@ export function ReferenceTemplateDragGuideHint() {
           preload="metadata"
         />
         <p className="mt-3 font-14-rg leading-5 text-white/62">
-          오른쪽 자막에서 바꾸고 싶은 문장을 드래그해보세요!
+          왼쪽 자막에서 바꾸고 싶은 문장을 드래그해보세요!
         </p>
       </div>
     </div>

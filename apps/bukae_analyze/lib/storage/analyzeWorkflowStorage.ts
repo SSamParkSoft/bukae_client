@@ -1,6 +1,7 @@
 import { clearWorkflowStepCompletions } from './workflowStepCompletionStorage'
 import { clearFeedbackPromptDismissals } from './feedbackPromptStorage'
 import { clearStoredReferenceTemplateDrafts } from './referenceTemplateStorage'
+import { clearStoredAnalysisHandoffs } from './analysisHandoffStorage'
 
 const ANALYZE_WORKFLOW_STORAGE_PREFIXES = [
   'bukae_analyze:planning-setup:',
@@ -34,6 +35,7 @@ function clearLocalStorageByPrefixes(prefixes: readonly string[]): void {
 
 export function clearAnalyzeWorkflowStorage(): void {
   clearLocalStorageByPrefixes(ANALYZE_WORKFLOW_STORAGE_PREFIXES)
+  clearStoredAnalysisHandoffs()
   clearStoredReferenceTemplateDrafts()
   clearFeedbackPromptDismissals()
   clearWorkflowStepCompletions()

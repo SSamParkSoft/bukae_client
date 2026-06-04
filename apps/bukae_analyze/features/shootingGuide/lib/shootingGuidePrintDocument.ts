@@ -1,3 +1,5 @@
+import type { ShootingGuideViewModel } from '@/features/shootingGuide/types/viewModel'
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, '&amp;')
@@ -8,7 +10,7 @@ function escapeHtml(value: string) {
 }
 
 function renderInlineMarkdownToHtml(text: string) {
-  return escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  return escapeHtml(text.replace(/<br\s*\/?>/gi, ' / ')).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 }
 
 function isTableLine(line: string) {
@@ -26,6 +28,11 @@ function splitTableCells(line: string) {
     .replace(/\|$/, '')
     .split('|')
     .map((cell) => cell.trim())
+}
+
+function isShotListHeader(cells: string[]) {
+  const normalized = cells.map((cell) => cell.replace(/\s/g, ''))
+  return ['타임라인', '화면/피사체', '나레이션', '카메라', '감독지시'].every((header) => normalized.includes(header))
 }
 
 function renderMarkdownDocumentToHtml(text: string) {
@@ -66,13 +73,16 @@ function renderMarkdownDocumentToHtml(text: string) {
         .filter((tableLine) => !isTableSeparator(tableLine))
         .map(splitTableCells)
       const [head, ...body] = rows
+      const shotListColgroup = head && isShotListHeader(head)
+        ? '<colgroup><col style="width: 13%"><col style="width: 24%"><col style="width: 20%"><col style="width: 19%"><col style="width: 24%"></colgroup>'
+        : ''
       const headerHtml = head
         ? `<thead><tr>${head.map((cell) => `<th>${renderInlineMarkdownToHtml(cell)}</th>`).join('')}</tr></thead>`
         : ''
       const bodyHtml = `<tbody>${body
         .map((row) => `<tr>${row.map((cell) => `<td>${renderInlineMarkdownToHtml(cell)}</td>`).join('')}</tr>`)
         .join('')}</tbody>`
-      html.push(`<table>${headerHtml}${bodyHtml}</table>`)
+      html.push(`<table>${shotListColgroup}${headerHtml}${bodyHtml}</table>`)
       continue
     }
 
@@ -118,8 +128,240 @@ function removeForbiddenDirectionBlocks(markdown: string) {
   return kept.join('\n')
 }
 
-export function buildShootingGuidePrintHtml(markdown: string) {
-  const documentHtml = renderMarkdownDocumentToHtml(removeForbiddenDirectionBlocks(markdown).trim())
+function removeMarkdownSections(markdown: string, headingPatterns: RegExp[]) {
+  const lines = markdown.split('\n')
+  const kept: string[] = []
+  let skippingLevel: number | null = null
+
+  for (const line of lines) {
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line.trim())
+    if (heading && skippingLevel !== null && heading[1].length <= skippingLevel) {
+      skippingLevel = null
+    }
+
+    if (skippingLevel !== null) continue
+
+    if (heading && headingPatterns.some((pattern) => pattern.test(heading[2] ?? ''))) {
+      skippingLevel = heading[1].length
+      continue
+    }
+
+    kept.push(line)
+  }
+
+  return kept.join('\n')
+}
+
+function removeReferenceMappingSections(markdown: string) {
+  return removeMarkdownSections(markdown, [/레퍼런스\s*매핑/i, /reference\s*mapping/i])
+    .split('\n')
+    .filter((line) => !/레퍼런스\s*매핑|reference\s*mapping/i.test(line))
+    .join('\n')
+}
+
+function getSceneNumberFromLabel(value: string) {
+  const match = /SCENE\s*_?\s*(\d+)/i.exec(value)
+  return match?.[1] ?? null
+}
+
+function getSceneScriptLines(scene: ShootingGuideViewModel['scenes'][number]) {
+  return scene.audioScriptItems
+    .flatMap((item) => item.lines)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+function getSceneScriptMap(viewModel: ShootingGuideViewModel) {
+  return new Map(
+    viewModel.scenes.map((scene) => {
+      const sceneNumber = getSceneNumberFromLabel(scene.sceneLabel)
+      return [sceneNumber ? `SCENE_${sceneNumber}` : scene.sceneLabel, getSceneScriptLines(scene)]
+    })
+  )
+}
+
+function buildAllScriptsSection(viewModel: ShootingGuideViewModel) {
+  const lines = ['## 스크립트']
+
+  viewModel.scenes.forEach((scene) => {
+    const scriptLines = getSceneScriptLines(scene)
+    if (scriptLines.length === 0) return
+    lines.push('', `### ${scene.sceneLabel} (${scene.durationLabel})`, ...scriptLines)
+  })
+
+  return lines.join('\n')
+}
+
+function buildSceneScriptSection(headingLevel: number, scriptLines: string[]) {
+  return [`${'#'.repeat(headingLevel)} 스크립트`, ...scriptLines].join('\n')
+}
+
+function replaceScriptSections(markdown: string, viewModel: ShootingGuideViewModel) {
+  const lines = markdown.split('\n')
+  const kept: string[] = []
+  let skippingLevel: number | null = null
+  let replaced = false
+  let currentSceneKey: string | null = null
+  const scriptByScene = getSceneScriptMap(viewModel)
+
+  for (const line of lines) {
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line.trim())
+    if (heading && skippingLevel !== null && heading[1].length <= skippingLevel) {
+      skippingLevel = null
+    }
+
+    if (skippingLevel !== null) continue
+
+    const headingText = heading?.[2] ?? ''
+    const isDocumentTitle = heading?.[1].length === 1 && /촬영가이드\s*&\s*스크립트/.test(headingText)
+    const isScriptHeading = heading && !isDocumentTitle && /(?:^|\s)(?:오디오\s*)?스크립트(?:\s|$)/i.test(headingText)
+    const sceneNumber = heading ? getSceneNumberFromLabel(headingText) : null
+
+    if (heading && sceneNumber) {
+      currentSceneKey = `SCENE_${sceneNumber}`
+    }
+
+    if (isScriptHeading) {
+      const scriptLines = currentSceneKey ? scriptByScene.get(currentSceneKey) : null
+      if (scriptLines && scriptLines.length > 0) {
+        kept.push(buildSceneScriptSection(heading[1].length, scriptLines))
+        replaced = true
+      } else if (!replaced) {
+        kept.push(buildAllScriptsSection(viewModel))
+        replaced = true
+      }
+      skippingLevel = heading[1].length
+      continue
+    }
+
+    kept.push(line)
+  }
+
+  if (!replaced) {
+    kept.push('', buildAllScriptsSection(viewModel))
+  }
+
+  return kept.join('\n')
+}
+
+function removeScriptLabelLines(markdown: string) {
+  return markdown
+    .split('\n')
+    .filter((line) => {
+      const trimmed = line.trim()
+      if (!trimmed) return true
+      if (isTableLine(trimmed)) return true
+      return !/^[-*]?\s*(?:\*\*)?\s*(?:자막|필수\s*멘트|나레이션)(?:\*\*)?\s*[:：]/i.test(trimmed)
+    })
+    .join('\n')
+}
+
+function compactTableCell(value: string) {
+  return value.replace(/\|/g, '/').trim()
+}
+
+function findHeaderIndex(cells: string[], patterns: RegExp[]) {
+  return cells.findIndex((cell) => {
+    const normalized = cell.replace(/\s/g, '')
+    return patterns.some((pattern) => pattern.test(normalized))
+  })
+}
+
+function normalizeShotListTables(markdown: string, viewModel: ShootingGuideViewModel) {
+  const shotListTable = buildShotListTableFromScenes(viewModel)
+  let replacingShotListTable = false
+
+  return markdown
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim()
+      if (!isTableLine(trimmed)) {
+        replacingShotListTable = false
+        return line
+      }
+
+      const cells = splitTableCells(line)
+      const timelineIndex = findHeaderIndex(cells, [/^(?:타임라인|시간|씬)$/])
+      const visualIndex = findHeaderIndex(cells, [/화면\/?피사체|피사체|비주얼/])
+      const directorIndex = findHeaderIndex(cells, [/감독지시|AI촬영감독코멘트|촬영감독코멘트|감독/])
+
+      if (timelineIndex >= 0 && visualIndex >= 0 && directorIndex >= 0) {
+        replacingShotListTable = true
+        return shotListTable
+      }
+
+      if (replacingShotListTable) return null
+      return line
+    })
+    .filter((line): line is string => line !== null)
+    .join('\n')
+}
+
+function getSceneItemLines(
+  scene: ShootingGuideViewModel['scenes'][number],
+  source: 'visual' | 'planning',
+  labelPatterns: RegExp[]
+) {
+  const items = source === 'visual' ? scene.visualGuideItems : scene.planningBasisItems
+  return items
+    .filter((item) => {
+      const normalized = item.label.replace(/\s/g, '')
+      return labelPatterns.some((pattern) => pattern.test(normalized))
+    })
+    .flatMap((item) => item.lines)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+function buildShotListTableFromScenes(viewModel: ShootingGuideViewModel) {
+  const rows = [
+    '| 타임라인 | 화면/피사체 | 나레이션 | 카메라 | 감독지시 |',
+    '| --- | --- | --- | --- | --- |',
+  ]
+
+  viewModel.scenes.forEach((scene) => {
+    const visual = getSceneItemLines(scene, 'visual', [/화면\/?피사체/, /피사체/])
+    const camera = getSceneItemLines(scene, 'visual', [/카메라/])
+    const director = getSceneItemLines(scene, 'planning', [/AI디렉팅/, /디렉팅/, /감독지시/, /촬영감독코멘트/, /감독/])
+    const narration = getSceneScriptLines(scene)
+
+    rows.push(
+      `| ${compactTableCell(scene.durationLabel)} | ${compactTableCell(visual.join(' / '))} | ${compactTableCell(narration.join(' / '))} | ${compactTableCell(camera.join(' / '))} | ${compactTableCell(director.join(' / '))} |`
+    )
+  })
+
+  return rows.join('\n')
+}
+
+function normalizeSceneLabels(markdown: string) {
+  return markdown.replace(/SCENE\s+(\d+)\s*:[^|\n]*/gi, 'SCENE_$1')
+}
+
+function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewModel) {
+  return normalizeShotListTables(
+    removeScriptLabelLines(
+      replaceScriptSections(
+        removeMarkdownSections(
+          removeReferenceMappingSections(markdown),
+          [/자막\s*스크립트/i, /필수\s*멘트/i]
+        ),
+        viewModel
+      )
+    ),
+    viewModel
+  )
+    .replace(/기획\s*및\s*산출\s*근거/g, 'AI 촬영감독 코멘트')
+    .replace(/오디오\s*스크립트/g, '스크립트')
+    .replace(/<br\s*\/?>/gi, ' / ')
+    .split('\n')
+    .map((line) => normalizeSceneLabels(line))
+    .join('\n')
+}
+
+export function buildShootingGuidePrintHtml(markdown: string, viewModel: ShootingGuideViewModel) {
+  const documentHtml = renderMarkdownDocumentToHtml(
+    removeForbiddenDirectionBlocks(normalizePdfMarkdown(markdown, viewModel)).trim()
+  )
 
   return `<!doctype html>
 <html lang="ko">

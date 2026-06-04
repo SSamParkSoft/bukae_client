@@ -94,12 +94,6 @@ export function AnalyzeHomeNoticePopup() {
         </div>
         <div className="space-y-3 font-16-rg text-white/75">
           <p>현재 영상 분석 기능은 더 안정적으로 이용하실 수 있도록 계속 개선 중입니다.😅</p>
-          <div className="rounded-lg border border-highlight/40 bg-highlight/10 px-4 py-3 text-highlight">
-            <p className="font-16-md">분석할 영상은 1분 30초 이하로 추가해 주세요.🙏🙏</p>
-            <p className="mt-1 font-14-rg text-highlight/80">
-              영상이 길면 분석이 실패하거나 결과 생성이 원활하지 않을 수 있습니다.
-            </p>
-          </div>
           <p>
             분석이 실패하거나 멈춘 경우에는 새 프로젝트를 만든 뒤 다시 진행해 주세요. 새 프로젝트에서는
             정상적으로 이용하실 수 있습니다.😄

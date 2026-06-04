@@ -8,12 +8,14 @@ describe('supported video url validation', () => {
     expect(isSupportedVideoUrl('https://youtu.be/28E6oSJV-20')).toBe(true)
     expect(isSupportedVideoUrl('https://www.instagram.com/p/DYRlOgSTf01/')).toBe(true)
     expect(isSupportedVideoUrl('https://www.instagram.com/reel/DYRlOgSTf01/')).toBe(true)
+    expect(isSupportedVideoUrl('https://www.instagram.com/reels/DX1gZqjPq9a/')).toBe(true)
     expect(isSupportedVideoUrl('https://www.tiktok.com/@bunnyv1n/video/7618931092099206418?is_from_webapp=1&sender_device=pc')).toBe(true)
   })
 
   it('rejects channel or profile URLs', () => {
     expect(isSupportedVideoUrl('https://www.youtube.com/@edmmer/shorts')).toBe(false)
     expect(isSupportedVideoUrl('https://www.instagram.com/edmmer/')).toBe(false)
+    expect(isSupportedVideoUrl('https://www.instagram.com/brivvy_ai/reels/')).toBe(false)
     expect(isSupportedVideoUrl('https://www.tiktok.com/@bunnyv1n')).toBe(false)
   })
 
@@ -26,4 +28,3 @@ describe('supported video url validation', () => {
     }
   })
 })
-

@@ -3,8 +3,12 @@ import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
   patchStoredReferenceTemplateDraft,
+  recordCustomSlotAddedToReferenceTemplateDraft,
+  removeTextFromReferenceTemplateDraft,
+  resetReferenceTemplateDraftEdits,
   subscribeReferenceTemplateDraftChanges,
   storeReferenceTemplatePreparation,
+  undoLastReferenceTemplateDraftEdit,
 } from './referenceTemplateStorage'
 
 class FakeLocalStorage {
@@ -73,6 +77,143 @@ describe('referenceTemplateStorage', () => {
     expect(getStoredReferenceTemplateDraft('project-b')).toBeNull()
   })
 
+  it('keeps custom slots and slot values after reload', () => {
+    patchStoredReferenceTemplateDraft('project-a', {
+      selectedCreationMode: 'reference_template',
+      customSlots: [{
+        slotId: 'custom-a',
+        label: '사용자 지정',
+        guide: '변경할 내용을 입력해주세요.',
+        originalText: '다음 릴스에서 확인하세요',
+        source: 'custom',
+      }],
+      slotValues: { 'custom-a': '다음 영상에서 공개합니다' },
+    })
+
+    const reloaded = getStoredReferenceTemplateDraft('project-a')
+
+    expect(reloaded?.customSlots).toEqual([{
+      slotId: 'custom-a',
+      label: '[사용자 지정 1]',
+      guide: '변경할 내용을 입력해주세요.',
+      originalText: '다음 릴스에서 확인하세요',
+      source: 'custom',
+    }])
+    expect(reloaded?.slotValues['custom-a']).toBe('다음 영상에서 공개합니다')
+  })
+
+  it('adds a custom slot from visible text after AI slot replacement', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{
+          blockId: 'block-a',
+          title: 'Hook',
+          body: '오늘도 [핵심 미션] 시작합니다.',
+          slotIds: ['slot-a'],
+        }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 미션',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: 'Ai가 골라준 주식으로 투자하기',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: { 'slot-a': 'AI로 주식하기' },
+    })
+
+    const updatedDraft = recordCustomSlotAddedToReferenceTemplateDraft('project-a', {
+      slotId: 'custom-a',
+      label: '[사용자 지정 1]',
+      guide: '변경할 내용을 입력해주세요.',
+      originalText: '오늘도 AI로 주식하기',
+      source: 'custom',
+    })
+
+    expect(updatedDraft.result?.displayFramework).toEqual([{
+      blockId: 'block-a',
+      title: 'Hook',
+      body: '오늘도 AI로 주식하기 시작합니다.',
+    }])
+    expect(updatedDraft.customSlots.at(-1)?.originalText).toBe('오늘도 AI로 주식하기')
+  })
+
+  it('deduplicates custom slots with the same original text after reload', () => {
+    patchStoredReferenceTemplateDraft('project-a', {
+      selectedCreationMode: 'reference_template',
+      customSlots: [{
+        slotId: 'custom-a',
+        label: '[사용자 지정 1]',
+        guide: '변경할 내용을 입력해주세요.',
+        originalText: '마이너스',
+        source: 'custom',
+      }, {
+        slotId: 'custom-b',
+        label: '[사용자 지정 2]',
+        guide: '변경할 내용을 입력해주세요.',
+        originalText: '마이너스',
+        source: 'custom',
+      }],
+    })
+
+    expect(getStoredReferenceTemplateDraft('project-a')?.customSlots).toEqual([{
+      slotId: 'custom-a',
+      label: '[사용자 지정 1]',
+      guide: '변경할 내용을 입력해주세요.',
+      originalText: '마이너스',
+      source: 'custom',
+    }])
+  })
+
+  it('drops stale slot ids from a stored empty framework block after reload', () => {
+    window.localStorage.setItem('bukae_analyze:reference-template:project-a', JSON.stringify({
+      version: 1,
+      projectId: 'project-a',
+      selectedCreationMode: 'reference_template',
+      preparationId: 'prep-a',
+      status: 'completed',
+      result: {
+        displayFramework: [{
+          blockId: 'block-a',
+          title: 'Scene 1',
+          body: '',
+          slotIds: ['slot-a'],
+        }],
+        slots: [],
+        sourceMappings: [],
+        generationContext: null,
+      },
+      originalDisplayFramework: [],
+      aiSlots: [{
+        slotId: 'slot-a',
+        label: '핵심 상황',
+        guide: '변경할 내용을 입력해주세요.',
+        originalText: '삭제된 원문',
+        source: 'ai',
+      }],
+      customSlots: [],
+      slotValues: {},
+      editHistory: [],
+      updatedAt: '',
+    }))
+
+    expect(getStoredReferenceTemplateDraft('project-a')?.result?.displayFramework).toEqual([{
+      blockId: 'block-a',
+      title: 'Scene 1',
+      body: '',
+    }])
+  })
+
   it('notifies subscribers when draft changes', () => {
     const onStoreChange = vi.fn()
     const unsubscribe = subscribeReferenceTemplateDraftChanges(onStoreChange)
@@ -118,5 +259,577 @@ describe('referenceTemplateStorage', () => {
     expect(payload?.preparationId).toBe('prep-a')
     expect(payload?.aiSlots).toHaveLength(1)
     expect(payload?.generationContext).toEqual({ source: 'preparation' })
+  })
+
+  it('builds final script scenes from edited framework with slot values applied', () => {
+    const draft = storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{
+          blockId: 'reference_scene_1',
+          title: 'hook',
+          body: '오늘은 [핵심 미션] 1일차입니다. 삭제될 문장',
+          transition: {
+            type: 'cut',
+            label: '바로 다음 장면으로 전환',
+            evidence: '컷 전환',
+            confidence: 1,
+          },
+        }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 미션',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: 'Ai가 골라준 주식으로 투자하기',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    const editedDraft = buildReferenceTemplateGenerationPayload({
+      ...draft,
+      slotValues: { 'slot-a': 'AI로 주식하기' },
+      editHistory: [{
+        type: 'framework_text_removed',
+        blockId: 'reference_scene_1',
+        previousBody: '오늘은 [핵심 미션] 1일차입니다. 삭제될 문장',
+        removedText: '삭제될 문장',
+      }],
+    })
+
+    expect(editedDraft?.finalScriptScenes).toEqual([{
+      sceneId: 'reference_scene_1',
+      title: 'hook',
+      script: '오늘은 AI로 주식하기 1일차입니다.',
+      transition: {
+        type: 'cut',
+        label: '바로 다음 장면으로 전환',
+        evidence: '컷 전환',
+        confidence: 1,
+      },
+    }])
+  })
+
+  it('builds replacement directives for visual guide and director comments', () => {
+    const draft = storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{
+          blockId: 'reference_scene_1',
+          title: 'hook',
+          body: '[핵심 인물]이 옷을 고르는 장면',
+          slotIds: ['slot-a'],
+        }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 인물',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: '남친',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    const payload = buildReferenceTemplateGenerationPayload({
+      ...draft,
+      slotValues: { 'slot-a': '직원분' },
+    })
+
+    expect(payload?.replacementDirectives).toEqual([{
+      slotId: 'slot-a',
+      label: '핵심 인물',
+      originalText: '남친',
+      replacementText: '직원분',
+      source: 'ai',
+      applyTo: ['script', 'visualGuide', 'directorComment'],
+    }])
+  })
+
+  it('removes selected framework text before building generation payload', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!! 2가지만 알면 손해 안 봅니다.' },
+          { blockId: 'block-b', title: 'Proof', body: '최종 할인 품목은 본문에 다 적어놨어요.' },
+        ],
+        slots: [],
+        sourceMappings: [],
+        generationContext: {
+          source: 'preparation',
+          sceneOutline: [{
+            sceneId: 'block-a',
+            subtitle: '오늘부터 시작!! 2가지만 알면 손해 안 봅니다.',
+            spokenTranscript: '오늘부터 시작!! 2가지만 알면 손해 안 봅니다.',
+          }],
+        },
+      },
+    })
+
+    const updatedDraft = removeTextFromReferenceTemplateDraft('project-a', '2가지만 알면 손해 안 봅니다.')
+    const payload = buildReferenceTemplateGenerationPayload(updatedDraft)
+
+    expect(payload?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!!' },
+      { blockId: 'block-b', title: 'Proof', body: '최종 할인 품목은 본문에 다 적어놨어요.' },
+    ])
+    expect(payload?.finalScriptScenes).toEqual([
+      { sceneId: 'block-a', title: 'Hook', script: '오늘부터 시작!!' },
+      { sceneId: 'block-b', title: 'Proof', script: '최종 할인 품목은 본문에 다 적어놨어요.' },
+    ])
+    expect(payload?.generationContext?.sceneOutline).toEqual([{
+      sceneId: 'block-a',
+      subtitle: '오늘부터 시작!!',
+      spokenTranscript: '오늘부터 시작!!',
+    }])
+  })
+
+  it('removes selected visible slot value text from framework', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          {
+            blockId: 'block-a',
+            title: 'Hook',
+            body: '오늘은 [핵심 미션] 1일차입니다.',
+            slotIds: ['slot-a'],
+          },
+        ],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 미션',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: 'Ai가 골라준 주식으로 투자하기',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: { 'slot-a': 'AI로 주식하기' },
+    })
+
+    const updatedDraft = removeTextFromReferenceTemplateDraft('project-a', 'AI로 주식하기')
+    const payload = buildReferenceTemplateGenerationPayload(updatedDraft)
+
+    expect(payload?.displayFramework).toEqual([
+      {
+        blockId: 'block-a',
+        title: 'Hook',
+        body: '오늘은 1일차입니다.',
+      },
+    ])
+    expect(payload?.finalScriptScenes).toEqual([
+      {
+        sceneId: 'block-a',
+        title: 'Hook',
+        script: '오늘은 1일차입니다.',
+      },
+    ])
+  })
+
+  it('keeps a scene with empty script when full script removal is confirmed', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!!', slotIds: ['slot-a'] },
+        ],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 상황',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: '오늘부터 시작!!',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: {
+          sceneOutline: [{
+            sceneId: 'block-a',
+            subtitle: '오늘부터 시작!!',
+            spokenTranscript: '오늘부터 시작!!',
+          }],
+        },
+      },
+    })
+
+    const updatedDraft = removeTextFromReferenceTemplateDraft('project-a', '오늘부터 시작!!')
+    const payload = buildReferenceTemplateGenerationPayload(updatedDraft)
+
+    expect(payload?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Hook', body: '' },
+    ])
+    expect(payload?.generationContext?.sceneOutline).toEqual([{
+      sceneId: 'block-a',
+      subtitle: '',
+      spokenTranscript: '',
+    }])
+  })
+
+  it('reapplies removed text history before building generation payload', () => {
+    const draft = storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          { blockId: 'block-a', title: 'Scene 10', body: '. 내일이 굉장히 두렵네요' },
+        ],
+        slots: [],
+        sourceMappings: [],
+        generationContext: {
+          sceneOutline: [{
+            sceneId: 'block-a',
+            subtitle: '. 내일이 굉장히 두렵네요',
+            spokenTranscript: '. 내일이 굉장히 두렵네요',
+          }],
+        },
+      },
+    })
+    const payload = buildReferenceTemplateGenerationPayload({
+      ...draft,
+      editHistory: [{
+        type: 'framework_text_removed',
+        blockId: 'block-a',
+        previousBody: '. 내일이 굉장히 두렵네요',
+        removedText: '내일이 굉장히 두렵네요',
+      }],
+    })
+
+    expect(payload?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Scene 10', body: '' },
+    ])
+    expect(payload?.generationContext?.sceneOutline).toEqual([{
+      sceneId: 'block-a',
+      subtitle: '',
+      spokenTranscript: '',
+    }])
+  })
+
+  it('does not reapply removed text history to an already edited duplicate script', () => {
+    const draft = storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          { blockId: 'block-a', title: 'Scene 10', body: '내일이 굉장히 두렵네요. 내일이 굉장히 두렵네요' },
+        ],
+        slots: [],
+        sourceMappings: [],
+        generationContext: {
+          sceneOutline: [{
+            sceneId: 'block-a',
+            subtitle: '내일이 굉장히 두렵네요. 내일이 굉장히 두렵네요',
+            spokenTranscript: '내일이 굉장히 두렵네요. 내일이 굉장히 두렵네요',
+          }],
+        },
+      },
+    })
+    const payload = buildReferenceTemplateGenerationPayload({
+      ...draft,
+      result: draft.result
+        ? {
+          ...draft.result,
+          displayFramework: [
+            { blockId: 'block-a', title: 'Scene 10', body: '내일이 굉장히 두렵네요.' },
+          ],
+        }
+        : draft.result,
+      editHistory: [{
+        type: 'framework_text_removed',
+        blockId: 'block-a',
+        previousBody: '내일이 굉장히 두렵네요. 내일이 굉장히 두렵네요',
+        removedText: '내일이 굉장히 두렵네요',
+      }],
+    })
+
+    expect(payload?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Scene 10', body: '내일이 굉장히 두렵네요.' },
+    ])
+    expect(payload?.finalScriptScenes).toEqual([{
+      sceneId: 'block-a',
+      title: 'Scene 10',
+      script: '내일이 굉장히 두렵네요.',
+    }])
+    expect(payload?.generationContext?.sceneOutline).toEqual([{
+      sceneId: 'block-a',
+      subtitle: '내일이 굉장히 두렵네요.',
+      spokenTranscript: '내일이 굉장히 두렵네요.',
+    }])
+  })
+
+  it('removes selected text that includes numbered visible slot labels', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{
+          blockId: 'block-a',
+          title: 'proof_or_demo',
+          body: '오빠가 아무미 줄 좋아서 사실, [핵심 소재] 가사씩 데이트 하기 전에 항상. [핵심 소재] 이 핵심이거든요. 제가 뭐 입을지 물어보고 만남.',
+          slotIds: ['slot-a', 'slot-b'],
+        }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 소재',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: '무드',
+          source: 'ai',
+        }, {
+          slotId: 'slot-b',
+          label: '핵심 소재',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: '룩',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: {
+          sceneOutline: [{
+            sceneId: 'block-a',
+            subtitle: '오빠가 아무미 줄 좋아서 사실, [핵심 소재] 가사씩 데이트 하기 전에 항상. [핵심 소재] 이 핵심이거든요. 제가 뭐 입을지 물어보고 만남.',
+            spokenTranscript: '오빠가 아무미 줄 좋아서 사실, [핵심 소재] 가사씩 데이트 하기 전에 항상. [핵심 소재] 이 핵심이거든요. 제가 뭐 입을지 물어보고 만남.',
+          }],
+        },
+      },
+    })
+
+    const updatedDraft = removeTextFromReferenceTemplateDraft(
+      'project-a',
+      '[핵심 소재 1] 가사씩 데이트 하기 전에 항상. [핵심 소재 2] 이 핵심이거든요.'
+    )
+    const payload = buildReferenceTemplateGenerationPayload(updatedDraft)
+
+    expect(payload?.displayFramework).toEqual([{
+      blockId: 'block-a',
+      title: 'proof_or_demo',
+      body: '오빠가 아무미 줄 좋아서 사실, 제가 뭐 입을지 물어보고 만남.',
+    }])
+    expect(payload?.finalScriptScenes).toEqual([{
+      sceneId: 'block-a',
+      title: 'proof_or_demo',
+      script: '오빠가 아무미 줄 좋아서 사실, 제가 뭐 입을지 물어보고 만남.',
+    }])
+  })
+
+  it('removes the scene block when full script removal should remove the scene', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!!' },
+          { blockId: 'block-b', title: 'Proof', body: '근거를 보여줍니다.' },
+        ],
+        slots: [],
+        sourceMappings: [],
+        generationContext: {
+          sceneOutline: [
+            {
+              sceneId: 'block-a',
+              subtitle: '오늘부터 시작!!',
+              spokenTranscript: '오늘부터 시작!!',
+            },
+            {
+              sceneId: 'block-b',
+              subtitle: '근거를 보여줍니다.',
+              spokenTranscript: '근거를 보여줍니다.',
+            },
+          ],
+        },
+      },
+    })
+
+    const updatedDraft = removeTextFromReferenceTemplateDraft('project-a', '오늘부터 시작!!', {
+      removeEmptyBlock: true,
+    })
+    const payload = buildReferenceTemplateGenerationPayload(updatedDraft)
+
+    expect(payload?.displayFramework).toEqual([
+      { blockId: 'block-b', title: 'Proof', body: '근거를 보여줍니다.' },
+    ])
+    expect(payload?.generationContext?.sceneOutline).toEqual([{
+      sceneId: 'block-b',
+      subtitle: '근거를 보여줍니다.',
+      spokenTranscript: '근거를 보여줍니다.',
+    }])
+  })
+
+  it('undoes the latest custom slot addition', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{ blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!!' }],
+        slots: [],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    recordCustomSlotAddedToReferenceTemplateDraft('project-a', {
+      slotId: 'custom-a',
+      label: '[사용자 지정 1]',
+      guide: '변경할 내용을 입력해주세요.',
+      originalText: '오늘부터 시작!!',
+      source: 'custom',
+    })
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: { 'custom-a': '지금부터 시작!!' },
+    })
+
+    const updatedDraft = undoLastReferenceTemplateDraftEdit('project-a')
+
+    expect(updatedDraft?.customSlots).toEqual([])
+    expect(updatedDraft?.slotValues).toEqual({})
+    expect(updatedDraft?.editHistory).toEqual([])
+  })
+
+  it('undoes the latest framework text removal', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{ blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!! 2가지만 알면 됩니다.' }],
+        slots: [],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    removeTextFromReferenceTemplateDraft('project-a', '2가지만 알면 됩니다.')
+
+    const updatedDraft = undoLastReferenceTemplateDraftEdit('project-a')
+
+    expect(updatedDraft?.result?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!! 2가지만 알면 됩니다.' },
+    ])
+    expect(updatedDraft?.editHistory).toEqual([])
+  })
+
+  it('undoes the latest framework block removal', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!!' },
+          { blockId: 'block-b', title: 'Proof', body: '근거를 보여줍니다.' },
+        ],
+        slots: [],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    removeTextFromReferenceTemplateDraft('project-a', '오늘부터 시작!!', {
+      removeEmptyBlock: true,
+    })
+
+    const updatedDraft = undoLastReferenceTemplateDraftEdit('project-a')
+
+    expect(updatedDraft?.result?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!!' },
+      { blockId: 'block-b', title: 'Proof', body: '근거를 보여줍니다.' },
+    ])
+    expect(updatedDraft?.editHistory).toEqual([])
+  })
+
+  it('resets user edits to the server-provided framework', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{ blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!! 2가지만 알면 됩니다.' }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '[핵심 상황]',
+          guide: '핵심 상황을 입력해주세요.',
+          originalText: '2가지만',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    removeTextFromReferenceTemplateDraft('project-a', '2가지만 알면 됩니다.')
+    recordCustomSlotAddedToReferenceTemplateDraft('project-a', {
+      slotId: 'custom-a',
+      label: '[사용자 지정 1]',
+      guide: '변경할 내용을 입력해주세요.',
+      originalText: '오늘부터 시작!!',
+      source: 'custom',
+    })
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: {
+        'slot-a': '새 핵심 상황',
+        'custom-a': '지금부터 시작!!',
+      },
+    })
+
+    const updatedDraft = resetReferenceTemplateDraftEdits('project-a')
+
+    expect(updatedDraft?.result?.displayFramework).toEqual([
+      { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!! 2가지만 알면 됩니다.' },
+    ])
+    expect(updatedDraft?.customSlots).toEqual([])
+    expect(updatedDraft?.slotValues).toEqual({ 'slot-a': '새 핵심 상황' })
+    expect(updatedDraft?.editHistory).toEqual([])
   })
 })

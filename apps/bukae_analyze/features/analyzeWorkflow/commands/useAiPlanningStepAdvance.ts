@@ -192,6 +192,10 @@ export function useAiPlanningStepAdvance(
   function openStoredGenerationShootingGuide(nextPath: string) {
     setAdvanceError(null)
     if (!projectId) return
+    if (getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode === 'reference_template') {
+      router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId }))
+      return
+    }
 
     const storedGenerationRequestId = getStoredGenerationRequestId(projectId)
     if (!storedGenerationRequestId) {
@@ -207,7 +211,11 @@ export function useAiPlanningStepAdvance(
   }
 
   async function startGenerationOnceAndOpenShootingGuide(nextPath: string) {
-    if (generationRequestId) {
+    const shouldStartReferenceTemplateGeneration = (
+      getStoredReferenceTemplateDraft(projectId!)?.selectedCreationMode === 'reference_template'
+    )
+
+    if (generationRequestId && !shouldStartReferenceTemplateGeneration) {
       storeGenerationRequestId(projectId!, generationRequestId)
       trackAiPlanningCompletion({
         projectId: projectId!,

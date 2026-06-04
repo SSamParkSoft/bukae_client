@@ -9,6 +9,7 @@ export interface SceneTranscriptItem {
   spokenTranscript?: string
   onScreenText?: string[]
   displayScript?: string
+  scriptSource?: string
   transcriptAvailability?: string
   confidence?: string
   notes?: string

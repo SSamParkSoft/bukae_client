@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useMemo } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { ReferenceTemplateWorkspace } from '@/features/planningSetup/ui/ReferenceTemplateWorkspace'
 import { useReferenceTemplatePreparation } from '@/features/planningSetup/hooks/state/useReferenceTemplatePreparation'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
-import { buildFeedbackUrl } from '@/lib/utils/feedbackUrl'
+import { useFeedbackUrl } from '@/lib/hooks/useFeedbackUrl'
+import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
+import type { ReferenceTemplateSlot } from '@/lib/types/domain'
 
 function hasFilledAllSlots(params: {
   slotIds: string[]
@@ -18,6 +20,52 @@ function hasFilledAllSlots(params: {
   return slotIds.every((slotId) => slotValues[slotId]?.trim())
 }
 
+function normalizePlaceholderToken(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  const innerText = trimmed.replace(/^\[|\]$/g, '').trim()
+  if (!innerText) return null
+
+  return `[${innerText}]`
+}
+
+function isSlotVisibleInFramework(slot: ReferenceTemplateSlot, frameworkText: string): boolean {
+  const originalText = slot.originalText.trim()
+  if (originalText && frameworkText.includes(originalText)) return true
+
+  return [slot.label, slot.originalText]
+    .map(normalizePlaceholderToken)
+    .some((token) => Boolean(token && frameworkText.includes(token)))
+}
+
+function getRequiredSlotIds(draft: ReferenceTemplateDraft): string[] {
+  const framework = draft.result?.displayFramework ?? []
+  const frameworkText = framework
+    .map((block) => block.body)
+    .join('\n')
+  const frameworkSlotIds = new Set(
+    framework.flatMap((block) => block.slotIds ?? [])
+  )
+  if (frameworkSlotIds.size > 0) {
+    return [...draft.aiSlots, ...draft.customSlots]
+      .filter((slot) => (
+        slot.source === 'custom'
+          ? isSlotVisibleInFramework(slot, frameworkText)
+          : frameworkSlotIds.has(slot.slotId) && isSlotVisibleInFramework(slot, frameworkText)
+      ))
+      .map((slot) => slot.slotId)
+  }
+
+  if (!frameworkText.trim()) return []
+
+  const slots = [...draft.aiSlots, ...draft.customSlots]
+  const visibleSlots = slots.filter((slot) => isSlotVisibleInFramework(slot, frameworkText))
+
+  return (visibleSlots.length > 0 ? visibleSlots : slots)
+    .map((slot) => slot.slotId)
+}
+
 export function ReferenceTemplateAiPlanningView({
   projectId,
 }: {
@@ -27,9 +75,6 @@ export function ReferenceTemplateAiPlanningView({
   const { startPreparation } = referenceTemplate
   const setNavigationState = useAiPlanningStore((state) => state.setNavigationState)
   const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const queryString = searchParams.toString()
 
   useEffect(() => {
     void startPreparation()
@@ -41,7 +86,7 @@ export function ReferenceTemplateAiPlanningView({
     if (draft.status !== 'completed' || !draft.result) return false
 
     return hasFilledAllSlots({
-      slotIds: [...draft.aiSlots, ...draft.customSlots].map((slot) => slot.slotId),
+      slotIds: getRequiredSlotIds(draft),
       slotValues: draft.slotValues,
     })
   }, [referenceTemplate.draft])
@@ -55,24 +100,7 @@ export function ReferenceTemplateAiPlanningView({
       !referenceTemplate.draft.result
     )
   )
-  const feedbackUrl = useMemo(
-    () =>
-      buildFeedbackUrl(
-        {
-          formUrl: process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL,
-          currentPageEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_CURRENT_PAGE_ENTRY_ID,
-          projectIdEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_PROJECT_ID_ENTRY_ID,
-          userNameEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_NAME_ENTRY_ID,
-          userEmailEntryId: process.env.NEXT_PUBLIC_FEEDBACK_FORM_USER_EMAIL_ENTRY_ID,
-        },
-        {
-          pathname,
-          search: queryString,
-          projectId,
-        }
-      ),
-    [pathname, projectId, queryString]
-  )
+  const feedbackUrl = useFeedbackUrl({ projectId })
 
   useEffect(() => {
     setNavigationState({
@@ -96,6 +124,9 @@ export function ReferenceTemplateAiPlanningView({
         router.push('/')
       }}
       onAddCustomSlot={referenceTemplate.addCustomSlotFromSelectedText}
+      onRemoveSelectedText={referenceTemplate.removeSelectedTextFromFramework}
+      onUndoLastEdit={referenceTemplate.undoLastEdit}
+      onResetEdits={referenceTemplate.resetEdits}
       onSlotValueChange={referenceTemplate.updateSlotValue}
     />
   )

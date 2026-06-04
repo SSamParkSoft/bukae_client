@@ -1,24 +1,46 @@
 import type {
   CreationMode,
+  ReferenceTemplateFinalScriptScene,
   ReferenceTemplateGenerationPayload,
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationResult,
   ReferenceTemplatePreparationStatus,
+  ReferenceTemplateReplacementDirective,
   ReferenceTemplateSlot,
 } from '@/lib/types/domain'
 
 const STORAGE_PREFIX = 'bukae_analyze:reference-template:'
 const STORAGE_VERSION = 1
 const REFERENCE_TEMPLATE_DRAFT_CHANGE_EVENT = 'bukae_analyze:reference-template-draft-change'
+const SLOT_PLACEHOLDER_PATTERN = /(\[[^\[\]\n]{1,24}\])/g
+
+export type ReferenceTemplateEditHistoryItem =
+  | {
+    type: 'custom_slot_added'
+    slotId: string
+  }
+  | {
+    type: 'framework_text_removed'
+    blockId: string
+    previousBody: string
+    removedText?: string
+  }
+  | {
+    type: 'framework_block_removed'
+    block: ReferenceTemplatePreparationResult['displayFramework'][number]
+    index: number
+  }
 
 export interface ReferenceTemplateDraft {
   selectedCreationMode: CreationMode | null
   preparationId: string | null
   status: ReferenceTemplatePreparationStatus
   result: ReferenceTemplatePreparationResult | null
+  originalDisplayFramework: ReferenceTemplatePreparationResult['displayFramework']
   aiSlots: ReferenceTemplateSlot[]
   customSlots: ReferenceTemplateSlot[]
   slotValues: Record<string, string>
+  editHistory: ReferenceTemplateEditHistoryItem[]
   updatedAt: string
 }
 
@@ -27,9 +49,11 @@ const EMPTY_REFERENCE_TEMPLATE_DRAFT: ReferenceTemplateDraft = {
   preparationId: null,
   status: 'idle',
   result: null,
+  originalDisplayFramework: [],
   aiSlots: [],
   customSlots: [],
   slotValues: {},
+  editHistory: [],
   updatedAt: '',
 }
 
@@ -96,8 +120,376 @@ function parseSlot(value: unknown): ReferenceTemplateSlot | null {
     label: value.label,
     guide: typeof value.guide === 'string' ? value.guide : '',
     originalText: typeof value.originalText === 'string' ? value.originalText : '',
+    reason: typeof value.reason === 'string' ? value.reason : undefined,
     source: value.source === 'custom' ? 'custom' : 'ai',
   }
+}
+
+function parseStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim())
+    : []
+}
+
+function normalizeFrameworkBody(value: string): string {
+  return value
+    .replace(/^스크립트\s*:\s*/i, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .trim()
+}
+
+function normalizePlaceholderToken(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  const innerText = trimmed.replace(/^\[|\]$/g, '').trim()
+  if (!innerText) return null
+
+  return `[${innerText}]`
+}
+
+function isSlotStillPresentInBody(slot: ReferenceTemplateSlot, body: string): boolean {
+  const originalText = slot.originalText.trim()
+  if (originalText && body.includes(originalText)) return true
+
+  return [slot.label, slot.originalText]
+    .map(normalizePlaceholderToken)
+    .some((token) => Boolean(token && body.includes(token)))
+}
+
+function getSlotPlaceholderTokens(slot: ReferenceTemplateSlot): string[] {
+  return [slot.label, slot.originalText]
+    .map(normalizePlaceholderToken)
+    .filter((token): token is string => Boolean(token))
+}
+
+function formatNumberedPlaceholder(token: string, occurrence: number, total: number): string {
+  if (total <= 1) return token
+
+  const innerText = token.replace(/^\[|\]$/g, '').trim()
+  return `[${innerText} ${occurrence}]`
+}
+
+function buildSlotDisplayLabels(slots: ReferenceTemplateSlot[]): Map<string, string> {
+  const baseLabels = slots.map((slot) => normalizePlaceholderToken(slot.label) ?? slot.label)
+  const totals = baseLabels.reduce((acc, label) => {
+    acc.set(label, (acc.get(label) ?? 0) + 1)
+    return acc
+  }, new Map<string, number>())
+  const occurrences = new Map<string, number>()
+  const labels = new Map<string, string>()
+
+  slots.forEach((slot, index) => {
+    const baseLabel = baseLabels[index] ?? slot.label
+    const occurrence = (occurrences.get(baseLabel) ?? 0) + 1
+    occurrences.set(baseLabel, occurrence)
+    labels.set(slot.slotId, formatNumberedPlaceholder(baseLabel, occurrence, totals.get(baseLabel) ?? 1))
+  })
+
+  return labels
+}
+
+function buildPlaceholderTotals(
+  blocks: ReferenceTemplatePreparationResult['displayFramework'],
+  slotPlaceholderCandidates: Set<string>
+): Map<string, number> {
+  const totals = new Map<string, number>()
+
+  blocks.forEach((block) => {
+    block.body.split(SLOT_PLACEHOLDER_PATTERN).forEach((part) => {
+      SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
+      if (!slotPlaceholderCandidates.has(part)) return
+      totals.set(part, (totals.get(part) ?? 0) + 1)
+    })
+  })
+
+  return totals
+}
+
+function buildDisplayFrameworkBodies(
+  blocks: ReferenceTemplatePreparationResult['displayFramework'],
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>
+): string[] {
+  const slotPlaceholderCandidates = new Set(slots.flatMap(getSlotPlaceholderTokens))
+  const placeholderTotals = buildPlaceholderTotals(blocks, slotPlaceholderCandidates)
+  const placeholderOccurrences = new Map<string, number>()
+  const slotDisplayLabels = buildSlotDisplayLabels(slots)
+
+  return blocks.map((block) => block.body.split(SLOT_PLACEHOLDER_PATTERN).map((part) => {
+    SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
+    if (!slotPlaceholderCandidates.has(part)) return part
+
+    const occurrence = (placeholderOccurrences.get(part) ?? 0) + 1
+    placeholderOccurrences.set(part, occurrence)
+    const blockSlots = block.slotIds?.length
+      ? block.slotIds
+        .map((slotId) => slots.find((slot) => slot.slotId === slotId))
+        .filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
+      : slots
+    const matchingSlots = blockSlots.filter((slot) => getSlotPlaceholderTokens(slot).includes(part))
+    const slot = matchingSlots[occurrence - 1] ?? matchingSlots[0]
+    const replacement = slot ? slotValues[slot.slotId]?.trim() : ''
+
+    return replacement || (slot ? slotDisplayLabels.get(slot.slotId) : null)
+      || formatNumberedPlaceholder(part, occurrence, placeholderTotals.get(part) ?? 1)
+  }).join(''))
+}
+
+function syncFrameworkBlockSlotIdsWithBody(
+  block: ReferenceTemplatePreparationResult['displayFramework'][number],
+  slots: ReferenceTemplateSlot[]
+): ReferenceTemplatePreparationResult['displayFramework'][number] {
+  if (!block.slotIds?.length) return block
+
+  const body = normalizeFrameworkBody(block.body)
+  if (!body) {
+    const { slotIds: _slotIds, ...rest } = block
+    return rest
+  }
+
+  const nextSlotIds = block.slotIds.filter((slotId) => {
+    const slot = slots.find((candidate) => candidate.slotId === slotId)
+    return slot ? isSlotStillPresentInBody(slot, body) : true
+  })
+  if (nextSlotIds.length === block.slotIds.length) return block
+
+  const { slotIds: _slotIds, ...rest } = block
+  return nextSlotIds.length > 0 ? { ...rest, slotIds: nextSlotIds } : rest
+}
+
+function removeTextFromBody(body: string, text: string): string {
+  const target = text.trim()
+  if (!target) return normalizeFrameworkBody(body)
+
+  return normalizeFrameworkBody(body.replace(target, ''))
+}
+
+function isMeaningfulFrameworkBody(body: string): boolean {
+  return /[\p{L}\p{N}]/u.test(body)
+}
+
+function normalizeFrameworkBlockAfterTextRemoval(
+  block: ReferenceTemplatePreparationResult['displayFramework'][number],
+  slots: ReferenceTemplateSlot[]
+): ReferenceTemplatePreparationResult['displayFramework'][number] {
+  const normalizedBody = normalizeFrameworkBody(block.body)
+  const body = isMeaningfulFrameworkBody(normalizedBody) ? normalizedBody : ''
+
+  return syncFrameworkBlockSlotIdsWithBody({
+    ...block,
+    body,
+  }, slots)
+}
+
+function replaceAllLiteral(value: string, search: string, replacement: string): string {
+  if (!search) return value
+
+  return value.split(search).join(replacement)
+}
+
+function applySlotValuesToFrameworkBody(
+  body: string,
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>
+): string {
+  return slots.reduce((nextBody, slot) => {
+    const replacement = slotValues[slot.slotId]?.trim()
+    if (!replacement) return nextBody
+
+    const placeholderCandidates = [
+      normalizePlaceholderToken(slot.label),
+      normalizePlaceholderToken(slot.originalText),
+    ].filter((token): token is string => Boolean(token))
+
+    const originalText = slot.originalText.trim()
+    const candidates = [...placeholderCandidates, originalText].filter(Boolean)
+
+    return candidates.reduce((candidateBody, candidate) => (
+      replaceAllLiteral(candidateBody, candidate, replacement)
+    ), nextBody)
+  }, normalizeFrameworkBody(body))
+}
+
+function parseFrameworkBlock(value: unknown): ReferenceTemplatePreparationResult['displayFramework'][number] | null {
+  if (!isRecord(value)) return null
+  if (typeof value.blockId !== 'string' || typeof value.title !== 'string' || typeof value.body !== 'string') {
+    return null
+  }
+
+  return {
+    blockId: value.blockId,
+    title: value.title,
+    body: normalizeFrameworkBody(value.body),
+    ...(parseStringArray(value.slotIds).length > 0 ? { slotIds: parseStringArray(value.slotIds) } : {}),
+    ...(isRecord(value.transition) ? { transition: value.transition as never } : {}),
+  }
+}
+
+function parseDisplayFramework(value: unknown): ReferenceTemplatePreparationResult['displayFramework'] {
+  return Array.isArray(value)
+    ? value.map(parseFrameworkBlock).filter((block): block is ReferenceTemplatePreparationResult['displayFramework'][number] => Boolean(block))
+    : []
+}
+
+function normalizeDisplayFramework(
+  blocks: ReferenceTemplatePreparationResult['displayFramework']
+): ReferenceTemplatePreparationResult['displayFramework'] {
+  return blocks.map((block) => ({
+    ...block,
+    body: normalizeFrameworkBody(block.body),
+  }))
+}
+
+const SCENE_SCRIPT_FIELD_KEYS = [
+  'spokenTranscript',
+  'spoken_transcript',
+  'script',
+  'displayScript',
+  'display_script',
+  'audioScript',
+  'audio_script',
+  'narration',
+  'subtitle',
+  'subtitleText',
+  'subtitle_text',
+  'body',
+  'content',
+  'text',
+]
+
+function getSceneOutlineId(scene: Record<string, unknown>): string | null {
+  const sceneId = scene.sceneId ?? scene.scene_id ?? scene.blockId ?? scene.block_id ?? scene.id
+  return typeof sceneId === 'string' ? sceneId : null
+}
+
+function syncSceneOutlineItemWithFramework(
+  scene: unknown,
+  frameworkById: Map<string, ReferenceTemplatePreparationResult['displayFramework'][number]>
+): unknown {
+  if (!isRecord(scene)) return scene
+
+  const sceneId = getSceneOutlineId(scene)
+  if (!sceneId) return scene
+
+  const frameworkBlock = frameworkById.get(sceneId)
+  if (!frameworkBlock) return null
+
+  const body = normalizeFrameworkBody(frameworkBlock.body)
+  const syncedScene = { ...scene }
+
+  SCENE_SCRIPT_FIELD_KEYS.forEach((key) => {
+    if (key in syncedScene) {
+      syncedScene[key] = body
+    }
+  })
+
+  return syncedScene
+}
+
+function syncGenerationContextWithDisplayFramework(
+  generationContext: Record<string, unknown> | null | undefined,
+  displayFramework: ReferenceTemplatePreparationResult['displayFramework']
+): Record<string, unknown> | null {
+  if (!generationContext) return null
+
+  const frameworkById = new Map(displayFramework.map((block) => [block.blockId, block]))
+  const nextContext = { ...generationContext }
+  const sceneOutline = nextContext.sceneOutline ?? nextContext.scene_outline
+
+  const syncSceneOutline = (scenes: unknown[]): unknown[] => scenes
+    .map((scene) => syncSceneOutlineItemWithFramework(scene, frameworkById))
+    .filter((scene) => scene !== null)
+
+  if (Array.isArray(sceneOutline)) {
+    nextContext.sceneOutline = syncSceneOutline(sceneOutline)
+  } else if (isRecord(sceneOutline) && Array.isArray(sceneOutline.scenes)) {
+    nextContext.sceneOutline = {
+      ...sceneOutline,
+      scenes: syncSceneOutline(sceneOutline.scenes),
+    }
+  }
+
+  if ('scene_outline' in nextContext) {
+    delete nextContext.scene_outline
+  }
+
+  return nextContext
+}
+
+function parseEditHistoryItem(value: unknown): ReferenceTemplateEditHistoryItem | null {
+  if (!isRecord(value)) return null
+
+  if (value.type === 'custom_slot_added' && typeof value.slotId === 'string') {
+    return {
+      type: 'custom_slot_added',
+      slotId: value.slotId,
+    }
+  }
+
+  if (
+    value.type === 'framework_text_removed' &&
+    typeof value.blockId === 'string' &&
+    typeof value.previousBody === 'string'
+  ) {
+    return {
+      type: 'framework_text_removed',
+      blockId: value.blockId,
+      previousBody: normalizeFrameworkBody(value.previousBody),
+      removedText: typeof value.removedText === 'string'
+        ? normalizeFrameworkBody(value.removedText)
+        : undefined,
+    }
+  }
+
+  if (
+    value.type === 'framework_block_removed' &&
+    typeof value.index === 'number'
+  ) {
+    const block = parseFrameworkBlock(value.block)
+    if (!block) return null
+
+    return {
+      type: 'framework_block_removed',
+      block,
+      index: Math.max(0, Math.floor(value.index)),
+    }
+  }
+
+  return null
+}
+
+function normalizeCustomSlotLabels(slots: ReferenceTemplateSlot[]): ReferenceTemplateSlot[] {
+  return slots.map((slot, index) => {
+    if (slot.source !== 'custom') return slot
+    if (/^\[사용자 지정 \d+\]$/.test(slot.label)) return slot
+
+    return {
+      ...slot,
+      label: `[사용자 지정 ${index + 1}]`,
+    }
+  })
+}
+
+function dedupeCustomSlots(slots: ReferenceTemplateSlot[]): ReferenceTemplateSlot[] {
+  const seen = new Set<string>()
+  const uniqueSlots: ReferenceTemplateSlot[] = []
+
+  slots.forEach((slot) => {
+    if (slot.source !== 'custom') {
+      uniqueSlots.push(slot)
+      return
+    }
+
+    const key = slot.originalText.trim()
+    if (!key || seen.has(key)) return
+    seen.add(key)
+    uniqueSlots.push(slot)
+  })
+
+  return normalizeCustomSlotLabels(uniqueSlots)
 }
 
 function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft | null {
@@ -105,21 +497,35 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
   if (value.version !== STORAGE_VERSION) return null
   if (value.projectId !== projectId) return null
 
+  const customSlots = Array.isArray(value.customSlots)
+    ? value.customSlots.map(parseSlot).filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
+    : []
+  const aiSlots = Array.isArray(value.aiSlots)
+    ? value.aiSlots.map(parseSlot).filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
+    : []
+  const visibleSlots = [...aiSlots, ...dedupeCustomSlots(customSlots)]
+  const result = isRecord(value.result)
+    ? {
+      ...(value.result as unknown as ReferenceTemplatePreparationResult),
+      displayFramework: normalizeDisplayFramework(
+        (value.result as unknown as ReferenceTemplatePreparationResult).displayFramework ?? []
+      ).map((block) => syncFrameworkBlockSlotIdsWithBody(block, visibleSlots)),
+    }
+    : null
+  const originalDisplayFramework = parseDisplayFramework(value.originalDisplayFramework)
+
   return {
     selectedCreationMode: isCreationMode(value.selectedCreationMode)
       ? value.selectedCreationMode
       : null,
     preparationId: typeof value.preparationId === 'string' ? value.preparationId : null,
     status: isStatus(value.status) ? value.status : 'idle',
-    result: isRecord(value.result)
-      ? value.result as unknown as ReferenceTemplatePreparationResult
-      : null,
-    aiSlots: Array.isArray(value.aiSlots)
-      ? value.aiSlots.map(parseSlot).filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
-      : [],
-    customSlots: Array.isArray(value.customSlots)
-      ? value.customSlots.map(parseSlot).filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
-      : [],
+    result,
+    originalDisplayFramework: originalDisplayFramework.length > 0
+      ? originalDisplayFramework
+      : result?.displayFramework ?? [],
+    aiSlots,
+    customSlots: dedupeCustomSlots(customSlots),
     slotValues: isRecord(value.slotValues)
       ? Object.fromEntries(
         Object.entries(value.slotValues).filter((entry): entry is [string, string] => (
@@ -127,6 +533,11 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
         ))
       )
       : {},
+    editHistory: Array.isArray(value.editHistory)
+      ? value.editHistory
+        .map(parseEditHistoryItem)
+        .filter((item): item is ReferenceTemplateEditHistoryItem => Boolean(item))
+      : [],
     updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : '',
   }
 }
@@ -137,6 +548,7 @@ function writeDraft(projectId: string, draft: ReferenceTemplateDraft): void {
   try {
     const snapshot: StoredReferenceTemplateDraft = {
       ...draft,
+      customSlots: dedupeCustomSlots(draft.customSlots),
       version: STORAGE_VERSION,
       projectId,
       updatedAt: new Date().toISOString(),
@@ -181,8 +593,311 @@ export function storeReferenceTemplatePreparation(
     selectedCreationMode: 'reference_template',
     preparationId: preparation.preparationId || null,
     status: preparation.status,
-    result: preparation.result,
+    result: preparation.result
+      ? {
+        ...preparation.result,
+        displayFramework: normalizeDisplayFramework(preparation.result.displayFramework),
+      }
+      : preparation.result,
+    originalDisplayFramework: normalizeDisplayFramework(preparation.result?.displayFramework ?? []),
     aiSlots: preparation.result?.slots ?? [],
+    editHistory: [],
+  })
+}
+
+function removeFirstTextOccurrence(
+  blocks: ReferenceTemplatePreparationResult['displayFramework'],
+  selectedText: string,
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>,
+  removeEmptyBlock = false
+): {
+  blocks: ReferenceTemplatePreparationResult['displayFramework']
+  removedBlockId: string | null
+  previousBody: string
+  removedBlock: ReferenceTemplatePreparationResult['displayFramework'][number] | null
+  removedBlockIndex: number
+} {
+  const text = selectedText.trim()
+  if (!text) {
+    return {
+      blocks,
+      removedBlockId: null,
+      previousBody: '',
+      removedBlock: null,
+      removedBlockIndex: -1,
+    }
+  }
+
+  let didRemove = false
+  let removedBlockId: string | null = null
+  let previousBody = ''
+  let removedBlock: ReferenceTemplatePreparationResult['displayFramework'][number] | null = null
+  let removedBlockIndex = -1
+  const displayBodies = buildDisplayFrameworkBodies(blocks, slots, slotValues)
+  const nextBlocks = blocks.flatMap((block, blockIndex) => {
+    if (didRemove) return block
+
+    const candidateBodies = [
+      block.body,
+      applySlotValuesToFrameworkBody(block.body, slots, slotValues),
+      displayBodies[blockIndex] ?? '',
+    ].filter((body, index, bodies) => body && bodies.indexOf(body) === index)
+    const sourceBody = candidateBodies.find((body) => body.includes(text))
+    if (!sourceBody) return block
+
+    const index = sourceBody.indexOf(text)
+
+    didRemove = true
+    removedBlockId = block.blockId
+    previousBody = block.body
+    removedBlock = block
+    removedBlockIndex = blockIndex
+    const nextBody = normalizeFrameworkBody(`${sourceBody.slice(0, index)}${sourceBody.slice(index + text.length)}`)
+
+    if (removeEmptyBlock && !nextBody) return []
+
+    return normalizeFrameworkBlockAfterTextRemoval({
+      ...block,
+      body: nextBody,
+    }, slots)
+  })
+
+  return { blocks: nextBlocks, removedBlockId, previousBody, removedBlock, removedBlockIndex }
+}
+
+export function removeTextFromReferenceTemplateDraft(
+  projectId: string,
+  selectedText: string,
+  options: { removeEmptyBlock?: boolean } = {}
+): ReferenceTemplateDraft | null {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  if (!current?.result) return current
+
+  const {
+    blocks,
+    removedBlockId,
+    previousBody,
+    removedBlock,
+    removedBlockIndex,
+  } = removeFirstTextOccurrence(
+    current.result.displayFramework,
+    selectedText,
+    [...current.aiSlots, ...current.customSlots],
+    current.slotValues,
+    options.removeEmptyBlock
+  )
+  if (!removedBlockId) return current
+  const editHistoryItem: ReferenceTemplateEditHistoryItem = options.removeEmptyBlock && removedBlock
+    ? {
+      type: 'framework_block_removed',
+      block: removedBlock,
+      index: removedBlockIndex,
+    }
+    : {
+      type: 'framework_text_removed',
+      blockId: removedBlockId,
+      previousBody,
+      removedText: selectedText,
+    }
+
+  return patchStoredReferenceTemplateDraft(projectId, {
+    result: {
+      ...current.result,
+      displayFramework: blocks,
+    },
+    editHistory: [
+      ...current.editHistory,
+      editHistoryItem,
+    ],
+  })
+}
+
+export function recordCustomSlotAddedToReferenceTemplateDraft(
+  projectId: string,
+  customSlot: ReferenceTemplateSlot
+): ReferenceTemplateDraft {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  const existingCustomSlots = current?.customSlots ?? []
+  const duplicateSlot = existingCustomSlots.find((slot) => (
+    slot.originalText.trim() === customSlot.originalText.trim()
+  ))
+  if (duplicateSlot) return current ?? patchStoredReferenceTemplateDraft(projectId, {})
+  const customSlots = [...existingCustomSlots, customSlot]
+  const slotsForVisibleBody = current
+    ? [
+      ...current.aiSlots,
+      ...existingCustomSlots,
+    ]
+    : []
+  const selectedText = customSlot.originalText.trim()
+  const displayFramework = current?.result?.displayFramework.map((block) => {
+    if (!selectedText || block.body.includes(selectedText)) return block
+
+    const visibleBody = applySlotValuesToFrameworkBody(
+      block.body,
+      slotsForVisibleBody,
+      current?.slotValues ?? {}
+    )
+    return visibleBody.includes(selectedText)
+      ? normalizeFrameworkBlockAfterTextRemoval({
+        ...block,
+        body: visibleBody,
+      }, [...current.aiSlots, ...customSlots])
+      : block
+  })
+
+  return patchStoredReferenceTemplateDraft(projectId, {
+    result: current?.result && displayFramework
+      ? {
+        ...current.result,
+        displayFramework,
+      }
+      : current?.result ?? null,
+    customSlots,
+    editHistory: [
+      ...(current?.editHistory ?? []),
+      {
+        type: 'custom_slot_added',
+        slotId: customSlot.slotId,
+      },
+    ],
+  })
+}
+
+export function undoLastReferenceTemplateDraftEdit(projectId: string): ReferenceTemplateDraft | null {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  const lastEdit = current?.editHistory.at(-1)
+  if (!current || !lastEdit) return current
+
+  const nextHistory = current.editHistory.slice(0, -1)
+
+  if (lastEdit.type === 'custom_slot_added') {
+    const nextSlotValues = { ...current.slotValues }
+    delete nextSlotValues[lastEdit.slotId]
+
+    return patchStoredReferenceTemplateDraft(projectId, {
+      customSlots: current.customSlots.filter((slot) => slot.slotId !== lastEdit.slotId),
+      slotValues: nextSlotValues,
+      editHistory: nextHistory,
+    })
+  }
+
+  if (lastEdit.type === 'framework_block_removed') {
+    if (!current.result) return current
+    const displayFramework = [...current.result.displayFramework]
+    displayFramework.splice(
+      Math.min(lastEdit.index, displayFramework.length),
+      0,
+      lastEdit.block
+    )
+
+    return patchStoredReferenceTemplateDraft(projectId, {
+      result: {
+        ...current.result,
+        displayFramework,
+      },
+      editHistory: nextHistory,
+    })
+  }
+
+  if (!current.result) return current
+
+  return patchStoredReferenceTemplateDraft(projectId, {
+    result: {
+      ...current.result,
+      displayFramework: current.result.displayFramework.map((block) => (
+        block.blockId === lastEdit.blockId
+          ? { ...block, body: lastEdit.previousBody }
+          : block
+      )),
+    },
+    editHistory: nextHistory,
+  })
+}
+
+export function resetReferenceTemplateDraftEdits(projectId: string): ReferenceTemplateDraft | null {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  if (!current) return null
+
+  const customSlotIds = new Set(current.customSlots.map((slot) => slot.slotId))
+  const slotValues = Object.fromEntries(
+    Object.entries(current.slotValues).filter(([slotId]) => !customSlotIds.has(slotId))
+  )
+
+  return patchStoredReferenceTemplateDraft(projectId, {
+    result: current.result
+      ? {
+        ...current.result,
+        displayFramework: current.originalDisplayFramework,
+      }
+      : current.result,
+    customSlots: [],
+    slotValues,
+    editHistory: [],
+  })
+}
+
+function applyFrameworkTextRemovalHistory(
+  displayFramework: ReferenceTemplatePreparationResult['displayFramework'],
+  editHistory: ReferenceTemplateEditHistoryItem[],
+  slots: ReferenceTemplateSlot[]
+): ReferenceTemplatePreparationResult['displayFramework'] {
+  const textRemovalHistory = editHistory.filter((item): item is Extract<
+    ReferenceTemplateEditHistoryItem,
+    { type: 'framework_text_removed' }
+  > => item.type === 'framework_text_removed' && Boolean(item.removedText?.trim()))
+  if (textRemovalHistory.length === 0) return displayFramework
+
+  return displayFramework.map((block) => {
+    let nextBlock = block
+
+    textRemovalHistory.forEach((item) => {
+      if (item.blockId !== nextBlock.blockId || !item.removedText) return
+      if (normalizeFrameworkBody(item.previousBody) !== normalizeFrameworkBody(nextBlock.body)) return
+      const nextBody = removeTextFromBody(nextBlock.body, item.removedText)
+      if (nextBody === nextBlock.body) return
+
+      nextBlock = normalizeFrameworkBlockAfterTextRemoval({
+        ...nextBlock,
+        body: nextBody,
+      }, slots)
+    })
+
+    return nextBlock
+  })
+}
+
+export function buildReferenceTemplateFinalScriptScenes(
+  displayFramework: ReferenceTemplatePreparationResult['displayFramework'],
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>
+): ReferenceTemplateFinalScriptScene[] {
+  return displayFramework.map((block) => ({
+    sceneId: block.blockId,
+    title: block.title,
+    script: applySlotValuesToFrameworkBody(block.body, slots, slotValues),
+    ...(block.transition ? { transition: block.transition } : {}),
+  }))
+}
+
+function buildReferenceTemplateReplacementDirectives(
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>
+): ReferenceTemplateReplacementDirective[] {
+  return slots.flatMap((slot) => {
+    const originalText = normalizeFrameworkBody(slot.originalText)
+    const replacementText = normalizeFrameworkBody(slotValues[slot.slotId] ?? '')
+    if (!originalText || !replacementText || originalText === replacementText) return []
+
+    return [{
+      slotId: slot.slotId,
+      label: slot.label,
+      originalText,
+      replacementText,
+      source: slot.source,
+      applyTo: ['script', 'visualGuide', 'directorComment'],
+    }]
   })
 }
 
@@ -190,14 +905,29 @@ export function buildReferenceTemplateGenerationPayload(
   draft: ReferenceTemplateDraft | null
 ): ReferenceTemplateGenerationPayload | null {
   if (!draft || draft.selectedCreationMode !== 'reference_template') return null
+  const slots = [...draft.aiSlots, ...draft.customSlots]
+  const displayFramework = applyFrameworkTextRemovalHistory(
+    normalizeDisplayFramework(draft.result?.displayFramework ?? []),
+    draft.editHistory,
+    slots
+  )
 
   return {
     preparationId: draft.preparationId,
-    displayFramework: draft.result?.displayFramework ?? [],
+    displayFramework,
+    finalScriptScenes: buildReferenceTemplateFinalScriptScenes(
+      displayFramework,
+      slots,
+      draft.slotValues
+    ),
+    replacementDirectives: buildReferenceTemplateReplacementDirectives(slots, draft.slotValues),
     aiSlots: draft.aiSlots,
     customSlots: draft.customSlots,
     slotValues: draft.slotValues,
-    generationContext: draft.result?.generationContext ?? null,
+    generationContext: syncGenerationContextWithDisplayFramework(
+      draft.result?.generationContext,
+      displayFramework
+    ),
   }
 }
 

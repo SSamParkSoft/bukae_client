@@ -371,8 +371,13 @@ function mapSceneRecordToShootingScene(
   const endTimeSec = explicitEndTimeSec || timeRange?.endTimeSec || startTimeSec + durationSec
   const sceneNumber = readNumber(scene, ['scene_no', 'sceneNo', 'scene_number', 'sceneNumber', 'number', 'no', 'scene_role', 'sceneRole']) || index + 1
   const sceneName = readString(scene, ['title', 'scene_name', 'sceneName', 'name', 'beat_id', 'beatId']) || `Scene ${sceneNumber}`
+  const canonicalScript = readString(scene, ['script', 'display_script', 'displayScript'])
+  const scriptSource = readString(scene, ['script_source', 'scriptSource'])
   const narration = readString(scene, ['narration', 'audio_script', 'audioScript', 'voice_over', 'voiceOver', 'voiceover', 'dialogue', 'must_say'])
   const caption = readString(scene, ['subtitle_text', 'subtitleText', 'caption', 'subtitle_script', 'subtitleScript', 'subtitle', 'on_screen_text', 'onScreenText'])
+  const sourceAwareNarration = scriptSource === 'narration' && canonicalScript ? canonicalScript : narration
+  const sourceAwareCaption = scriptSource === 'subtitle' && canonicalScript ? canonicalScript : caption
+  const sceneFallbackScript = canonicalScript || sourceAwareNarration || sourceAwareCaption
   const checklist = readList(scene, ['checklist', 'checks'])
   const mustShow = readArray(scene, ['must_show', 'mustShow'])
   const mustSay = readArray(scene, ['must_say', 'mustSay'])
@@ -404,8 +409,8 @@ function mapSceneRecordToShootingScene(
       endTimeSec,
       description,
       visualGuide: visual,
-      audioScript: narration || mustSay.join('\n') || fallbackScript,
-      subtitleScript: caption,
+      audioScript: sourceAwareNarration || sceneFallbackScript || mustSay.join('\n') || fallbackScript,
+      subtitleScript: sourceAwareCaption,
       planningBasis: planningBasis || checklist || guideTitle || '최종 기획안 기반으로 생성된 촬영가이드입니다.',
       visualSubject: visual,
       shotType,
@@ -413,9 +418,9 @@ function mapSceneRecordToShootingScene(
       transition,
       mustShow,
       forbiddenMoves,
-      audioNarration: narration,
+      audioNarration: sourceAwareNarration,
       mustSay,
-      subtitleText: caption,
+      subtitleText: sourceAwareCaption,
       directorNote: planningBasis,
       emotionTarget,
       proofRequirement,
@@ -511,6 +516,8 @@ export function mapGenerationStartToDto(command: GenerationStartCommand): Genera
   const referenceTemplatePayload: Record<string, unknown> | undefined = referenceTemplate
     ? {
       displayFramework: referenceTemplate.displayFramework,
+      finalScriptScenes: referenceTemplate.finalScriptScenes,
+      replacementDirectives: referenceTemplate.replacementDirectives,
       slots: [...referenceTemplate.aiSlots, ...referenceTemplate.customSlots],
       aiSlots: referenceTemplate.aiSlots,
       customSlots: referenceTemplate.customSlots,
