@@ -202,12 +202,6 @@ function normalizePlaceholderToken(value: string): string | null {
   return `[${innerText}]`
 }
 
-function getSlotPlaceholderTokens(slot: ReferenceTemplateSlot): string[] {
-  return [slot.label, slot.originalText]
-    .map(normalizePlaceholderToken)
-    .filter((token): token is string => Boolean(token))
-}
-
 function filterSlotsForDisplayFramework(
   slots: ReferenceTemplateSlot[],
   displayFramework: ReferenceTemplateFrameworkBlock[],
