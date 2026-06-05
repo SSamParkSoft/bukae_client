@@ -316,6 +316,95 @@ describe('referenceTemplateStorage', () => {
     }])
   })
 
+  it('applies repeated placeholder labels by the current block slot order', () => {
+    const draft = storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [
+          {
+            blockId: 'reference_scene_1',
+            title: 'proof_or_demo',
+            body: '첫 번째는 [제품명]. [핵심 상황]까지 확인하세요.',
+            slotIds: ['slot-product-a', 'slot-benefit-a'],
+          },
+          {
+            blockId: 'reference_scene_2',
+            title: 'proof_or_demo',
+            body: '두 번째는 [제품명]. 지금부터 딱 [핵심 상황] 안에 [핵심 상황].',
+            slotIds: ['slot-product-b', 'slot-benefit-b', 'slot-deadline'],
+          },
+        ],
+        slots: [
+          {
+            slotId: 'slot-product-a',
+            label: '제품명',
+            guide: '첫 번째 제품명',
+            originalText: '재킷',
+            source: 'ai',
+          },
+          {
+            slotId: 'slot-benefit-a',
+            label: '핵심 상황',
+            guide: '첫 번째 혜택',
+            originalText: '특가',
+            source: 'ai',
+          },
+          {
+            slotId: 'slot-product-b',
+            label: '제품명',
+            guide: '두 번째 제품명',
+            originalText: '팬츠',
+            source: 'ai',
+          },
+          {
+            slotId: 'slot-benefit-b',
+            label: '핵심 상황',
+            guide: '두 번째 혜택',
+            originalText: '맛집',
+            source: 'ai',
+          },
+          {
+            slotId: 'slot-deadline',
+            label: '핵심 상황',
+            guide: '구매 기한',
+            originalText: '3일',
+            source: 'ai',
+          },
+        ],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+
+    const payload = buildReferenceTemplateGenerationPayload({
+      ...draft,
+      slotValues: {
+        'slot-product-a': '가방',
+        'slot-benefit-a': '예약 혜택',
+        'slot-product-b': '반지',
+        'slot-benefit-b': '선물 맛집',
+      },
+    })
+
+    expect(payload?.finalScriptScenes).toEqual([
+      {
+        sceneId: 'reference_scene_1',
+        title: 'proof_or_demo',
+        script: '첫 번째는 가방. 예약 혜택까지 확인하세요.',
+      },
+      {
+        sceneId: 'reference_scene_2',
+        title: 'proof_or_demo',
+        script: '두 번째는 반지. 지금부터 딱 선물 맛집 안에 3일.',
+      },
+    ])
+  })
+
   it('builds replacement directives for visual guide and director comments', () => {
     const draft = storeReferenceTemplatePreparation('project-a', {
       preparationId: 'prep-a',
