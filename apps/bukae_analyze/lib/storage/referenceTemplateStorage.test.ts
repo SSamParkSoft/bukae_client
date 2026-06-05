@@ -452,6 +452,56 @@ describe('referenceTemplateStorage', () => {
     ])
   })
 
+  it('keeps untouched slot placeholders when removing a sentence that contains visible slot values', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{
+          blockId: 'block-a',
+          title: 'problem_setup',
+          body: '나도 안 먹을래. 어? [핵심 소재] 먹을까? 그래, [핵심 소재] 먹을 거야? 아니. 나도 안 먹어. 이거 맛있어 [핵심 소재]. 그거 먹자. [핵심 소재] 먹을꺼야?',
+          slotIds: ['slot-a'],
+        }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 소재',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: '오빠',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: { 'slot-a': '너' },
+    })
+
+    const updatedDraft = removeTextFromReferenceTemplateDraft(
+      'project-a',
+      '이거 맛있어 너. 그거 먹자. 너 먹을꺼야?'
+    )
+    const updatedBlock = updatedDraft?.result?.displayFramework[0]
+    const payload = buildReferenceTemplateGenerationPayload(updatedDraft)
+
+    expect(updatedBlock).toEqual({
+      blockId: 'block-a',
+      title: 'problem_setup',
+      body: '나도 안 먹을래. 어? [핵심 소재] 먹을까? 그래, [핵심 소재] 먹을 거야? 아니. 나도 안 먹어.',
+      slotIds: ['slot-a'],
+    })
+    expect(payload?.finalScriptScenes).toEqual([{
+      sceneId: 'block-a',
+      title: 'problem_setup',
+      script: '나도 안 먹을래. 어? 너 먹을까? 그래, 너 먹을 거야? 아니. 나도 안 먹어.',
+    }])
+  })
+
   it('keeps a scene with empty script when full script removal is confirmed', () => {
     storeReferenceTemplatePreparation('project-a', {
       preparationId: 'prep-a',
@@ -753,6 +803,48 @@ describe('referenceTemplateStorage', () => {
     expect(updatedDraft?.result?.displayFramework).toEqual([
       { blockId: 'block-a', title: 'Hook', body: '오늘부터 시작!! 2가지만 알면 됩니다.' },
     ])
+    expect(updatedDraft?.editHistory).toEqual([])
+  })
+
+  it('restores slot metadata when undoing a visible slot value sentence removal', () => {
+    storeReferenceTemplatePreparation('project-a', {
+      preparationId: 'prep-a',
+      status: 'completed',
+      projectId: 'project-a',
+      benchmarkAnalysisId: 'analysis-a',
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [{
+          blockId: 'block-a',
+          title: 'problem_setup',
+          body: '나도 안 먹을래. 어? [핵심 소재] 먹을까? 이거 맛있어 [핵심 소재].',
+          slotIds: ['slot-a'],
+        }],
+        slots: [{
+          slotId: 'slot-a',
+          label: '핵심 소재',
+          guide: '변경할 내용을 입력해주세요.',
+          originalText: '오빠',
+          source: 'ai',
+        }],
+        sourceMappings: [],
+        generationContext: null,
+      },
+    })
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: { 'slot-a': '너' },
+    })
+    removeTextFromReferenceTemplateDraft('project-a', '이거 맛있어 너.')
+
+    const updatedDraft = undoLastReferenceTemplateDraftEdit('project-a')
+
+    expect(updatedDraft?.result?.displayFramework).toEqual([{
+      blockId: 'block-a',
+      title: 'problem_setup',
+      body: '나도 안 먹을래. 어? [핵심 소재] 먹을까? 이거 맛있어 [핵심 소재].',
+      slotIds: ['slot-a'],
+    }])
     expect(updatedDraft?.editHistory).toEqual([])
   })
 

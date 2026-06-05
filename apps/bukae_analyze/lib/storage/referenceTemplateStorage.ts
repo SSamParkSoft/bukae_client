@@ -23,6 +23,7 @@ export type ReferenceTemplateEditHistoryItem =
     type: 'framework_text_removed'
     blockId: string
     previousBody: string
+    previousSlotIds?: string[]
     removedText?: string
   }
   | {
@@ -238,6 +239,203 @@ function buildDisplayFrameworkBodies(
   }).join(''))
 }
 
+function getSlotDisplayText(
+  slot: ReferenceTemplateSlot | undefined,
+  slotDisplayLabels: Map<string, string>,
+  slotValues: Record<string, string>
+): string {
+  if (!slot) return ''
+
+  return slotValues[slot.slotId]?.trim() || slotDisplayLabels.get(slot.slotId) || slot.label
+}
+
+interface VisibleBodyRange {
+  visibleStart: number
+  visibleEnd: number
+  sourceStart: number
+  sourceEnd: number
+}
+
+interface VisibleBodyMapping {
+  body: string
+  ranges: VisibleBodyRange[]
+}
+
+function appendVisibleMappedText(
+  mapping: VisibleBodyMapping,
+  visibleText: string,
+  sourceStart: number,
+  sourceEnd: number
+): void {
+  if (!visibleText) return
+
+  const visibleStart = mapping.body.length
+  mapping.body += visibleText
+  mapping.ranges.push({
+    visibleStart,
+    visibleEnd: mapping.body.length,
+    sourceStart,
+    sourceEnd,
+  })
+}
+
+function findNextSlotTextMatch(
+  text: string,
+  literalMatchSlots: ReferenceTemplateSlot[],
+  fromIndex: number
+): { index: number; slot: ReferenceTemplateSlot } | null {
+  let match: { index: number; slot: ReferenceTemplateSlot } | null = null
+
+  literalMatchSlots.forEach((slot) => {
+    const value = slot.originalText.trim()
+    if (!value) return
+    const index = text.indexOf(value, fromIndex)
+    if (index < 0) return
+    if (!match || index < match.index || (index === match.index && value.length > match.slot.originalText.length)) {
+      match = { index, slot }
+    }
+  })
+
+  return match
+}
+
+function appendLiteralSlotMappedText(
+  mapping: VisibleBodyMapping,
+  part: string,
+  partSourceStart: number,
+  literalMatchSlots: ReferenceTemplateSlot[],
+  slotDisplayLabels: Map<string, string>,
+  slotValues: Record<string, string>
+): void {
+  if (literalMatchSlots.length === 0) {
+    appendVisibleMappedText(mapping, part, partSourceStart, partSourceStart + part.length)
+    return
+  }
+
+  let cursor = 0
+
+  while (cursor < part.length) {
+    const match = findNextSlotTextMatch(part, literalMatchSlots, cursor)
+    if (!match) {
+      appendVisibleMappedText(mapping, part.slice(cursor), partSourceStart + cursor, partSourceStart + part.length)
+      break
+    }
+
+    if (match.index > cursor) {
+      appendVisibleMappedText(
+        mapping,
+        part.slice(cursor, match.index),
+        partSourceStart + cursor,
+        partSourceStart + match.index
+      )
+    }
+
+    appendVisibleMappedText(
+      mapping,
+      getSlotDisplayText(match.slot, slotDisplayLabels, slotValues),
+      partSourceStart + match.index,
+      partSourceStart + match.index + match.slot.originalText.length
+    )
+    cursor = match.index + match.slot.originalText.length
+  }
+}
+
+function buildVisibleFrameworkBodyMappings(
+  blocks: ReferenceTemplatePreparationResult['displayFramework'],
+  slots: ReferenceTemplateSlot[],
+  slotValues: Record<string, string>
+): VisibleBodyMapping[] {
+  const slotPlaceholderCandidates = new Set(slots.flatMap(getSlotPlaceholderTokens))
+  const placeholderTotals = buildPlaceholderTotals(blocks, slotPlaceholderCandidates)
+  const placeholderOccurrences = new Map<string, number>()
+  const slotDisplayLabels = buildSlotDisplayLabels(slots)
+  const literalMatchSlots = slots
+    .filter((slot) => slot.originalText.trim())
+    .sort((a, b) => b.originalText.length - a.originalText.length)
+
+  return blocks.map((block) => {
+    const mapping: VisibleBodyMapping = { body: '', ranges: [] }
+    let sourceCursor = 0
+
+    block.body.split(SLOT_PLACEHOLDER_PATTERN).forEach((part) => {
+      SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
+      const sourceStart = sourceCursor
+      const sourceEnd = sourceStart + part.length
+      sourceCursor = sourceEnd
+
+      if (!slotPlaceholderCandidates.has(part)) {
+        appendLiteralSlotMappedText(
+          mapping,
+          part,
+          sourceStart,
+          literalMatchSlots,
+          slotDisplayLabels,
+          slotValues
+        )
+        return
+      }
+
+      const occurrence = (placeholderOccurrences.get(part) ?? 0) + 1
+      placeholderOccurrences.set(part, occurrence)
+      const blockSlots = block.slotIds?.length
+        ? block.slotIds
+          .map((slotId) => slots.find((slot) => slot.slotId === slotId))
+          .filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
+        : slots
+      const matchingSlots = blockSlots.filter((slot) => getSlotPlaceholderTokens(slot).includes(part))
+      const slot = matchingSlots[occurrence - 1] ?? matchingSlots[0]
+      const displayText = getSlotDisplayText(slot, slotDisplayLabels, slotValues)
+        || formatNumberedPlaceholder(part, occurrence, placeholderTotals.get(part) ?? 1)
+
+      appendVisibleMappedText(mapping, displayText, sourceStart, sourceEnd)
+    })
+
+    return mapping
+  })
+}
+
+function removeVisibleTextFromCanonicalBody(
+  body: string,
+  mapping: VisibleBodyMapping,
+  selectedText: string
+): string | null {
+  const index = mapping.body.indexOf(selectedText)
+  if (index < 0) return null
+
+  const visibleEnd = index + selectedText.length
+  const matchedRanges = mapping.ranges.filter((range) => (
+    range.visibleEnd > index && range.visibleStart < visibleEnd
+  ))
+  if (matchedRanges.length === 0) return null
+
+  const firstRange = matchedRanges[0]
+  const lastRange = matchedRanges.at(-1)
+  if (!firstRange || !lastRange) return null
+
+  const getSourceStart = (range: VisibleBodyRange, visibleIndex: number) => {
+    const visibleLength = range.visibleEnd - range.visibleStart
+    const sourceLength = range.sourceEnd - range.sourceStart
+    return visibleLength === sourceLength
+      ? range.sourceStart + Math.max(0, visibleIndex - range.visibleStart)
+      : range.sourceStart
+  }
+  const getSourceEnd = (range: VisibleBodyRange, visibleIndex: number) => {
+    const visibleLength = range.visibleEnd - range.visibleStart
+    const sourceLength = range.sourceEnd - range.sourceStart
+    return visibleLength === sourceLength
+      ? range.sourceStart + Math.max(0, visibleIndex - range.visibleStart)
+      : range.sourceEnd
+  }
+
+  const sourceStart = getSourceStart(firstRange, index)
+  const sourceEnd = getSourceEnd(lastRange, visibleEnd)
+  if (typeof sourceStart !== 'number' || typeof sourceEnd !== 'number' || sourceStart > sourceEnd) {
+    return null
+  }
+
+  return normalizeFrameworkBody(`${body.slice(0, sourceStart)}${body.slice(sourceEnd)}`)
+}
+
 function syncFrameworkBlockSlotIdsWithBody(
   block: ReferenceTemplatePreparationResult['displayFramework'][number],
   slots: ReferenceTemplateSlot[]
@@ -438,6 +636,9 @@ function parseEditHistoryItem(value: unknown): ReferenceTemplateEditHistoryItem 
       type: 'framework_text_removed',
       blockId: value.blockId,
       previousBody: normalizeFrameworkBody(value.previousBody),
+      previousSlotIds: Array.isArray(value.previousSlotIds)
+        ? parseStringArray(value.previousSlotIds)
+        : undefined,
       removedText: typeof value.removedText === 'string'
         ? normalizeFrameworkBody(value.removedText)
         : undefined,
@@ -634,14 +835,16 @@ function removeFirstTextOccurrence(
   let previousBody = ''
   let removedBlock: ReferenceTemplatePreparationResult['displayFramework'][number] | null = null
   let removedBlockIndex = -1
-  const displayBodies = buildDisplayFrameworkBodies(blocks, slots, slotValues)
+  const visibleBodyMappings = buildVisibleFrameworkBodyMappings(blocks, slots, slotValues)
   const nextBlocks = blocks.flatMap((block, blockIndex) => {
     if (didRemove) return block
 
+    const visibleMappedBody = visibleBodyMappings[blockIndex]
     const candidateBodies = [
       block.body,
       applySlotValuesToFrameworkBody(block.body, slots, slotValues),
-      displayBodies[blockIndex] ?? '',
+      buildDisplayFrameworkBodies([block], slots, slotValues)[0] ?? '',
+      visibleMappedBody?.body ?? '',
     ].filter((body, index, bodies) => body && bodies.indexOf(body) === index)
     const sourceBody = candidateBodies.find((body) => body.includes(text))
     if (!sourceBody) return block
@@ -653,7 +856,10 @@ function removeFirstTextOccurrence(
     previousBody = block.body
     removedBlock = block
     removedBlockIndex = blockIndex
-    const nextBody = normalizeFrameworkBody(`${sourceBody.slice(0, index)}${sourceBody.slice(index + text.length)}`)
+    const nextBody = visibleMappedBody?.body.includes(text)
+      ? removeVisibleTextFromCanonicalBody(block.body, visibleMappedBody, text)
+      : normalizeFrameworkBody(`${sourceBody.slice(0, index)}${sourceBody.slice(index + text.length)}`)
+    if (nextBody === null) return block
 
     if (removeEmptyBlock && !nextBody) return []
 
@@ -698,6 +904,7 @@ export function removeTextFromReferenceTemplateDraft(
       type: 'framework_text_removed',
       blockId: removedBlockId,
       previousBody,
+      previousSlotIds: removedBlock?.slotIds ?? [],
       removedText: selectedText,
     }
 
@@ -806,11 +1013,19 @@ export function undoLastReferenceTemplateDraftEdit(projectId: string): Reference
   return patchStoredReferenceTemplateDraft(projectId, {
     result: {
       ...current.result,
-      displayFramework: current.result.displayFramework.map((block) => (
-        block.blockId === lastEdit.blockId
-          ? { ...block, body: lastEdit.previousBody }
-          : block
-      )),
+      displayFramework: current.result.displayFramework.map((block) => {
+        if (block.blockId !== lastEdit.blockId) return block
+        if (!lastEdit.previousSlotIds) return { ...block, body: lastEdit.previousBody }
+
+        const { slotIds: _slotIds, ...rest } = block
+        return {
+          ...rest,
+          body: lastEdit.previousBody,
+          ...(lastEdit.previousSlotIds && lastEdit.previousSlotIds.length > 0
+            ? { slotIds: lastEdit.previousSlotIds }
+            : {}),
+        }
+      }),
     },
     editHistory: nextHistory,
   })
