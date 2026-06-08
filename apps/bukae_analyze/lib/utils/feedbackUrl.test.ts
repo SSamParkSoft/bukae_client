@@ -49,4 +49,35 @@ describe('buildFeedbackUrl', () => {
     expect(parsed.searchParams.get('entry.222')).toBe('project-2')
     expect(parsed.searchParams.get('entry.333')).toBe('user@example.com')
   })
+
+  it('keeps current page, project, user name, and email together for Step2 feedback', () => {
+    const url = buildFeedbackUrl(
+      {
+        formUrl: 'https://docs.google.com/forms/d/e/form-id/viewform?usp=pp_url',
+        currentPageEntryId: '111',
+        projectIdEntryId: '222',
+        userNameEntryId: '333',
+        userEmailEntryId: '444',
+      },
+      {
+        pathname: '/planning-setup',
+        search: 'projectId=project-42&source=subtitle',
+        projectId: 'project-42',
+        userName: 'Bukae Tester',
+        userEmail: 'tester@example.com',
+      }
+    )
+
+    expect(url).not.toBeNull()
+    const parsed = new URL(url as string)
+
+    expect(parsed.searchParams.get('currentPage')).toBe('/planning-setup?projectId=project-42&source=subtitle')
+    expect(parsed.searchParams.get('projectId')).toBe('project-42')
+    expect(parsed.searchParams.get('userName')).toBe('Bukae Tester')
+    expect(parsed.searchParams.get('userEmail')).toBe('tester@example.com')
+    expect(parsed.searchParams.get('entry.111')).toBe('/planning-setup?projectId=project-42&source=subtitle')
+    expect(parsed.searchParams.get('entry.222')).toBe('project-42')
+    expect(parsed.searchParams.get('entry.333')).toBe('Bukae Tester')
+    expect(parsed.searchParams.get('entry.444')).toBe('tester@example.com')
+  })
 })
