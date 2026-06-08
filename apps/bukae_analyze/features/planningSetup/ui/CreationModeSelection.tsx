@@ -15,14 +15,14 @@ const SCRIPT_SOURCE_OPTIONS = [
     choice: 'subtitle' as const,
     title: '자막 활용하기',
     sourceLabel: '자막',
-    description: '레퍼런스 영상의 화면 자막과 표시 스크립트를 바탕으로 Step3 스크립트 초안을 만듭니다.',
+    description: '레퍼런스 영상의 화면 자막과 표시 스크립트를 바탕으로 제작할게요.',
     icon: Captions,
   },
   {
     choice: 'narration' as const,
     title: '나레이션 활용하기',
     sourceLabel: '나레이션',
-    description: '레퍼런스 영상에서 말로 전달된 나레이션을 바탕으로 Step3 스크립트 초안을 만듭니다.',
+    description: '레퍼런스 영상에서 말로 전달된 나레이션을 바탕으로 제작할게요.',
     icon: MicVocal,
   },
 ]
