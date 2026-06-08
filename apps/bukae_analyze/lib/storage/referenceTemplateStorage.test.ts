@@ -77,6 +77,27 @@ describe('referenceTemplateStorage', () => {
     expect(getStoredReferenceTemplateDraft('project-b')).toBeNull()
   })
 
+  it('returns a stable draft snapshot while stored raw data is unchanged', () => {
+    patchStoredReferenceTemplateDraft('project-a', {
+      selectedCreationMode: 'reference_template',
+      slotValues: { slotA: '브랜드 톤' },
+    })
+
+    const firstSnapshot = getStoredReferenceTemplateDraft('project-a')
+    const secondSnapshot = getStoredReferenceTemplateDraft('project-a')
+
+    expect(secondSnapshot).toBe(firstSnapshot)
+
+    patchStoredReferenceTemplateDraft('project-a', {
+      slotValues: { slotA: '다른 톤' },
+    })
+
+    const updatedSnapshot = getStoredReferenceTemplateDraft('project-a')
+
+    expect(updatedSnapshot).not.toBe(firstSnapshot)
+    expect(updatedSnapshot?.slotValues.slotA).toBe('다른 톤')
+  })
+
   it('stores and restores the selected script source choice', () => {
     patchStoredReferenceTemplateDraft('project-script-source', {
       selectedCreationMode: 'reference_template',
