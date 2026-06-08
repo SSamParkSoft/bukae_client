@@ -8,6 +8,8 @@ import type {
 } from '@/lib/types/domain'
 import { getSceneScriptSourcePreviewText } from '../lib/scriptSourcePreview'
 
+type ExpandedSourceChoices = Record<ReferenceTemplateScriptSourceChoice, boolean>
+
 const SCRIPT_SOURCE_OPTIONS = [
   {
     choice: 'subtitle' as const,
@@ -119,7 +121,10 @@ export function CreationModeSelection({
   onSelectScriptSource: (choice: ReferenceTemplateScriptSourceChoice) => void
 }) {
   const [isHydrated, setIsHydrated] = useState(false)
-  const [expandedChoice, setExpandedChoice] = useState<ReferenceTemplateScriptSourceChoice | null>(null)
+  const [expandedChoices, setExpandedChoices] = useState<ExpandedSourceChoices>({
+    subtitle: false,
+    narration: false,
+  })
 
   useEffect(() => {
     setIsHydrated(true)
@@ -138,7 +143,7 @@ export function CreationModeSelection({
         {SCRIPT_SOURCE_OPTIONS.map((option) => {
           const Icon = option.icon
           const isSelected = selectedSourceChoice === option.choice
-          const isExpanded = expandedChoice === option.choice
+          const isExpanded = expandedChoices[option.choice]
 
           return (
             <article
@@ -173,7 +178,12 @@ export function CreationModeSelection({
 
               <button
                 type="button"
-                onClick={() => setExpandedChoice(isExpanded ? null : option.choice)}
+                onClick={() =>
+                  setExpandedChoices((current) => ({
+                    ...current,
+                    [option.choice]: !current[option.choice],
+                  }))
+                }
                 className="mt-5 inline-flex items-center gap-2 font-14-md text-white/80 transition-colors hover:text-white"
                 aria-expanded={isExpanded}
               >
