@@ -121,28 +121,25 @@ export function useReferenceTemplatePreparation(projectId: string) {
     const text = selectedText.trim()
     if (!text) return
 
-    setDraft((current) => {
-      const base = current ?? getStoredReferenceTemplateDraft(projectId)
-      const existingCustomSlots = base?.customSlots ?? []
-      return recordCustomSlotAddedToReferenceTemplateDraft(
-        projectId,
-        createCustomSlot(text, existingCustomSlots.length + 1)
-      )
-    })
+    const base = getStoredReferenceTemplateDraft(projectId)
+    const existingCustomSlots = base?.customSlots ?? []
+    const nextDraft = recordCustomSlotAddedToReferenceTemplateDraft(
+      projectId,
+      createCustomSlot(text, existingCustomSlots.length + 1)
+    )
     clearStoredGenerationRequestId(projectId)
+    setDraft(nextDraft)
   }, [projectId])
 
   const updateSlotValue = useCallback((slotId: string, value: string) => {
-    setDraft((current) => {
-      const base = current ?? getStoredReferenceTemplateDraft(projectId)
-      const slotValues = {
-        ...(base?.slotValues ?? {}),
-        [slotId]: value,
-      }
-      const nextDraft = patchStoredReferenceTemplateDraft(projectId, { slotValues })
-      clearStoredGenerationRequestId(projectId)
-      return nextDraft
-    })
+    const base = getStoredReferenceTemplateDraft(projectId)
+    const slotValues = {
+      ...(base?.slotValues ?? {}),
+      [slotId]: value,
+    }
+    const nextDraft = patchStoredReferenceTemplateDraft(projectId, { slotValues })
+    clearStoredGenerationRequestId(projectId)
+    setDraft(nextDraft)
   }, [projectId])
 
   const removeSelectedTextFromFramework = useCallback((
