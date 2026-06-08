@@ -5,6 +5,7 @@ import type {
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationResult,
   ReferenceTemplatePreparationStatus,
+  ReferenceTemplateScriptSourceChoice,
   ReferenceTemplateReplacementDirective,
   ReferenceTemplateSlot,
 } from '@/lib/types/domain'
@@ -34,6 +35,7 @@ export type ReferenceTemplateEditHistoryItem =
 
 export interface ReferenceTemplateDraft {
   selectedCreationMode: CreationMode | null
+  scriptSourceChoice: ReferenceTemplateScriptSourceChoice | null
   preparationId: string | null
   status: ReferenceTemplatePreparationStatus
   result: ReferenceTemplatePreparationResult | null
@@ -47,6 +49,7 @@ export interface ReferenceTemplateDraft {
 
 const EMPTY_REFERENCE_TEMPLATE_DRAFT: ReferenceTemplateDraft = {
   selectedCreationMode: null,
+  scriptSourceChoice: null,
   preparationId: null,
   status: 'idle',
   result: null,
@@ -99,6 +102,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isCreationMode(value: unknown): value is CreationMode {
   return value === 'reference_template' || value === 'reference_mood'
+}
+
+function isScriptSourceChoice(value: unknown): value is ReferenceTemplateScriptSourceChoice {
+  return value === 'subtitle' || value === 'narration'
 }
 
 function isStatus(value: unknown): value is ReferenceTemplatePreparationStatus {
@@ -731,6 +738,9 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
     selectedCreationMode: isCreationMode(value.selectedCreationMode)
       ? value.selectedCreationMode
       : null,
+    scriptSourceChoice: isScriptSourceChoice(value.scriptSourceChoice)
+      ? value.scriptSourceChoice
+      : null,
     preparationId: typeof value.preparationId === 'string' ? value.preparationId : null,
     status: isStatus(value.status) ? value.status : 'idle',
     result,
@@ -796,6 +806,16 @@ export function patchStoredReferenceTemplateDraft(
   }
   writeDraft(projectId, next)
   return next
+}
+
+export function setReferenceTemplateScriptSourceChoice(
+  projectId: string,
+  scriptSourceChoice: ReferenceTemplateScriptSourceChoice
+): ReferenceTemplateDraft {
+  return patchStoredReferenceTemplateDraft(projectId, {
+    selectedCreationMode: 'reference_template',
+    scriptSourceChoice,
+  })
 }
 
 export function storeReferenceTemplatePreparation(

@@ -1,4 +1,5 @@
 export type CreationMode = 'reference_template' | 'reference_mood'
+export type ReferenceTemplateScriptSourceChoice = 'subtitle' | 'narration'
 
 export type ReferenceTemplatePreparationStatus =
   | 'idle'

@@ -77,6 +77,46 @@ describe('referenceTemplateStorage', () => {
     expect(getStoredReferenceTemplateDraft('project-b')).toBeNull()
   })
 
+  it('stores and restores the selected script source choice', () => {
+    patchStoredReferenceTemplateDraft('project-script-source', {
+      selectedCreationMode: 'reference_template',
+      scriptSourceChoice: 'narration',
+    })
+
+    expect(getStoredReferenceTemplateDraft('project-script-source')?.scriptSourceChoice).toBe('narration')
+  })
+
+  it('returns null script source choice for older stored drafts', () => {
+    window.localStorage.setItem('bukae_analyze:reference-template:project-old-script-source', JSON.stringify({
+      version: 1,
+      projectId: 'project-old-script-source',
+      selectedCreationMode: 'reference_template',
+      preparationId: null,
+      status: 'idle',
+      result: null,
+      originalDisplayFramework: [],
+      aiSlots: [],
+      customSlots: [],
+      slotValues: {},
+      editHistory: [],
+      updatedAt: '2026-06-08T00:00:00.000Z',
+    }))
+
+    expect(getStoredReferenceTemplateDraft('project-old-script-source')?.scriptSourceChoice).toBeNull()
+  })
+
+  it('keeps legacy reference mood drafts parseable', () => {
+    patchStoredReferenceTemplateDraft('project-reference-mood', {
+      selectedCreationMode: 'reference_mood',
+      scriptSourceChoice: null,
+    })
+
+    const draft = getStoredReferenceTemplateDraft('project-reference-mood')
+
+    expect(draft?.selectedCreationMode).toBe('reference_mood')
+    expect(draft?.scriptSourceChoice).toBeNull()
+  })
+
   it('keeps custom slots and slot values after reload', () => {
     patchStoredReferenceTemplateDraft('project-a', {
       selectedCreationMode: 'reference_template',
