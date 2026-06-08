@@ -1,4 +1,4 @@
-export type DisplayScriptSource = 'narration' | 'subtitle' | 'none'
+export type DisplayScriptSource = 'narration' | 'subtitle' | 'mixed' | 'none'
 
 export interface SceneTranscriptItem {
   sceneNumber: number
