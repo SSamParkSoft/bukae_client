@@ -1,8 +1,24 @@
 import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
 import { SectionLabel } from '../AnalysisPrimitives'
 
+const SOURCE_BADGE = {
+  narration: {
+    label: '나레이션',
+    className: 'border-sky-300/30 bg-sky-300/15 text-sky-200',
+  },
+  subtitle: {
+    label: '자막',
+    className: 'border-highlight/30 bg-highlight/15 text-highlight',
+  },
+  mixed: {
+    label: '자막 + 나레이션',
+    className: 'border-teal-200/35 bg-teal-200/15 text-teal-100',
+  },
+} as const
+
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
   const displayScript = scene.displayScript
+  const sourceBadge = scene.displayScriptSource === 'none' ? null : SOURCE_BADGE[scene.displayScriptSource]
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -21,9 +37,9 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
             {scene.durationLabel}
           </span>
         )}
-        {scene.displayScriptSource === 'subtitle' && (
-          <span className="shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight">
-            자막 표시중
+        {sourceBadge && (
+          <span className={`shrink-0 rounded-full border px-2 py-0.5 font-12-md ${sourceBadge.className}`}>
+            {sourceBadge.label}
           </span>
         )}
         {scene.sceneRole && (

@@ -491,24 +491,36 @@ function replaceAllLiteral(value: string, search: string, replacement: string): 
 function applySlotValuesToFrameworkBody(
   body: string,
   slots: ReferenceTemplateSlot[],
-  slotValues: Record<string, string>
+  slotValues: Record<string, string>,
+  blockSlotIds?: string[]
 ): string {
-  return slots.reduce((nextBody, slot) => {
-    const replacement = slotValues[slot.slotId]?.trim()
-    if (!replacement) return nextBody
+  const blockSlots = blockSlotIds?.length
+    ? blockSlotIds
+      .map((slotId) => slots.find((slot) => slot.slotId === slotId))
+      .filter((slot): slot is ReferenceTemplateSlot => Boolean(slot))
+    : slots
+  const slotPlaceholderCandidates = new Set(slots.flatMap(getSlotPlaceholderTokens))
+  const placeholderOccurrences = new Map<string, number>()
 
-    const placeholderCandidates = [
-      normalizePlaceholderToken(slot.label),
-      normalizePlaceholderToken(slot.originalText),
-    ].filter((token): token is string => Boolean(token))
+  return normalizeFrameworkBody(body).split(SLOT_PLACEHOLDER_PATTERN).map((part) => {
+    SLOT_PLACEHOLDER_PATTERN.lastIndex = 0
+    if (slotPlaceholderCandidates.has(part)) {
+      const occurrence = (placeholderOccurrences.get(part) ?? 0) + 1
+      placeholderOccurrences.set(part, occurrence)
+      const matchingSlots = blockSlots.filter((slot) => getSlotPlaceholderTokens(slot).includes(part))
+      const slot = matchingSlots[occurrence - 1] ?? matchingSlots[0]
+      if (!slot) return part
+      return slotValues[slot.slotId]?.trim() || slot.originalText.trim() || part
+    }
 
-    const originalText = slot.originalText.trim()
-    const candidates = [...placeholderCandidates, originalText].filter(Boolean)
+    return slots.reduce((nextBody, slot) => {
+      const replacement = slotValues[slot.slotId]?.trim()
+      if (!replacement) return nextBody
 
-    return candidates.reduce((candidateBody, candidate) => (
-      replaceAllLiteral(candidateBody, candidate, replacement)
-    ), nextBody)
-  }, normalizeFrameworkBody(body))
+      const originalText = slot.originalText.trim()
+      return originalText ? replaceAllLiteral(nextBody, originalText, replacement) : nextBody
+    }, part)
+  }).join('')
 }
 
 function parseFrameworkBlock(value: unknown): ReferenceTemplatePreparationResult['displayFramework'][number] | null {
@@ -842,7 +854,7 @@ function removeFirstTextOccurrence(
     const visibleMappedBody = visibleBodyMappings[blockIndex]
     const candidateBodies = [
       block.body,
-      applySlotValuesToFrameworkBody(block.body, slots, slotValues),
+      applySlotValuesToFrameworkBody(block.body, slots, slotValues, block.slotIds),
       buildDisplayFrameworkBodies([block], slots, slotValues)[0] ?? '',
       visibleMappedBody?.body ?? '',
     ].filter((body, index, bodies) => body && bodies.indexOf(body) === index)
@@ -944,7 +956,8 @@ export function recordCustomSlotAddedToReferenceTemplateDraft(
     const visibleBody = applySlotValuesToFrameworkBody(
       block.body,
       slotsForVisibleBody,
-      current?.slotValues ?? {}
+      current?.slotValues ?? {},
+      block.slotIds
     )
     return visibleBody.includes(selectedText)
       ? normalizeFrameworkBlockAfterTextRemoval({
@@ -1091,7 +1104,7 @@ export function buildReferenceTemplateFinalScriptScenes(
   return displayFramework.map((block) => ({
     sceneId: block.blockId,
     title: block.title,
-    script: applySlotValuesToFrameworkBody(block.body, slots, slotValues),
+    script: applySlotValuesToFrameworkBody(block.body, slots, slotValues, block.slotIds),
     ...(block.transition ? { transition: block.transition } : {}),
   }))
 }

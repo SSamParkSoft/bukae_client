@@ -21,6 +21,24 @@ describe('mapSceneTranscripts', () => {
     expect(result.scenes[0].displayScriptSource).toBe('narration')
   })
 
+  it('propagates explicit mixed displayScriptSource', () => {
+    const result = mapSceneTranscripts({
+      sceneCount: 1,
+      totalDurationSec: 8,
+      scenes: [
+        {
+          sceneNumber: 17,
+          displayScript: '내레이션 문장 화면 자막',
+          spokenTranscript: '내레이션 문장',
+          onScreenText: ['화면 자막'],
+          displayScriptSource: 'mixed',
+        },
+      ],
+    })
+
+    expect(result.scenes[0].displayScriptSource).toBe('mixed')
+  })
+
   it('derives subtitle displayScriptSource when displayScript matches screen text', () => {
     const result = mapSceneTranscripts({
       sceneCount: 1,
@@ -64,6 +82,23 @@ describe('mapSceneTranscripts', () => {
           displayScript: '내레이션',
           spokenTranscript: '내레이션',
           onScreenText: ['내레이션'],
+        },
+      ],
+    })
+
+    expect(result.scenes[0].displayScriptSource).toBe('narration')
+  })
+
+  it('does not derive mixed only because speech and screen text both exist', () => {
+    const result = mapSceneTranscripts({
+      sceneCount: 1,
+      totalDurationSec: 8,
+      scenes: [
+        {
+          sceneNumber: 17,
+          displayScript: '내레이션 화면 자막',
+          spokenTranscript: '내레이션',
+          onScreenText: ['화면 자막'],
         },
       ],
     })

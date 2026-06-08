@@ -8,7 +8,7 @@ function textValue(value?: string): string {
 }
 
 function normalizeDisplayScriptSource(value?: string | null): DisplayScriptSource | undefined {
-  if (value === 'narration' || value === 'subtitle' || value === 'none') {
+  if (value === 'narration' || value === 'subtitle' || value === 'mixed' || value === 'none') {
     return value
   }
   return undefined
