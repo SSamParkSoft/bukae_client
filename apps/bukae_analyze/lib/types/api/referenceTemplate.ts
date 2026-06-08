@@ -44,4 +44,5 @@ export type ReferenceTemplatePreparationResponseDto = z.infer<
 
 export interface ReferenceTemplatePreparationRequestDto {
   benchmarkAnalysisId?: string | null
+  scriptSourceChoice?: 'subtitle' | 'narration'
 }

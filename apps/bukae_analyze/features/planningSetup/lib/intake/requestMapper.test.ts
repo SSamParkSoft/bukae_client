@@ -54,8 +54,8 @@ describe('mapPlanningSetupAnswersToIntakeRequest', () => {
     })).payload).not.toHaveProperty('referenceFocusPoint')
   })
 
-  it('creates a canonical intake request for the reference template flow', () => {
-    expect(mapReferenceTemplateSelectionToIntakeRequest()).toEqual({
+  it('creates a canonical intake request for the subtitle reference template flow', () => {
+    expect(mapReferenceTemplateSelectionToIntakeRequest('subtitle')).toEqual({
       category: 'product-promo',
       payload: {
         categoryCustom: '',
@@ -68,7 +68,16 @@ describe('mapPlanningSetupAnswersToIntakeRequest', () => {
         referenceUsageMode: 'structure_transfer',
         referenceFocusPoint: '레퍼런스의 자막 흐름과 씬 구성을 템플릿으로 활용',
         selectedCreationMode: 'reference_template',
+        scriptSourceChoice: 'subtitle',
       },
+    })
+  })
+
+  it('creates a canonical intake request for the narration reference template flow', () => {
+    expect(mapReferenceTemplateSelectionToIntakeRequest('narration').payload).toMatchObject({
+      referenceFocusPoint: '레퍼런스의 나레이션 흐름과 씬 구성을 템플릿으로 활용',
+      selectedCreationMode: 'reference_template',
+      scriptSourceChoice: 'narration',
     })
   })
 })

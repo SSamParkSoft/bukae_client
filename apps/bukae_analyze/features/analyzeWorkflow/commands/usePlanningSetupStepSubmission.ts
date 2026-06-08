@@ -40,8 +40,14 @@ export function usePlanningSetupStepSubmission(
     if (!projectId || isSubmittingPlanningSetup) return
 
     const traceId = createOperationalTraceId('planning-setup-submit')
+    const referenceTemplateDraft = getStoredReferenceTemplateDraft(projectId)
     const isReferenceTemplateFlow =
-      getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode === 'reference_template'
+      referenceTemplateDraft?.selectedCreationMode === 'reference_template'
+    const referenceTemplateScriptSourceChoice = referenceTemplateDraft?.scriptSourceChoice ?? null
+    if (isReferenceTemplateFlow && !referenceTemplateScriptSourceChoice) {
+      setSubmitError('자막 또는 나레이션 활용 방식을 선택해주세요.')
+      return
+    }
     const planningAnswers = getPlanningSetupAnswerSnapshot(projectId)
     const validationError = isReferenceTemplateFlow
       ? null
@@ -95,12 +101,11 @@ export function usePlanningSetupStepSubmission(
     })
 
     try {
-      await submitIntakeCommand(
-        projectId,
-        isReferenceTemplateFlow
-          ? mapReferenceTemplateSelectionToIntakeRequest()
-          : mapPlanningSetupAnswersToIntakeRequest(planningAnswers)
-      )
+      const intakeRequest = isReferenceTemplateFlow
+        ? mapReferenceTemplateSelectionToIntakeRequest(referenceTemplateScriptSourceChoice!)
+        : mapPlanningSetupAnswersToIntakeRequest(planningAnswers)
+
+      await submitIntakeCommand(projectId, intakeRequest)
       markIntakeSubmitted(projectId)
       markWorkflowStepCompleted(projectId, 'planning')
       trackVercelEvent('planning_setup_submit_succeeded', {

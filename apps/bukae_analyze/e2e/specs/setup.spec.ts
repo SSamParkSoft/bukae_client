@@ -5,7 +5,8 @@ test('fills planning setup step and moves to AI planning', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: '기획 프리세팅' })).toBeVisible()
 
-  await page.getByRole('button', { name: /레퍼런스 템플릿으로 만들기/ }).click()
+  await expect(page.getByRole('button', { name: /나레이션 활용하기/ })).toBeVisible()
+  await page.getByRole('button', { name: /자막 활용하기/ }).click()
 
   const nextStepButton = page.getByRole('button', { name: '다음 단계' })
   await expect(nextStepButton).toBeEnabled()

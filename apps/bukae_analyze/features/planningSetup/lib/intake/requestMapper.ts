@@ -1,4 +1,8 @@
-import type { PlanningSetupAnswers, VideoCategory } from '@/lib/types/domain'
+import type {
+  PlanningSetupAnswers,
+  ReferenceTemplateScriptSourceChoice,
+  VideoCategory,
+} from '@/lib/types/domain'
 import { resolveTargetDurationSec } from './duration'
 
 const FACE_EXPOSURE_PLAN_MAP: Record<Exclude<PlanningSetupAnswers['faceExposure'], null>, string> = {
@@ -67,7 +71,9 @@ export function mapPlanningSetupAnswersToIntakeRequest(
   }
 }
 
-export function mapReferenceTemplateSelectionToIntakeRequest() {
+export function mapReferenceTemplateSelectionToIntakeRequest(
+  scriptSourceChoice: ReferenceTemplateScriptSourceChoice
+) {
   return {
     category: 'product-promo' as const,
     payload: {
@@ -79,8 +85,11 @@ export function mapReferenceTemplateSelectionToIntakeRequest() {
       shootEnvironment: '',
       coreMaterial: '레퍼런스 템플릿을 기반으로 콘텐츠를 구성합니다.',
       referenceUsageMode: 'structure_transfer' as const,
-      referenceFocusPoint: '레퍼런스의 자막 흐름과 씬 구성을 템플릿으로 활용',
+      referenceFocusPoint: scriptSourceChoice === 'subtitle'
+        ? '레퍼런스의 자막 흐름과 씬 구성을 템플릿으로 활용'
+        : '레퍼런스의 나레이션 흐름과 씬 구성을 템플릿으로 활용',
       selectedCreationMode: 'reference_template' as const,
+      scriptSourceChoice,
     },
   }
 }

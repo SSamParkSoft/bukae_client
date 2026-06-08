@@ -5,6 +5,7 @@ import type {
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationResult,
   ReferenceTemplatePreparationStatus,
+  ReferenceTemplateScriptSourceChoice,
   ReferenceTemplateReplacementDirective,
   ReferenceTemplateSlot,
 } from '@/lib/types/domain'
@@ -34,6 +35,7 @@ export type ReferenceTemplateEditHistoryItem =
 
 export interface ReferenceTemplateDraft {
   selectedCreationMode: CreationMode | null
+  scriptSourceChoice: ReferenceTemplateScriptSourceChoice | null
   preparationId: string | null
   status: ReferenceTemplatePreparationStatus
   result: ReferenceTemplatePreparationResult | null
@@ -47,6 +49,7 @@ export interface ReferenceTemplateDraft {
 
 const EMPTY_REFERENCE_TEMPLATE_DRAFT: ReferenceTemplateDraft = {
   selectedCreationMode: null,
+  scriptSourceChoice: null,
   preparationId: null,
   status: 'idle',
   result: null,
@@ -63,8 +66,31 @@ interface StoredReferenceTemplateDraft extends ReferenceTemplateDraft {
   projectId: string
 }
 
+const draftSnapshotCache = new Map<string, {
+  raw: string
+  draft: ReferenceTemplateDraft
+}>()
+
 function getStorageKey(projectId: string): string {
   return `${STORAGE_PREFIX}${projectId}`
+}
+
+function projectIdFromStorageKey(key: string): string {
+  return key.slice(STORAGE_PREFIX.length)
+}
+
+function cacheDraftSnapshot(
+  projectId: string,
+  raw: string,
+  draft: ReferenceTemplateDraft
+): ReferenceTemplateDraft {
+  draftSnapshotCache.set(projectId, { raw, draft })
+  return draft
+}
+
+function clearDraftSnapshotCacheForKey(key: string): void {
+  if (!key.startsWith(STORAGE_PREFIX)) return
+  draftSnapshotCache.delete(projectIdFromStorageKey(key))
 }
 
 function emitReferenceTemplateDraftChange(): void {
@@ -80,6 +106,7 @@ export function subscribeReferenceTemplateDraftChanges(
 
   const handleStorage = (event: StorageEvent) => {
     if (event.key?.startsWith(STORAGE_PREFIX)) {
+      clearDraftSnapshotCacheForKey(event.key)
       onStoreChange()
     }
   }
@@ -99,6 +126,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isCreationMode(value: unknown): value is CreationMode {
   return value === 'reference_template' || value === 'reference_mood'
+}
+
+function isScriptSourceChoice(value: unknown): value is ReferenceTemplateScriptSourceChoice {
+  return value === 'subtitle' || value === 'narration'
 }
 
 function isStatus(value: unknown): value is ReferenceTemplatePreparationStatus {
@@ -731,6 +762,9 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
     selectedCreationMode: isCreationMode(value.selectedCreationMode)
       ? value.selectedCreationMode
       : null,
+    scriptSourceChoice: isScriptSourceChoice(value.scriptSourceChoice)
+      ? value.scriptSourceChoice
+      : null,
     preparationId: typeof value.preparationId === 'string' ? value.preparationId : null,
     status: isStatus(value.status) ? value.status : 'idle',
     result,
@@ -766,7 +800,12 @@ function writeDraft(projectId: string, draft: ReferenceTemplateDraft): void {
       projectId,
       updatedAt: new Date().toISOString(),
     }
-    window.localStorage.setItem(getStorageKey(projectId), JSON.stringify(snapshot))
+    const raw = JSON.stringify(snapshot)
+    window.localStorage.setItem(getStorageKey(projectId), raw)
+    const parsedDraft = parseDraft(snapshot, projectId)
+    if (parsedDraft) {
+      cacheDraftSnapshot(projectId, raw, parsedDraft)
+    }
     emitReferenceTemplateDraftChange()
   } catch {
     return
@@ -779,7 +818,10 @@ export function getStoredReferenceTemplateDraft(projectId: string): ReferenceTem
   try {
     const raw = window.localStorage.getItem(getStorageKey(projectId))
     if (!raw) return null
-    return parseDraft(JSON.parse(raw), projectId)
+    const cached = draftSnapshotCache.get(projectId)
+    if (cached?.raw === raw) return cached.draft
+    const parsedDraft = parseDraft(JSON.parse(raw), projectId)
+    return parsedDraft ? cacheDraftSnapshot(projectId, raw, parsedDraft) : null
   } catch {
     return null
   }
@@ -796,6 +838,16 @@ export function patchStoredReferenceTemplateDraft(
   }
   writeDraft(projectId, next)
   return next
+}
+
+export function setReferenceTemplateScriptSourceChoice(
+  projectId: string,
+  scriptSourceChoice: ReferenceTemplateScriptSourceChoice
+): ReferenceTemplateDraft {
+  return patchStoredReferenceTemplateDraft(projectId, {
+    selectedCreationMode: 'reference_template',
+    scriptSourceChoice,
+  })
 }
 
 export function storeReferenceTemplatePreparation(
@@ -1174,6 +1226,7 @@ export function clearStoredReferenceTemplateDrafts(): void {
 
     keysToRemove.forEach((key) => {
       window.localStorage.removeItem(key)
+      clearDraftSnapshotCacheForKey(key)
     })
     emitReferenceTemplateDraftChange()
   } catch {

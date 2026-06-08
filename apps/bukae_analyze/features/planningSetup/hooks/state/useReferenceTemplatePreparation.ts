@@ -11,12 +11,17 @@ import {
   recordCustomSlotAddedToReferenceTemplateDraft,
   removeTextFromReferenceTemplateDraft,
   resetReferenceTemplateDraftEdits,
+  setReferenceTemplateScriptSourceChoice,
   storeReferenceTemplatePreparation,
   type ReferenceTemplateDraft,
   undoLastReferenceTemplateDraftEdit,
 } from '@/lib/storage/referenceTemplateStorage'
 import { clearStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
-import type { CreationMode, ReferenceTemplateSlot } from '@/lib/types/domain'
+import type {
+  CreationMode,
+  ReferenceTemplateScriptSourceChoice,
+  ReferenceTemplateSlot,
+} from '@/lib/types/domain'
 
 function createCustomSlot(selectedText: string, customSlotNumber: number): ReferenceTemplateSlot {
   const now = Date.now()
@@ -50,6 +55,12 @@ export function useReferenceTemplatePreparation(projectId: string) {
     setDraft(nextDraft)
   }, [projectId])
 
+  const selectScriptSourceChoice = useCallback((choice: ReferenceTemplateScriptSourceChoice) => {
+    setErrorMessage(null)
+    const nextDraft = setReferenceTemplateScriptSourceChoice(projectId, choice)
+    setDraft(nextDraft)
+  }, [projectId])
+
   const startPreparation = useCallback(async () => {
     const currentDraft = getStoredReferenceTemplateDraft(projectId)
     if (currentDraft?.selectedCreationMode !== 'reference_template') return
@@ -68,7 +79,11 @@ export function useReferenceTemplatePreparation(projectId: string) {
     setDraft(pendingDraft)
 
     try {
-      const preparation = await startReferenceTemplatePreparation(projectId)
+      const preparation = await startReferenceTemplatePreparation(projectId, {
+        ...(currentDraft.scriptSourceChoice
+          ? { scriptSourceChoice: currentDraft.scriptSourceChoice }
+          : {}),
+      })
       if (!preparation.preparationId && !preparation.result) {
         setErrorMessage('레퍼런스 템플릿 준비 식별자를 받지 못했습니다. 백엔드 계약을 확인해주세요.')
       }
@@ -106,28 +121,25 @@ export function useReferenceTemplatePreparation(projectId: string) {
     const text = selectedText.trim()
     if (!text) return
 
-    setDraft((current) => {
-      const base = current ?? getStoredReferenceTemplateDraft(projectId)
-      const existingCustomSlots = base?.customSlots ?? []
-      return recordCustomSlotAddedToReferenceTemplateDraft(
-        projectId,
-        createCustomSlot(text, existingCustomSlots.length + 1)
-      )
-    })
+    const base = getStoredReferenceTemplateDraft(projectId)
+    const existingCustomSlots = base?.customSlots ?? []
+    const nextDraft = recordCustomSlotAddedToReferenceTemplateDraft(
+      projectId,
+      createCustomSlot(text, existingCustomSlots.length + 1)
+    )
     clearStoredGenerationRequestId(projectId)
+    setDraft(nextDraft)
   }, [projectId])
 
   const updateSlotValue = useCallback((slotId: string, value: string) => {
-    setDraft((current) => {
-      const base = current ?? getStoredReferenceTemplateDraft(projectId)
-      const slotValues = {
-        ...(base?.slotValues ?? {}),
-        [slotId]: value,
-      }
-      const nextDraft = patchStoredReferenceTemplateDraft(projectId, { slotValues })
-      clearStoredGenerationRequestId(projectId)
-      return nextDraft
-    })
+    const base = getStoredReferenceTemplateDraft(projectId)
+    const slotValues = {
+      ...(base?.slotValues ?? {}),
+      [slotId]: value,
+    }
+    const nextDraft = patchStoredReferenceTemplateDraft(projectId, { slotValues })
+    clearStoredGenerationRequestId(projectId)
+    setDraft(nextDraft)
   }, [projectId])
 
   const removeSelectedTextFromFramework = useCallback((
@@ -157,6 +169,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     isPreparing: draft?.selectedCreationMode === 'reference_template' && isPendingStatus(draft.status),
     canUndoReferenceTemplateEdit: (draft?.editHistory.length ?? 0) > 0,
     selectCreationMode,
+    selectScriptSourceChoice,
     startPreparation,
     addCustomSlotFromSelectedText,
     removeSelectedTextFromFramework,
@@ -170,6 +183,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     removeSelectedTextFromFramework,
     resetEdits,
     selectCreationMode,
+    selectScriptSourceChoice,
     startPreparation,
     undoLastEdit,
     updateSlotValue,
