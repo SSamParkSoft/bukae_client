@@ -55,7 +55,7 @@ describe('mapSceneTranscripts', () => {
     expect(result.scenes[0].displayScriptSource).toBe('subtitle')
   })
 
-  it('derives subtitle when displayScript matches screen text instead of different narration', () => {
+  it('derives narration when spoken transcript exists even if displayScript matches screen text', () => {
     const result = mapSceneTranscripts({
       sceneCount: 1,
       totalDurationSec: 8,
@@ -69,7 +69,7 @@ describe('mapSceneTranscripts', () => {
       ],
     })
 
-    expect(result.scenes[0].displayScriptSource).toBe('subtitle')
+    expect(result.scenes[0].displayScriptSource).toBe('narration')
   })
 
   it('derives narration when displayScript matches spokenTranscript even if onScreenText exists', () => {

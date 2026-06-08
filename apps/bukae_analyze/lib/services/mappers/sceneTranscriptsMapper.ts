@@ -20,11 +20,10 @@ function deriveDisplayScriptSource(scene: SceneTranscriptDto): DisplayScriptSour
 
   const spokenTranscript = textValue(scene.spokenTranscript)
   if (spokenTranscript && spokenTranscript === displayScript) return 'narration'
+  if (spokenTranscript) return 'narration'
 
   const hasMatchingScreenText = scene.onScreenText?.some((text) => textValue(text) === displayScript)
   if (hasMatchingScreenText) return 'subtitle'
-
-  if (spokenTranscript) return 'narration'
 
   return 'none'
 }
