@@ -11,12 +11,17 @@ import {
   recordCustomSlotAddedToReferenceTemplateDraft,
   removeTextFromReferenceTemplateDraft,
   resetReferenceTemplateDraftEdits,
+  setReferenceTemplateScriptSourceChoice,
   storeReferenceTemplatePreparation,
   type ReferenceTemplateDraft,
   undoLastReferenceTemplateDraftEdit,
 } from '@/lib/storage/referenceTemplateStorage'
 import { clearStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
-import type { CreationMode, ReferenceTemplateSlot } from '@/lib/types/domain'
+import type {
+  CreationMode,
+  ReferenceTemplateScriptSourceChoice,
+  ReferenceTemplateSlot,
+} from '@/lib/types/domain'
 
 function createCustomSlot(selectedText: string, customSlotNumber: number): ReferenceTemplateSlot {
   const now = Date.now()
@@ -47,6 +52,12 @@ export function useReferenceTemplatePreparation(projectId: string) {
     const nextDraft = patchStoredReferenceTemplateDraft(projectId, {
       selectedCreationMode: mode,
     })
+    setDraft(nextDraft)
+  }, [projectId])
+
+  const selectScriptSourceChoice = useCallback((choice: ReferenceTemplateScriptSourceChoice) => {
+    setErrorMessage(null)
+    const nextDraft = setReferenceTemplateScriptSourceChoice(projectId, choice)
     setDraft(nextDraft)
   }, [projectId])
 
@@ -157,6 +168,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     isPreparing: draft?.selectedCreationMode === 'reference_template' && isPendingStatus(draft.status),
     canUndoReferenceTemplateEdit: (draft?.editHistory.length ?? 0) > 0,
     selectCreationMode,
+    selectScriptSourceChoice,
     startPreparation,
     addCustomSlotFromSelectedText,
     removeSelectedTextFromFramework,
@@ -170,6 +182,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     removeSelectedTextFromFramework,
     resetEdits,
     selectCreationMode,
+    selectScriptSourceChoice,
     startPreparation,
     undoLastEdit,
     updateSlotValue,

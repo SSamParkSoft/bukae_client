@@ -15,6 +15,7 @@ import { ReferenceUsageQuestion } from './ReferenceUsageQuestion'
 import { ShootingQuestion } from './ShootingQuestion'
 import { VideoLengthQuestion } from './VideoLengthQuestion'
 import { useReferenceTemplatePreparation } from '../hooks/state/useReferenceTemplatePreparation'
+import { usePlanningSetupSceneTranscripts } from '../hooks/state/usePlanningSetupSceneTranscripts'
 
 export function PlanningSetupPageClient({
   projectId,
@@ -28,6 +29,8 @@ export function PlanningSetupPageClient({
   const submitError = usePlanningStore((state) => state.submitError)
   const referenceTemplate = useReferenceTemplatePreparation(projectId)
   const selectedCreationMode = referenceTemplate.draft?.selectedCreationMode ?? null
+  const selectedSourceChoice = referenceTemplate.draft?.scriptSourceChoice ?? null
+  const sceneTranscriptState = usePlanningSetupSceneTranscripts(projectId)
 
   useEffect(() => {
     trackVercelEvent('planning_setup_page_viewed', {
@@ -50,9 +53,13 @@ export function PlanningSetupPageClient({
       ) : null}
 
       <CreationModeSelection
-        selectedMode={selectedCreationMode}
-        onSelect={(mode) => {
-          referenceTemplate.selectCreationMode(mode)
+        selectedSourceChoice={selectedSourceChoice}
+        sceneTranscripts={sceneTranscriptState.sceneTranscripts}
+        isSceneTranscriptsLoading={sceneTranscriptState.isLoading}
+        isSceneTranscriptsError={sceneTranscriptState.isError}
+        onRetrySceneTranscripts={sceneTranscriptState.refetch}
+        onSelectScriptSource={(choice) => {
+          referenceTemplate.selectScriptSourceChoice(choice)
         }}
       />
 
