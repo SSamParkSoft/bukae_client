@@ -61,9 +61,9 @@ export function useAnalyzeWorkflowStepAccess(
     () => projectId ? getMaxAccessibleStepIndex(projectId) : 0,
     () => 0
   )
-  const selectedCreationMode = useSyncExternalStore(
+  const referenceTemplateDraft = useSyncExternalStore(
     subscribeReferenceTemplateDraftChanges,
-    () => projectId ? getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode ?? null : null,
+    () => projectId ? getStoredReferenceTemplateDraft(projectId) : null,
     () => null
   )
 
@@ -83,9 +83,13 @@ export function useAnalyzeWorkflowStepAccess(
       currentStepIndex > 0 ||
       (isAnalysisStep && hasCompletedAnalysis)
     )
+    const hasReferenceTemplateSourceChoice = (
+      referenceTemplateDraft?.selectedCreationMode === 'reference_template' &&
+      Boolean(referenceTemplateDraft.scriptSourceChoice)
+    )
     const isPlanningSetupComplete = hasProject && (
       currentStepIndex > 1 ||
-      (hasHydrated && selectedCreationMode === 'reference_template') ||
+      (hasHydrated && hasReferenceTemplateSourceChoice) ||
       (hasHydrated && isPlanningSetupStep && validatePlanningSetupAnswers(planningAnswers) === null)
     )
     const isAiPlanningComplete = hasProject && (
@@ -133,6 +137,6 @@ export function useAnalyzeWorkflowStepAccess(
     maxAccessible,
     planningAnswers,
     projectId,
-    selectedCreationMode,
+    referenceTemplateDraft,
   ])
 }

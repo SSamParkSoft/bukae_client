@@ -79,7 +79,11 @@ export function useReferenceTemplatePreparation(projectId: string) {
     setDraft(pendingDraft)
 
     try {
-      const preparation = await startReferenceTemplatePreparation(projectId)
+      const preparation = await startReferenceTemplatePreparation(projectId, {
+        ...(currentDraft.scriptSourceChoice
+          ? { scriptSourceChoice: currentDraft.scriptSourceChoice }
+          : {}),
+      })
       if (!preparation.preparationId && !preparation.result) {
         setErrorMessage('레퍼런스 템플릿 준비 식별자를 받지 못했습니다. 백엔드 계약을 확인해주세요.')
       }
