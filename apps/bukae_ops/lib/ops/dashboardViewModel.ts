@@ -1,4 +1,5 @@
 import { getOpsEventUserEmail } from './eventMetadata'
+import { getSentryRowCorrelationFields } from './sentryMetadata'
 import type { OpsEventRow, SentryEventRow } from './types'
 
 export interface OpsIssueViewItem {
@@ -1279,13 +1280,11 @@ function getIssueFlowStep(
     }
   }
 
+  const correlation = getSentryRowCorrelationFields(latestSentryEvent)
+
   return {
-    flow: getString(latestSentryEvent.metadata.flow) ??
-      getNestedString(latestSentryEvent.metadata, ['event', 'tags', 'flow']) ??
-      'unknown',
-    step: getString(latestSentryEvent.metadata.step) ??
-      getNestedString(latestSentryEvent.metadata, ['event', 'tags', 'step']) ??
-      'unknown',
+    flow: correlation.feature ?? 'unknown',
+    step: correlation.checkPoint ?? 'unknown',
   }
 }
 
@@ -1338,8 +1337,9 @@ function createLatestSentryIssues(sentryEvents: SentryEventRow[]): OpsLatestSent
   return sentryEvents
     .filter((event) => event.issue_id)
     .map((event) => {
-      const flow = event.feature ?? 'unknown'
-      const step = event.check_point ?? 'unknown'
+      const correlation = getSentryRowCorrelationFields(event)
+      const flow = correlation.feature ?? 'unknown'
+      const step = correlation.checkPoint ?? 'unknown'
       const issueId = event.issue_id ?? event.id
 
       return {
@@ -1360,10 +1360,10 @@ function createLatestSentryIssues(sentryEvents: SentryEventRow[]): OpsLatestSent
         permalink: event.web_url,
         href: `/sentry/${encodeURIComponent(issueId)}`,
         level: event.level,
-        projectId: event.project_id,
-        userEmail: event.user_email,
-        traceId: event.trace_id ?? event.action_id,
-        path: event.path,
+        projectId: correlation.projectId,
+        userEmail: correlation.userEmail,
+        traceId: correlation.traceId ?? correlation.actionId,
+        path: correlation.path,
         eventId: event.id,
         eventHref: `/sentry/${encodeURIComponent(issueId)}/events/${event.id}`,
       }
