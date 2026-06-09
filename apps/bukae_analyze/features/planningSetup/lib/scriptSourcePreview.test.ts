@@ -10,7 +10,6 @@ const scene: SceneTranscriptItem = {
   timeRange: '00:00-00:04',
   displayScript: '화면 자막입니다.',
   spokenTranscript: '말로 읽은 나레이션입니다.',
-  displayScriptSource: 'subtitle',
 }
 
 describe('scriptSourcePreview', () => {

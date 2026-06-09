@@ -1,5 +1,4 @@
 import type {
-  DisplayScriptSource,
   HookAnalysis,
   LabeledPoint,
   StorySegment,
@@ -64,11 +63,7 @@ export interface SceneTranscriptItemViewModel {
   durationLabel?: string
   displayScript?: string
   spokenTranscript?: string
-  onScreenText?: string[]
   visualSummary?: string
-  displayScriptSource: DisplayScriptSource
-  scriptSource?: string
-  hasTranscript: boolean
   confidence?: string
   notes?: string
 }

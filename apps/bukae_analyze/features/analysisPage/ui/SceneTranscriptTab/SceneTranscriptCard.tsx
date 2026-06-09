@@ -1,24 +1,34 @@
 import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
 import { SectionLabel } from '../AnalysisPrimitives'
 
-const SOURCE_BADGE = {
-  narration: {
-    label: '나레이션',
-    className: 'border-sky-300/30 bg-sky-300/15 text-sky-200',
-  },
-  subtitle: {
-    label: '자막',
-    className: 'border-highlight/30 bg-highlight/15 text-highlight',
-  },
-  mixed: {
-    label: '자막 + 나레이션',
-    className: 'border-teal-200/35 bg-teal-200/15 text-teal-100',
-  },
-} as const
+const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight'
+
+function ScriptSourceLine({
+  label,
+  value,
+  emptyMessage,
+  className = 'font-14-rg',
+}: {
+  label: string
+  value?: string
+  emptyMessage: string
+  className?: string
+}) {
+  const text = value?.trim()
+
+  return (
+    <p className={`flex items-start gap-2 leading-relaxed ${className}`}>
+      <span className={SOURCE_BADGE_CLASSNAME}>{label}</span>
+      <span className={text ? 'text-white/82' : 'text-white/45'}>
+        {text || emptyMessage}
+      </span>
+    </p>
+  )
+}
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
-  const displayScript = scene.displayScript
-  const sourceBadge = scene.displayScriptSource === 'none' ? null : SOURCE_BADGE[scene.displayScriptSource]
+  const subtitleScript = scene.displayScript?.trim()
+  const narrationScript = scene.spokenTranscript?.trim()
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -37,11 +47,6 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
             {scene.durationLabel}
           </span>
         )}
-        {sourceBadge && (
-          <span className={`shrink-0 rounded-full border px-2 py-0.5 font-12-md ${sourceBadge.className}`}>
-            {sourceBadge.label}
-          </span>
-        )}
         {scene.sceneRole && (
           <span className="ml-auto shrink-0 font-12-md text-white/50">
             {scene.sceneRole}
@@ -49,34 +54,43 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         )}
       </div>
 
-      {displayScript && (
-        <p className="font-16-rg leading-relaxed text-white/90">
-          {displayScript}
-        </p>
-      )}
+      <div className="space-y-2">
+        <ScriptSourceLine
+          label="자막"
+          value={subtitleScript}
+          emptyMessage="자막 소스가 탐색되지 않았어요"
+          className="font-16-rg"
+        />
+        <ScriptSourceLine
+          label="나레이션"
+          value={narrationScript}
+          emptyMessage="나레이션 소스가 탐색되지 않았어요"
+          className="font-16-rg"
+        />
+      </div>
 
-      {scene.onScreenText && scene.onScreenText.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <SectionLabel>화면 텍스트</SectionLabel>
-          <div className="flex flex-wrap gap-2">
-            {scene.onScreenText.map((text, i) => (
-              <span key={i} className="rounded bg-white/10 px-2 py-1 font-12-rg text-white/70">
-                {text}
-              </span>
-            ))}
-          </div>
+      <div className="flex flex-col gap-1">
+        <SectionLabel>화면 텍스트</SectionLabel>
+        <div className="space-y-2">
+          <ScriptSourceLine
+            label="자막"
+            value={subtitleScript}
+            emptyMessage="자막 소스가 탐색되지 않았어요"
+          />
+          <ScriptSourceLine
+            label="나레이션"
+            value={narrationScript}
+            emptyMessage="나레이션 소스가 탐색되지 않았어요"
+          />
         </div>
-      )}
+      </div>
 
-      {scene.visualSummary && scene.visualSummary !== displayScript && (
+      {scene.visualSummary && scene.visualSummary !== subtitleScript && scene.visualSummary !== narrationScript && (
         <p className="font-12-rg text-white/40 leading-relaxed">
           {scene.visualSummary}
         </p>
       )}
 
-      {!scene.hasTranscript && !displayScript && (
-        <p className="font-12-rg text-white/30 italic">자막 없음</p>
-      )}
     </div>
   )
 }

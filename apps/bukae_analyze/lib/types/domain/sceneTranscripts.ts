@@ -1,5 +1,3 @@
-export type DisplayScriptSource = 'narration' | 'subtitle' | 'mixed' | 'none'
-
 export interface SceneTranscriptItem {
   sceneNumber: number
   sceneRole?: string
@@ -11,7 +9,6 @@ export interface SceneTranscriptItem {
   spokenTranscript?: string
   onScreenText?: string[]
   displayScript?: string
-  displayScriptSource: DisplayScriptSource
   scriptSource?: string
   transcriptAvailability?: string
   confidence?: string
