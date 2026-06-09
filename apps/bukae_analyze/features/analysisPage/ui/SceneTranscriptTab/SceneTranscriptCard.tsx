@@ -1,5 +1,4 @@
 import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
-import { SectionLabel } from '../AnalysisPrimitives'
 
 const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight'
 
@@ -67,22 +66,6 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
           emptyMessage="나레이션 소스가 탐색되지 않았어요"
           className="font-16-rg"
         />
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <SectionLabel>화면 텍스트</SectionLabel>
-        <div className="space-y-2">
-          <ScriptSourceLine
-            label="자막"
-            value={subtitleScript}
-            emptyMessage="자막 소스가 탐색되지 않았어요"
-          />
-          <ScriptSourceLine
-            label="나레이션"
-            value={narrationScript}
-            emptyMessage="나레이션 소스가 탐색되지 않았어요"
-          />
-        </div>
       </div>
 
       {scene.visualSummary && scene.visualSummary !== subtitleScript && scene.visualSummary !== narrationScript && (

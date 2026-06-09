@@ -16,7 +16,7 @@ const TABS = [
   { id: 'thumbnail', label: 'Thumbnail 분석' },
   { id: 'hook', label: 'Hook 분석' },
   { id: 'structure', label: 'Video Structure 분석' },
-  { id: 'transcript', label: '자막' },
+  { id: 'transcript', label: '스크립트' },
 ] as const
 
 export type AnalysisTabId = (typeof TABS)[number]['id']
