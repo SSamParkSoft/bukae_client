@@ -1,33 +1,39 @@
 import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
 
 const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight'
+const SOURCE_PANEL_CLASSNAME = 'rounded-md border border-white/10 bg-white/[0.06] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+const SUPPORTING_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-12-md text-white/60'
 
-function ScriptSourceLine({
+function ScriptSourcePanel({
   label,
   value,
   emptyMessage,
-  className = 'font-14-rg',
+  badgeClassName = SOURCE_BADGE_CLASSNAME,
 }: {
   label: string
   value?: string
   emptyMessage: string
-  className?: string
+  badgeClassName?: string
 }) {
   const text = value?.trim()
 
   return (
-    <p className={`flex items-start gap-2 leading-relaxed ${className}`}>
-      <span className={SOURCE_BADGE_CLASSNAME}>{label}</span>
-      <span className={text ? 'text-white/82' : 'text-white/45'}>
+    <div className={SOURCE_PANEL_CLASSNAME}>
+      <div className="mb-2 flex items-center gap-2">
+        <span className={badgeClassName}>{label}</span>
+        <span className="h-px flex-1 bg-white/10" />
+      </div>
+      <p className={`font-16-rg leading-relaxed ${text ? 'text-white/84' : 'text-white/45'}`}>
         {text || emptyMessage}
-      </span>
-    </p>
+      </p>
+    </div>
   )
 }
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
   const subtitleScript = scene.displayScript?.trim()
   const narrationScript = scene.spokenTranscript?.trim()
+  const speechRecognitionTranscript = scene.speechRecognitionTranscript?.trim()
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -53,20 +59,27 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         )}
       </div>
 
-      <div className="space-y-2">
-        <ScriptSourceLine
+      <div className="grid gap-3 md:grid-cols-2">
+        <ScriptSourcePanel
           label="자막"
           value={subtitleScript}
           emptyMessage="자막 소스가 탐색되지 않았어요"
-          className="font-16-rg"
         />
-        <ScriptSourceLine
+        <ScriptSourcePanel
           label="나레이션"
           value={narrationScript}
           emptyMessage="나레이션 소스가 탐색되지 않았어요"
-          className="font-16-rg"
         />
       </div>
+
+      {speechRecognitionTranscript && (
+        <ScriptSourcePanel
+          label="음성 인식 확인용"
+          value={speechRecognitionTranscript}
+          emptyMessage=""
+          badgeClassName={SUPPORTING_BADGE_CLASSNAME}
+        />
+      )}
 
       {scene.visualSummary && scene.visualSummary !== subtitleScript && scene.visualSummary !== narrationScript && (
         <p className="font-12-rg text-white/40 leading-relaxed">

@@ -11,6 +11,7 @@ describe('mapSceneTranscripts', () => {
           sceneNumber: 17,
           displayScript: '화면에 표시된 자막 문장',
           spokenTranscript: '말로 전달된 나레이션 문장',
+          speechRecognitionTranscript: '음성 인식 확인용 문장',
           onScreenText: ['분리된 화면 텍스트 조각'],
           scriptSource: 'subtitle',
           displayScriptSource: 'mixed',
@@ -22,6 +23,7 @@ describe('mapSceneTranscripts', () => {
       sceneNumber: 17,
       displayScript: '화면에 표시된 자막 문장',
       spokenTranscript: '말로 전달된 나레이션 문장',
+      speechRecognitionTranscript: '음성 인식 확인용 문장',
       onScreenText: ['분리된 화면 텍스트 조각'],
       scriptSource: 'subtitle',
     })

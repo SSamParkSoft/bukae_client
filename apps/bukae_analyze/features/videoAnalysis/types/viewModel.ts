@@ -63,6 +63,7 @@ export interface SceneTranscriptItemViewModel {
   durationLabel?: string
   displayScript?: string
   spokenTranscript?: string
+  speechRecognitionTranscript?: string
   visualSummary?: string
   confidence?: string
   notes?: string

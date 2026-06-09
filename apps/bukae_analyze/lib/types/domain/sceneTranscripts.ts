@@ -7,6 +7,7 @@ export interface SceneTranscriptItem {
   durationSec?: number
   visualSummary?: string
   spokenTranscript?: string
+  speechRecognitionTranscript?: string
   onScreenText?: string[]
   displayScript?: string
   scriptSource?: string

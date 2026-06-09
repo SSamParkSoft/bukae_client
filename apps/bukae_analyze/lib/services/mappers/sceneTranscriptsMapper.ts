@@ -18,6 +18,7 @@ export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTran
       durationSec: scene.durationSec,
       visualSummary: scene.visualSummary,
       spokenTranscript: scene.spokenTranscript,
+      speechRecognitionTranscript: scene.speechRecognitionTranscript,
       onScreenText: scene.onScreenText,
       displayScript: scene.displayScript,
       scriptSource: scene.scriptSource,

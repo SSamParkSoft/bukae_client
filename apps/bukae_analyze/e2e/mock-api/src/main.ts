@@ -644,6 +644,7 @@ class MockApiController {
           durationSec: 3,
           visualSummary: '완성 결과를 먼저 보여줍니다.',
           spokenTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
+          speechRecognitionTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
           onScreenText: ['초보자도 바로 따라하는 방법'],
           displayScript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
           transcriptAvailability: 'available',
