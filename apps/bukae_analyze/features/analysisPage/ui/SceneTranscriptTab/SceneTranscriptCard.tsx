@@ -1,19 +1,23 @@
+import type { ReactNode } from 'react'
 import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
 
 const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight'
 const SOURCE_PANEL_CLASSNAME = 'rounded-md border border-white/10 bg-white/[0.06] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-const SUPPORTING_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-12-md text-white/60'
+const INFERENCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-yellow-300/35 bg-yellow-300/15 px-2 py-0.5 font-12-md text-yellow-200'
+const DEFAULT_INFERENCE_REASON = '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.'
 
 function ScriptSourcePanel({
   label,
   value,
   emptyMessage,
   badgeClassName = SOURCE_BADGE_CLASSNAME,
+  trailing,
 }: {
   label: string
   value?: string
   emptyMessage: string
   badgeClassName?: string
+  trailing?: ReactNode
 }) {
   const text = value?.trim()
 
@@ -22,6 +26,7 @@ function ScriptSourcePanel({
       <div className="mb-2 flex items-center gap-2">
         <span className={badgeClassName}>{label}</span>
         <span className="h-px flex-1 bg-white/10" />
+        {trailing}
       </div>
       <p className={`font-16-rg leading-relaxed ${text ? 'text-white/84' : 'text-white/45'}`}>
         {text || emptyMessage}
@@ -33,7 +38,7 @@ function ScriptSourcePanel({
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
   const subtitleScript = scene.displayScript?.trim()
   const narrationScript = scene.spokenTranscript?.trim()
-  const speechRecognitionTranscript = scene.speechRecognitionTranscript?.trim()
+  const inferenceReason = scene.spokenTranscriptInferenceReason?.trim() || DEFAULT_INFERENCE_REASON
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -69,17 +74,13 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
           label="나레이션"
           value={narrationScript}
           emptyMessage="나레이션 소스가 탐색되지 않았어요"
+          trailing={scene.spokenTranscriptInference ? (
+            <span className={INFERENCE_BADGE_CLASSNAME} title={inferenceReason}>
+              AI추론
+            </span>
+          ) : undefined}
         />
       </div>
-
-      {speechRecognitionTranscript && (
-        <ScriptSourcePanel
-          label="음성 인식 확인용"
-          value={speechRecognitionTranscript}
-          emptyMessage=""
-          badgeClassName={SUPPORTING_BADGE_CLASSNAME}
-        />
-      )}
 
       {scene.visualSummary && scene.visualSummary !== subtitleScript && scene.visualSummary !== narrationScript && (
         <p className="font-12-rg text-white/40 leading-relaxed">

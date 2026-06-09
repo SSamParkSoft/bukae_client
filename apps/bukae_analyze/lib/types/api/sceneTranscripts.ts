@@ -9,6 +9,8 @@ const SceneTranscriptItemSchema = z.object({
   durationSec: z.number().optional(),
   visualSummary: z.string().optional(),
   spokenTranscript: z.string().optional(),
+  spokenTranscriptInference: z.boolean().optional(),
+  spokenTranscriptInferenceReason: z.string().optional(),
   speechRecognitionTranscript: z.string().optional(),
   onScreenText: z.array(z.string()).optional(),
   displayScript: z.string().optional(),
