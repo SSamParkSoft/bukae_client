@@ -11,6 +11,8 @@ const SceneTranscriptItemSchema = z.object({
   spokenTranscript: z.string().optional(),
   spokenTranscriptInference: z.boolean().optional(),
   spokenTranscriptInferenceReason: z.string().optional(),
+  spokenTranscriptInaccurate: z.boolean().optional(),
+  spokenTranscriptInaccurateReason: z.string().optional(),
   speechRecognitionTranscript: z.string().optional(),
   onScreenText: z.array(z.string()).optional(),
   displayScript: z.string().optional(),

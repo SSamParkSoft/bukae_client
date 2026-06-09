@@ -646,6 +646,8 @@ class MockApiController {
           spokenTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
           spokenTranscriptInference: true,
           spokenTranscriptInferenceReason: '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.',
+          spokenTranscriptInaccurate: true,
+          spokenTranscriptInaccurateReason: 'AI가 부정확한 답변으로 응답했어요.',
           speechRecognitionTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
           onScreenText: ['초보자도 바로 따라하는 방법'],
           displayScript: '이 방식이면 초보자도 바로 따라할 수 있어요.',

@@ -4,7 +4,9 @@ import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/type
 const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight'
 const SOURCE_PANEL_CLASSNAME = 'rounded-md border border-white/10 bg-white/[0.06] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
 const INFERENCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-yellow-300/35 bg-yellow-300/15 px-2 py-0.5 font-12-md text-yellow-200'
+const INACCURATE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-red-300/35 bg-red-400/15 px-2 py-0.5 font-12-md text-red-200'
 const DEFAULT_INFERENCE_REASON = '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.'
+const DEFAULT_INACCURATE_REASON = 'AI가 부정확한 답변으로 응답했어요.'
 
 function ScriptSourcePanel({
   label,
@@ -39,6 +41,16 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
   const subtitleScript = scene.displayScript?.trim()
   const narrationScript = scene.spokenTranscript?.trim()
   const inferenceReason = scene.spokenTranscriptInferenceReason?.trim() || DEFAULT_INFERENCE_REASON
+  const inaccurateReason = scene.spokenTranscriptInaccurateReason?.trim() || DEFAULT_INACCURATE_REASON
+  const narrationBadge = scene.spokenTranscriptInaccurate ? (
+    <span className={INACCURATE_BADGE_CLASSNAME} title={inaccurateReason}>
+      부정확
+    </span>
+  ) : scene.spokenTranscriptInference ? (
+    <span className={INFERENCE_BADGE_CLASSNAME} title={inferenceReason}>
+      AI추론
+    </span>
+  ) : undefined
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -74,11 +86,7 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
           label="나레이션"
           value={narrationScript}
           emptyMessage="나레이션 소스가 탐색되지 않았어요"
-          trailing={scene.spokenTranscriptInference ? (
-            <span className={INFERENCE_BADGE_CLASSNAME} title={inferenceReason}>
-              AI추론
-            </span>
-          ) : undefined}
+          trailing={narrationBadge}
         />
       </div>
 

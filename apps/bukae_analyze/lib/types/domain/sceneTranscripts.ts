@@ -9,6 +9,8 @@ export interface SceneTranscriptItem {
   spokenTranscript?: string
   spokenTranscriptInference?: boolean
   spokenTranscriptInferenceReason?: string
+  spokenTranscriptInaccurate?: boolean
+  spokenTranscriptInaccurateReason?: string
   speechRecognitionTranscript?: string
   onScreenText?: string[]
   displayScript?: string
