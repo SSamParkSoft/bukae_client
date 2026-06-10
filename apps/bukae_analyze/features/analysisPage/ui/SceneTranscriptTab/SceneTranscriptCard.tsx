@@ -1,24 +1,56 @@
+import type { ReactNode } from 'react'
 import type { SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
-import { SectionLabel } from '../AnalysisPrimitives'
 
-const SOURCE_BADGE = {
-  narration: {
-    label: '나레이션',
-    className: 'border-sky-300/30 bg-sky-300/15 text-sky-200',
-  },
-  subtitle: {
-    label: '자막',
-    className: 'border-highlight/30 bg-highlight/15 text-highlight',
-  },
-  mixed: {
-    label: '자막 + 나레이션',
-    className: 'border-teal-200/35 bg-teal-200/15 text-teal-100',
-  },
-} as const
+const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30 bg-highlight/15 px-2 py-0.5 font-12-md text-highlight'
+const SOURCE_PANEL_CLASSNAME = 'rounded-md border border-white/10 bg-white/[0.06] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+const INFERENCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-yellow-300/35 bg-yellow-300/15 px-2 py-0.5 font-12-md text-yellow-200'
+const INACCURATE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-red-300/35 bg-red-400/15 px-2 py-0.5 font-12-md text-red-200'
+const DEFAULT_INFERENCE_REASON = '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.'
+const DEFAULT_INACCURATE_REASON = 'AI가 부정확한 답변으로 응답했어요.'
+
+function ScriptSourcePanel({
+  label,
+  value,
+  emptyMessage,
+  badgeClassName = SOURCE_BADGE_CLASSNAME,
+  trailing,
+}: {
+  label: string
+  value?: string
+  emptyMessage: string
+  badgeClassName?: string
+  trailing?: ReactNode
+}) {
+  const text = value?.trim()
+
+  return (
+    <div className={SOURCE_PANEL_CLASSNAME}>
+      <div className="mb-2 flex items-center gap-2">
+        <span className={badgeClassName}>{label}</span>
+        <span className="h-px flex-1 bg-white/10" />
+        {trailing}
+      </div>
+      <p className={`font-16-rg leading-relaxed ${text ? 'text-white/84' : 'text-white/45'}`}>
+        {text || emptyMessage}
+      </p>
+    </div>
+  )
+}
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
-  const displayScript = scene.displayScript
-  const sourceBadge = scene.displayScriptSource === 'none' ? null : SOURCE_BADGE[scene.displayScriptSource]
+  const subtitleScript = scene.displayScript?.trim()
+  const narrationScript = scene.spokenTranscript?.trim()
+  const inferenceReason = scene.spokenTranscriptInferenceReason?.trim() || DEFAULT_INFERENCE_REASON
+  const inaccurateReason = scene.spokenTranscriptInaccurateReason?.trim() || DEFAULT_INACCURATE_REASON
+  const narrationBadge = scene.spokenTranscriptInaccurate ? (
+    <span className={INACCURATE_BADGE_CLASSNAME} title={inaccurateReason}>
+      부정확
+    </span>
+  ) : scene.spokenTranscriptInference ? (
+    <span className={INFERENCE_BADGE_CLASSNAME} title={inferenceReason}>
+      AI추론
+    </span>
+  ) : undefined
 
   return (
     <div className="flex flex-col gap-3 border-b border-white/10 px-6 py-5">
@@ -37,11 +69,6 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
             {scene.durationLabel}
           </span>
         )}
-        {sourceBadge && (
-          <span className={`shrink-0 rounded-full border px-2 py-0.5 font-12-md ${sourceBadge.className}`}>
-            {sourceBadge.label}
-          </span>
-        )}
         {scene.sceneRole && (
           <span className="ml-auto shrink-0 font-12-md text-white/50">
             {scene.sceneRole}
@@ -49,34 +76,26 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         )}
       </div>
 
-      {displayScript && (
-        <p className="font-16-rg leading-relaxed text-white/90">
-          {displayScript}
-        </p>
-      )}
+      <div className="grid gap-3 md:grid-cols-2">
+        <ScriptSourcePanel
+          label="자막"
+          value={subtitleScript}
+          emptyMessage="자막 소스가 탐색되지 않았어요"
+        />
+        <ScriptSourcePanel
+          label="나레이션"
+          value={narrationScript}
+          emptyMessage="나레이션 소스가 탐색되지 않았어요"
+          trailing={narrationBadge}
+        />
+      </div>
 
-      {scene.onScreenText && scene.onScreenText.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <SectionLabel>화면 텍스트</SectionLabel>
-          <div className="flex flex-wrap gap-2">
-            {scene.onScreenText.map((text, i) => (
-              <span key={i} className="rounded bg-white/10 px-2 py-1 font-12-rg text-white/70">
-                {text}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {scene.visualSummary && scene.visualSummary !== displayScript && (
+      {scene.visualSummary && scene.visualSummary !== subtitleScript && scene.visualSummary !== narrationScript && (
         <p className="font-12-rg text-white/40 leading-relaxed">
           {scene.visualSummary}
         </p>
       )}
 
-      {!scene.hasTranscript && !displayScript && (
-        <p className="font-12-rg text-white/30 italic">자막 없음</p>
-      )}
     </div>
   )
 }

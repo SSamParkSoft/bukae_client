@@ -6,12 +6,6 @@ import type {
   VideoStructureViewModel,
 } from '@/features/videoAnalysis/types/viewModel'
 
-const PACING_LABEL: Record<VideoAnalysis['hook']['pacing'], string> = {
-  fast: '빠름',
-  medium: '보통',
-  slow: '느림',
-}
-
 function formatPercent(value?: number): string | undefined {
   return value !== undefined ? `${Math.round(value * 100)}%` : undefined
 }
@@ -62,7 +56,7 @@ function mapHookViewModel(domain: VideoAnalysis): HookAnalysisViewModel {
     videoLengthLabel: formatMinutesToClock(domain.hook.videoLengthMin),
     sceneCountLabel: `${domain.structure.storyStructure.length} EA`,
     avgCutLengthLabel: formatSeconds(domain.hook.avgCutLengthSec),
-    pacingLabel: PACING_LABEL[domain.hook.pacing],
+    pacingLabel: domain.hook.pacing.trim() || '—',
   }
 }
 

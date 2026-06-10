@@ -27,7 +27,7 @@ export interface HookAnalysis {
   avgCutLengthSec?: number
   openingType: string
   emotionTrigger: string
-  pacing: 'fast' | 'medium' | 'slow'
+  pacing: string
   why: string
   evidence: string[]
   viewerPositioning?: string

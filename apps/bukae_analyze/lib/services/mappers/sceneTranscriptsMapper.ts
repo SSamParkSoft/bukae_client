@@ -1,32 +1,5 @@
 import type { SceneTranscriptsResponseDto } from '@/lib/types/api/sceneTranscripts'
-import type { DisplayScriptSource, SceneTranscriptsResult } from '@/lib/types/domain'
-
-type SceneTranscriptDto = NonNullable<SceneTranscriptsResponseDto['scenes']>[number]
-
-function textValue(value?: string): string {
-  return value?.trim() ?? ''
-}
-
-function normalizeDisplayScriptSource(value?: string | null): DisplayScriptSource | undefined {
-  if (value === 'narration' || value === 'subtitle' || value === 'mixed' || value === 'none') {
-    return value
-  }
-  return undefined
-}
-
-function deriveDisplayScriptSource(scene: SceneTranscriptDto): DisplayScriptSource {
-  const displayScript = textValue(scene.displayScript)
-  if (!displayScript) return 'none'
-
-  const spokenTranscript = textValue(scene.spokenTranscript)
-  if (spokenTranscript && spokenTranscript === displayScript) return 'narration'
-  if (spokenTranscript) return 'narration'
-
-  const hasMatchingScreenText = scene.onScreenText?.some((text) => textValue(text) === displayScript)
-  if (hasMatchingScreenText) return 'subtitle'
-
-  return 'none'
-}
+import type { SceneTranscriptsResult } from '@/lib/types/domain'
 
 export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTranscriptsResult {
   return {
@@ -45,9 +18,13 @@ export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTran
       durationSec: scene.durationSec,
       visualSummary: scene.visualSummary,
       spokenTranscript: scene.spokenTranscript,
+      spokenTranscriptInference: scene.spokenTranscriptInference,
+      spokenTranscriptInferenceReason: scene.spokenTranscriptInferenceReason,
+      spokenTranscriptInaccurate: scene.spokenTranscriptInaccurate,
+      spokenTranscriptInaccurateReason: scene.spokenTranscriptInaccurateReason,
+      speechRecognitionTranscript: scene.speechRecognitionTranscript,
       onScreenText: scene.onScreenText,
       displayScript: scene.displayScript,
-      displayScriptSource: normalizeDisplayScriptSource(scene.displayScriptSource) ?? deriveDisplayScriptSource(scene),
       scriptSource: scene.scriptSource,
       transcriptAvailability: scene.transcriptAvailability,
       confidence: scene.confidence,
