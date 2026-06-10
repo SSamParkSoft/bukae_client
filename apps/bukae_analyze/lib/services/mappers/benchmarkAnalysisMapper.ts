@@ -100,13 +100,6 @@ function translateSceneRole(role: string): string {
   return SCENE_ROLE_LABEL[role] ?? role
 }
 
-function normalizePacing(raw: string): HookAnalysis['pacing'] {
-  const lower = raw.toLowerCase()
-  if (lower === 'fast') return 'fast'
-  if (lower === 'medium') return 'medium'
-  return 'slow'
-}
-
 const KOREAN_COLOR_HEX_ALIASES: Record<string, string> = {
   검은색: '#111111',
   검정색: '#111111',
@@ -200,7 +193,7 @@ function mapHookAnalysis(dto: BenchmarkAnalysisResponseDto): HookAnalysis {
     avgCutLengthSec,
     openingType: hook?.coreCard?.openingType ?? '',
     emotionTrigger: hook?.coreCard?.emotionTrigger ?? '',
-    pacing: normalizePacing(hook?.coreCard?.pacing ?? 'slow'),
+    pacing: hook?.coreCard?.pacing ?? '',
     why: hook?.coreAnalysis ?? dto.hookSummary ?? '',
     evidence: hook?.evidence ?? [],
     viewerPositioning: hook?.insightBox?.viewerPositioning,
