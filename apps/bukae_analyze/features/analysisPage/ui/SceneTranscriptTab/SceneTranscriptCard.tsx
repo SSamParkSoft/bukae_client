@@ -9,6 +9,40 @@ const OVERLAY_BADGE_CLASSNAME = 'max-w-full truncate rounded-full border border-
 const DEFAULT_INFERENCE_REASON = '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.'
 const DEFAULT_INACCURATE_REASON = 'AI가 부정확한 답변으로 응답했어요.'
 
+function normalizeForCompare(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+function cleanOverlayFromText(value: string, overlays: string[]): string {
+  let text = value.trim()
+  for (const overlay of overlays) {
+    const target = overlay.trim()
+    if (!target) continue
+    const normalizedText = normalizeForCompare(text)
+    const normalizedOverlay = normalizeForCompare(target)
+    if (!normalizedOverlay) continue
+    if (normalizedText === normalizedOverlay) return ''
+    if (!normalizedText.includes(normalizedOverlay)) continue
+    text = text.replaceAll(target, ' ')
+  }
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/^[,./!?·:;~\s]+/g, '')
+    .replace(/[,/·:;~\s]+$/g, '')
+    .trim()
+}
+
+function subtitleBodyText(scene: SceneTranscriptItemViewModel): string | undefined {
+  const overlays = (scene.overlayText ?? []).map((item) => item.trim()).filter(Boolean)
+  const sourceItems = scene.onScreenText?.length ? scene.onScreenText : scene.displayScript ? [scene.displayScript] : []
+  const cleaned = sourceItems
+    .map((item) => cleanOverlayFromText(item, overlays))
+    .filter(Boolean)
+
+  return cleaned.length > 0 ? cleaned.join(', ') : undefined
+}
+
 function ScriptSourcePanel({
   label,
   value,
@@ -52,7 +86,7 @@ function ScriptSourcePanel({
 }
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
-  const subtitleScript = scene.displayScript?.trim()
+  const subtitleScript = subtitleBodyText(scene)
   const narrationScript = scene.spokenTranscript?.trim()
   const inferenceReason = scene.spokenTranscriptInferenceReason?.trim() || DEFAULT_INFERENCE_REASON
   const inaccurateReason = scene.spokenTranscriptInaccurateReason?.trim() || DEFAULT_INACCURATE_REASON
