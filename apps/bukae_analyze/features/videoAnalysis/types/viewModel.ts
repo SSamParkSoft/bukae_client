@@ -61,7 +61,6 @@ export interface SceneTranscriptItemViewModel {
   sceneRole?: string
   timeRangeLabel: string
   durationLabel?: string
-  onScreenText?: string[]
   displayScript?: string
   spokenTranscript?: string
   spokenTranscriptInference?: boolean

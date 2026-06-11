@@ -27,7 +27,6 @@ function mapToViewModel(data: SceneTranscriptsResult): SceneTranscriptsViewModel
         : ''
     ),
     durationLabel: scene.durationSec != null ? formatDurationSec(scene.durationSec) : undefined,
-    onScreenText: scene.onScreenText,
     displayScript: scene.displayScript || undefined,
     spokenTranscript: scene.spokenTranscript || undefined,
     spokenTranscriptInference: scene.spokenTranscriptInference,

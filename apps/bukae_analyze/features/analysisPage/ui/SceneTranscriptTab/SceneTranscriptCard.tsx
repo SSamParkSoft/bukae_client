@@ -35,12 +35,10 @@ function cleanOverlayFromText(value: string, overlays: string[]): string {
 
 function subtitleBodyText(scene: SceneTranscriptItemViewModel): string | undefined {
   const overlays = (scene.overlayText ?? []).map((item) => item.trim()).filter(Boolean)
-  const sourceItems = scene.onScreenText?.length ? scene.onScreenText : scene.displayScript ? [scene.displayScript] : []
-  const cleaned = sourceItems
-    .map((item) => cleanOverlayFromText(item, overlays))
-    .filter(Boolean)
+  const text = scene.displayScript?.trim()
+  if (!text) return undefined
 
-  return cleaned.length > 0 ? cleaned.join(', ') : undefined
+  return cleanOverlayFromText(text, overlays) || undefined
 }
 
 function ScriptSourcePanel({
