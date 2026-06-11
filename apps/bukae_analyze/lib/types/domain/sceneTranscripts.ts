@@ -26,6 +26,7 @@ export interface SceneTranscriptsResult {
   unavailableReason?: string
   sceneCount: number
   totalDurationSec: number
+  transcriptMode?: 'subtitle_dominant' | 'mixed_narration_subtitle'
   language?: string
   platformType?: string
   scenes: SceneTranscriptItem[]

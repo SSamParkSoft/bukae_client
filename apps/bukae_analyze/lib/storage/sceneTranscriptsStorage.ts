@@ -1,7 +1,7 @@
 import type { SceneTranscriptsResult, SceneTranscriptItem } from '@/lib/types/domain'
 
 const STORAGE_PREFIX = 'bukae_analyze:scene-transcripts:'
-const STORAGE_VERSION = 2
+const STORAGE_VERSION = 3
 
 interface StoredSceneTranscripts {
   version: typeof STORAGE_VERSION

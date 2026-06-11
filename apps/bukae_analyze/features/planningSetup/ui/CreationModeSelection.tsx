@@ -125,6 +125,7 @@ export function CreationModeSelection({
     subtitle: false,
     narration: false,
   })
+  const isSubtitleDominant = sceneTranscripts?.transcriptMode === 'subtitle_dominant'
 
   useEffect(() => {
     setIsHydrated(true)
@@ -142,7 +143,8 @@ export function CreationModeSelection({
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {SCRIPT_SOURCE_OPTIONS.map((option) => {
           const Icon = option.icon
-          const isSelected = selectedSourceChoice === option.choice
+          const isNarrationDisabled = isSubtitleDominant && option.choice === 'narration'
+          const isSelected = selectedSourceChoice === option.choice && !isNarrationDisabled
           const isExpanded = expandedChoices[option.choice]
 
           return (
@@ -151,13 +153,18 @@ export function CreationModeSelection({
               className={`min-h-[220px] rounded-lg border p-6 text-left transition-colors ${
                 isSelected
                   ? 'border-highlight bg-highlight/15'
+                  : isNarrationDisabled
+                    ? 'border-white/10 bg-white/[0.04]'
                   : 'border-white/15 bg-white/8 hover:border-white/35 hover:bg-white/12'
               }`}
             >
               <button
                 type="button"
-                disabled={!isHydrated}
-                onClick={() => onSelectScriptSource(option.choice)}
+                disabled={!isHydrated || isNarrationDisabled}
+                onClick={() => {
+                  if (isNarrationDisabled) return
+                  onSelectScriptSource(option.choice)
+                }}
                 className="block w-full text-left disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <div className="mb-6 flex h-20 items-center justify-center rounded-lg bg-white/10">
@@ -169,10 +176,16 @@ export function CreationModeSelection({
                     <span className="rounded-full border border-highlight/40 bg-highlight/15 px-3 py-1 font-13-md text-highlight">
                       선택됨
                     </span>
+                  ) : isNarrationDisabled ? (
+                    <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1 font-13-md text-white/50">
+                      선택 불가
+                    </span>
                   ) : null}
                 </div>
                 <p className="mt-3 font-16-rg leading-6 text-white/65">
-                  {option.description}
+                  {isNarrationDisabled
+                    ? '이 레퍼런스는 자막 중심 영상이라 나레이션 기반 제작은 사용할 수 없어요.'
+                    : option.description}
                 </p>
               </button>
 

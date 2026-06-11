@@ -6,6 +6,7 @@ describe('mapSceneTranscripts', () => {
     const result = mapSceneTranscripts({
       sceneCount: 1,
       totalDurationSec: 8,
+      transcriptMode: 'subtitle_dominant',
       scenes: [
         {
           sceneNumber: 17,
@@ -36,6 +37,7 @@ describe('mapSceneTranscripts', () => {
       scriptSource: 'subtitle',
     })
     expect(result.scenes[0]).not.toHaveProperty('displayScriptSource')
+    expect(result.transcriptMode).toBe('subtitle_dominant')
   })
 
   it('does not derive a source priority when only one script source is present', () => {

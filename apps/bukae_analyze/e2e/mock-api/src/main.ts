@@ -634,6 +634,7 @@ class MockApiController {
       unavailableReason: null,
       sceneCount: 2,
       totalDurationSec: 42,
+      transcriptMode: 'mixed_narration_subtitle',
       scenes: [
         {
           sceneNumber: 1,

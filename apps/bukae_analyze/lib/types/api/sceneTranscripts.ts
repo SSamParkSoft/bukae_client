@@ -39,6 +39,7 @@ export const SceneTranscriptsResponseSchema = z.object({
   unavailableReason: z.string().nullable().optional(),
   sceneCount: z.number().optional(),
   totalDurationSec: z.number().optional(),
+  transcriptMode: z.enum(['subtitle_dominant', 'mixed_narration_subtitle']).nullable().optional(),
   scenes: z.array(SceneTranscriptItemSchema).optional(),
 })
 
