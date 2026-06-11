@@ -59,6 +59,12 @@ export function PlanningSetupPageClient({
         isSceneTranscriptsError={sceneTranscriptState.isError}
         onRetrySceneTranscripts={sceneTranscriptState.refetch}
         onSelectScriptSource={(choice) => {
+          if (
+            choice === 'narration' &&
+            sceneTranscriptState.sceneTranscripts?.transcriptMode === 'subtitle_dominant'
+          ) {
+            return
+          }
           referenceTemplate.selectScriptSourceChoice(choice)
         }}
       />

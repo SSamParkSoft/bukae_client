@@ -7,6 +7,7 @@ export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTran
     unavailableReason: dto.unavailableReason ?? undefined,
     sceneCount: dto.sceneCount ?? dto.scenes?.length ?? 0,
     totalDurationSec: dto.totalDurationSec ?? 0,
+    transcriptMode: dto.transcriptMode ?? undefined,
     language: dto.language,
     platformType: dto.platformType,
     scenes: (dto.scenes ?? []).map((scene) => ({
@@ -24,6 +25,7 @@ export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTran
       spokenTranscriptInaccurateReason: scene.spokenTranscriptInaccurateReason,
       speechRecognitionTranscript: scene.speechRecognitionTranscript,
       onScreenText: scene.onScreenText,
+      overlayText: scene.overlayText,
       displayScript: scene.displayScript,
       scriptSource: scene.scriptSource,
       transcriptAvailability: scene.transcriptAvailability,

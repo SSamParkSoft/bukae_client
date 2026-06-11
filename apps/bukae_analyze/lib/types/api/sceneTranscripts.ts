@@ -15,6 +15,7 @@ const SceneTranscriptItemSchema = z.object({
   spokenTranscriptInaccurateReason: z.string().optional(),
   speechRecognitionTranscript: z.string().optional(),
   onScreenText: z.array(z.string()).optional(),
+  overlayText: z.array(z.string()).optional(),
   displayScript: z.string().optional(),
   displayScriptSource: z.string().nullable().optional(),
   scriptSource: z.string().optional(),
@@ -38,6 +39,7 @@ export const SceneTranscriptsResponseSchema = z.object({
   unavailableReason: z.string().nullable().optional(),
   sceneCount: z.number().optional(),
   totalDurationSec: z.number().optional(),
+  transcriptMode: z.enum(['subtitle_dominant', 'mixed_narration_subtitle']).nullable().optional(),
   scenes: z.array(SceneTranscriptItemSchema).optional(),
 })
 

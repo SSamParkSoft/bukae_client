@@ -13,6 +13,7 @@ export interface SceneTranscriptItem {
   spokenTranscriptInaccurateReason?: string
   speechRecognitionTranscript?: string
   onScreenText?: string[]
+  overlayText?: string[]
   displayScript?: string
   scriptSource?: string
   transcriptAvailability?: string
@@ -25,6 +26,7 @@ export interface SceneTranscriptsResult {
   unavailableReason?: string
   sceneCount: number
   totalDurationSec: number
+  transcriptMode?: 'subtitle_dominant' | 'mixed_narration_subtitle'
   language?: string
   platformType?: string
   scenes: SceneTranscriptItem[]

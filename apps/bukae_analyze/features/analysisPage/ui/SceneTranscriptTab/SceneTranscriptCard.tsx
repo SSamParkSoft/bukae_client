@@ -5,23 +5,59 @@ const SOURCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-highlight/30
 const SOURCE_PANEL_CLASSNAME = 'rounded-md border border-white/10 bg-white/[0.06] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
 const INFERENCE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-yellow-300/35 bg-yellow-300/15 px-2 py-0.5 font-12-md text-yellow-200'
 const INACCURATE_BADGE_CLASSNAME = 'shrink-0 rounded-full border border-red-300/35 bg-red-400/15 px-2 py-0.5 font-12-md text-red-200'
+const OVERLAY_BADGE_CLASSNAME = 'max-w-full truncate rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-12-rg text-white/70'
 const DEFAULT_INFERENCE_REASON = '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.'
 const DEFAULT_INACCURATE_REASON = 'AI가 부정확한 답변으로 응답했어요.'
+
+function normalizeForCompare(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+function cleanOverlayFromText(value: string, overlays: string[]): string {
+  let text = value.trim()
+  for (const overlay of overlays) {
+    const target = overlay.trim()
+    if (!target) continue
+    const normalizedText = normalizeForCompare(text)
+    const normalizedOverlay = normalizeForCompare(target)
+    if (!normalizedOverlay) continue
+    if (normalizedText === normalizedOverlay) return ''
+    if (!normalizedText.includes(normalizedOverlay)) continue
+    text = text.replaceAll(target, ' ')
+  }
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/^[,./!?·:;~\s]+/g, '')
+    .replace(/[,/·:;~\s]+$/g, '')
+    .trim()
+}
+
+function subtitleBodyText(scene: SceneTranscriptItemViewModel): string | undefined {
+  const overlays = (scene.overlayText ?? []).map((item) => item.trim()).filter(Boolean)
+  const text = scene.displayScript?.trim()
+  if (!text) return undefined
+
+  return cleanOverlayFromText(text, overlays) || undefined
+}
 
 function ScriptSourcePanel({
   label,
   value,
   emptyMessage,
   badgeClassName = SOURCE_BADGE_CLASSNAME,
+  overlayText,
   trailing,
 }: {
   label: string
   value?: string
   emptyMessage: string
   badgeClassName?: string
+  overlayText?: string[]
   trailing?: ReactNode
 }) {
   const text = value?.trim()
+  const overlays = (overlayText ?? []).map((item) => item.trim()).filter(Boolean)
 
   return (
     <div className={SOURCE_PANEL_CLASSNAME}>
@@ -30,6 +66,16 @@ function ScriptSourcePanel({
         <span className="h-px flex-1 bg-white/10" />
         {trailing}
       </div>
+      {overlays.length > 0 && (
+        <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="shrink-0 font-12-md text-white/45">고정자막:</span>
+          {overlays.map((overlay) => (
+            <span key={overlay} className={OVERLAY_BADGE_CLASSNAME} title={overlay}>
+              {overlay}
+            </span>
+          ))}
+        </div>
+      )}
       <p className={`font-16-rg leading-relaxed ${text ? 'text-white/84' : 'text-white/45'}`}>
         {text || emptyMessage}
       </p>
@@ -38,7 +84,7 @@ function ScriptSourcePanel({
 }
 
 export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewModel }) {
-  const subtitleScript = scene.displayScript?.trim()
+  const subtitleScript = subtitleBodyText(scene)
   const narrationScript = scene.spokenTranscript?.trim()
   const inferenceReason = scene.spokenTranscriptInferenceReason?.trim() || DEFAULT_INFERENCE_REASON
   const inaccurateReason = scene.spokenTranscriptInaccurateReason?.trim() || DEFAULT_INACCURATE_REASON
@@ -80,6 +126,7 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         <ScriptSourcePanel
           label="자막"
           value={subtitleScript}
+          overlayText={scene.overlayText}
           emptyMessage="자막 소스가 탐색되지 않았어요"
         />
         <ScriptSourcePanel
