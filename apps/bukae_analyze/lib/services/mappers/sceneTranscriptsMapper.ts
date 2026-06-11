@@ -24,6 +24,7 @@ export function mapSceneTranscripts(dto: SceneTranscriptsResponseDto): SceneTran
       spokenTranscriptInaccurateReason: scene.spokenTranscriptInaccurateReason,
       speechRecognitionTranscript: scene.speechRecognitionTranscript,
       onScreenText: scene.onScreenText,
+      overlayText: scene.overlayText,
       displayScript: scene.displayScript,
       scriptSource: scene.scriptSource,
       transcriptAvailability: scene.transcriptAvailability,

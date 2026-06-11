@@ -650,6 +650,7 @@ class MockApiController {
           spokenTranscriptInaccurateReason: 'AI가 부정확한 답변으로 응답했어요.',
           speechRecognitionTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
           onScreenText: ['초보자도 바로 따라하는 방법'],
+          overlayText: ['브랜드 고정자막'],
           displayScript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
           transcriptAvailability: 'available',
           confidence: 'high',

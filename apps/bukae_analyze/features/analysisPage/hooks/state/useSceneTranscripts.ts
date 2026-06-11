@@ -34,6 +34,7 @@ function mapToViewModel(data: SceneTranscriptsResult): SceneTranscriptsViewModel
     spokenTranscriptInaccurate: scene.spokenTranscriptInaccurate,
     spokenTranscriptInaccurateReason: scene.spokenTranscriptInaccurateReason || undefined,
     speechRecognitionTranscript: scene.speechRecognitionTranscript || undefined,
+    overlayText: scene.overlayText,
     visualSummary: scene.visualSummary || undefined,
     confidence: scene.confidence,
     notes: scene.notes || undefined,

@@ -68,6 +68,7 @@ export interface SceneTranscriptItemViewModel {
   spokenTranscriptInaccurate?: boolean
   spokenTranscriptInaccurateReason?: string
   speechRecognitionTranscript?: string
+  overlayText?: string[]
   visualSummary?: string
   confidence?: string
   notes?: string

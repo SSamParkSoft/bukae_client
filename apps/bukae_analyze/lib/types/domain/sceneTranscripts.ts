@@ -13,6 +13,7 @@ export interface SceneTranscriptItem {
   spokenTranscriptInaccurateReason?: string
   speechRecognitionTranscript?: string
   onScreenText?: string[]
+  overlayText?: string[]
   displayScript?: string
   scriptSource?: string
   transcriptAvailability?: string
