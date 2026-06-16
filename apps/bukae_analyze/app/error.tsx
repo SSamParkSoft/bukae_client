@@ -3,14 +3,11 @@
 import { PageErrorState } from '@/components/errors/PageErrorState'
 
 export default function RootError({
-  error,
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  console.error('[RootErrorBoundary]', error)
-
   return (
     <main className="flex min-h-dvh min-w-0 flex-col">
       <PageErrorState

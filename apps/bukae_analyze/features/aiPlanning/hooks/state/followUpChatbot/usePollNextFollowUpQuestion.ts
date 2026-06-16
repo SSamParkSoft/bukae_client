@@ -23,17 +23,10 @@ import { canFinalizePlanning } from '../../../lib/planningPredicates'
 import type { FinalizedProject } from '../../../lib/planningWorkflow'
 import type { RefState, StateSetter } from './planningEffectTypes'
 import {
-  getPlanningDebugSnapshot,
   PLANNING_POLLING_LIMIT,
   POLLING_INTERVAL_MS,
   sleep,
 } from './planningEffectUtils'
-
-function debugPolling(message: string, context: Record<string, unknown>) {
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn(message, context)
-  }
-}
 
 /** 다음 질문이 준비될 때까지 서버를 반복 조회한다. 답변 제출 후 질문 큐가 비었을 때 동작한다. */
 export function usePollNextFollowUpQuestion(params: {
@@ -74,48 +67,28 @@ export function usePollNextFollowUpQuestion(params: {
   } = params
 
   useEffect(() => {
-    const guardSnapshot = {
-      projectId,
-      enabled,
-      initialRefreshing: isInitialRefreshRef.current,
-      currentQuestionId: currentQuestion?.questionId ?? null,
-      canFinalizeCurrentPlanning,
-      isComplete,
-      isFinalizing: isFinalizingRef.current,
-      isReadyForApproval,
-      isPolling: isPollingRef.current,
-    }
-
     if (!enabled) {
-      debugPolling('[followUpChatbot] poll skipped: disabled', guardSnapshot)
       return
     }
     if (isInitialRefreshRef.current) {
-      debugPolling('[followUpChatbot] poll skipped: entry refresh in progress', guardSnapshot)
       return
     }
     if (currentQuestion && !canFinalizeCurrentPlanning) {
-      debugPolling('[followUpChatbot] poll skipped: current question is active', guardSnapshot)
       return
     }
     if (isComplete) {
-      debugPolling('[followUpChatbot] poll skipped: complete', guardSnapshot)
       return
     }
     if (isFinalizingRef.current) {
-      debugPolling('[followUpChatbot] poll skipped: finalizing', guardSnapshot)
       return
     }
     if (canFinalizeCurrentPlanning) {
-      debugPolling('[followUpChatbot] poll skipped: ready to finalize', guardSnapshot)
       return
     }
     if (isReadyForApproval) {
-      debugPolling('[followUpChatbot] poll skipped: ready for approval', guardSnapshot)
       return
     }
     if (isPollingRef.current) {
-      debugPolling('[followUpChatbot] poll skipped: already polling', guardSnapshot)
       return
     }
 
@@ -124,7 +97,6 @@ export function usePollNextFollowUpQuestion(params: {
     const traceId = createOperationalTraceId('chatbot-next-question-polling')
     const startedAt = Date.now()
     let hasWarnedSlowPolling = false
-    debugPolling('[followUpChatbot] poll started', guardSnapshot)
 
     async function pollPlanning() {
       setIsSubmitting(true)
@@ -139,12 +111,6 @@ export function usePollNextFollowUpQuestion(params: {
           applySession(nextSession)
           const nextQuestions = mapSessionQuestions(nextSession)
           const elapsedMs = Date.now() - startedAt
-          debugPolling('[followUpChatbot] poll tick resolved', {
-            projectId,
-            attempt,
-            session: getPlanningDebugSnapshot(nextSession),
-            mappedQuestionCount: nextQuestions.length,
-          })
           if (nextQuestions.length > 0) {
             setQuestionQueue(nextQuestions)
           }

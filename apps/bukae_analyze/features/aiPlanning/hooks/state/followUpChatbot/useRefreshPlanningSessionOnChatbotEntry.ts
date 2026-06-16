@@ -17,7 +17,6 @@ import {
 import { resolvePlanningRecovery } from '../../../lib/followUpChatbot/recovery'
 import type { FinalizedProject } from '../../../lib/planningWorkflow'
 import type { RefState, StateSetter } from './planningEffectTypes'
-import { getPlanningDebugSnapshot } from './planningEffectUtils'
 
 /** 챗봇 진입 시 서버에서 최신 세션을 한 번 조회해 로컬 상태와 동기화한다. */
 export function useRefreshPlanningSessionOnChatbotEntry(params: {
@@ -77,21 +76,12 @@ export function useRefreshPlanningSessionOnChatbotEntry(params: {
           clearChatbotEntryHandoff(chatbotEntryHandoffId)
         }
 
-        console.warn('[followUpChatbot] entry refresh resolved', {
-          projectId,
-          session: getPlanningDebugSnapshot(nextSession),
-          mappedQuestionCount: mapSessionQuestions(nextSession).length,
-        })
         applySession(nextSession)
         setQuestionQueue(mapSessionQuestions(nextSession))
         setErrorMessage(null)
       } catch (error) {
         if (!isMountedRef.current) return
 
-        console.warn('[followUpChatbot] entry refresh failed', {
-          projectId,
-          error,
-        })
         const recovery = await resolvePlanningRecovery(
           projectId,
           error,

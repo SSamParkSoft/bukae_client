@@ -3,14 +3,11 @@
 import { PageErrorState } from '@/components/errors/PageErrorState'
 
 export default function ShellError({
-  error,
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  console.error('[ShellErrorBoundary]', error)
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <PageErrorState

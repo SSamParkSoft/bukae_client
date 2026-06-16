@@ -47,10 +47,8 @@ export function trackVercelEvent(
   try {
     track(name, properties)
     emitOpsEvent(name, properties)
-  } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn('[vercel analytics] custom event failed:', name, error)
-    }
+  } catch {
+    // Analytics must never block the product flow.
   }
 }
 
