@@ -195,13 +195,6 @@ export const BenchmarkAnalysisRawResponseSchema = BenchmarkAnalysisPollingSchema
   thumbnail_analysis: ThumbnailTabSchema.optional(),
   analysisRawPayload: z
     .object({
-      source_url: z.string().optional(),
-      source_asset: z
-        .object({
-          status: z.string().optional(),
-          public_url: z.string().optional(),
-        })
-        .optional(),
       normalized_analysis_tabs: z
         .object({
           hook: HookTabSchema.optional(),

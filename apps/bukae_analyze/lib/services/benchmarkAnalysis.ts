@@ -69,18 +69,6 @@ function normalizeBenchmarkAnalysisResponse(
 
   const rawTabs = raw.normalized_analysis_tabs ?? raw.analysisRawPayload?.normalized_analysis_tabs
   const rawSource = rawTabs?.source
-  const normalizedSource =
-    rawSource || raw.analysisRawPayload?.source_asset || raw.analysisRawPayload?.source_url
-      ? {
-        video: rawSource?.video ?? {
-          status: raw.analysisRawPayload?.source_asset?.status,
-          public_url: raw.analysisRawPayload?.source_asset?.public_url,
-        },
-        metadata: rawSource?.metadata ?? {
-          source_url: raw.analysisRawPayload?.source_url,
-        },
-      }
-      : undefined
 
   return BenchmarkAnalysisResponseSchema.parse({
     submissionStatus: raw.submissionStatus,
@@ -99,7 +87,7 @@ function normalizeBenchmarkAnalysisResponse(
             rawTabs.hook?.scene_pacing_metrics ??
             raw.analysisRawPayload?.scene_pacing_metrics,
         },
-        source: normalizedSource,
+        source: rawSource,
         thumbnail:
           rawTabs.thumbnail ??
           rawTabs.thumbnail_analysis ??
