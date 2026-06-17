@@ -2,6 +2,48 @@ import { describe, expect, it } from 'vitest'
 import { mapReferenceTemplatePreparation } from './referenceTemplateMapper'
 
 describe('mapReferenceTemplatePreparation', () => {
+  it('maps scene adaptation drafts from preparation response', () => {
+    const preparation = mapReferenceTemplatePreparation({
+      preparationId: 'prep-scene',
+      status: 'COMPLETED',
+      slots: [],
+      displayFramework: { scenes: [] },
+      sourceMappings: [],
+      generationContext: null,
+      sceneAdaptationDrafts: [{
+        sceneNumber: 1,
+        role: 'hook',
+        timeRange: '00:00 - 00:05',
+        sceneCore: '갈등 시작',
+        referenceScript: '5만 2천원 나오셨습니다.',
+        editableScript: '5만 2천원 나오셨습니다.',
+        note: {
+          sceneRole: '갑질 시작',
+          referenceDevice: '가격으로 갈등을 엽니다.',
+          adaptationGuidance: '내 영상의 같은 기능 문장으로 바꿉니다.',
+          sourceSpecificElements: ['5만 2천원'],
+        },
+        visualReference: {
+          visualRole: '계산대 앞 대화',
+          subjectFocus: '손님과 직원',
+          shotComposition: '정면 투샷',
+          cameraDistance: '미디엄샷',
+          cameraMovement: '고정',
+          keyAction: '가격을 듣고 따지는 행동',
+          pacingNote: '짧게 끊어 긴장 유지',
+          avoidCopyingSpecifics: ['순옥이'],
+        },
+      }],
+    })
+
+    expect(preparation.result?.sceneAdaptationDrafts?.[0]).toMatchObject({
+      sceneNumber: 1,
+      sceneCore: '갈등 시작',
+      referenceScript: '5만 2천원 나오셨습니다.',
+      editableScript: '5만 2천원 나오셨습니다.',
+    })
+  })
+
   it('maps scene framework body to a single source script line', () => {
     const preparation = mapReferenceTemplatePreparation({
       preparationId: 'prep-a',

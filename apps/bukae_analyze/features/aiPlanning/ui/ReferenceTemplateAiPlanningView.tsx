@@ -7,64 +7,6 @@ import { useReferenceTemplatePreparation } from '@/features/planningSetup/hooks/
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
 import { useFeedbackUrl } from '@/lib/hooks/useFeedbackUrl'
-import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
-import type { ReferenceTemplateSlot } from '@/lib/types/domain'
-
-function hasFilledAllSlots(params: {
-  slotIds: string[]
-  slotValues: Record<string, string>
-}): boolean {
-  const { slotIds, slotValues } = params
-  if (slotIds.length === 0) return true
-
-  return slotIds.every((slotId) => slotValues[slotId]?.trim())
-}
-
-function normalizePlaceholderToken(value: string): string | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-
-  const innerText = trimmed.replace(/^\[|\]$/g, '').trim()
-  if (!innerText) return null
-
-  return `[${innerText}]`
-}
-
-function isSlotVisibleInFramework(slot: ReferenceTemplateSlot, frameworkText: string): boolean {
-  const originalText = slot.originalText.trim()
-  if (originalText && frameworkText.includes(originalText)) return true
-
-  return [slot.label, slot.originalText]
-    .map(normalizePlaceholderToken)
-    .some((token) => Boolean(token && frameworkText.includes(token)))
-}
-
-function getRequiredSlotIds(draft: ReferenceTemplateDraft): string[] {
-  const framework = draft.result?.displayFramework ?? []
-  const frameworkText = framework
-    .map((block) => block.body)
-    .join('\n')
-  const frameworkSlotIds = new Set(
-    framework.flatMap((block) => block.slotIds ?? [])
-  )
-  if (frameworkSlotIds.size > 0) {
-    return [...draft.aiSlots, ...draft.customSlots]
-      .filter((slot) => (
-        slot.source === 'custom'
-          ? isSlotVisibleInFramework(slot, frameworkText)
-          : frameworkSlotIds.has(slot.slotId) && isSlotVisibleInFramework(slot, frameworkText)
-      ))
-      .map((slot) => slot.slotId)
-  }
-
-  if (!frameworkText.trim()) return []
-
-  const slots = [...draft.aiSlots, ...draft.customSlots]
-  const visibleSlots = slots.filter((slot) => isSlotVisibleInFramework(slot, frameworkText))
-
-  return (visibleSlots.length > 0 ? visibleSlots : slots)
-    .map((slot) => slot.slotId)
-}
 
 export function ReferenceTemplateAiPlanningView({
   projectId,
@@ -85,10 +27,11 @@ export function ReferenceTemplateAiPlanningView({
     if (draft?.selectedCreationMode !== 'reference_template') return false
     if (draft.status !== 'completed' || !draft.result) return false
 
-    return hasFilledAllSlots({
-      slotIds: getRequiredSlotIds(draft),
-      slotValues: draft.slotValues,
-    })
+    if (draft.sceneAdaptationDrafts.length > 0) {
+      return draft.sceneAdaptationDrafts.every((scene) => scene.editableScript.trim())
+    }
+
+    return false
   }, [referenceTemplate.draft])
   const shouldShowTemplateLoading = (
     !referenceTemplate.draft ||
@@ -123,11 +66,7 @@ export function ReferenceTemplateAiPlanningView({
         clearAnalyzeWorkflowStorage()
         router.push('/')
       }}
-      onAddCustomSlot={referenceTemplate.addCustomSlotFromSelectedText}
-      onRemoveSelectedText={referenceTemplate.removeSelectedTextFromFramework}
-      onUndoLastEdit={referenceTemplate.undoLastEdit}
-      onResetEdits={referenceTemplate.resetEdits}
-      onSlotValueChange={referenceTemplate.updateSlotValue}
+      onSceneScriptChange={referenceTemplate.updateSceneEditableScript}
     />
   )
 }
