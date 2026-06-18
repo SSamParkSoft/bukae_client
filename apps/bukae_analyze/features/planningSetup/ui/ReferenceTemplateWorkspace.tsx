@@ -109,8 +109,6 @@ function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraf
   }
 
   const sourceElements = scene.note.sourceSpecificElements
-  const avoidSpecifics = scene.visualReference.avoidCopyingSpecifics
-
   return (
     <>
       <NoteSection title="이 씬의 역할">
@@ -135,28 +133,6 @@ function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraf
         ) : (
           '원본 영상에만 묶인 고유 요소가 감지되지 않았습니다.'
         )}
-      </NoteSection>
-
-      <NoteSection title="촬영 참고">
-        <div className="space-y-2">
-          {scene.visualReference.visualRole ? <p>{scene.visualReference.visualRole}</p> : null}
-          {scene.visualReference.subjectFocus ? <p>피사체: {scene.visualReference.subjectFocus}</p> : null}
-          {scene.visualReference.shotComposition ? <p>구도: {scene.visualReference.shotComposition}</p> : null}
-          {scene.visualReference.cameraDistance ? <p>거리: {scene.visualReference.cameraDistance}</p> : null}
-          {scene.visualReference.cameraMovement ? <p>움직임: {scene.visualReference.cameraMovement}</p> : null}
-          {scene.visualReference.keyAction ? <p>행동: {scene.visualReference.keyAction}</p> : null}
-          {scene.visualReference.pacingNote ? <p>리듬: {scene.visualReference.pacingNote}</p> : null}
-          {avoidSpecifics.length > 0 ? (
-            <div>
-              <p className="font-15-md text-white/72">그대로 복사하지 않을 요소</p>
-              <ul className="mt-1 space-y-1">
-                {avoidSpecifics.map((element) => (
-                  <li key={element}>- {element}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
       </NoteSection>
     </>
   )
