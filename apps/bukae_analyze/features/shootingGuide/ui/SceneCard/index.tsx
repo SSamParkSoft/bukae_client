@@ -65,7 +65,12 @@ export function SceneCard({ scene, onScriptChange }: SceneCardProps) {
       />
       <div className="flex">
         <div className="w-3/5 p-6 space-y-10">
-          <SceneContentItem title="AI 추천 촬영가이드" items={scene.visualGuideItems} columns={2} />
+          <SceneContentItem
+            title="AI 추천 촬영가이드"
+            items={scene.visualGuideItems}
+            columns={2}
+            fullWidthLabels={['필수 노출']}
+          />
           <div className="h-px bg-white/20" />
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">

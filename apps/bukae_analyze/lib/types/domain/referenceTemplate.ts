@@ -63,9 +63,50 @@ export interface ReferenceTemplateReplacementDirective {
   applyTo: ('script' | 'visualGuide' | 'directorComment')[]
 }
 
+export interface ReferenceTemplateSceneNote {
+  sceneRole: string
+  referenceDevice: string
+  adaptationGuidance: string
+  sourceSpecificElements: string[]
+}
+
+export interface ReferenceTemplateVisualReference {
+  visualRole: string
+  subjectFocus: string
+  shotComposition: string
+  cameraDistance: string
+  cameraMovement: string
+  keyAction: string
+  pacingNote: string
+  avoidCopyingSpecifics: string[]
+}
+
+export interface ReferenceTemplateSceneAdaptationDraft {
+  sceneNumber: number
+  role: string
+  timeRange: string
+  sceneCore: string
+  referenceScript: string
+  editableScript: string
+  note: ReferenceTemplateSceneNote
+  visualReference: ReferenceTemplateVisualReference
+}
+
+export interface ReferenceTemplateAdaptedScene {
+  sceneNumber: number
+  role: string
+  timeRange: string
+  sceneCore: string
+  referenceScript: string
+  finalScript: string
+  note: ReferenceTemplateSceneNote
+  visualReference: ReferenceTemplateVisualReference
+}
+
 export interface ReferenceTemplatePreparationResult {
   displayFramework: ReferenceTemplateFrameworkBlock[]
   slots: ReferenceTemplateSlot[]
+  sceneAdaptationDrafts?: ReferenceTemplateSceneAdaptationDraft[]
   sourceMappings: Record<string, unknown>[]
   generationContext: Record<string, unknown> | null
 }
@@ -85,6 +126,7 @@ export interface ReferenceTemplateGenerationPayload {
   displayFramework: ReferenceTemplateFrameworkBlock[]
   finalScriptScenes: ReferenceTemplateFinalScriptScene[]
   replacementDirectives: ReferenceTemplateReplacementDirective[]
+  adaptedScenes?: ReferenceTemplateAdaptedScene[]
   aiSlots: ReferenceTemplateSlot[]
   customSlots: ReferenceTemplateSlot[]
   slotValues: Record<string, string>

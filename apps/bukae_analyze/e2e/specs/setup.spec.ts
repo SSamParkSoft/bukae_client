@@ -16,5 +16,8 @@ test('fills planning setup step and moves to AI planning', async ({ page }) => {
     timeout: 15_000,
   })
   await expect(page.getByRole('heading', { name: 'AI 기획' })).toBeVisible()
-  await expect(page.getByText('바꿀 항목 입력')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: '레퍼런스 구조를 내 영상 대사로 바꾸기' })).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(page.getByRole('heading', { name: '이 씬을 어떻게 활용할지 확인' })).toBeVisible()
 })

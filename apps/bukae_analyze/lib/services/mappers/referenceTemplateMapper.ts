@@ -3,8 +3,11 @@ import type {
   ReferenceTemplateFrameworkBlock,
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationStatus,
+  ReferenceTemplateSceneAdaptationDraft,
+  ReferenceTemplateSceneNote,
   ReferenceTemplateSceneTransition,
   ReferenceTemplateSlot,
+  ReferenceTemplateVisualReference,
 } from '@/lib/types/domain'
 
 function parseOptionalDate(value: string | null | undefined): Date | null {
@@ -115,6 +118,100 @@ function readStringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim())
     : []
+}
+
+function readNumber(record: Record<string, unknown>, keys: string[], fallback: number): number {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Number(value)
+      if (Number.isFinite(parsed)) return parsed
+    }
+  }
+
+  return fallback
+}
+
+function readNestedRecord(record: Record<string, unknown>, keys: string[]): Record<string, unknown> {
+  for (const key of keys) {
+    const value = record[key]
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      return value as Record<string, unknown>
+    }
+  }
+
+  return {}
+}
+
+function mapSceneNote(value: unknown): ReferenceTemplateSceneNote {
+  const record = value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
+
+  return {
+    sceneRole: readString(record, ['sceneRole', 'scene_role', 'role']),
+    referenceDevice: readString(record, ['referenceDevice', 'reference_device', 'device']),
+    adaptationGuidance: readString(record, ['adaptationGuidance', 'adaptation_guidance', 'guidance']),
+    sourceSpecificElements: readStringArray(record.sourceSpecificElements ?? record.source_specific_elements),
+  }
+}
+
+function mapVisualReference(value: unknown): ReferenceTemplateVisualReference {
+  const record = value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
+
+  return {
+    visualRole: readString(record, ['visualRole', 'visual_role', 'role']),
+    subjectFocus: readString(record, ['subjectFocus', 'subject_focus']),
+    shotComposition: readString(record, ['shotComposition', 'shot_composition', 'composition']),
+    cameraDistance: readString(record, ['cameraDistance', 'camera_distance', 'shotSize', 'shot_size']),
+    cameraMovement: readString(record, ['cameraMovement', 'camera_movement', 'movement']),
+    keyAction: readString(record, ['keyAction', 'key_action', 'action']),
+    pacingNote: readString(record, ['pacingNote', 'pacing_note', 'pacing']),
+    avoidCopyingSpecifics: readStringArray(record.avoidCopyingSpecifics ?? record.avoid_copying_specifics),
+  }
+}
+
+function mapSceneAdaptationDraft(
+  scene: Record<string, unknown>,
+  index: number
+): ReferenceTemplateSceneAdaptationDraft {
+  const referenceScript = stripScriptPrefix(readString(scene, [
+    'referenceScript',
+    'reference_script',
+    'script',
+    'displayScript',
+    'display_script',
+    'spokenTranscript',
+    'spoken_transcript',
+    'body',
+    'text',
+  ]))
+  const editableScript = stripScriptPrefix(readString(scene, [
+    'editableScript',
+    'editable_script',
+    'finalScript',
+    'final_script',
+  ], referenceScript))
+
+  return {
+    sceneNumber: readNumber(scene, ['sceneNumber', 'scene_number'], index + 1),
+    role: readString(scene, ['role', 'sceneRole', 'scene_role'], `Scene ${index + 1}`),
+    timeRange: readString(scene, ['timeRange', 'time_range']),
+    sceneCore: readString(scene, ['sceneCore', 'scene_core', 'scenePoint', 'scene_point', 'summary']),
+    referenceScript,
+    editableScript: editableScript || referenceScript,
+    note: mapSceneNote(readNestedRecord(scene, ['note', 'sceneNote', 'scene_note'])),
+    visualReference: mapVisualReference(readNestedRecord(scene, ['visualReference', 'visual_reference'])),
+  }
+}
+
+function mapSceneAdaptationDrafts(value: unknown): ReferenceTemplateSceneAdaptationDraft[] {
+  return readRecordArray(value)
+    .map(mapSceneAdaptationDraft)
+    .filter((scene) => scene.referenceScript.trim() || scene.sceneCore.trim())
 }
 
 function mapDisplayFramework(value: unknown): ReferenceTemplateFrameworkBlock[] {
@@ -232,6 +329,9 @@ export function mapReferenceTemplatePreparation(
   dto: ReferenceTemplatePreparationResponseDto
 ): ReferenceTemplatePreparation {
   const displayFramework = mapDisplayFramework(dto.displayFramework ?? dto.display_framework)
+  const sceneAdaptationDrafts = mapSceneAdaptationDrafts(
+    dto.sceneAdaptationDrafts ?? dto.scene_adaptation_drafts
+  )
   const sourceMappings = dto.sourceMappings ?? dto.source_mappings ?? []
   const slots = filterSlotsForDisplayFramework(
     readRecordArray(dto.slots).map(mapSlot),
@@ -246,10 +346,11 @@ export function mapReferenceTemplatePreparation(
     benchmarkAnalysisId: dto.benchmarkAnalysisId ?? dto.benchmark_analysis_id ?? null,
     createdAt: parseOptionalDate(dto.createdAt ?? dto.created_at),
     updatedAt: parseOptionalDate(dto.updatedAt ?? dto.updated_at),
-    result: displayFramework.length > 0 || slots.length > 0
+    result: displayFramework.length > 0 || slots.length > 0 || sceneAdaptationDrafts.length > 0
       ? {
         displayFramework,
         slots,
+        sceneAdaptationDrafts,
         sourceMappings,
         generationContext: dto.generationContext ?? dto.generation_context ?? null,
       }

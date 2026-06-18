@@ -1,5 +1,6 @@
 import type {
   CreationMode,
+  ReferenceTemplateAdaptedScene,
   ReferenceTemplateFinalScriptScene,
   ReferenceTemplateGenerationPayload,
   ReferenceTemplatePreparation,
@@ -7,7 +8,10 @@ import type {
   ReferenceTemplatePreparationStatus,
   ReferenceTemplateScriptSourceChoice,
   ReferenceTemplateReplacementDirective,
+  ReferenceTemplateSceneAdaptationDraft,
+  ReferenceTemplateSceneNote,
   ReferenceTemplateSlot,
+  ReferenceTemplateVisualReference,
 } from '@/lib/types/domain'
 
 const STORAGE_PREFIX = 'bukae_analyze:reference-template:'
@@ -40,6 +44,7 @@ export interface ReferenceTemplateDraft {
   status: ReferenceTemplatePreparationStatus
   result: ReferenceTemplatePreparationResult | null
   originalDisplayFramework: ReferenceTemplatePreparationResult['displayFramework']
+  sceneAdaptationDrafts: ReferenceTemplateSceneAdaptationDraft[]
   aiSlots: ReferenceTemplateSlot[]
   customSlots: ReferenceTemplateSlot[]
   slotValues: Record<string, string>
@@ -54,6 +59,7 @@ const EMPTY_REFERENCE_TEMPLATE_DRAFT: ReferenceTemplateDraft = {
   status: 'idle',
   result: null,
   originalDisplayFramework: [],
+  sceneAdaptationDrafts: [],
   aiSlots: [],
   customSlots: [],
   slotValues: {},
@@ -160,6 +166,70 @@ function parseSlot(value: unknown): ReferenceTemplateSlot | null {
 function parseStringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((item) => item.trim())
+    : []
+}
+
+function parseString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function parseNumber(value: unknown, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return fallback
+}
+
+function parseSceneNote(value: unknown): ReferenceTemplateSceneNote {
+  const record = isRecord(value) ? value : {}
+  return {
+    sceneRole: parseString(record.sceneRole),
+    referenceDevice: parseString(record.referenceDevice),
+    adaptationGuidance: parseString(record.adaptationGuidance),
+    sourceSpecificElements: parseStringArray(record.sourceSpecificElements),
+  }
+}
+
+function parseVisualReference(value: unknown): ReferenceTemplateVisualReference {
+  const record = isRecord(value) ? value : {}
+  return {
+    visualRole: parseString(record.visualRole),
+    subjectFocus: parseString(record.subjectFocus),
+    shotComposition: parseString(record.shotComposition),
+    cameraDistance: parseString(record.cameraDistance),
+    cameraMovement: parseString(record.cameraMovement),
+    keyAction: parseString(record.keyAction),
+    pacingNote: parseString(record.pacingNote),
+    avoidCopyingSpecifics: parseStringArray(record.avoidCopyingSpecifics),
+  }
+}
+
+function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemplateSceneAdaptationDraft | null {
+  if (!isRecord(value)) return null
+  const referenceScript = normalizeFrameworkBody(parseString(value.referenceScript))
+  const editableScript = normalizeFrameworkBody(parseString(value.editableScript) || referenceScript)
+  const sceneCore = normalizeFrameworkBody(parseString(value.sceneCore))
+  if (!referenceScript && !sceneCore) return null
+
+  return {
+    sceneNumber: parseNumber(value.sceneNumber, index + 1),
+    role: parseString(value.role) || `Scene ${index + 1}`,
+    timeRange: parseString(value.timeRange),
+    sceneCore,
+    referenceScript,
+    editableScript,
+    note: parseSceneNote(value.note),
+    visualReference: parseVisualReference(value.visualReference),
+  }
+}
+
+function parseSceneAdaptationDrafts(value: unknown): ReferenceTemplateSceneAdaptationDraft[] {
+  return Array.isArray(value)
+    ? value
+      .map(parseSceneAdaptationDraft)
+      .filter((scene): scene is ReferenceTemplateSceneAdaptationDraft => Boolean(scene))
     : []
 }
 
@@ -754,6 +824,9 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
       displayFramework: normalizeDisplayFramework(
         (value.result as unknown as ReferenceTemplatePreparationResult).displayFramework ?? []
       ).map((block) => syncFrameworkBlockSlotIdsWithBody(block, visibleSlots)),
+      sceneAdaptationDrafts: parseSceneAdaptationDrafts(
+        (value.result as unknown as ReferenceTemplatePreparationResult).sceneAdaptationDrafts
+      ),
     }
     : null
   const originalDisplayFramework = parseDisplayFramework(value.originalDisplayFramework)
@@ -768,6 +841,20 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
     preparationId: typeof value.preparationId === 'string' ? value.preparationId : null,
     status: isStatus(value.status) ? value.status : 'idle',
     result,
+    sceneAdaptationDrafts: (
+      parseSceneAdaptationDrafts(value.sceneAdaptationDrafts).length > 0
+        ? parseSceneAdaptationDrafts(value.sceneAdaptationDrafts)
+        : result?.sceneAdaptationDrafts ?? []
+    )
+      .map((scene) => {
+        const sourceScene = result?.sceneAdaptationDrafts.find((candidate) => (
+          candidate.sceneNumber === scene.sceneNumber
+        ))
+        return {
+          ...(sourceScene ?? scene),
+          editableScript: scene.editableScript,
+        }
+      }),
     originalDisplayFramework: originalDisplayFramework.length > 0
       ? originalDisplayFramework
       : result?.displayFramework ?? [],
@@ -862,12 +949,30 @@ export function storeReferenceTemplatePreparation(
       ? {
         ...preparation.result,
         displayFramework: normalizeDisplayFramework(preparation.result.displayFramework),
+        sceneAdaptationDrafts: preparation.result.sceneAdaptationDrafts ?? [],
       }
       : preparation.result,
+    sceneAdaptationDrafts: preparation.result?.sceneAdaptationDrafts ?? [],
     originalDisplayFramework: normalizeDisplayFramework(preparation.result?.displayFramework ?? []),
     aiSlots: preparation.result?.slots ?? [],
     editHistory: [],
   })
+}
+
+export function updateReferenceTemplateSceneEditableScript(
+  projectId: string,
+  sceneNumber: number,
+  editableScript: string
+): ReferenceTemplateDraft | null {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  if (!current) return null
+  const sceneAdaptationDrafts = current.sceneAdaptationDrafts.map((scene) => (
+    scene.sceneNumber === sceneNumber
+      ? { ...scene, editableScript }
+      : scene
+  ))
+
+  return patchStoredReferenceTemplateDraft(projectId, { sceneAdaptationDrafts })
 }
 
 function removeFirstTextOccurrence(
@@ -1181,10 +1286,39 @@ function buildReferenceTemplateReplacementDirectives(
   })
 }
 
+function buildReferenceTemplateAdaptedScenes(
+  sceneAdaptationDrafts: ReferenceTemplateSceneAdaptationDraft[]
+): ReferenceTemplateAdaptedScene[] {
+  return sceneAdaptationDrafts.map((scene) => ({
+    sceneNumber: scene.sceneNumber,
+    role: scene.role,
+    timeRange: scene.timeRange,
+    sceneCore: scene.sceneCore,
+    referenceScript: scene.referenceScript,
+    finalScript: scene.editableScript,
+    note: scene.note,
+    visualReference: scene.visualReference,
+  }))
+}
+
 export function buildReferenceTemplateGenerationPayload(
   draft: ReferenceTemplateDraft | null
 ): ReferenceTemplateGenerationPayload | null {
   if (!draft || draft.selectedCreationMode !== 'reference_template') return null
+  if (draft.sceneAdaptationDrafts.length > 0) {
+    return {
+      preparationId: draft.preparationId,
+      displayFramework: [],
+      finalScriptScenes: [],
+      replacementDirectives: [],
+      adaptedScenes: buildReferenceTemplateAdaptedScenes(draft.sceneAdaptationDrafts),
+      aiSlots: [],
+      customSlots: [],
+      slotValues: {},
+      generationContext: draft.result?.generationContext ?? {},
+    }
+  }
+
   const slots = [...draft.aiSlots, ...draft.customSlots]
   const displayFramework = applyFrameworkTextRemovalHistory(
     normalizeDisplayFramework(draft.result?.displayFramework ?? []),

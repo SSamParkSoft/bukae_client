@@ -518,6 +518,7 @@ export function mapGenerationStartToDto(command: GenerationStartCommand): Genera
       displayFramework: referenceTemplate.displayFramework,
       finalScriptScenes: referenceTemplate.finalScriptScenes,
       replacementDirectives: referenceTemplate.replacementDirectives,
+      adaptedScenes: referenceTemplate.adaptedScenes,
       slots: [...referenceTemplate.aiSlots, ...referenceTemplate.customSlots],
       aiSlots: referenceTemplate.aiSlots,
       customSlots: referenceTemplate.customSlots,
