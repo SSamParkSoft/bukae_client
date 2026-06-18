@@ -4,9 +4,15 @@ interface SceneContentItemProps {
   title: string
   items: ShootingSceneContentItemViewModel[]
   columns?: 1 | 2 | '6/4'
+  fullWidthLabels?: string[]
 }
 
-export function SceneContentItem({ title, items, columns = 1 }: SceneContentItemProps) {
+export function SceneContentItem({
+  title,
+  items,
+  columns = 1,
+  fullWidthLabels = [],
+}: SceneContentItemProps) {
   if (items.length === 0) return null
 
   const listClassName =
@@ -20,10 +26,16 @@ export function SceneContentItem({ title, items, columns = 1 }: SceneContentItem
         <p className="tracking-[-0.04em] text-white/60" style={{ fontSize: 'clamp(16px, 1.04vw, 20px)' }}>{title}</p>
       ) : null}
       <div className={listClassName}>
-        {items.map((item) => (
+        {items.map((item) => {
+          const itemClassName = [
+            'space-y-1 px-4',
+            columns !== 1 && fullWidthLabels.includes(item.label) ? 'sm:col-span-2' : '',
+          ].filter(Boolean).join(' ')
+
+          return (
           <div
             key={item.label}
-            className="space-y-1 px-4"
+            className={itemClassName}
           >
             {item.label ? (
               <p className="whitespace-nowrap text-highlight tracking-[-0.04em] leading-[1.6]" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
@@ -58,7 +70,8 @@ export function SceneContentItem({ title, items, columns = 1 }: SceneContentItem
               </div>
             )}
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
