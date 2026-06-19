@@ -17,6 +17,7 @@ describe('mapReferenceTemplatePreparation', () => {
         sceneCore: '갈등 시작',
         referenceScript: '5만 2천원 나오셨습니다.',
         editableScript: '5만 2천원 나오셨습니다.',
+        overlayText: ['여자친구 삐졌을 때 대처법'],
         note: {
           sceneRole: '갑질 시작',
           referenceDevice: '가격으로 갈등을 엽니다.',
@@ -41,6 +42,8 @@ describe('mapReferenceTemplatePreparation', () => {
       sceneCore: '갈등 시작',
       referenceScript: '5만 2천원 나오셨습니다.',
       editableScript: '5만 2천원 나오셨습니다.',
+      overlayText: ['여자친구 삐졌을 때 대처법'],
+      editableOverlayText: ['여자친구 삐졌을 때 대처법'],
     })
   })
 

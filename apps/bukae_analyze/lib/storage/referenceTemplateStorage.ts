@@ -211,6 +211,8 @@ function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemp
   const referenceScript = normalizeFrameworkBody(parseString(value.referenceScript))
   const editableScript = normalizeFrameworkBody(parseString(value.editableScript) || referenceScript)
   const sceneCore = normalizeFrameworkBody(parseString(value.sceneCore))
+  const overlayText = parseStringArray(value.overlayText)
+  const editableOverlayText = parseStringArray(value.editableOverlayText)
   if (!referenceScript && !sceneCore) return null
 
   return {
@@ -220,6 +222,8 @@ function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemp
     sceneCore,
     referenceScript,
     editableScript,
+    overlayText,
+    editableOverlayText: editableOverlayText.length > 0 ? editableOverlayText : overlayText,
     note: parseSceneNote(value.note),
     visualReference: parseVisualReference(value.visualReference),
   }
@@ -853,6 +857,7 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
         return {
           ...(sourceScene ?? scene),
           editableScript: scene.editableScript,
+          editableOverlayText: scene.editableOverlayText,
         }
       }),
     originalDisplayFramework: originalDisplayFramework.length > 0
@@ -969,6 +974,23 @@ export function updateReferenceTemplateSceneEditableScript(
   const sceneAdaptationDrafts = current.sceneAdaptationDrafts.map((scene) => (
     scene.sceneNumber === sceneNumber
       ? { ...scene, editableScript }
+      : scene
+  ))
+
+  return patchStoredReferenceTemplateDraft(projectId, { sceneAdaptationDrafts })
+}
+
+export function updateReferenceTemplateSceneEditableOverlayText(
+  projectId: string,
+  sceneNumber: number,
+  editableOverlayText: string[]
+): ReferenceTemplateDraft | null {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  if (!current) return null
+  const normalizedOverlayText = editableOverlayText.map((item) => item.trim()).filter(Boolean)
+  const sceneAdaptationDrafts = current.sceneAdaptationDrafts.map((scene) => (
+    scene.sceneNumber === sceneNumber
+      ? { ...scene, editableOverlayText: normalizedOverlayText }
       : scene
   ))
 
@@ -1296,6 +1318,7 @@ function buildReferenceTemplateAdaptedScenes(
     sceneCore: scene.sceneCore,
     referenceScript: scene.referenceScript,
     finalScript: scene.editableScript,
+    overlayText: scene.editableOverlayText,
     note: scene.note,
     visualReference: scene.visualReference,
   }))

@@ -21,6 +21,17 @@ function sceneKey(scene: ReferenceTemplateSceneAdaptationDraft): string {
   return `${scene.sceneNumber}-${scene.role}-${scene.timeRange}`
 }
 
+function joinOverlayText(values: string[]): string {
+  return values.map((value) => value.trim()).filter(Boolean).join('\n')
+}
+
+function splitOverlayText(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
 function resolveInitialScene(
   scenes: ReferenceTemplateSceneAdaptationDraft[],
   selectedSceneNumber: number | null
@@ -34,12 +45,17 @@ function SceneCard({
   isSelected,
   onSelect,
   onChange,
+  onOverlayTextChange,
 }: {
   scene: ReferenceTemplateSceneAdaptationDraft
   isSelected: boolean
   onSelect: () => void
   onChange: (value: string) => void
+  onOverlayTextChange: (value: string[]) => void
 }) {
+  const overlayText = scene.editableOverlayText
+  const hasOverlayText = scene.overlayText.length > 0 || scene.editableOverlayText.length > 0
+
   return (
     <article
       className={[
@@ -77,6 +93,29 @@ function SceneCard({
         rows={Math.max(3, Math.min(8, scene.editableScript.split('\n').length + 2))}
         className="mt-4 w-full resize-y rounded-lg border border-white/14 bg-white/[0.035] px-4 py-3 font-16-rg leading-7 text-white outline-none transition-colors placeholder:text-white/30 focus:border-highlight/55 focus:bg-white/[0.055]"
       />
+
+      {hasOverlayText ? (
+        <div className="mt-4 border-t border-white/10 pt-4">
+          <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="shrink-0 font-13-md text-highlight/85">고정자막</span>
+            {scene.overlayText.map((overlay) => (
+              <span
+                key={overlay}
+                className="max-w-full truncate rounded-full border border-white/12 bg-white/8 px-2 py-0.5 font-12-rg text-white/55"
+                title={overlay}
+              >
+                {overlay}
+              </span>
+            ))}
+          </div>
+          <textarea
+            value={joinOverlayText(overlayText)}
+            onChange={(event) => onOverlayTextChange(splitOverlayText(event.target.value))}
+            rows={Math.max(2, Math.min(5, overlayText.length + 1))}
+            className="w-full resize-y rounded-lg border border-white/12 bg-white/[0.025] px-3 py-2 font-14-rg leading-6 text-white/82 outline-none transition-colors placeholder:text-white/30 focus:border-highlight/45 focus:bg-white/[0.045]"
+          />
+        </div>
+      ) : null}
     </article>
   )
 }
@@ -145,6 +184,7 @@ export function ReferenceTemplateWorkspace({
   feedbackUrl,
   onStartOver,
   onSceneScriptChange,
+  onSceneOverlayTextChange,
 }: {
   draft: ReferenceTemplateDraft | null
   errorMessage: string | null
@@ -152,6 +192,7 @@ export function ReferenceTemplateWorkspace({
   feedbackUrl: string | null
   onStartOver: () => void
   onSceneScriptChange: (sceneNumber: number, value: string) => void
+  onSceneOverlayTextChange: (sceneNumber: number, value: string[]) => void
 }) {
   const [selectedSceneNumber, setSelectedSceneNumber] = useState<number | null>(null)
   const scenes = draft?.sceneAdaptationDrafts ?? []
@@ -197,6 +238,7 @@ export function ReferenceTemplateWorkspace({
                   isSelected={selectedScene?.sceneNumber === scene.sceneNumber}
                   onSelect={() => setSelectedSceneNumber(scene.sceneNumber)}
                   onChange={(value) => onSceneScriptChange(scene.sceneNumber, value)}
+                  onOverlayTextChange={(value) => onSceneOverlayTextChange(scene.sceneNumber, value)}
                 />
               )) : (
                 <div className="rounded-lg border border-dashed border-white/15 px-5 py-10 text-center">

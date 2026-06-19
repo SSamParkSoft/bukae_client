@@ -67,6 +67,7 @@ export function ReferenceTemplateAiPlanningView({
         router.push('/')
       }}
       onSceneScriptChange={referenceTemplate.updateSceneEditableScript}
+      onSceneOverlayTextChange={referenceTemplate.updateSceneEditableOverlayText}
     />
   )
 }

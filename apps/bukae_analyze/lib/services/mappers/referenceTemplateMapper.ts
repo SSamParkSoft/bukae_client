@@ -195,6 +195,18 @@ function mapSceneAdaptationDraft(
     'finalScript',
     'final_script',
   ], referenceScript))
+  const overlayText = readStringArray(
+    scene.overlayText
+    ?? scene.overlay_text
+    ?? scene.globalOverlayText
+    ?? scene.global_overlay_text
+  )
+  const editableOverlayText = readStringArray(
+    scene.editableOverlayText
+    ?? scene.editable_overlay_text
+    ?? scene.finalOverlayText
+    ?? scene.final_overlay_text
+  )
 
   return {
     sceneNumber: readNumber(scene, ['sceneNumber', 'scene_number'], index + 1),
@@ -203,6 +215,8 @@ function mapSceneAdaptationDraft(
     sceneCore: readString(scene, ['sceneCore', 'scene_core', 'scenePoint', 'scene_point', 'summary']),
     referenceScript,
     editableScript: editableScript || referenceScript,
+    overlayText,
+    editableOverlayText: editableOverlayText.length > 0 ? editableOverlayText : overlayText,
     note: mapSceneNote(readNestedRecord(scene, ['note', 'sceneNote', 'scene_note'])),
     visualReference: mapVisualReference(readNestedRecord(scene, ['visualReference', 'visual_reference'])),
   }

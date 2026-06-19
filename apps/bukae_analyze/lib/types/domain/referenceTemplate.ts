@@ -88,6 +88,8 @@ export interface ReferenceTemplateSceneAdaptationDraft {
   sceneCore: string
   referenceScript: string
   editableScript: string
+  overlayText: string[]
+  editableOverlayText: string[]
   note: ReferenceTemplateSceneNote
   visualReference: ReferenceTemplateVisualReference
 }
@@ -99,6 +101,7 @@ export interface ReferenceTemplateAdaptedScene {
   sceneCore: string
   referenceScript: string
   finalScript: string
+  overlayText: string[]
   note: ReferenceTemplateSceneNote
   visualReference: ReferenceTemplateVisualReference
 }
