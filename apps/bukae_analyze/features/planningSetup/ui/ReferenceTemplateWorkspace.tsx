@@ -9,6 +9,16 @@ import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStor
 const SCROLL_AREA_CLASSNAME = 'h-full space-y-4 overflow-y-scroll pr-6 [scrollbar-color:rgba(255,255,255,0.45)_rgba(255,255,255,0.12)] [scrollbar-gutter:stable] [scrollbar-width:auto] [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-2 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-white/45 [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/12'
 const PANEL_CLASSNAME = 'flex h-[calc(100vh-260px)] min-h-[520px] min-w-0 flex-col overflow-hidden rounded-lg border border-white/12 bg-white/6 p-5'
 
+type SelectedDraftTarget =
+  | { type: 'overlay' }
+  | { type: 'scene'; sceneNumber: number }
+
+interface FixedOverlayDraft {
+  referenceOverlayText: string[]
+  editableOverlayText: string[]
+  targetSceneNumbers: number[]
+}
+
 function PersistentScrollArea({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-0 flex-1">
@@ -32,16 +42,33 @@ function splitOverlayText(value: string): string[] {
     .filter(Boolean)
 }
 
-function resolveOverlayText(scene: ReferenceTemplateSceneAdaptationDraft): string[] {
-  const editableOverlayText = scene.editableOverlayText
-    .map((item) => item.trim())
-    .filter(Boolean)
+function uniqueText(values: string[]): string[] {
+  return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)))
+}
 
-  if (editableOverlayText.length > 0) return editableOverlayText
+function buildFixedOverlayDraft(
+  scenes: ReferenceTemplateSceneAdaptationDraft[]
+): FixedOverlayDraft | null {
+  const scenesWithOverlay = scenes.filter((scene) => (
+    scene.overlayText.length > 0 || scene.editableOverlayText.length > 0
+  ))
 
-  return scene.overlayText
-    .map((item) => item.trim())
-    .filter(Boolean)
+  if (scenesWithOverlay.length === 0) return null
+
+  const referenceOverlayText = uniqueText(
+    scenesWithOverlay.flatMap((scene) => scene.overlayText)
+  )
+  const editableOverlayText = uniqueText(
+    scenesWithOverlay.flatMap((scene) => (
+      scene.editableOverlayText.length > 0 ? scene.editableOverlayText : scene.overlayText
+    ))
+  )
+
+  return {
+    referenceOverlayText,
+    editableOverlayText,
+    targetSceneNumbers: scenesWithOverlay.map((scene) => scene.sceneNumber),
+  }
 }
 
 function resolveInitialScene(
@@ -57,17 +84,12 @@ function SceneCard({
   isSelected,
   onSelect,
   onChange,
-  onOverlayTextChange,
 }: {
   scene: ReferenceTemplateSceneAdaptationDraft
   isSelected: boolean
   onSelect: () => void
   onChange: (value: string) => void
-  onOverlayTextChange: (value: string[]) => void
 }) {
-  const overlayText = scene.editableOverlayText
-  const hasOverlayText = scene.overlayText.length > 0 || scene.editableOverlayText.length > 0
-
   return (
     <article
       className={[
@@ -105,29 +127,50 @@ function SceneCard({
         rows={Math.max(3, Math.min(8, scene.editableScript.split('\n').length + 2))}
         className="mt-4 w-full resize-y rounded-lg border border-white/14 bg-white/[0.035] px-4 py-3 font-16-rg leading-7 text-white outline-none transition-colors placeholder:text-white/30 focus:border-highlight/55 focus:bg-white/[0.055]"
       />
+    </article>
+  )
+}
 
-      {hasOverlayText ? (
-        <div className="mt-4 border-t border-white/10 pt-4">
-          <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="shrink-0 font-13-md text-highlight/85">고정자막</span>
-            {scene.overlayText.map((overlay) => (
-              <span
-                key={overlay}
-                className="max-w-full truncate rounded-full border border-white/12 bg-white/8 px-2 py-0.5 font-12-rg text-white/55"
-                title={overlay}
-              >
-                {overlay}
-              </span>
-            ))}
-          </div>
-          <textarea
-            value={joinOverlayText(overlayText)}
-            onChange={(event) => onOverlayTextChange(splitOverlayText(event.target.value))}
-            rows={Math.max(2, Math.min(5, overlayText.length + 1))}
-            className="w-full resize-y rounded-lg border border-white/12 bg-white/[0.025] px-3 py-2 font-14-rg leading-6 text-white/82 outline-none transition-colors placeholder:text-white/30 focus:border-highlight/45 focus:bg-white/[0.045]"
-          />
-        </div>
-      ) : null}
+function FixedOverlayCard({
+  overlayDraft,
+  isSelected,
+  onSelect,
+  onChange,
+}: {
+  overlayDraft: FixedOverlayDraft
+  isSelected: boolean
+  onSelect: () => void
+  onChange: (value: string[]) => void
+}) {
+  return (
+    <article
+      className={[
+        'rounded-lg border bg-black/20 p-4 transition-colors',
+        isSelected ? 'border-highlight/45' : 'border-white/10 hover:border-white/18',
+      ].join(' ')}
+      onFocus={onSelect}
+      onClick={onSelect}
+    >
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h3 className="font-18-md text-white">고정자막</h3>
+        <span className="font-14-md text-highlight/90">(고정 노출)</span>
+      </div>
+
+      <div className="mt-4 opacity-55">
+        <p className="font-13-md text-white/50">레퍼런스 고정자막</p>
+        <p className="mt-1 whitespace-pre-wrap font-15-rg leading-6 text-white">
+          {overlayDraft.referenceOverlayText.length > 0
+            ? overlayDraft.referenceOverlayText.join(' / ')
+            : '레퍼런스 고정자막이 감지되지 않았습니다.'}
+        </p>
+      </div>
+
+      <textarea
+        value={joinOverlayText(overlayDraft.editableOverlayText)}
+        onChange={(event) => onChange(splitOverlayText(event.target.value))}
+        rows={Math.max(2, Math.min(6, overlayDraft.editableOverlayText.length + 1))}
+        className="mt-4 w-full resize-y rounded-lg border border-white/14 bg-white/[0.035] px-4 py-3 font-16-rg leading-7 text-white outline-none transition-colors placeholder:text-white/30 focus:border-highlight/55 focus:bg-white/[0.055]"
+      />
     </article>
   )
 }
@@ -147,7 +190,41 @@ function NoteSection({
   )
 }
 
-function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraft | null }) {
+function SceneNotePanel({
+  scene,
+  overlayDraft,
+  selectedTarget,
+}: {
+  scene: ReferenceTemplateSceneAdaptationDraft | null
+  overlayDraft: FixedOverlayDraft | null
+  selectedTarget: SelectedDraftTarget
+}) {
+  if (selectedTarget.type === 'overlay' && overlayDraft) {
+    return (
+      <>
+        <NoteSection title="이 카드의 역할">
+          영상 전체 또는 여러 씬에 반복 노출되는 제목형 문구를 한 번에 수정하는 카드입니다.
+        </NoteSection>
+
+        <NoteSection title="수정 기준">
+          씬별 대사와 달리 상황 설명, 시리즈 제목, 고정 훅처럼 영상 전반에 유지될 문장으로 바꿔주세요.
+        </NoteSection>
+
+        <NoteSection title="바꿔야 할 원본 요소">
+          {overlayDraft.referenceOverlayText.length > 0 ? (
+            <ul className="space-y-1">
+              {overlayDraft.referenceOverlayText.map((overlay) => (
+                <li key={overlay}>- {overlay}</li>
+              ))}
+            </ul>
+          ) : (
+            '원본 고정자막 문구가 별도로 감지되지 않았습니다.'
+          )}
+        </NoteSection>
+      </>
+    )
+  }
+
   if (!scene) {
     return (
       <div className="rounded-lg border border-dashed border-white/15 px-5 py-8 text-center">
@@ -160,7 +237,6 @@ function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraf
   }
 
   const sourceElements = scene.note.sourceSpecificElements
-  const overlayText = resolveOverlayText(scene)
 
   return (
     <>
@@ -175,16 +251,6 @@ function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraf
       <NoteSection title="내 영상에 적용할 때">
         {scene.note.adaptationGuidance || '내 영상 소재에 맞게 이 장면을 어떻게 바꿀지 정리 중입니다.'}
       </NoteSection>
-
-      {overlayText.length > 0 ? (
-        <NoteSection title="고정자막">
-          <ul className="space-y-1">
-            {overlayText.map((overlay) => (
-              <li key={overlay}>- {overlay}</li>
-            ))}
-          </ul>
-        </NoteSection>
-      ) : null}
 
       <NoteSection title="바꿔야 할 원본 요소">
         {sourceElements.length > 0 ? (
@@ -218,13 +284,18 @@ export function ReferenceTemplateWorkspace({
   onSceneScriptChange: (sceneNumber: number, value: string) => void
   onSceneOverlayTextChange: (sceneNumber: number, value: string[]) => void
 }) {
-  const [selectedSceneNumber, setSelectedSceneNumber] = useState<number | null>(null)
+  const [selectedTarget, setSelectedTarget] = useState<SelectedDraftTarget>({ type: 'scene', sceneNumber: 0 })
   const scenes = draft?.sceneAdaptationDrafts ?? []
+  const overlayDraft = useMemo(() => buildFixedOverlayDraft(scenes), [scenes])
   const selectedScene = useMemo(
-    () => resolveInitialScene(scenes, selectedSceneNumber),
-    [scenes, selectedSceneNumber]
+    () => {
+      if (selectedTarget.type === 'overlay') return resolveInitialScene(scenes, null)
+      return resolveInitialScene(scenes, selectedTarget.sceneNumber)
+    },
+    [scenes, selectedTarget]
   )
   const isFailed = draft?.selectedCreationMode === 'reference_template' && draft.status === 'failed'
+  const isOverlaySelected = selectedTarget.type === 'overlay'
 
   return (
     <section className="mx-6 mb-16">
@@ -255,16 +326,31 @@ export function ReferenceTemplateWorkspace({
             <PersistentScrollArea>
               {isLoading ? (
                 <ReferenceTemplateLoadingState />
-              ) : scenes.length > 0 ? scenes.map((scene) => (
-                <SceneCard
-                  key={sceneKey(scene)}
-                  scene={scene}
-                  isSelected={selectedScene?.sceneNumber === scene.sceneNumber}
-                  onSelect={() => setSelectedSceneNumber(scene.sceneNumber)}
-                  onChange={(value) => onSceneScriptChange(scene.sceneNumber, value)}
-                  onOverlayTextChange={(value) => onSceneOverlayTextChange(scene.sceneNumber, value)}
-                />
-              )) : (
+              ) : scenes.length > 0 ? (
+                <>
+                  {overlayDraft ? (
+                    <FixedOverlayCard
+                      overlayDraft={overlayDraft}
+                      isSelected={isOverlaySelected}
+                      onSelect={() => setSelectedTarget({ type: 'overlay' })}
+                      onChange={(value) => {
+                        overlayDraft.targetSceneNumbers.forEach((sceneNumber) => {
+                          onSceneOverlayTextChange(sceneNumber, value)
+                        })
+                      }}
+                    />
+                  ) : null}
+                  {scenes.map((scene) => (
+                    <SceneCard
+                      key={sceneKey(scene)}
+                      scene={scene}
+                      isSelected={!isOverlaySelected && selectedScene?.sceneNumber === scene.sceneNumber}
+                      onSelect={() => setSelectedTarget({ type: 'scene', sceneNumber: scene.sceneNumber })}
+                      onChange={(value) => onSceneScriptChange(scene.sceneNumber, value)}
+                    />
+                  ))}
+                </>
+              ) : (
                 <div className="rounded-lg border border-dashed border-white/15 px-5 py-10 text-center">
                   <p className="font-16-md text-white">표시할 씬 각색 정보가 아직 없습니다.</p>
                   <p className="mt-2 font-14-rg leading-5 text-white/50">
@@ -285,7 +371,11 @@ export function ReferenceTemplateWorkspace({
               {isLoading ? (
                 <ReferenceTemplateLoadingState />
               ) : (
-                <SceneNotePanel scene={selectedScene} />
+                <SceneNotePanel
+                  scene={selectedScene}
+                  overlayDraft={overlayDraft}
+                  selectedTarget={selectedTarget}
+                />
               )}
             </PersistentScrollArea>
           </div>
