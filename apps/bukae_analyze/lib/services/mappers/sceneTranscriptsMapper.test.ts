@@ -63,4 +63,27 @@ describe('mapSceneTranscripts', () => {
     expect(result.scenes[0]).not.toHaveProperty('displayScriptSource')
     expect(result.scenes[1]).not.toHaveProperty('displayScriptSource')
   })
+
+  it('maps snake case overlay fields from scene transcript responses', () => {
+    const result = mapSceneTranscripts({
+      sceneCount: 1,
+      totalDurationSec: 8,
+      scenes: [
+        {
+          sceneNumber: 1,
+          display_script: '고정자막을 제외한 자막',
+          overlay_text: ['여자친구 삐졌을 때 대처법'],
+          on_screen_text: ['여자친구 삐졌을 때 대처법', '고정자막을 제외한 자막'],
+          script_source: 'subtitle',
+        },
+      ],
+    })
+
+    expect(result.scenes[0]).toMatchObject({
+      displayScript: '고정자막을 제외한 자막',
+      overlayText: ['여자친구 삐졌을 때 대처법'],
+      onScreenText: ['여자친구 삐졌을 때 대처법', '고정자막을 제외한 자막'],
+      scriptSource: 'subtitle',
+    })
+  })
 })
