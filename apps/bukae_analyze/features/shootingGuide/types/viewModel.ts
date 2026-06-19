@@ -13,6 +13,7 @@ export interface ShootingSceneViewModel {
   description: string
   visualGuideItems: ShootingSceneContentItemViewModel[]
   audioScriptItems: ShootingSceneContentItemViewModel[]
+  fixedOverlayItems: ShootingSceneContentItemViewModel[]
   subtitleScriptItems: ShootingSceneContentItemViewModel[]
   planningBasisItems: ShootingSceneContentItemViewModel[]
 }

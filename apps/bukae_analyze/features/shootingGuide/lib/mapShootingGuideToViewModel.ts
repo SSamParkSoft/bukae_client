@@ -7,6 +7,7 @@ import type {
 
 export interface MapShootingGuideToViewModelOptions {
   finalScriptScenesById?: Record<string, string>
+  finalOverlayScenesById?: Record<string, string[]>
 }
 
 function formatSceneName(name: string): string {
@@ -97,6 +98,25 @@ function getFinalScriptForScene(
   return undefined
 }
 
+function getFinalOverlayForScene(
+  options: MapShootingGuideToViewModelOptions | undefined,
+  sceneNumber: number,
+  sceneName: string
+): string[] | undefined {
+  const finalOverlayScenesById = options?.finalOverlayScenesById
+  if (!finalOverlayScenesById) return undefined
+
+  for (const key of [sceneName, `reference_scene_${sceneNumber}`, `SCENE_${sceneNumber}`]) {
+    if (Object.prototype.hasOwnProperty.call(finalOverlayScenesById, key)) {
+      return finalOverlayScenesById[key]
+        ?.map((line) => line.trim())
+        .filter(Boolean) ?? []
+    }
+  }
+
+  return undefined
+}
+
 export function mapShootingGuideToViewModel(
   domain: ShootingGuide,
   options?: MapShootingGuideToViewModelOptions
@@ -104,6 +124,7 @@ export function mapShootingGuideToViewModel(
   return {
     scenes: domain.scenes.map((scene): ShootingSceneViewModel => {
       const finalScript = getFinalScriptForScene(options, scene.sceneNumber, scene.sceneName)
+      const finalOverlay = getFinalOverlayForScene(options, scene.sceneNumber, scene.sceneName)
 
       return {
         sceneKey: `${scene.sceneNumber}-${scene.sceneName}-${scene.startTimeSec}-${scene.endTimeSec}`,
@@ -125,6 +146,9 @@ export function mapShootingGuideToViewModel(
               : firstFilledText(scene.audioNarration, scene.audioScript),
             '스크립트가 없는 구간이에요'
           ),
+        ]),
+        fixedOverlayItems: compactItems([
+          toContentItem('고정자막', finalOverlay),
         ]),
         subtitleScriptItems: compactItems([
           toRequiredContentItem('자막', firstFilledText(scene.subtitleText, scene.subtitleScript), '자막이 없는 구간이에요'),
