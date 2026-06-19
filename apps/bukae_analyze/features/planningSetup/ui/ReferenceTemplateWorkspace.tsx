@@ -23,6 +23,12 @@ interface FixedOverlayDraft {
   targetSceneNumbers: number[]
 }
 
+interface FixedOverlayDraftItem {
+  referenceText: string
+  editableText: string
+  targetSceneNumbers: number[]
+}
+
 function PersistentScrollArea({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-0 flex-1">
@@ -35,24 +41,33 @@ function sceneKey(scene: ReferenceTemplateSceneAdaptationDraft): string {
   return `${scene.sceneNumber}-${scene.role}-${scene.timeRange}`
 }
 
-function joinOverlayText(values: string[]): string {
-  return values.map((value) => value.trim()).filter(Boolean).join('\n')
-}
-
 function formatTargetSceneNumbers(sceneNumbers: number[]): string {
-  if (sceneNumbers.length === 0) return '적용 씬 없음'
+  if (sceneNumbers.length === 0) return '없음'
   return sceneNumbers.map((sceneNumber) => `Scene ${sceneNumber}`).join(', ')
-}
-
-function splitOverlayText(value: string): string[] {
-  return value
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean)
 }
 
 function uniqueText(values: string[]): string[] {
   return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)))
+}
+
+function buildFixedOverlayItems(overlayDraft: FixedOverlayDraft): FixedOverlayDraftItem[] {
+  const itemCount = Math.max(
+    overlayDraft.referenceOverlayText.length,
+    overlayDraft.editableOverlayText.length
+  )
+
+  if (itemCount === 0) return []
+
+  return Array.from({ length: itemCount }, (_, index) => {
+    const referenceText = overlayDraft.referenceOverlayText[index] ?? ''
+    const editableText = overlayDraft.editableOverlayText[index] ?? referenceText
+
+    return {
+      referenceText,
+      editableText,
+      targetSceneNumbers: overlayDraft.targetSceneNumbers,
+    }
+  })
 }
 
 function buildFixedOverlayDraft(
@@ -173,6 +188,14 @@ function FixedOverlayCard({
   onSelect: () => void
   onChange: (value: string[]) => void
 }) {
+  const overlayItems = buildFixedOverlayItems(overlayDraft)
+
+  const handleItemChange = (itemIndex: number, value: string) => {
+    const nextOverlayText = [...overlayDraft.editableOverlayText]
+    nextOverlayText[itemIndex] = value
+    onChange(nextOverlayText)
+  }
+
   return (
     <article
       className={[
@@ -186,25 +209,38 @@ function FixedOverlayCard({
         <h3 className="font-18-md text-white">고정자막</h3>
         <span className="font-14-md text-highlight/90">(고정 노출)</span>
       </div>
-      <p className="mt-2 font-13-rg text-white/44">
-        적용 씬: {formatTargetSceneNumbers(overlayDraft.targetSceneNumbers)}
-      </p>
 
-      <div className="mt-4 opacity-55">
-        <p className="font-13-md text-white/50">레퍼런스 고정자막</p>
-        <p className="mt-1 whitespace-pre-wrap font-15-rg leading-6 text-white">
-          {overlayDraft.referenceOverlayText.length > 0
-            ? overlayDraft.referenceOverlayText.join(' / ')
-            : '레퍼런스 고정자막이 감지되지 않았습니다.'}
-        </p>
+      <div className="mt-4 space-y-5">
+        {overlayItems.length > 0 ? overlayItems.map((item, itemIndex) => (
+          <div
+            key={`${item.referenceText || item.editableText}-${itemIndex}`}
+            className={itemIndex > 0 ? 'border-t border-white/10 pt-5' : undefined}
+          >
+            <div className="opacity-55">
+              <p className="font-13-md text-white/50">레퍼런스 고정자막</p>
+              <p className="mt-1 whitespace-pre-wrap font-15-rg leading-6 text-white">
+                {item.referenceText || '레퍼런스 고정자막이 감지되지 않았습니다.'}
+              </p>
+            </div>
+            <p className="mt-2 font-12-rg leading-5 text-white/34">
+              적용 씬: {formatTargetSceneNumbers(item.targetSceneNumbers)}
+            </p>
+            <textarea
+              value={item.editableText}
+              onChange={(event) => handleItemChange(itemIndex, event.target.value)}
+              rows={2}
+              className="mt-3 w-full resize-y rounded-lg border border-white/14 bg-white/[0.035] px-4 py-3 font-16-rg leading-7 text-white outline-none transition-colors placeholder:text-white/30 focus:border-highlight/55 focus:bg-white/[0.055]"
+            />
+          </div>
+        )) : (
+          <div className="opacity-55">
+            <p className="font-13-md text-white/50">레퍼런스 고정자막</p>
+            <p className="mt-1 whitespace-pre-wrap font-15-rg leading-6 text-white">
+              레퍼런스 고정자막이 감지되지 않았습니다.
+            </p>
+          </div>
+        )}
       </div>
-
-      <textarea
-        value={joinOverlayText(overlayDraft.editableOverlayText)}
-        onChange={(event) => onChange(splitOverlayText(event.target.value))}
-        rows={Math.max(2, Math.min(6, overlayDraft.editableOverlayText.length + 1))}
-        className="mt-4 w-full resize-y rounded-lg border border-white/14 bg-white/[0.035] px-4 py-3 font-16-rg leading-7 text-white outline-none transition-colors placeholder:text-white/30 focus:border-highlight/55 focus:bg-white/[0.055]"
-      />
     </article>
   )
 }
