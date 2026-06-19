@@ -3,7 +3,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
-import type { ReferenceTemplateSceneAdaptationDraft } from '@/lib/types/domain'
+import type {
+  ReferenceTemplateSceneAdaptationDraft,
+  SceneTranscriptsResult,
+} from '@/lib/types/domain'
 import type { ReferenceTemplateDraft } from '@/lib/storage/referenceTemplateStorage'
 
 const SCROLL_AREA_CLASSNAME = 'h-full space-y-4 overflow-y-scroll pr-6 [scrollbar-color:rgba(255,255,255,0.45)_rgba(255,255,255,0.12)] [scrollbar-gutter:stable] [scrollbar-width:auto] [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-2 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-white/45 [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/12'
@@ -47,13 +50,35 @@ function uniqueText(values: string[]): string[] {
 }
 
 function buildFixedOverlayDraft(
-  scenes: ReferenceTemplateSceneAdaptationDraft[]
+  scenes: ReferenceTemplateSceneAdaptationDraft[],
+  sceneTranscripts: SceneTranscriptsResult | null
 ): FixedOverlayDraft | null {
   const scenesWithOverlay = scenes.filter((scene) => (
     scene.overlayText.length > 0 || scene.editableOverlayText.length > 0
   ))
 
-  if (scenesWithOverlay.length === 0) return null
+  if (scenesWithOverlay.length === 0) {
+    const transcriptScenesWithOverlay = sceneTranscripts?.scenes.filter((scene) => (
+      (scene.overlayText ?? []).length > 0
+    )) ?? []
+    const referenceOverlayText = uniqueText(
+      transcriptScenesWithOverlay.flatMap((scene) => scene.overlayText ?? [])
+    )
+
+    if (referenceOverlayText.length === 0) return null
+
+    const targetSceneNumbers = transcriptScenesWithOverlay
+      .map((scene) => scene.sceneNumber)
+      .filter((sceneNumber) => scenes.some((scene) => scene.sceneNumber === sceneNumber))
+
+    return {
+      referenceOverlayText,
+      editableOverlayText: referenceOverlayText,
+      targetSceneNumbers: targetSceneNumbers.length > 0
+        ? targetSceneNumbers
+        : scenes.map((scene) => scene.sceneNumber),
+    }
+  }
 
   const referenceOverlayText = uniqueText(
     scenesWithOverlay.flatMap((scene) => scene.overlayText)
@@ -269,6 +294,7 @@ function SceneNotePanel({
 
 export function ReferenceTemplateWorkspace({
   draft,
+  sceneTranscripts,
   errorMessage,
   isLoading = false,
   feedbackUrl,
@@ -277,6 +303,7 @@ export function ReferenceTemplateWorkspace({
   onSceneOverlayTextChange,
 }: {
   draft: ReferenceTemplateDraft | null
+  sceneTranscripts?: SceneTranscriptsResult | null
   errorMessage: string | null
   isLoading?: boolean
   feedbackUrl: string | null
@@ -286,7 +313,10 @@ export function ReferenceTemplateWorkspace({
 }) {
   const [selectedTarget, setSelectedTarget] = useState<SelectedDraftTarget>({ type: 'scene', sceneNumber: 0 })
   const scenes = draft?.sceneAdaptationDrafts ?? []
-  const overlayDraft = useMemo(() => buildFixedOverlayDraft(scenes), [scenes])
+  const overlayDraft = useMemo(
+    () => buildFixedOverlayDraft(scenes, sceneTranscripts ?? null),
+    [scenes, sceneTranscripts]
+  )
   const selectedScene = useMemo(
     () => {
       if (selectedTarget.type === 'overlay') return resolveInitialScene(scenes, null)

@@ -211,8 +211,18 @@ function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemp
   const referenceScript = normalizeFrameworkBody(parseString(value.referenceScript))
   const editableScript = normalizeFrameworkBody(parseString(value.editableScript) || referenceScript)
   const sceneCore = normalizeFrameworkBody(parseString(value.sceneCore))
-  const overlayText = parseStringArray(value.overlayText)
-  const editableOverlayText = parseStringArray(value.editableOverlayText)
+  const overlayText = parseStringArray(
+    value.overlayText
+    ?? value.overlay_text
+    ?? value.globalOverlayText
+    ?? value.global_overlay_text
+  )
+  const editableOverlayText = parseStringArray(
+    value.editableOverlayText
+    ?? value.editable_overlay_text
+    ?? value.finalOverlayText
+    ?? value.final_overlay_text
+  )
   if (!referenceScript && !sceneCore) return null
 
   return {

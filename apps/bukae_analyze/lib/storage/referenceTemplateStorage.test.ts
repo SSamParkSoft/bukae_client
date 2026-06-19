@@ -169,6 +169,39 @@ describe('referenceTemplateStorage', () => {
     expect(getStoredReferenceTemplateDraft('project-script-source')?.scriptSourceChoice).toBe('narration')
   })
 
+  it('restores snake case overlay fields from stored scene drafts', () => {
+    window.localStorage.setItem('bukae_analyze:reference-template:project-snake-overlay', JSON.stringify({
+      version: 1,
+      projectId: 'project-snake-overlay',
+      selectedCreationMode: 'reference_template',
+      scriptSourceChoice: 'subtitle',
+      preparationId: 'prep-snake',
+      status: 'completed',
+      result: null,
+      originalDisplayFramework: [],
+      sceneAdaptationDrafts: [{
+        sceneNumber: 1,
+        role: 'hook',
+        timeRange: '00:00 - 00:02',
+        sceneCore: '첫 반응 유도',
+        referenceScript: '산뜻하고 올리브영 같아',
+        editableScript: '산뜻하고 올리브영 같아',
+        overlay_text: ['여자친구 삐졌을 때 대처법'],
+        editable_overlay_text: ['여자친구 삐졌을 때 대처법'],
+      }],
+      aiSlots: [],
+      customSlots: [],
+      slotValues: {},
+      editHistory: [],
+      updatedAt: '2026-06-19T00:00:00.000Z',
+    }))
+
+    expect(getStoredReferenceTemplateDraft('project-snake-overlay')?.sceneAdaptationDrafts[0]).toMatchObject({
+      overlayText: ['여자친구 삐졌을 때 대처법'],
+      editableOverlayText: ['여자친구 삐졌을 때 대처법'],
+    })
+  })
+
   it('returns null script source choice for older stored drafts', () => {
     window.localStorage.setItem('bukae_analyze:reference-template:project-old-script-source', JSON.stringify({
       version: 1,
