@@ -2,6 +2,7 @@ import type {
   CreationMode,
   ReferenceTemplateAdaptedScene,
   ReferenceTemplateFinalScriptScene,
+  ReferenceTemplateFixedOverlayNote,
   ReferenceTemplateGenerationPayload,
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationResult,
@@ -204,6 +205,16 @@ function parseVisualReference(value: unknown): ReferenceTemplateVisualReference 
     pacingNote: parseString(record.pacingNote),
     avoidCopyingSpecifics: parseStringArray(record.avoidCopyingSpecifics),
   }
+}
+
+function parseFixedOverlayNote(value: unknown): ReferenceTemplateFixedOverlayNote | null {
+  if (!isRecord(value)) return null
+  const note = {
+    cardRole: parseString(value.cardRole ?? value.card_role),
+    editingGuidance: parseString(value.editingGuidance ?? value.editing_guidance),
+    sourceSpecificElements: parseStringArray(value.sourceSpecificElements ?? value.source_specific_elements),
+  }
+  return note.cardRole || note.editingGuidance || note.sourceSpecificElements.length > 0 ? note : null
 }
 
 function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemplateSceneAdaptationDraft | null {
@@ -840,6 +851,10 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
       ).map((block) => syncFrameworkBlockSlotIdsWithBody(block, visibleSlots)),
       sceneAdaptationDrafts: parseSceneAdaptationDrafts(
         (value.result as unknown as ReferenceTemplatePreparationResult).sceneAdaptationDrafts
+      ),
+      fixedOverlayNote: parseFixedOverlayNote(
+        (value.result as Record<string, unknown>).fixedOverlayNote
+        ?? (value.result as Record<string, unknown>).fixed_overlay_note
       ),
     }
     : null

@@ -10,6 +10,11 @@ describe('mapReferenceTemplatePreparation', () => {
       displayFramework: { scenes: [] },
       sourceMappings: [],
       generationContext: null,
+      fixedOverlayNote: {
+        cardRole: '고정자막 카드 역할',
+        editingGuidance: '전체 제목형 문구로 바꿔주세요.',
+        sourceSpecificElements: ['여자친구 삐졌을 때 대처법'],
+      },
       sceneAdaptationDrafts: [{
         sceneNumber: 1,
         role: 'hook',
@@ -44,6 +49,11 @@ describe('mapReferenceTemplatePreparation', () => {
       editableScript: '5만 2천원 나오셨습니다.',
       overlayText: ['여자친구 삐졌을 때 대처법'],
       editableOverlayText: ['여자친구 삐졌을 때 대처법'],
+    })
+    expect(preparation.result?.fixedOverlayNote).toEqual({
+      cardRole: '고정자막 카드 역할',
+      editingGuidance: '전체 제목형 문구로 바꿔주세요.',
+      sourceSpecificElements: ['여자친구 삐졌을 때 대처법'],
     })
   })
 

@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import type {
+  ReferenceTemplateFixedOverlayNote,
   ReferenceTemplateSceneAdaptationDraft,
   SceneTranscriptsResult,
 } from '@/lib/types/domain'
@@ -218,27 +219,35 @@ function NoteSection({
 function SceneNotePanel({
   scene,
   overlayDraft,
+  fixedOverlayNote,
   selectedTarget,
 }: {
   scene: ReferenceTemplateSceneAdaptationDraft | null
   overlayDraft: FixedOverlayDraft | null
+  fixedOverlayNote: ReferenceTemplateFixedOverlayNote | null
   selectedTarget: SelectedDraftTarget
 }) {
   if (selectedTarget.type === 'overlay' && overlayDraft) {
+    const sourceSpecificElements = fixedOverlayNote?.sourceSpecificElements.length
+      ? fixedOverlayNote.sourceSpecificElements
+      : overlayDraft.referenceOverlayText
+
     return (
       <>
         <NoteSection title="이 카드의 역할">
-          영상 전체 또는 여러 씬에 반복 노출되는 제목형 문구를 한 번에 수정하는 카드입니다.
+          {fixedOverlayNote?.cardRole
+            || '영상 전체 또는 여러 씬에 반복 노출되는 제목형 문구를 한 번에 수정하는 카드입니다.'}
         </NoteSection>
 
         <NoteSection title="수정 기준">
-          씬별 대사와 달리 상황 설명, 시리즈 제목, 고정 훅처럼 영상 전반에 유지될 문장으로 바꿔주세요.
+          {fixedOverlayNote?.editingGuidance
+            || '씬별 대사와 달리 상황 설명, 시리즈 제목, 고정 훅처럼 영상 전반에 유지될 문장으로 바꿔주세요.'}
         </NoteSection>
 
         <NoteSection title="바꿔야 할 원본 요소">
-          {overlayDraft.referenceOverlayText.length > 0 ? (
+          {sourceSpecificElements.length > 0 ? (
             <ul className="space-y-1">
-              {overlayDraft.referenceOverlayText.map((overlay) => (
+              {sourceSpecificElements.map((overlay) => (
                 <li key={overlay}>- {overlay}</li>
               ))}
             </ul>
@@ -404,6 +413,7 @@ export function ReferenceTemplateWorkspace({
                 <SceneNotePanel
                   scene={selectedScene}
                   overlayDraft={overlayDraft}
+                  fixedOverlayNote={draft?.result?.fixedOverlayNote ?? null}
                   selectedTarget={selectedTarget}
                 />
               )}

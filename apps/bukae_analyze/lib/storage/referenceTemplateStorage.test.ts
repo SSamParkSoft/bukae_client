@@ -92,6 +92,11 @@ describe('referenceTemplateStorage', () => {
         slots: [],
         sourceMappings: [],
         generationContext: { version: 'reference_template.v1' },
+        fixedOverlayNote: {
+          cardRole: '반복 노출되는 제목형 고정자막을 한 번에 바꾸는 카드입니다.',
+          editingGuidance: '새 영상 전체에 유지될 제목 문장으로 바꿉니다.',
+          sourceSpecificElements: ['여자친구 삐졌을 때 대처법'],
+        },
         sceneAdaptationDrafts: [{
           sceneNumber: 1,
           role: 'hook',
@@ -136,6 +141,11 @@ describe('referenceTemplateStorage', () => {
       referenceScript: '5만 2천원 나오셨습니다.',
       finalScript: '신발 수선비 5만원입니다.',
       overlayText: ['신발가게 진상 대처법'],
+    })
+    expect(getStoredReferenceTemplateDraft('project-scene')?.result?.fixedOverlayNote).toEqual({
+      cardRole: '반복 노출되는 제목형 고정자막을 한 번에 바꾸는 카드입니다.',
+      editingGuidance: '새 영상 전체에 유지될 제목 문장으로 바꿉니다.',
+      sourceSpecificElements: ['여자친구 삐졌을 때 대처법'],
     })
   })
 

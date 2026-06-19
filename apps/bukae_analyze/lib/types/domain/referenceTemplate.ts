@@ -106,10 +106,17 @@ export interface ReferenceTemplateAdaptedScene {
   visualReference: ReferenceTemplateVisualReference
 }
 
+export interface ReferenceTemplateFixedOverlayNote {
+  cardRole: string
+  editingGuidance: string
+  sourceSpecificElements: string[]
+}
+
 export interface ReferenceTemplatePreparationResult {
   displayFramework: ReferenceTemplateFrameworkBlock[]
   slots: ReferenceTemplateSlot[]
   sceneAdaptationDrafts?: ReferenceTemplateSceneAdaptationDraft[]
+  fixedOverlayNote?: ReferenceTemplateFixedOverlayNote | null
   sourceMappings: Record<string, unknown>[]
   generationContext: Record<string, unknown> | null
 }
