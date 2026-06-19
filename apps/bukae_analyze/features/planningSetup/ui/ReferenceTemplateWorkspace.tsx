@@ -32,6 +32,18 @@ function splitOverlayText(value: string): string[] {
     .filter(Boolean)
 }
 
+function resolveOverlayText(scene: ReferenceTemplateSceneAdaptationDraft): string[] {
+  const editableOverlayText = scene.editableOverlayText
+    .map((item) => item.trim())
+    .filter(Boolean)
+
+  if (editableOverlayText.length > 0) return editableOverlayText
+
+  return scene.overlayText
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
 function resolveInitialScene(
   scenes: ReferenceTemplateSceneAdaptationDraft[],
   selectedSceneNumber: number | null
@@ -148,6 +160,8 @@ function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraf
   }
 
   const sourceElements = scene.note.sourceSpecificElements
+  const overlayText = resolveOverlayText(scene)
+
   return (
     <>
       <NoteSection title="이 씬의 역할">
@@ -161,6 +175,16 @@ function SceneNotePanel({ scene }: { scene: ReferenceTemplateSceneAdaptationDraf
       <NoteSection title="내 영상에 적용할 때">
         {scene.note.adaptationGuidance || '내 영상 소재에 맞게 이 장면을 어떻게 바꿀지 정리 중입니다.'}
       </NoteSection>
+
+      {overlayText.length > 0 ? (
+        <NoteSection title="고정자막">
+          <ul className="space-y-1">
+            {overlayText.map((overlay) => (
+              <li key={overlay}>- {overlay}</li>
+            ))}
+          </ul>
+        </NoteSection>
+      ) : null}
 
       <NoteSection title="바꿔야 할 원본 요소">
         {sourceElements.length > 0 ? (
