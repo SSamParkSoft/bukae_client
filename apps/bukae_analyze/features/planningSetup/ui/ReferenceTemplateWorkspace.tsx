@@ -39,6 +39,11 @@ function joinOverlayText(values: string[]): string {
   return values.map((value) => value.trim()).filter(Boolean).join('\n')
 }
 
+function formatTargetSceneNumbers(sceneNumbers: number[]): string {
+  if (sceneNumbers.length === 0) return '적용 씬 없음'
+  return sceneNumbers.map((sceneNumber) => `Scene ${sceneNumber}`).join(', ')
+}
+
 function splitOverlayText(value: string): string[] {
   return value
     .split(/\r?\n/)
@@ -181,6 +186,9 @@ function FixedOverlayCard({
         <h3 className="font-18-md text-white">고정자막</h3>
         <span className="font-14-md text-highlight/90">(고정 노출)</span>
       </div>
+      <p className="mt-2 font-13-rg text-white/44">
+        적용 씬: {formatTargetSceneNumbers(overlayDraft.targetSceneNumbers)}
+      </p>
 
       <div className="mt-4 opacity-55">
         <p className="font-13-md text-white/50">레퍼런스 고정자막</p>
