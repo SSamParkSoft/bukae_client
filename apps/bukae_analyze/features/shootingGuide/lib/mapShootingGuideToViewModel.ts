@@ -159,7 +159,9 @@ export function mapShootingGuideToViewModel(
         description: scene.description,
         visualGuideItems: compactItems([
           toContentItem('화면/피사체', scene.visualSubject ?? scene.visualGuide),
+          toContentItem('샷 타입', scene.shotType),
           toContentItem('카메라', scene.cameraAction),
+          toContentItem('전환', scene.transition),
           toContentItem('필수 노출', scene.mustShow),
         ]),
         audioScriptItems: compactItems([

@@ -3,7 +3,7 @@ import { mapShootingGuideToViewModel } from './mapShootingGuideToViewModel'
 import type { ShootingGuide } from '@/lib/types/domain'
 
 describe('mapShootingGuideToViewModel', () => {
-  it('does not expose shot type or transition as separate visual guide items', () => {
+  it('rewrites shot type and hides generic transition placeholders', () => {
     const viewModel = mapShootingGuideToViewModel({
       scenes: [
         {
@@ -25,7 +25,12 @@ describe('mapShootingGuideToViewModel', () => {
 
     expect(viewModel.scenes[0]?.visualGuideItems.map((item) => item.label)).toEqual([
       '화면/피사체',
+      '샷 타입',
     ])
+    expect(viewModel.scenes[0]?.visualGuideItems[1]?.lines).toEqual([
+      '얼굴이나 표정이 읽히도록 가까운 거리에서 촬영',
+    ])
+    expect(viewModel.scenes[0]?.visualGuideItems.some((item) => item.label === '전환')).toBe(false)
     expect(viewModel.scenes[0]?.planningBasisItems).toEqual([])
   })
 
