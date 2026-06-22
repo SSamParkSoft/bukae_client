@@ -132,6 +132,7 @@ export function SceneTranscriptCard({ scene }: { scene: SceneTranscriptItemViewM
         <ScriptSourcePanel
           label="나레이션"
           value={narrationScript}
+          overlayText={scene.overlayText}
           emptyMessage="나레이션 소스가 탐색되지 않았어요"
           trailing={narrationBadge}
         />

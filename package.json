@@ -55,7 +55,9 @@
       "esbuild": "0.28.1",
       "protobufjs": ">=8.2.0",
       "postcss": ">=8.5.10",
-      "@protobufjs/utf8": "1.1.1"
+      "@protobufjs/utf8": "1.1.1",
+      "undici": "7.28.0",
+      "multer": "2.2.0"
     }
   }
 }

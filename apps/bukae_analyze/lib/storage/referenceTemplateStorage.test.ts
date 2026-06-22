@@ -9,6 +9,7 @@ import {
   subscribeReferenceTemplateDraftChanges,
   storeReferenceTemplatePreparation,
   undoLastReferenceTemplateDraftEdit,
+  updateReferenceTemplateSceneEditableOverlayText,
   updateReferenceTemplateSceneEditableScript,
 } from './referenceTemplateStorage'
 
@@ -91,6 +92,11 @@ describe('referenceTemplateStorage', () => {
         slots: [],
         sourceMappings: [],
         generationContext: { version: 'reference_template.v1' },
+        fixedOverlayNote: {
+          cardRole: '반복 노출되는 제목형 고정자막을 한 번에 바꾸는 카드입니다.',
+          editingGuidance: '새 영상 전체에 유지될 제목 문장으로 바꿉니다.',
+          sourceSpecificElements: ['여자친구 삐졌을 때 대처법'],
+        },
         sceneAdaptationDrafts: [{
           sceneNumber: 1,
           role: 'hook',
@@ -98,6 +104,8 @@ describe('referenceTemplateStorage', () => {
           sceneCore: '갈등 시작',
           referenceScript: '5만 2천원 나오셨습니다.',
           editableScript: '5만 2천원 나오셨습니다.',
+          overlayText: ['여자친구 삐졌을 때 대처법'],
+          editableOverlayText: ['여자친구 삐졌을 때 대처법'],
           note: {
             sceneRole: '갑질 시작',
             referenceDevice: '가격으로 갈등을 엽니다.',
@@ -119,6 +127,7 @@ describe('referenceTemplateStorage', () => {
     })
 
     updateReferenceTemplateSceneEditableScript('project-scene', 1, '신발 수선비 5만원입니다.')
+    updateReferenceTemplateSceneEditableOverlayText('project-scene', 1, ['신발가게 진상 대처법'])
     const payload = buildReferenceTemplateGenerationPayload(
       getStoredReferenceTemplateDraft('project-scene')
     )
@@ -131,6 +140,12 @@ describe('referenceTemplateStorage', () => {
       sceneCore: '갈등 시작',
       referenceScript: '5만 2천원 나오셨습니다.',
       finalScript: '신발 수선비 5만원입니다.',
+      overlayText: ['신발가게 진상 대처법'],
+    })
+    expect(getStoredReferenceTemplateDraft('project-scene')?.result?.fixedOverlayNote).toEqual({
+      cardRole: '반복 노출되는 제목형 고정자막을 한 번에 바꾸는 카드입니다.',
+      editingGuidance: '새 영상 전체에 유지될 제목 문장으로 바꿉니다.',
+      sourceSpecificElements: ['여자친구 삐졌을 때 대처법'],
     })
   })
 
@@ -162,6 +177,39 @@ describe('referenceTemplateStorage', () => {
     })
 
     expect(getStoredReferenceTemplateDraft('project-script-source')?.scriptSourceChoice).toBe('narration')
+  })
+
+  it('restores snake case overlay fields from stored scene drafts', () => {
+    window.localStorage.setItem('bukae_analyze:reference-template:project-snake-overlay', JSON.stringify({
+      version: 1,
+      projectId: 'project-snake-overlay',
+      selectedCreationMode: 'reference_template',
+      scriptSourceChoice: 'subtitle',
+      preparationId: 'prep-snake',
+      status: 'completed',
+      result: null,
+      originalDisplayFramework: [],
+      sceneAdaptationDrafts: [{
+        sceneNumber: 1,
+        role: 'hook',
+        timeRange: '00:00 - 00:02',
+        sceneCore: '첫 반응 유도',
+        referenceScript: '산뜻하고 올리브영 같아',
+        editableScript: '산뜻하고 올리브영 같아',
+        overlay_text: ['여자친구 삐졌을 때 대처법'],
+        editable_overlay_text: ['여자친구 삐졌을 때 대처법'],
+      }],
+      aiSlots: [],
+      customSlots: [],
+      slotValues: {},
+      editHistory: [],
+      updatedAt: '2026-06-19T00:00:00.000Z',
+    }))
+
+    expect(getStoredReferenceTemplateDraft('project-snake-overlay')?.sceneAdaptationDrafts[0]).toMatchObject({
+      overlayText: ['여자친구 삐졌을 때 대처법'],
+      editableOverlayText: ['여자친구 삐졌을 때 대처법'],
+    })
   })
 
   it('returns null script source choice for older stored drafts', () => {

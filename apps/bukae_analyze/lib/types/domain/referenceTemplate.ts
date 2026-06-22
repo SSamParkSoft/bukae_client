@@ -88,6 +88,8 @@ export interface ReferenceTemplateSceneAdaptationDraft {
   sceneCore: string
   referenceScript: string
   editableScript: string
+  overlayText: string[]
+  editableOverlayText: string[]
   note: ReferenceTemplateSceneNote
   visualReference: ReferenceTemplateVisualReference
 }
@@ -99,14 +101,22 @@ export interface ReferenceTemplateAdaptedScene {
   sceneCore: string
   referenceScript: string
   finalScript: string
+  overlayText: string[]
   note: ReferenceTemplateSceneNote
   visualReference: ReferenceTemplateVisualReference
+}
+
+export interface ReferenceTemplateFixedOverlayNote {
+  cardRole: string
+  editingGuidance: string
+  sourceSpecificElements: string[]
 }
 
 export interface ReferenceTemplatePreparationResult {
   displayFramework: ReferenceTemplateFrameworkBlock[]
   slots: ReferenceTemplateSlot[]
   sceneAdaptationDrafts?: ReferenceTemplateSceneAdaptationDraft[]
+  fixedOverlayNote?: ReferenceTemplateFixedOverlayNote | null
   sourceMappings: Record<string, unknown>[]
   generationContext: Record<string, unknown> | null
 }

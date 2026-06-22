@@ -171,11 +171,24 @@ function getSceneScriptLines(scene: ShootingGuideViewModel['scenes'][number]) {
     .filter(Boolean)
 }
 
+function getSceneFixedOverlayLines(scene: ShootingGuideViewModel['scenes'][number]) {
+  return scene.fixedOverlayItems
+    .flatMap((item) => item.lines)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
 function getSceneScriptMap(viewModel: ShootingGuideViewModel) {
   return new Map(
     viewModel.scenes.map((scene) => {
       const sceneNumber = getSceneNumberFromLabel(scene.sceneLabel)
-      return [sceneNumber ? `SCENE_${sceneNumber}` : scene.sceneLabel, getSceneScriptLines(scene)]
+      return [
+        sceneNumber ? `SCENE_${sceneNumber}` : scene.sceneLabel,
+        {
+          scriptLines: getSceneScriptLines(scene),
+          fixedOverlayLines: getSceneFixedOverlayLines(scene),
+        },
+      ]
     })
   )
 }
@@ -187,13 +200,28 @@ function buildAllScriptsSection(viewModel: ShootingGuideViewModel) {
     const scriptLines = getSceneScriptLines(scene)
     if (scriptLines.length === 0) return
     lines.push('', `### ${scene.sceneLabel} (${scene.durationLabel})`, ...scriptLines)
+
+    const fixedOverlayLines = getSceneFixedOverlayLines(scene)
+    if (fixedOverlayLines.length > 0) {
+      lines.push('', '**고정자막**', ...fixedOverlayLines)
+    }
   })
 
   return lines.join('\n')
 }
 
-function buildSceneScriptSection(headingLevel: number, scriptLines: string[]) {
-  return [`${'#'.repeat(headingLevel)} 스크립트`, ...scriptLines].join('\n')
+function buildSceneScriptSection(
+  headingLevel: number,
+  scriptLines: string[],
+  fixedOverlayLines: string[]
+) {
+  const lines = [`${'#'.repeat(headingLevel)} 스크립트`, ...scriptLines]
+
+  if (fixedOverlayLines.length > 0) {
+    lines.push('', `${'#'.repeat(headingLevel)} 고정자막`, ...fixedOverlayLines)
+  }
+
+  return lines.join('\n')
 }
 
 function replaceScriptSections(markdown: string, viewModel: ShootingGuideViewModel) {
@@ -222,9 +250,13 @@ function replaceScriptSections(markdown: string, viewModel: ShootingGuideViewMod
     }
 
     if (isScriptHeading) {
-      const scriptLines = currentSceneKey ? scriptByScene.get(currentSceneKey) : null
-      if (scriptLines && scriptLines.length > 0) {
-        kept.push(buildSceneScriptSection(heading[1].length, scriptLines))
+      const sceneScript = currentSceneKey ? scriptByScene.get(currentSceneKey) : null
+      if (sceneScript && sceneScript.scriptLines.length > 0) {
+        kept.push(buildSceneScriptSection(
+          heading[1].length,
+          sceneScript.scriptLines,
+          sceneScript.fixedOverlayLines
+        ))
         replaced = true
       } else if (!replaced) {
         kept.push(buildAllScriptsSection(viewModel))

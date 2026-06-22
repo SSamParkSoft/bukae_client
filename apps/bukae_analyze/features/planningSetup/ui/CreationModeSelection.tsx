@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Captions, ChevronDown, MicVocal, RotateCcw } from 'lucide-react'
 import type {
   ReferenceTemplateScriptSourceChoice,
+  SceneTranscriptItem,
   SceneTranscriptsResult,
 } from '@/lib/types/domain'
 import { getSceneScriptSourcePreviewText } from '../lib/scriptSourcePreview'
@@ -29,6 +30,33 @@ const SCRIPT_SOURCE_OPTIONS = [
 
 // TODO(reference_mood): 감성으로 만들기 플로우는 장기 보류 상태다.
 // `CreationMode`의 `reference_mood` 값은 추후 재개 가능성을 위해 삭제하지 않는다.
+
+function getOverlayText(scene: SceneTranscriptItem): string[] {
+  return (scene.overlayText ?? [])
+    .map((overlay) => overlay.trim())
+    .filter(Boolean)
+}
+
+function FixedOverlayBadges({ scene }: { scene: SceneTranscriptItem }) {
+  const overlayText = getOverlayText(scene)
+
+  if (overlayText.length === 0) return null
+
+  return (
+    <div className="mb-3 flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className="shrink-0 font-12-md text-white/45">고정자막:</span>
+      {overlayText.map((overlay) => (
+        <span
+          key={overlay}
+          className="max-w-full truncate rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-12-rg text-white/65"
+          title={overlay}
+        >
+          {overlay}
+        </span>
+      ))}
+    </div>
+  )
+}
 
 function ScenePreviewList({
   choice,
@@ -95,6 +123,7 @@ function ScenePreviewList({
                 {scene.sceneRole ?? scene.visualSummary}
               </p>
             ) : null}
+            <FixedOverlayBadges scene={scene} />
             <p className="font-15-rg leading-6 text-white/80">
               {previewText || `${sourceLabel} 내용이 확인되지 않았습니다.`}
             </p>

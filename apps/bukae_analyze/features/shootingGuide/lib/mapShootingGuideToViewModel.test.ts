@@ -59,4 +59,33 @@ describe('mapShootingGuideToViewModel', () => {
       },
     ])
   })
+
+  it('maps final reference template fixed overlays by scene', () => {
+    const viewModel = mapShootingGuideToViewModel({
+      scenes: [
+        {
+          sceneNumber: 1,
+          sceneName: 'reference_scene_1',
+          startTimeSec: 0,
+          endTimeSec: 2,
+          description: '도입',
+          visualGuide: '정면 클로즈업',
+          subtitleScript: '',
+          audioScript: '대사',
+          planningBasis: '상대 반응을 보여줍니다.',
+        },
+      ],
+    } satisfies ShootingGuide, {
+      finalOverlayScenesById: {
+        reference_scene_1: ['수정된 고정자막'],
+      },
+    })
+
+    expect(viewModel.scenes[0]?.fixedOverlayItems).toEqual([
+      {
+        label: '고정자막',
+        lines: ['수정된 고정자막'],
+      },
+    ])
+  })
 })

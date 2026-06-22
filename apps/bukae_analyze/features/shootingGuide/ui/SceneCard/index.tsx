@@ -23,7 +23,7 @@ function SceneCardHeader({
 
 interface SceneCardProps {
   scene: ShootingSceneViewModel
-  onScriptChange?: (sceneKey: string, script: string) => void
+  onScriptChange?: (sceneKey: string, script: string, fixedOverlayLines: string[]) => void
 }
 
 function getSceneScript(scene: ShootingSceneViewModel) {
@@ -33,27 +33,46 @@ function getSceneScript(scene: ShootingSceneViewModel) {
     .trim()
 }
 
+function getSceneFixedOverlayText(scene: ShootingSceneViewModel) {
+  return scene.fixedOverlayItems
+    .flatMap((item) => item.lines)
+    .join('\n')
+    .trim()
+}
+
+function splitFixedOverlayText(value: string) {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
 export function SceneCard({ scene, onScriptChange }: SceneCardProps) {
   const script = getSceneScript(scene)
+  const fixedOverlayText = getSceneFixedOverlayText(scene)
+  const hasFixedOverlay = scene.fixedOverlayItems.length > 0
   const [isEditingScript, setIsEditingScript] = useState(false)
   const [draftScript, setDraftScript] = useState(script)
+  const [draftFixedOverlayText, setDraftFixedOverlayText] = useState(fixedOverlayText)
 
   useEffect(() => {
     if (!isEditingScript) {
       setDraftScript(script)
+      setDraftFixedOverlayText(fixedOverlayText)
     }
-  }, [isEditingScript, script])
+  }, [fixedOverlayText, isEditingScript, script])
 
   const handleSaveScript = () => {
     const nextScript = draftScript.trim()
     if (nextScript) {
-      onScriptChange?.(scene.sceneKey, nextScript)
+      onScriptChange?.(scene.sceneKey, nextScript, splitFixedOverlayText(draftFixedOverlayText))
     }
     setIsEditingScript(false)
   }
 
   const handleCancelScript = () => {
     setDraftScript(script)
+    setDraftFixedOverlayText(fixedOverlayText)
     setIsEditingScript(false)
   }
 
@@ -113,16 +132,41 @@ export function SceneCard({ scene, onScriptChange }: SceneCardProps) {
               ) : null}
             </div>
             {isEditingScript ? (
-              <textarea
-                value={draftScript}
-                onChange={(event) => setDraftScript(event.target.value)}
-                rows={Math.max(3, Math.min(8, draftScript.split('\n').length + 1))}
-                className="min-h-[108px] w-full resize-y rounded-lg border border-highlight/35 bg-black/25 px-4 py-3 text-white outline-none transition-colors placeholder:text-white/35 focus:border-highlight/70"
-                style={{ fontSize: 'clamp(14px, 0.9vw, 16px)', lineHeight: 1.7 }}
-                aria-label="AI 추천 스크립트"
-              />
+              <div className="space-y-5">
+                <div>
+                  <p className="mb-2 text-highlight tracking-[-0.04em] leading-[1.6]" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
+                    스크립트
+                  </p>
+                  <textarea
+                    value={draftScript}
+                    onChange={(event) => setDraftScript(event.target.value)}
+                    rows={Math.max(3, Math.min(8, draftScript.split('\n').length + 1))}
+                    className="min-h-[108px] w-full resize-y rounded-lg border border-highlight/35 bg-black/25 px-4 py-3 text-white outline-none transition-colors placeholder:text-white/35 focus:border-highlight/70"
+                    style={{ fontSize: 'clamp(14px, 0.9vw, 16px)', lineHeight: 1.7 }}
+                    aria-label="AI 추천 스크립트"
+                  />
+                </div>
+                {hasFixedOverlay ? (
+                  <div>
+                    <p className="mb-2 text-highlight tracking-[-0.04em] leading-[1.6]" style={{ fontSize: 'clamp(14px, 0.9vw, 16px)' }}>
+                      고정자막
+                    </p>
+                    <textarea
+                      value={draftFixedOverlayText}
+                      onChange={(event) => setDraftFixedOverlayText(event.target.value)}
+                      rows={Math.max(2, Math.min(6, draftFixedOverlayText.split('\n').length + 1))}
+                      className="min-h-[82px] w-full resize-y rounded-lg border border-highlight/35 bg-black/25 px-4 py-3 text-white outline-none transition-colors placeholder:text-white/35 focus:border-highlight/70"
+                      style={{ fontSize: 'clamp(14px, 0.9vw, 16px)', lineHeight: 1.7 }}
+                      aria-label="고정자막"
+                    />
+                  </div>
+                ) : null}
+              </div>
             ) : (
-              <SceneContentItem title="" items={scene.audioScriptItems} />
+              <div className="space-y-5">
+                <SceneContentItem title="" items={scene.audioScriptItems} />
+                <SceneContentItem title="" items={scene.fixedOverlayItems} />
+              </div>
             )}
           </div>
         </div>

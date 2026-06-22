@@ -66,13 +66,21 @@ export function ShootingGuidePageClient({
     error,
     initialError,
   })
-  const finalScriptScenesById = useMemo(() => {
+  const referenceTemplateOverrides = useMemo(() => {
     if (!projectId) return {}
     const payload = buildReferenceTemplateGenerationPayload(getStoredReferenceTemplateDraft(projectId))
-
-    return Object.fromEntries(
+    const finalScriptScenesById: Record<string, string> = Object.fromEntries(
       (payload?.finalScriptScenes ?? []).map((scene) => [scene.sceneId, scene.script])
     )
+    const finalOverlayScenesById: Record<string, string[]> = {}
+
+    ;(payload?.adaptedScenes ?? []).forEach((scene) => {
+      const sceneId = `reference_scene_${scene.sceneNumber}`
+      finalScriptScenesById[sceneId] = scene.finalScript
+      finalOverlayScenesById[sceneId] = scene.overlayText
+    })
+
+    return { finalScriptScenesById, finalOverlayScenesById }
   }, [activeGenerationRequestId, projectId])
   const {
     pageError,
@@ -85,30 +93,39 @@ export function ShootingGuidePageClient({
     briefVersionId,
     storedGenerationRequestId,
     generation,
-    finalScriptScenesById,
+    finalScriptScenesById: referenceTemplateOverrides.finalScriptScenesById,
+    finalOverlayScenesById: referenceTemplateOverrides.finalOverlayScenesById,
     startError: activeGenerationStartError,
     timeoutError: activeGenerationPollingTimeoutError,
     pollingError: error,
   })
   const [scriptOverrides, setScriptOverrides] = useState<Record<string, string>>({})
+  const [fixedOverlayOverrides, setFixedOverlayOverrides] = useState<Record<string, string[]>>({})
   const generationFailureDetail = getGenerationFailureDetail(generation)
   const editableViewModel = useMemo<ShootingGuideViewModel | null>(() => {
     if (!viewModel) return null
 
     return {
       scenes: viewModel.scenes.map((scene) => {
-        const override = scriptOverrides[scene.sceneKey]
-        if (!override) return scene
+        const scriptOverride = scriptOverrides[scene.sceneKey]
+        const fixedOverlayOverride = fixedOverlayOverrides[scene.sceneKey]
+        if (!scriptOverride && fixedOverlayOverride === undefined) return scene
 
         return {
           ...scene,
-          audioScriptItems: [{ label: '스크립트', lines: [override] }],
+          audioScriptItems: scriptOverride
+            ? [{ label: '스크립트', lines: [scriptOverride] }]
+            : scene.audioScriptItems,
+          fixedOverlayItems: fixedOverlayOverride !== undefined
+            ? (fixedOverlayOverride.length > 0 ? [{ label: '고정자막', lines: fixedOverlayOverride }] : [])
+            : scene.fixedOverlayItems,
         }
       }),
     }
-  }, [scriptOverrides, viewModel])
+  }, [fixedOverlayOverrides, scriptOverrides, viewModel])
   useEffect(() => {
     setScriptOverrides({})
+    setFixedOverlayOverrides({})
   }, [activeGenerationRequestId])
   useEffect(() => {
     setDocumentViewModel(editableViewModel)
@@ -160,10 +177,14 @@ export function ShootingGuidePageClient({
             <SceneCard
               key={scene.sceneKey}
               scene={scene}
-              onScriptChange={(sceneKey, script) => {
+              onScriptChange={(sceneKey, script, fixedOverlayLines) => {
                 setScriptOverrides((prev) => ({
                   ...prev,
                   [sceneKey]: script,
+                }))
+                setFixedOverlayOverrides((prev) => ({
+                  ...prev,
+                  [sceneKey]: fixedOverlayLines,
                 }))
               }}
             />

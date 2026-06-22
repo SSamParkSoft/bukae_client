@@ -19,6 +19,9 @@ describe('buildShootingGuidePrintHtml', () => {
           audioScriptItems: [
             { label: '스크립트', lines: ['수정된 추천 스크립트'] },
           ],
+          fixedOverlayItems: [
+            { label: '고정자막', lines: ['수정된 고정자막'] },
+          ],
           subtitleScriptItems: [
             { label: '자막', lines: ['PDF에 따로 나오면 안 되는 자막'] },
           ],
@@ -76,6 +79,8 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(html).not.toContain('&lt;br&gt;')
     expect(html).toContain('스크립트')
     expect(html).toContain('수정된 추천 스크립트')
+    expect(html).toContain('고정자막')
+    expect(html).toContain('수정된 고정자막')
     expect(html).not.toContain('수정 전 원본 스크립트')
     expect(html).not.toContain('오디오 스크립트')
     expect(html).not.toContain('자막 스크립트')
@@ -107,6 +112,7 @@ describe('buildShootingGuidePrintHtml', () => {
             { label: '카메라', lines: ['핸드헬드'] },
           ],
           audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
           subtitleScriptItems: [],
           planningBasisItems: [],
         },
@@ -138,6 +144,7 @@ describe('buildShootingGuidePrintHtml', () => {
           description: '도입',
           visualGuideItems: [{ label: '카메라', lines: ['고정샷'] }],
           audioScriptItems: [{ label: '스크립트', lines: ['씬1 수정 스크립트'] }],
+          fixedOverlayItems: [{ label: '고정자막', lines: ['씬1 고정자막'] }],
           subtitleScriptItems: [],
           planningBasisItems: [],
         },
@@ -148,6 +155,7 @@ describe('buildShootingGuidePrintHtml', () => {
           description: '증명',
           visualGuideItems: [{ label: '카메라', lines: ['줌인'] }],
           audioScriptItems: [{ label: '스크립트', lines: ['씬2 수정 스크립트'] }],
+          fixedOverlayItems: [],
           subtitleScriptItems: [],
           planningBasisItems: [],
         },
@@ -176,6 +184,7 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(script1Index).toBeGreaterThan(scene1Index)
     expect(script1Index).toBeLessThan(scene2Index)
     expect(script2Index).toBeGreaterThan(scene2Index)
+    expect(html).toContain('씬1 고정자막')
     expect(html).not.toContain('씬1 원본 스크립트')
     expect(html).not.toContain('씬2 원본 스크립트')
   })

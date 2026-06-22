@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { ReferenceTemplateWorkspace } from '@/features/planningSetup/ui/ReferenceTemplateWorkspace'
 import { useReferenceTemplatePreparation } from '@/features/planningSetup/hooks/state/useReferenceTemplatePreparation'
+import { usePlanningSetupSceneTranscripts } from '@/features/planningSetup/hooks/state/usePlanningSetupSceneTranscripts'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
 import { useFeedbackUrl } from '@/lib/hooks/useFeedbackUrl'
@@ -14,6 +15,7 @@ export function ReferenceTemplateAiPlanningView({
   projectId: string
 }) {
   const referenceTemplate = useReferenceTemplatePreparation(projectId)
+  const sceneTranscriptState = usePlanningSetupSceneTranscripts(projectId)
   const { startPreparation } = referenceTemplate
   const setNavigationState = useAiPlanningStore((state) => state.setNavigationState)
   const router = useRouter()
@@ -59,6 +61,7 @@ export function ReferenceTemplateAiPlanningView({
   return (
     <ReferenceTemplateWorkspace
       draft={referenceTemplate.draft}
+      sceneTranscripts={sceneTranscriptState.sceneTranscripts}
       errorMessage={referenceTemplate.errorMessage}
       isLoading={shouldShowTemplateLoading}
       feedbackUrl={feedbackUrl}
@@ -67,6 +70,7 @@ export function ReferenceTemplateAiPlanningView({
         router.push('/')
       }}
       onSceneScriptChange={referenceTemplate.updateSceneEditableScript}
+      onSceneOverlayTextChange={referenceTemplate.updateSceneEditableOverlayText}
     />
   )
 }

@@ -2,6 +2,7 @@ import type {
   CreationMode,
   ReferenceTemplateAdaptedScene,
   ReferenceTemplateFinalScriptScene,
+  ReferenceTemplateFixedOverlayNote,
   ReferenceTemplateGenerationPayload,
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationResult,
@@ -206,11 +207,33 @@ function parseVisualReference(value: unknown): ReferenceTemplateVisualReference 
   }
 }
 
+function parseFixedOverlayNote(value: unknown): ReferenceTemplateFixedOverlayNote | null {
+  if (!isRecord(value)) return null
+  const note = {
+    cardRole: parseString(value.cardRole ?? value.card_role),
+    editingGuidance: parseString(value.editingGuidance ?? value.editing_guidance),
+    sourceSpecificElements: parseStringArray(value.sourceSpecificElements ?? value.source_specific_elements),
+  }
+  return note.cardRole || note.editingGuidance || note.sourceSpecificElements.length > 0 ? note : null
+}
+
 function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemplateSceneAdaptationDraft | null {
   if (!isRecord(value)) return null
   const referenceScript = normalizeFrameworkBody(parseString(value.referenceScript))
   const editableScript = normalizeFrameworkBody(parseString(value.editableScript) || referenceScript)
   const sceneCore = normalizeFrameworkBody(parseString(value.sceneCore))
+  const overlayText = parseStringArray(
+    value.overlayText
+    ?? value.overlay_text
+    ?? value.globalOverlayText
+    ?? value.global_overlay_text
+  )
+  const editableOverlayText = parseStringArray(
+    value.editableOverlayText
+    ?? value.editable_overlay_text
+    ?? value.finalOverlayText
+    ?? value.final_overlay_text
+  )
   if (!referenceScript && !sceneCore) return null
 
   return {
@@ -220,6 +243,8 @@ function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemp
     sceneCore,
     referenceScript,
     editableScript,
+    overlayText,
+    editableOverlayText: editableOverlayText.length > 0 ? editableOverlayText : overlayText,
     note: parseSceneNote(value.note),
     visualReference: parseVisualReference(value.visualReference),
   }
@@ -827,6 +852,10 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
       sceneAdaptationDrafts: parseSceneAdaptationDrafts(
         (value.result as unknown as ReferenceTemplatePreparationResult).sceneAdaptationDrafts
       ),
+      fixedOverlayNote: parseFixedOverlayNote(
+        (value.result as Record<string, unknown>).fixedOverlayNote
+        ?? (value.result as Record<string, unknown>).fixed_overlay_note
+      ),
     }
     : null
   const originalDisplayFramework = parseDisplayFramework(value.originalDisplayFramework)
@@ -853,6 +882,7 @@ function parseDraft(value: unknown, projectId: string): ReferenceTemplateDraft |
         return {
           ...(sourceScene ?? scene),
           editableScript: scene.editableScript,
+          editableOverlayText: scene.editableOverlayText,
         }
       }),
     originalDisplayFramework: originalDisplayFramework.length > 0
@@ -969,6 +999,23 @@ export function updateReferenceTemplateSceneEditableScript(
   const sceneAdaptationDrafts = current.sceneAdaptationDrafts.map((scene) => (
     scene.sceneNumber === sceneNumber
       ? { ...scene, editableScript }
+      : scene
+  ))
+
+  return patchStoredReferenceTemplateDraft(projectId, { sceneAdaptationDrafts })
+}
+
+export function updateReferenceTemplateSceneEditableOverlayText(
+  projectId: string,
+  sceneNumber: number,
+  editableOverlayText: string[]
+): ReferenceTemplateDraft | null {
+  const current = getStoredReferenceTemplateDraft(projectId)
+  if (!current) return null
+  const normalizedOverlayText = editableOverlayText.map((item) => item.trim()).filter(Boolean)
+  const sceneAdaptationDrafts = current.sceneAdaptationDrafts.map((scene) => (
+    scene.sceneNumber === sceneNumber
+      ? { ...scene, editableOverlayText: normalizedOverlayText }
       : scene
   ))
 
@@ -1296,6 +1343,7 @@ function buildReferenceTemplateAdaptedScenes(
     sceneCore: scene.sceneCore,
     referenceScript: scene.referenceScript,
     finalScript: scene.editableScript,
+    overlayText: scene.editableOverlayText,
     note: scene.note,
     visualReference: scene.visualReference,
   }))

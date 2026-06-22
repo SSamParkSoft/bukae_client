@@ -1,5 +1,6 @@
 import type { ReferenceTemplatePreparationResponseDto } from '@/lib/types/api/referenceTemplate'
 import type {
+  ReferenceTemplateFixedOverlayNote,
   ReferenceTemplateFrameworkBlock,
   ReferenceTemplatePreparation,
   ReferenceTemplatePreparationStatus,
@@ -120,6 +121,21 @@ function readStringArray(value: unknown): string[] {
     : []
 }
 
+function mapFixedOverlayNote(value: unknown): ReferenceTemplateFixedOverlayNote | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return null
+  }
+
+  const record = value as Record<string, unknown>
+  const note = {
+    cardRole: readString(record, ['cardRole', 'card_role']),
+    editingGuidance: readString(record, ['editingGuidance', 'editing_guidance']),
+    sourceSpecificElements: readStringArray(record.sourceSpecificElements ?? record.source_specific_elements),
+  }
+
+  return note.cardRole || note.editingGuidance || note.sourceSpecificElements.length > 0 ? note : null
+}
+
 function readNumber(record: Record<string, unknown>, keys: string[], fallback: number): number {
   for (const key of keys) {
     const value = record[key]
@@ -195,6 +211,18 @@ function mapSceneAdaptationDraft(
     'finalScript',
     'final_script',
   ], referenceScript))
+  const overlayText = readStringArray(
+    scene.overlayText
+    ?? scene.overlay_text
+    ?? scene.globalOverlayText
+    ?? scene.global_overlay_text
+  )
+  const editableOverlayText = readStringArray(
+    scene.editableOverlayText
+    ?? scene.editable_overlay_text
+    ?? scene.finalOverlayText
+    ?? scene.final_overlay_text
+  )
 
   return {
     sceneNumber: readNumber(scene, ['sceneNumber', 'scene_number'], index + 1),
@@ -203,6 +231,8 @@ function mapSceneAdaptationDraft(
     sceneCore: readString(scene, ['sceneCore', 'scene_core', 'scenePoint', 'scene_point', 'summary']),
     referenceScript,
     editableScript: editableScript || referenceScript,
+    overlayText,
+    editableOverlayText: editableOverlayText.length > 0 ? editableOverlayText : overlayText,
     note: mapSceneNote(readNestedRecord(scene, ['note', 'sceneNote', 'scene_note'])),
     visualReference: mapVisualReference(readNestedRecord(scene, ['visualReference', 'visual_reference'])),
   }
@@ -332,6 +362,7 @@ export function mapReferenceTemplatePreparation(
   const sceneAdaptationDrafts = mapSceneAdaptationDrafts(
     dto.sceneAdaptationDrafts ?? dto.scene_adaptation_drafts
   )
+  const fixedOverlayNote = mapFixedOverlayNote(dto.fixedOverlayNote ?? dto.fixed_overlay_note)
   const sourceMappings = dto.sourceMappings ?? dto.source_mappings ?? []
   const slots = filterSlotsForDisplayFramework(
     readRecordArray(dto.slots).map(mapSlot),
@@ -346,11 +377,12 @@ export function mapReferenceTemplatePreparation(
     benchmarkAnalysisId: dto.benchmarkAnalysisId ?? dto.benchmark_analysis_id ?? null,
     createdAt: parseOptionalDate(dto.createdAt ?? dto.created_at),
     updatedAt: parseOptionalDate(dto.updatedAt ?? dto.updated_at),
-    result: displayFramework.length > 0 || slots.length > 0 || sceneAdaptationDrafts.length > 0
+    result: displayFramework.length > 0 || slots.length > 0 || sceneAdaptationDrafts.length > 0 || fixedOverlayNote
       ? {
         displayFramework,
         slots,
         sceneAdaptationDrafts,
+        fixedOverlayNote,
         sourceMappings,
         generationContext: dto.generationContext ?? dto.generation_context ?? null,
       }

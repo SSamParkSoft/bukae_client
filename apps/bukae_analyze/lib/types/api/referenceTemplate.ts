@@ -35,6 +35,8 @@ export const ReferenceTemplatePreparationResponseSchema = z
     scene_adaptation_drafts: z.array(z.record(z.string(), z.unknown())).optional(),
     adaptedScenes: z.array(z.record(z.string(), z.unknown())).optional(),
     adapted_scenes: z.array(z.record(z.string(), z.unknown())).optional(),
+    fixedOverlayNote: z.record(z.string(), z.unknown()).nullable().optional(),
+    fixed_overlay_note: z.record(z.string(), z.unknown()).nullable().optional(),
     generationContext: z.record(z.string(), z.unknown()).nullable().optional(),
     generation_context: z.record(z.string(), z.unknown()).nullable().optional(),
     createdAt: z.string().nullable().optional(),

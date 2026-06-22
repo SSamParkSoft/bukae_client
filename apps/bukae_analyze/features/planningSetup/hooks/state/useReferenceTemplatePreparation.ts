@@ -15,6 +15,7 @@ import {
   storeReferenceTemplatePreparation,
   type ReferenceTemplateDraft,
   undoLastReferenceTemplateDraftEdit,
+  updateReferenceTemplateSceneEditableOverlayText,
   updateReferenceTemplateSceneEditableScript,
 } from '@/lib/storage/referenceTemplateStorage'
 import { clearStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
@@ -170,6 +171,12 @@ export function useReferenceTemplatePreparation(projectId: string) {
     if (nextDraft) setDraft(nextDraft)
   }, [projectId])
 
+  const updateSceneEditableOverlayText = useCallback((sceneNumber: number, value: string[]) => {
+    const nextDraft = updateReferenceTemplateSceneEditableOverlayText(projectId, sceneNumber, value)
+    clearStoredGenerationRequestId(projectId)
+    if (nextDraft) setDraft(nextDraft)
+  }, [projectId])
+
   return useMemo(() => ({
     draft,
     errorMessage,
@@ -184,6 +191,7 @@ export function useReferenceTemplatePreparation(projectId: string) {
     resetEdits,
     updateSlotValue,
     updateSceneEditableScript,
+    updateSceneEditableOverlayText,
   }), [
     addCustomSlotFromSelectedText,
     draft,
@@ -196,5 +204,6 @@ export function useReferenceTemplatePreparation(projectId: string) {
     undoLastEdit,
     updateSlotValue,
     updateSceneEditableScript,
+    updateSceneEditableOverlayText,
   ])
 }
