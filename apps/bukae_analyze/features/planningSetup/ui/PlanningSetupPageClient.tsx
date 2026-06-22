@@ -6,7 +6,6 @@ import type { PlanningSetupAnswers } from '@/lib/types/domain'
 import { usePlanningSetupForm } from '@/features/planningSetup/hooks/form/usePlanningSetupForm'
 import { createPlanningSetupViewModel } from '@/features/planningSetup/lib/createPlanningSetupViewModel'
 import { usePlanningStore } from '@/store/usePlanningStore'
-import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { CategoryQuestion } from './CategoryQuestion'
 import { CreationModeSelection } from './CreationModeSelection'
 import { CoreMaterialQuestion } from './CoreMaterialQuestion'
@@ -89,11 +88,6 @@ export function PlanningSetupPageClient({
         </div>
       ) : null}
 
-      <AnalysisLoadingOverlay
-        visible={referenceTemplate.isPreparing}
-        label="레퍼런스 템플릿을 준비하고 있어요"
-        stageLabel="자막 흐름과 씬 구성을 템플릿으로 정리하는 중입니다."
-      />
     </div>
   )
 }

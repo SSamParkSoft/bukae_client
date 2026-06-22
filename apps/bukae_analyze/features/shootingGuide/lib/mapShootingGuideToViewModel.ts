@@ -40,6 +40,29 @@ function formatSentenceBreaks(value: string): string[] {
   return lines.length > 0 ? lines : [trimmed]
 }
 
+function isGenericReferencePlaceholder(value: string): boolean {
+  return [
+    '레퍼런스 scene 순서 유지',
+    '레퍼런스 scene 역할 유지',
+    '레퍼런스와 같은 장면 감정 유지',
+    '레퍼런스 자막 흐름 유지',
+    '레퍼런스 구도 유지',
+    '레퍼런스 움직임 유지',
+  ].includes(value.trim())
+}
+
+function replaceShotJargon(value: string): string {
+  return value
+    .replace(/익스트림\s*클로즈\s*업|익스트림\s*클로즈업/gi, '대상의 아주 작은 디테일까지 크게 보이게 촬영')
+    .replace(/클로즈\s*업|클로즈업/gi, '얼굴이나 표정이 읽히도록 가까운 거리에서 촬영')
+    .replace(/바스트\s*샷|바스트샷/gi, '가슴 위까지 보이게 촬영')
+    .replace(/웨이스트\s*샷|웨이스트샷/gi, '허리 위까지 보이게 촬영')
+    .replace(/미디엄\s*클로즈\s*업|미디엄\s*클로즈업/gi, '상반신과 표정이 함께 보이도록 촬영')
+    .replace(/미디엄\s*샷|미디엄샷/gi, '상반신과 주변 상황이 함께 보이도록 촬영')
+    .replace(/풀\s*샷|풀샷|와이드\s*샷|와이드샷/gi, '인물 전체와 주변 공간이 함께 보이도록 넓게 촬영')
+    .replace(/디테일\s*샷|디테일샷/gi, '손동작이나 대상의 디테일이 보이도록 가까이 촬영')
+}
+
 function toContentItem(
   label: string,
   value: string | string[] | undefined
@@ -47,16 +70,19 @@ function toContentItem(
   if (Array.isArray(value)) {
     const lines = value
       .flatMap(formatSentenceBreaks)
+      .filter((line) => !isGenericReferencePlaceholder(line))
       .filter(Boolean)
 
     return lines.length > 0 ? { label, lines } : null
   }
 
-  if (!value?.trim()) return null
+  if (!value?.trim() || isGenericReferencePlaceholder(value)) return null
+  const lines = formatSentenceBreaks(value).filter((line) => !isGenericReferencePlaceholder(line))
+  if (lines.length === 0) return null
 
   return {
     label,
-    lines: formatSentenceBreaks(value),
+    lines: lines.map(replaceShotJargon),
   }
 }
 
@@ -133,9 +159,7 @@ export function mapShootingGuideToViewModel(
         description: scene.description,
         visualGuideItems: compactItems([
           toContentItem('화면/피사체', scene.visualSubject ?? scene.visualGuide),
-          toContentItem('샷 타입', scene.shotType),
           toContentItem('카메라', scene.cameraAction),
-          toContentItem('전환', scene.transition),
           toContentItem('필수 노출', scene.mustShow),
         ]),
         audioScriptItems: compactItems([
@@ -156,8 +180,8 @@ export function mapShootingGuideToViewModel(
         planningBasisItems: compactItems([
           (() => {
             const raw = scene.directorNote ?? scene.planningBasis
-            if (!raw?.trim()) return null
-            return { label: 'AI 디렉팅', lines: formatDirectorNote(raw), withBullet: true, withLeading: true }
+            if (!raw?.trim() || isGenericReferencePlaceholder(raw)) return null
+            return { label: 'AI 디렉팅', lines: formatDirectorNote(raw).map(replaceShotJargon), withBullet: true, withLeading: true }
           })(),
           toContentItem('감정 목표', scene.emotionTarget),
           toContentItem('증거 요구사항', scene.proofRequirement),
