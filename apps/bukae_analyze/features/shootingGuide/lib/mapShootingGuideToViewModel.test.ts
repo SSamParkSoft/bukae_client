@@ -3,6 +3,57 @@ import { mapShootingGuideToViewModel } from './mapShootingGuideToViewModel'
 import type { ShootingGuide } from '@/lib/types/domain'
 
 describe('mapShootingGuideToViewModel', () => {
+  it('does not expose shot type or transition as separate visual guide items', () => {
+    const viewModel = mapShootingGuideToViewModel({
+      scenes: [
+        {
+          sceneNumber: 1,
+          sceneName: 'reference_scene_1',
+          startTimeSec: 0,
+          endTimeSec: 2,
+          description: '도입',
+          visualGuide: '인물 상반신',
+          shotType: '클로즈업',
+          transition: '레퍼런스 scene 순서 유지',
+          subtitleScript: '',
+          audioScript: '대사',
+          planningBasis: '레퍼런스 scene 순서 유지',
+          emotionTarget: '레퍼런스와 같은 장면 감정 유지',
+        },
+      ],
+    } satisfies ShootingGuide)
+
+    expect(viewModel.scenes[0]?.visualGuideItems.map((item) => item.label)).toEqual([
+      '화면/피사체',
+    ])
+    expect(viewModel.scenes[0]?.planningBasisItems).toEqual([])
+  })
+
+  it('rewrites shot jargon inside AI directing text', () => {
+    const viewModel = mapShootingGuideToViewModel({
+      scenes: [
+        {
+          sceneNumber: 1,
+          sceneName: 'reference_scene_1',
+          startTimeSec: 0,
+          endTimeSec: 2,
+          description: '도입',
+          visualGuide: '인물',
+          subtitleScript: '',
+          audioScript: '대사',
+          planningBasis: '촬영 지시',
+          directorNote: '바스트 샷으로 시작하고 다음 컷은 풀샷으로 공간을 보여주세요.',
+        },
+      ],
+    } satisfies ShootingGuide)
+
+    const lines = viewModel.scenes[0]?.planningBasisItems[0]?.lines ?? []
+    expect(lines.join(' ')).toContain('가슴 위까지 보이게 촬영')
+    expect(lines.join(' ')).toContain('인물 전체와 주변 공간이 함께 보이도록 넓게 촬영')
+    expect(lines.join(' ')).not.toContain('바스트 샷')
+    expect(lines.join(' ')).not.toContain('풀샷')
+  })
+
   it('uses audioScript when audioNarration is an empty string', () => {
     const viewModel = mapShootingGuideToViewModel({
       scenes: [
