@@ -3,7 +3,7 @@ import { mapShootingGuideToViewModel } from './mapShootingGuideToViewModel'
 import type { ShootingGuide } from '@/lib/types/domain'
 
 describe('mapShootingGuideToViewModel', () => {
-  it('rewrites shot type and hides generic transition placeholders', () => {
+  it('preserves shot type and transition labels without display-layer rewriting', () => {
     const viewModel = mapShootingGuideToViewModel({
       scenes: [
         {
@@ -13,8 +13,8 @@ describe('mapShootingGuideToViewModel', () => {
           endTimeSec: 2,
           description: '도입',
           visualGuide: '인물 상반신',
-          shotType: '클로즈업',
-          transition: '레퍼런스 scene 순서 유지',
+          shotType: '방문자가 음식 전체와 매장 분위기를 함께 볼 수 있게 촬영',
+          transition: '바로 다음 장면으로 전환',
           subtitleScript: '',
           audioScript: '대사',
           planningBasis: '레퍼런스 scene 순서 유지',
@@ -26,15 +26,16 @@ describe('mapShootingGuideToViewModel', () => {
     expect(viewModel.scenes[0]?.visualGuideItems.map((item) => item.label)).toEqual([
       '화면/피사체',
       '샷 타입',
+      '전환',
     ])
     expect(viewModel.scenes[0]?.visualGuideItems[1]?.lines).toEqual([
-      '얼굴이나 표정이 읽히도록 가까운 거리에서 촬영',
+      '방문자가 음식 전체와 매장 분위기를 함께 볼 수 있게 촬영',
     ])
-    expect(viewModel.scenes[0]?.visualGuideItems.some((item) => item.label === '전환')).toBe(false)
+    expect(viewModel.scenes[0]?.visualGuideItems[2]?.lines).toEqual(['바로 다음 장면으로 전환'])
     expect(viewModel.scenes[0]?.planningBasisItems).toEqual([])
   })
 
-  it('rewrites shot jargon inside AI directing text', () => {
+  it('does not rewrite AI directing text in the display layer', () => {
     const viewModel = mapShootingGuideToViewModel({
       scenes: [
         {
@@ -47,16 +48,13 @@ describe('mapShootingGuideToViewModel', () => {
           subtitleScript: '',
           audioScript: '대사',
           planningBasis: '촬영 지시',
-          directorNote: '바스트 샷으로 시작하고 다음 컷은 풀샷으로 공간을 보여주세요.',
+          directorNote: '방문자가 음식 전체와 매장 분위기를 함께 볼 수 있게 촬영하세요.',
         },
       ],
     } satisfies ShootingGuide)
 
     const lines = viewModel.scenes[0]?.planningBasisItems[0]?.lines ?? []
-    expect(lines.join(' ')).toContain('가슴 위까지 보이게 촬영')
-    expect(lines.join(' ')).toContain('인물 전체와 주변 공간이 함께 보이도록 넓게 촬영')
-    expect(lines.join(' ')).not.toContain('바스트 샷')
-    expect(lines.join(' ')).not.toContain('풀샷')
+    expect(lines).toEqual(['방문자가 음식 전체와 매장 분위기를 함께 볼 수 있게 촬영하세요.'])
   })
 
   it('uses audioScript when audioNarration is an empty string', () => {
