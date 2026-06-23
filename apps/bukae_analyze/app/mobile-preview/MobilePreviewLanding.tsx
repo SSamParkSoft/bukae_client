@@ -5,7 +5,7 @@ import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowDown, ArrowRight, ChevronDown, Frown } from 'lucide-react'
+import { ArrowDown, Captions, CheckCircle2, ChevronDown, Frown, Mic2 } from 'lucide-react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -81,6 +81,24 @@ const painPoints = [
   '레퍼런스 영상을 분석하려면 해외 서비스를 이용해야하는데 한국만의 감성을 이해 못하는거 같아요.',
   '다른 서비스를 사용해서 스크립트 추출해봤는데 정작 중요한 부분을 놓치곤 합니다.',
   '레퍼런스 영상을 분석해서 나만의 기획안과 촬영 가이드를 만들고 싶은데 시작이 어렵습니다.',
+]
+
+const solutionPoints = [
+  {
+    title: '자막 따로',
+    description: '화면에 보이는 문구를 영상 흐름과 분리해서 읽어요.',
+    Icon: Captions,
+  },
+  {
+    title: '나레이션 따로',
+    description: '말로 전달된 문장을 별도로 추출해 장면별 의미를 잡아요.',
+    Icon: Mic2,
+  },
+  {
+    title: '장면별 매칭',
+    description: '자막과 나레이션을 같은 장면 안에서 다시 맞춰 기획 흐름으로 정리해요.',
+    Icon: CheckCircle2,
+  },
 ]
 
 const steps = [
@@ -717,6 +735,44 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         </section>
 
         <section
+          id="mobile-preview-solution"
+          data-mobile-preview-section
+          className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
+        >
+          <div className="reveal max-w-3xl">
+            <SectionLabel>Solution</SectionLabel>
+            <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
+              <span>자막과 나레이션을 따로 읽어</span>
+              <span>분석 정확도를 끌어올립니다</span>
+            </h2>
+            <p className="mt-4 max-w-3xl font-20-rg text-white/68">
+              화면 자막 OCR과 음성 나레이션을 분리 추출한 뒤, 장면 단위로 다시 맞춰 숏폼 기획 흐름으로 정리합니다.
+            </p>
+          </div>
+          <div className="reveal mt-10 rounded-lg border border-highlight/25 bg-highlight/10 p-6 backdrop-blur">
+            <p className="font-14-sm uppercase text-highlight/80">Extraction accuracy</p>
+            <div className="mt-3 flex items-end gap-3">
+              <strong className="text-[clamp(64px,18vw,112px)] font-semibold leading-none tracking-normal text-white">
+                90%
+              </strong>
+              <span className="pb-3 text-[clamp(28px,8vw,48px)] font-semibold leading-none text-highlight">+</span>
+            </div>
+            <p className="mt-4 max-w-2xl font-16-rg text-white/70">
+              자막과 나레이션을 하나로 뭉개지 않고 따로 추출해, 놓치기 쉬운 화면 문구와 말의 흐름을 함께 확인합니다.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {solutionPoints.map(({ title, description, Icon }) => (
+              <div key={title} className="step-card rounded-lg border border-white/10 bg-white/[0.05] p-5 backdrop-blur">
+                <Icon className="mb-4 h-5 w-5 text-highlight" aria-hidden="true" />
+                <h3 className="font-18-md text-white">{title}</h3>
+                <p className="mt-3 font-14-rg text-white/64">{description}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
           id="mobile-preview-how-it-works"
           data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
@@ -771,41 +827,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
                 }`}
               />
             ))}
-          </div>
-        </section>
-
-        <section
-          id="mobile-preview-reference-transfer"
-          data-mobile-preview-section
-          className="mx-auto grid min-h-[100svh] w-full max-w-6xl content-center gap-6 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-10"
-        >
-          <div className="reveal">
-            <SectionLabel>Reference transfer</SectionLabel>
-              <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
-                <span>레퍼런스의 흐름은 살리고,</span>
-                <span>주제는 내 콘텐츠로</span>
-              </h2>
-            <p className="mt-4 font-20-rg text-white/68">
-              좋은 영상의 구성을 참고해서 <br /> 나만의 영상을 만들어보세요.
-            </p>
-          </div>
-          <div className="reveal rounded-lg border border-white/10 bg-white/[0.06] p-5 backdrop-glass-strong">
-            <div className="grid gap-3">
-              <div className="rounded-lg border border-white/10 bg-brand/55 p-4">
-                <p className="font-12-rg text-white/45">레퍼런스</p>
-                <p className="mt-2 font-20-md text-white">특정 장소를 소개하는 영상</p>
-              </div>
-              <div className="flex justify-center text-highlight">
-                <ArrowRight className="h-6 w-6 rotate-90" aria-hidden="true" />
-              </div>
-              <div className="rounded-lg border border-highlight/30 bg-highlight/10 p-4">
-                <p className="font-12-rg text-highlight/70">내 영상</p>
-                <p className="mt-2 font-20-md text-white">내가 소개하고 싶은 다른 장소 또는 제품</p>
-              </div>
-            </div>
-            <p className="mt-5 font-14-rg text-white/62">
-              Bukae(부캐)는 주제, 맥락, 장면 흐름, 촬영 포인트를 새 콘텐츠에 맞게 다시 정리합니다.
-            </p>
           </div>
         </section>
 
