@@ -85,18 +85,18 @@ const painPoints = [
 
 const solutionPoints = [
   {
-    title: '자막·나레이션 분리',
-    description: '화면 문구와 말로 전달된 문장을 따로 추출해 중요한 흐름을 놓치지 않아요.',
-    Icon: Captions,
-  },
-  {
     title: '한국형 쇼츠 분석',
     description: '국내 숏폼의 말투, 자막 호흡, 장면 전환 감각을 기준으로 분석해요.',
     Icon: Sparkles,
   },
   {
-    title: '장면별 매칭',
-    description: '자막과 나레이션을 같은 장면 안에서 다시 맞춰 기획 흐름으로 정리해요.',
+    title: '자막·나레이션 분리',
+    description: '자막과 나레이션을 따로 추출해서, 말보다 자막이 중심인 영상도 문제없이 분석해요.',
+    Icon: Captions,
+  },
+  {
+    title: '내 영상으로 전환',
+    description: '레퍼런스 분석부터 내 주제에 맞는 기획안과 촬영 가이드로 바꾸는 과정까지 이어가요.',
     Icon: CheckCircle2,
   },
 ]
