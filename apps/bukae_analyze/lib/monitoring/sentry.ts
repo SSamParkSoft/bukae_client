@@ -35,6 +35,50 @@ function getErrorRecord(error: unknown): Record<string, unknown> | null {
     : null
 }
 
+function parseErrorBody(error: unknown): Record<string, unknown> | null {
+  const body = getErrorRecord(error)?.body
+  if (typeof body !== 'string' || !body.trim()) return null
+
+  try {
+    const parsed = JSON.parse(body) as unknown
+    return parsed && typeof parsed === 'object'
+      ? parsed as Record<string, unknown>
+      : null
+  } catch {
+    return null
+  }
+}
+
+function readString(record: Record<string, unknown> | null, key: string): string | undefined {
+  const value = record?.[key]
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+function getApiErrorContext(error: unknown): Record<string, unknown> {
+  const record = getErrorRecord(error)
+  const body = parseErrorBody(error)
+  const status = getErrorStatus(error)
+  const errorCode =
+    readString(body, 'errorCode') ??
+    readString(body, 'code') ??
+    readString(record, 'errorCode')
+  const traceId =
+    readString(body, 'traceId') ??
+    readString(body, 'trace_id') ??
+    readString(record, 'traceId')
+
+  return {
+    status,
+    label: readString(record, 'label'),
+    errorCode,
+    traceId,
+    responseMessage:
+      readString(body, 'message') ??
+      readString(body, 'error') ??
+      readString(record, 'message'),
+  }
+}
+
 export function getErrorStatus(error: unknown): number | undefined {
   const record = getErrorRecord(error)
   const status = record?.status
@@ -72,10 +116,18 @@ export function captureAppError(
     scope.setTag('operation', operation)
     scope.setTag('error_kind', errorKind)
 
+    const apiErrorContext = getApiErrorContext(error)
+    if (apiErrorContext.status) scope.setTag('http_status', String(apiErrorContext.status))
+    if (apiErrorContext.errorCode) scope.setTag('error_code', String(apiErrorContext.errorCode))
+    if (apiErrorContext.traceId) scope.setTag('trace_id', String(apiErrorContext.traceId))
+    if (apiErrorContext.label) scope.setTag('service_label', String(apiErrorContext.label))
+
     Object.entries(tags ?? {}).forEach(([key, value]) => {
       if (value === null || value === undefined) return
       scope.setTag(key, String(value))
     })
+
+    scope.setContext('api_error', apiErrorContext)
 
     if (context) {
       scope.setContext('app', context)
