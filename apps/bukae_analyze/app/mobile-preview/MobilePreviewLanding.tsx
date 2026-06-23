@@ -5,7 +5,7 @@ import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowDown, Captions, CheckCircle2, ChevronDown, Frown, Mic2 } from 'lucide-react'
+import { ArrowDown, Captions, CheckCircle2, ChevronDown, Frown, Sparkles } from 'lucide-react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -85,14 +85,14 @@ const painPoints = [
 
 const solutionPoints = [
   {
-    title: '자막 따로',
-    description: '화면에 보이는 문구를 영상 흐름과 분리해서 읽어요.',
+    title: '자막·나레이션 분리',
+    description: '화면 문구와 말로 전달된 문장을 따로 추출해 중요한 흐름을 놓치지 않아요.',
     Icon: Captions,
   },
   {
-    title: '나레이션 따로',
-    description: '말로 전달된 문장을 별도로 추출해 장면별 의미를 잡아요.',
-    Icon: Mic2,
+    title: '한국형 쇼츠 분석',
+    description: '국내 숏폼의 말투, 자막 호흡, 장면 전환 감각을 기준으로 분석해요.',
+    Icon: Sparkles,
   },
   {
     title: '장면별 매칭',
