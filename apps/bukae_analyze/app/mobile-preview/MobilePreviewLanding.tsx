@@ -99,37 +99,37 @@ const steps = [
   {
     id: 'workflow-video-analysis',
     title: '영상 분석',
-    description: '레퍼런스의 썸네일, 훅, 영상 구조, 자막을 분석해요.',
-    description2: '레퍼런스의 주제를 파악하는 단계에요.',
+    description: '레퍼런스의 썸네일, 훅, 영상구조, 자막을 분석해요.',
+    description2: '영상을 상세히 분석하는 단계에요.',
     image: {
       src: '/bukae_capture/bukae-ai-reference-video-analysis.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 레퍼런스 영상 썸네일 훅 영상 구조 자막 분석 화면',
       width: 1920,
-      height: 986,
+      height: 928,
     },
   },
   {
     id: 'workflow-planning-preset',
     title: '기획 프리세팅',
     description: '어떤 방식의 영상을 만들지 선택하는 단계에요. ',
-    description2: '새로운 기능도 추가 예정이에요.',
+    description2: '추출된 자막과 나레이션 중 선택 가능해요.',
     image: {
       src: '/bukae_capture/bukae-ai-planning-preset-form.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 영상 소스와 레퍼런스 활용 프리세팅 화면',
       width: 1920,
-      height: 930,
+      height: 928,
     },
   },
   {
     id: 'workflow-pt1-questions',
     title: 'PT.1 의견 반영',
-    description: 'AI가 씬과 자막에서 필요한 부분을 추출해요.',
-    description2: '당신의 의견을 반영해 콘티를 준비해요.',
+    description: '추출된 스크립트를 마음껏 수정해요.',
+    description2: '막막하지 않게 부캐가 옆에서 도움을 드릴게요.',
     image: {
       src: '/bukae_capture/bukae-ai-pt1-question-answer-screen.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획 PT.1 질문 답변 화면',
       width: 1920,
-      height: 940,
+      height: 928,
     },
   },
   {
@@ -147,19 +147,19 @@ const steps = [
   {
     id: 'workflow-shooting-guide',
     title: '촬영 가이드',
-    description: '분석 결과를 바탕으로 나만의 콘티를 받아보세요.',
+    description: '3분만에 나만의 촬영 가이드를 받아보세요.',
     description2: 'AI촬영감독의 자세한 디렉팅도 포함돼요.',
     image: {
       src: '/bukae_capture/bukae-ai-shooting-guide.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획안을 바탕으로 촬영 가이드와 스크립트를 생성하는 화면',
       width: 1920,
-      height: 940,
+      height: 928,
     },
   },
   {
     id: 'workflow-pdf-download',
     title: 'PDF로 저장',
-    description: '완성된 콘티를 PDF로 저장할 수 있어요.',
+    description: '촬영 가이드를 PDF로 저장할 수 있어요.',
     description2: '저장한 PDF를 실제 촬영할 때 이용해보세요.',
     image: {
       src: '/bukae_capture/bukae-ai-pdfwebp.webp',
