@@ -85,8 +85,8 @@ const painPoints = [
 
 const solutionPoints = [
   {
-    title: '한국형 쇼츠 분석',
-    description: '국내 숏폼의 말투, 자막 호흡, 장면 전환 감각을 기준으로 분석해요.',
+    title: '숏폼 맥락까지 분석',
+    description: '번역된 의미만 보지 않고, 국내 영상의 말투와 자막 호흡, 장면 전환 감각까지 함께 읽어요.',
     Icon: Sparkles,
   },
   {
