@@ -5,7 +5,7 @@ import Image from 'next/image'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowDown, ArrowRight, ChevronDown, Frown } from 'lucide-react'
+import { ArrowDown, Captions, CheckCircle2, ChevronDown, Frown, Sparkles } from 'lucide-react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
@@ -16,8 +16,6 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 const PRODUCTION_APP_ORIGIN = 'https://bukae.co.kr'
 const MOBILE_VISITOR_ID_STORAGE_KEY = 'bukae_analyze:mobile-visitor-id'
 const KAKAO_SHARE_IMAGE_STORAGE_KEY = 'bukae_analyze:kakao-share-image-url'
-const MOBILE_PREVIEW_SECTION_SELECTOR = '[data-mobile-preview-section]'
-const SECTION_SNAP_DEBOUNCE_MS = 160
 const WORKFLOW_SNAP_DEBOUNCE_MS = 120
 const WORKFLOW_SCROLL_LOCK_MS = 460
 const WORKFLOW_WHEEL_THRESHOLD = 18
@@ -78,9 +76,27 @@ declare global {
 }
 
 const painPoints = [
-  '레퍼런스는 있는데 내 주제로 바꾸기 어렵습니다.',
-  '후킹, 장면 흐름, 자막 방향을 매번 새로 짜야 합니다.',
-  '영상기획이 있어도 어떻게 촬영해야할지가 막막합니다.',
+  '레퍼런스를 분석해주는 다른 해외 서비스들이 한국만의 감성을 이해하는지 의심됩니다.',
+  '다른 서비스를 사용해서 스크립트 추출해봤는데 정작 중요한 부분을 놓치곤 합니다.',
+  '레퍼런스 영상을 분석해서 나만의 기획안과 촬영 가이드를 만들고 싶은데 시작이 어렵습니다.',
+]
+
+const solutionPoints = [
+  {
+    title: '숏폼 맥락까지 분석',
+    description: '번역된 의미만 보지 않고, 국내 영상의 말투와 자막 호흡, 장면 전환 감각까지 함께 읽어요.',
+    Icon: Sparkles,
+  },
+  {
+    title: '자막·나레이션 분리',
+    description: '자막과 나레이션을 따로 추출해서, 말보다 자막이 중심인 영상도 문제없이 분석해요.',
+    Icon: Captions,
+  },
+  {
+    title: '내 영상으로 전환',
+    description: '레퍼런스 분석부터 내 주제에 맞는 기획안과 촬영 가이드로 바꾸는 과정까지 이어가요.',
+    Icon: CheckCircle2,
+  },
 ]
 
 const steps = [
@@ -99,47 +115,47 @@ const steps = [
   {
     id: 'workflow-video-analysis',
     title: '영상 분석',
-    description: '레퍼런스의 썸네일, 훅, 영상 구조, 자막을 분석해요.',
-    description2: '레퍼런스의 주제를 파악하는 단계에요.',
+    description: '레퍼런스의 썸네일, 훅, 영상구조, 자막을 분석해요.',
+    description2: '영상을 상세히 분석하는 단계에요.',
     image: {
       src: '/bukae_capture/bukae-ai-reference-video-analysis.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 레퍼런스 영상 썸네일 훅 영상 구조 자막 분석 화면',
       width: 1920,
-      height: 986,
+      height: 928,
     },
   },
   {
     id: 'workflow-planning-preset',
     title: '기획 프리세팅',
     description: '어떤 방식의 영상을 만들지 선택하는 단계에요. ',
-    description2: '새로운 기능도 추가 예정이에요.',
+    description2: '추출된 자막과 나레이션 중 선택 가능해요.',
     image: {
       src: '/bukae_capture/bukae-ai-planning-preset-form.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획을 위한 영상 소스와 레퍼런스 활용 프리세팅 화면',
       width: 1920,
-      height: 930,
+      height: 928,
     },
   },
   {
     id: 'workflow-pt1-questions',
     title: 'PT.1 의견 반영',
-    description: 'AI가 씬과 자막에서 필요한 부분을 추출해요.',
-    description2: '당신의 의견을 반영해 콘티를 준비해요.',
+    description: '추출된 스크립트를 마음껏 수정해요.',
+    description2: '막막하지 않게 부캐가 옆에서 도움을 드릴게요.',
     image: {
       src: '/bukae_capture/bukae-ai-pt1-question-answer-screen.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획 PT.1 질문 답변 화면',
       width: 1920,
-      height: 940,
+      height: 928,
     },
   },
   {
     id: 'workflow-chatbot-review',
     title: '챗봇 기획 보완',
-    description: '콘티 제작 전 부족한 점을 대화로 보완해요.',
-    description2: '더 구체적인 실행 방향을 만들 수 있어요.',
+    description: '마무리 전 부족한 부분을 챗봇으로 보완해요.',
+    description2: '더 구체적인 결과물을 만들 수 있어요.',
     image: {
       src: '/bukae_capture/bukae-ai-planning-chatbot-review.webp',
-      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완해 더 구체적인 실행 방향을 만드는 화면',
+      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완해 더 구체적인 기획안을 만드는 화면',
       width: 1920,
       height: 930,
     },
@@ -147,19 +163,19 @@ const steps = [
   {
     id: 'workflow-shooting-guide',
     title: '촬영 가이드',
-    description: '분석 결과를 바탕으로 나만의 콘티를 받아보세요.',
+    description: '3분만에 나만의 촬영 가이드를 받아보세요.',
     description2: 'AI촬영감독의 자세한 디렉팅도 포함돼요.',
     image: {
       src: '/bukae_capture/bukae-ai-shooting-guide.webp',
       alt: 'Bukae(부캐) AI 숏폼 기획안을 바탕으로 촬영 가이드와 스크립트를 생성하는 화면',
       width: 1920,
-      height: 940,
+      height: 928,
     },
   },
   {
     id: 'workflow-pdf-download',
     title: 'PDF로 저장',
-    description: '완성된 콘티를 PDF로 저장할 수 있어요.',
+    description: '촬영 가이드를 PDF로 저장할 수 있어요.',
     description2: '저장한 PDF를 실제 촬영할 때 이용해보세요.',
     image: {
       src: '/bukae_capture/bukae-ai-pdfwebp.webp',
@@ -488,64 +504,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   }, { scope: rootRef })
 
   useEffect(() => {
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduceMotion) return
-
-    let sectionScrollRaf: number | null = null
-    let sectionScrollTimeout: number | null = null
-    let isSectionAutoSnapping = false
-
-    const getSections = () => (
-      Array.from(rootRef.current?.querySelectorAll<HTMLElement>(MOBILE_PREVIEW_SECTION_SELECTOR) ?? [])
-    )
-
-    const findNearestSection = () => {
-      const sections = getSections()
-      if (sections.length === 0) return null
-
-      const viewportCenter = window.innerHeight / 2
-      return sections.reduce<HTMLElement | null>((nearestSection, section) => {
-        if (!nearestSection) return section
-
-        const currentDistance = Math.abs(section.getBoundingClientRect().top + section.offsetHeight / 2 - viewportCenter)
-        const nearestDistance = Math.abs(
-          nearestSection.getBoundingClientRect().top + nearestSection.offsetHeight / 2 - viewportCenter
-        )
-
-        return currentDistance < nearestDistance ? section : nearestSection
-      }, null)
-    }
-
-    const snapToNearestSection = () => {
-      const isNearDocumentBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 48
-      if (isSectionAutoSnapping || isNearDocumentBottom) return
-
-      const nearestSection = findNearestSection()
-      if (!nearestSection || Math.abs(nearestSection.getBoundingClientRect().top) < 2) return
-
-      isSectionAutoSnapping = true
-      nearestSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      window.setTimeout(() => {
-        isSectionAutoSnapping = false
-      }, 520)
-    }
-
-    const handleSectionScroll = () => {
-      if (isSectionAutoSnapping || sectionScrollRaf !== null) return
-
-      sectionScrollRaf = window.requestAnimationFrame(() => {
-        sectionScrollRaf = null
-        if (sectionScrollTimeout !== null) window.clearTimeout(sectionScrollTimeout)
-        sectionScrollTimeout = window.setTimeout(snapToNearestSection, SECTION_SNAP_DEBOUNCE_MS)
-      })
-    }
-
-    window.addEventListener('scroll', handleSectionScroll, { passive: true })
-
     return () => {
-      window.removeEventListener('scroll', handleSectionScroll)
-      if (sectionScrollRaf !== null) window.cancelAnimationFrame(sectionScrollRaf)
-      if (sectionScrollTimeout !== null) window.clearTimeout(sectionScrollTimeout)
       if (workflowScrollRafRef.current !== null) window.cancelAnimationFrame(workflowScrollRafRef.current)
       if (workflowScrollTimeoutRef.current !== null) window.clearTimeout(workflowScrollTimeoutRef.current)
       if (workflowUnlockTimeoutRef.current !== null) window.clearTimeout(workflowUnlockTimeoutRef.current)
@@ -665,7 +624,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
       <main className="flex-1">
         <section
           id="mobile-preview-hero"
-          data-mobile-preview-section
           className="relative mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8"
         >
           <div className="hero-reveal mb-8 flex justify-center">
@@ -692,7 +650,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-why"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal max-w-3xl">
@@ -717,8 +674,44 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         </section>
 
         <section
+          id="mobile-preview-solution"
+          className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
+        >
+          <div className="reveal max-w-3xl">
+            <SectionLabel>Solution</SectionLabel>
+            <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
+              <span>자막과 나레이션을 따로 읽어</span>
+              <span>분석 정확도를 끌어올립니다</span>
+            </h2>
+            <p className="mt-4 max-w-3xl font-20-rg text-white/68">
+              화면 자막 OCR과 음성 나레이션을 분리 추출한 뒤, 장면 단위로 다시 맞춰 숏폼 기획 흐름으로 정리합니다.
+            </p>
+          </div>
+          <div className="reveal mt-10 rounded-lg border border-highlight/25 bg-highlight/10 p-6 backdrop-blur">
+            <p className="font-14-sm uppercase text-highlight/80">Extraction accuracy</p>
+            <div className="mt-3 flex items-end gap-3">
+              <strong className="text-[clamp(64px,18vw,112px)] font-semibold leading-none tracking-normal text-white">
+                95%
+              </strong>
+              <span className="pb-3 text-[clamp(28px,8vw,48px)] font-semibold leading-none text-highlight">+</span>
+            </div>
+            <p className="mt-4 max-w-2xl font-16-rg text-white/70">
+              자막과 나레이션을 하나로 뭉개지 않고 따로 추출해, 놓치기 쉬운 화면 문구와 말의 흐름을 함께 확인합니다.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {solutionPoints.map(({ title, description, Icon }) => (
+              <div key={title} className="step-card rounded-lg border border-white/10 bg-white/[0.05] p-5 backdrop-blur">
+                <Icon className="mb-4 h-5 w-5 text-highlight" aria-hidden="true" />
+                <h3 className="font-18-md text-white">{title}</h3>
+                <p className="mt-3 font-14-rg text-white/64">{description}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
           id="mobile-preview-how-it-works"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal">
@@ -775,43 +768,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
         </section>
 
         <section
-          id="mobile-preview-reference-transfer"
-          data-mobile-preview-section
-          className="mx-auto grid min-h-[100svh] w-full max-w-6xl content-center gap-6 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-10"
-        >
-          <div className="reveal">
-            <SectionLabel>Reference transfer</SectionLabel>
-              <h2 className="mt-3 flex flex-col gap-2 font-32-sm text-white">
-                <span>레퍼런스의 흐름은 살리고,</span>
-                <span>주제는 내 콘텐츠로</span>
-              </h2>
-            <p className="mt-4 font-20-rg text-white/68">
-              좋은 영상의 구성을 참고해서 <br /> 나만의 영상을 만들어보세요.
-            </p>
-          </div>
-          <div className="reveal rounded-lg border border-white/10 bg-white/[0.06] p-5 backdrop-glass-strong">
-            <div className="grid gap-3">
-              <div className="rounded-lg border border-white/10 bg-brand/55 p-4">
-                <p className="font-12-rg text-white/45">레퍼런스</p>
-                <p className="mt-2 font-20-md text-white">특정 장소를 소개하는 영상</p>
-              </div>
-              <div className="flex justify-center text-highlight">
-                <ArrowRight className="h-6 w-6 rotate-90" aria-hidden="true" />
-              </div>
-              <div className="rounded-lg border border-highlight/30 bg-highlight/10 p-4">
-                <p className="font-12-rg text-highlight/70">내 영상</p>
-                <p className="mt-2 font-20-md text-white">내가 소개하고 싶은 다른 장소 또는 제품</p>
-              </div>
-            </div>
-            <p className="mt-5 font-14-rg text-white/62">
-              Bukae(부캐)는 주제, 맥락, 장면 흐름, 촬영 포인트를 새 콘텐츠에 맞게 다시 정리합니다.
-            </p>
-          </div>
-        </section>
-
-        <section
           id="mobile-preview-faq"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-4xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal text-center">
@@ -837,7 +794,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-cta"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="max-w-4xl">
