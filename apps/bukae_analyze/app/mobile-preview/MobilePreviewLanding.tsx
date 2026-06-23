@@ -16,8 +16,6 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 const PRODUCTION_APP_ORIGIN = 'https://bukae.co.kr'
 const MOBILE_VISITOR_ID_STORAGE_KEY = 'bukae_analyze:mobile-visitor-id'
 const KAKAO_SHARE_IMAGE_STORAGE_KEY = 'bukae_analyze:kakao-share-image-url'
-const MOBILE_PREVIEW_SECTION_SELECTOR = '[data-mobile-preview-section]'
-const SECTION_SNAP_DEBOUNCE_MS = 160
 const WORKFLOW_SNAP_DEBOUNCE_MS = 120
 const WORKFLOW_SCROLL_LOCK_MS = 460
 const WORKFLOW_WHEEL_THRESHOLD = 18
@@ -78,7 +76,7 @@ declare global {
 }
 
 const painPoints = [
-  '레퍼런스 영상을 분석하려면 해외 서비스를 이용해야하는데 한국만의 감성을 이해 못하는거 같아요.',
+  '레퍼런스를 분석해주는 다른 해외 서비스들이 한국만의 감성을 이해하는지 의심됩니다.',
   '다른 서비스를 사용해서 스크립트 추출해봤는데 정작 중요한 부분을 놓치곤 합니다.',
   '레퍼런스 영상을 분석해서 나만의 기획안과 촬영 가이드를 만들고 싶은데 시작이 어렵습니다.',
 ]
@@ -153,11 +151,11 @@ const steps = [
   {
     id: 'workflow-chatbot-review',
     title: '챗봇 기획 보완',
-    description: '콘티 제작 전 부족한 점을 대화로 보완해요.',
-    description2: '더 구체적인 실행 방향을 만들 수 있어요.',
+    description: '마무리 전 부족한 부분을 챗봇으로 보완해요.',
+    description2: '더 구체적인 결과물을 만들 수 있어요.',
     image: {
       src: '/bukae_capture/bukae-ai-planning-chatbot-review.webp',
-      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완해 더 구체적인 실행 방향을 만드는 화면',
+      alt: 'Bukae(부캐) AI 숏폼 기획안을 챗봇으로 보완해 더 구체적인 기획안을 만드는 화면',
       width: 1920,
       height: 930,
     },
@@ -506,64 +504,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
   }, { scope: rootRef })
 
   useEffect(() => {
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduceMotion) return
-
-    let sectionScrollRaf: number | null = null
-    let sectionScrollTimeout: number | null = null
-    let isSectionAutoSnapping = false
-
-    const getSections = () => (
-      Array.from(rootRef.current?.querySelectorAll<HTMLElement>(MOBILE_PREVIEW_SECTION_SELECTOR) ?? [])
-    )
-
-    const findNearestSection = () => {
-      const sections = getSections()
-      if (sections.length === 0) return null
-
-      const viewportCenter = window.innerHeight / 2
-      return sections.reduce<HTMLElement | null>((nearestSection, section) => {
-        if (!nearestSection) return section
-
-        const currentDistance = Math.abs(section.getBoundingClientRect().top + section.offsetHeight / 2 - viewportCenter)
-        const nearestDistance = Math.abs(
-          nearestSection.getBoundingClientRect().top + nearestSection.offsetHeight / 2 - viewportCenter
-        )
-
-        return currentDistance < nearestDistance ? section : nearestSection
-      }, null)
-    }
-
-    const snapToNearestSection = () => {
-      const isNearDocumentBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 48
-      if (isSectionAutoSnapping || isNearDocumentBottom) return
-
-      const nearestSection = findNearestSection()
-      if (!nearestSection || Math.abs(nearestSection.getBoundingClientRect().top) < 2) return
-
-      isSectionAutoSnapping = true
-      nearestSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      window.setTimeout(() => {
-        isSectionAutoSnapping = false
-      }, 520)
-    }
-
-    const handleSectionScroll = () => {
-      if (isSectionAutoSnapping || sectionScrollRaf !== null) return
-
-      sectionScrollRaf = window.requestAnimationFrame(() => {
-        sectionScrollRaf = null
-        if (sectionScrollTimeout !== null) window.clearTimeout(sectionScrollTimeout)
-        sectionScrollTimeout = window.setTimeout(snapToNearestSection, SECTION_SNAP_DEBOUNCE_MS)
-      })
-    }
-
-    window.addEventListener('scroll', handleSectionScroll, { passive: true })
-
     return () => {
-      window.removeEventListener('scroll', handleSectionScroll)
-      if (sectionScrollRaf !== null) window.cancelAnimationFrame(sectionScrollRaf)
-      if (sectionScrollTimeout !== null) window.clearTimeout(sectionScrollTimeout)
       if (workflowScrollRafRef.current !== null) window.cancelAnimationFrame(workflowScrollRafRef.current)
       if (workflowScrollTimeoutRef.current !== null) window.clearTimeout(workflowScrollTimeoutRef.current)
       if (workflowUnlockTimeoutRef.current !== null) window.clearTimeout(workflowUnlockTimeoutRef.current)
@@ -683,7 +624,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
       <main className="flex-1">
         <section
           id="mobile-preview-hero"
-          data-mobile-preview-section
           className="relative mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-16 text-center sm:px-8"
         >
           <div className="hero-reveal mb-8 flex justify-center">
@@ -710,7 +650,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-why"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal max-w-3xl">
@@ -736,7 +675,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-solution"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal max-w-3xl">
@@ -753,7 +691,7 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
             <p className="font-14-sm uppercase text-highlight/80">Extraction accuracy</p>
             <div className="mt-3 flex items-end gap-3">
               <strong className="text-[clamp(64px,18vw,112px)] font-semibold leading-none tracking-normal text-white">
-                90%
+                95%
               </strong>
               <span className="pb-3 text-[clamp(28px,8vw,48px)] font-semibold leading-none text-highlight">+</span>
             </div>
@@ -774,7 +712,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-how-it-works"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal">
@@ -832,7 +769,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-faq"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-4xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="reveal text-center">
@@ -858,7 +794,6 @@ export function MobilePreviewLanding({ faqItems }: { faqItems: FaqItem[] }) {
 
         <section
           id="mobile-preview-cta"
-          data-mobile-preview-section
           className="mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-5 py-20 sm:px-8"
         >
           <div className="max-w-4xl">
