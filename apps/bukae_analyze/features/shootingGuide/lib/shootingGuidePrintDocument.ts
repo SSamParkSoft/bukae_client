@@ -622,7 +622,7 @@ function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewMode
     .join('\n')
 
   return mergeStandaloneBulletLabels(reorderSceneScriptSections(normalized))
-    .replace(/\n---\n+(?=:::bukae-script-fixed-grid)/g, '\n')
+    .replace(/\n---\n+(?=(?::::bukae-script-fixed-grid|#{1,6}\s+스크립트))/g, '\n')
 }
 
 export function buildShootingGuidePrintHtml(markdown: string, viewModel: ShootingGuideViewModel) {
