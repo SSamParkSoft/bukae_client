@@ -599,7 +599,7 @@ function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewMode
     .map((line) => normalizeSceneLabels(line))
     .join('\n')
 
-  return reorderSceneScriptSections(normalized)
+  return reorderSceneScriptSections(normalized).replace(/\n---\n+(?=:::bukae-script-fixed-grid)/g, '\n')
 }
 
 export function buildShootingGuidePrintHtml(markdown: string, viewModel: ShootingGuideViewModel) {
