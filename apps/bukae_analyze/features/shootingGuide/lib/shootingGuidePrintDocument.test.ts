@@ -287,4 +287,62 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(captureIndex).toBeGreaterThan(html.indexOf('SCENE_1'))
     expect(captureIndex).toBeLessThan(html.indexOf('SCENE_2'))
   })
+
+  it('inserts the last scene captures before the next non-scene document section', () => {
+    const viewModel: ShootingGuideViewModel = {
+      scenes: [
+        {
+          sceneKey: '1-hook-0-2',
+          sceneLabel: 'SCENE 1 : hook',
+          durationLabel: '0.0s − 2.0s',
+          description: '도입',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['인물'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+        },
+        {
+          sceneKey: '2-proof-2-6',
+          sceneLabel: 'SCENE 2 : proof_or_demo',
+          durationLabel: '2.0s − 6.0s',
+          description: '증명',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['결과'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['설명'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [{ label: 'AI 디렉팅', lines: ['결과를 보여줍니다.'], withBullet: true }],
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/last-scene.webp',
+              timestampSec: 4,
+              label: '00:04',
+            },
+          ],
+        },
+      ],
+    }
+    const sourceMarkdown = [
+      '# 촬영가이드',
+      '',
+      '## Scene 1 · hook · 0.0s - 2.0s',
+      '내용',
+      '',
+      '## Scene 2 · proof_or_demo · 2.0s - 6.0s',
+      '내용',
+      '',
+      '### AI 촬영감독 코멘트',
+      '- AI 디렉팅: 결과를 보여줍니다.',
+      '',
+      '## 샷리스트',
+      '| 타임라인 | 화면/피사체 | AI 촬영감독 코멘트 |',
+      '| --- | --- | --- |',
+      '| SCENE 2 | 결과 | 코멘트 |',
+    ].join('\n')
+
+    const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
+
+    expect(html.indexOf('https://storage.test/last-scene.webp')).toBeGreaterThan(html.indexOf('SCENE_2'))
+    expect(html.indexOf('https://storage.test/last-scene.webp')).toBeLessThan(html.indexOf('샷리스트'))
+  })
 })

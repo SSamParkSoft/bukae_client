@@ -415,7 +415,8 @@ function injectReferenceCapturesIntoSceneSections(
     const nextSceneNumber = nextScene ? getSceneNumberFromLabel(nextScene.sceneLabel) : null
     const nextHeading = nextSceneNumber ? findSceneHeading(result, nextSceneNumber, currentIndex + currentHeading.length) : null
     const nextIndex = nextHeading ? result.indexOf(nextHeading, currentIndex + currentHeading.length) : -1
-    const insertIndex = nextIndex >= 0 ? nextIndex : result.length
+    const nextDocumentSectionIndex = findNextDocumentSectionIndex(result, currentIndex + currentHeading.length)
+    const insertIndex = nextIndex >= 0 ? nextIndex : nextDocumentSectionIndex >= 0 ? nextDocumentSectionIndex : result.length
 
     result = `${result.slice(0, insertIndex)}\n${captureHtml}\n${result.slice(insertIndex)}`
   })
@@ -431,6 +432,11 @@ function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
   )
   const match = pattern.exec(html.slice(fromIndex))
   return match ? match[0] : null
+}
+
+function findNextDocumentSectionIndex(html: string, fromIndex: number) {
+  const match = /<h2>[^<]+<\/h2>/i.exec(html.slice(fromIndex))
+  return match ? fromIndex + match.index : -1
 }
 
 function normalizeSceneLabels(markdown: string) {
