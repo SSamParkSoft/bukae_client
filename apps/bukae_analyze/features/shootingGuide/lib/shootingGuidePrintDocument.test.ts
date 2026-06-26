@@ -228,7 +228,8 @@ describe('buildShootingGuidePrintHtml', () => {
 
     expect(html).toContain('reference-capture-strip')
     expect(html).toContain('https://storage.test/scene-001-01.webp')
-    expect(html).toContain('SCENE 1 : hook 레퍼런스 캡쳐')
-    expect(html).not.toContain('SCENE 2 : proof 레퍼런스 캡쳐')
+    expect(html).toContain('<h3>레퍼런스 캡쳐</h3>')
+    expect(html.indexOf('https://storage.test/scene-001-01.webp')).toBeGreaterThan(html.indexOf('SCENE_1'))
+    expect(html.indexOf('https://storage.test/scene-001-01.webp')).toBeLessThan(html.indexOf('SCENE_2'))
   })
 })

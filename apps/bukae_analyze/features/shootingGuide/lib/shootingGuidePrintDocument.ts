@@ -365,30 +365,70 @@ function buildShotListTableFromScenes(viewModel: ShootingGuideViewModel) {
   return rows.join('\n')
 }
 
-function buildReferenceCaptureSections(viewModel: ShootingGuideViewModel) {
-  const sections = viewModel.scenes
-    .filter((scene) => (scene.referenceCaptures ?? []).length > 0)
-    .map((scene) => {
-      const captures = (scene.referenceCaptures ?? [])
-        .map((capture) => `
-          <figure class="reference-capture-card">
-            <img src="${escapeHtml(capture.imageUrl)}" alt="${escapeHtml(scene.sceneLabel)} 레퍼런스 캡쳐">
-            <figcaption>${escapeHtml(capture.label)}</figcaption>
-          </figure>
-        `)
-        .join('')
+function buildReferenceCaptureSection(scene: ShootingGuideViewModel['scenes'][number]) {
+  const captures = (scene.referenceCaptures ?? [])
+  if (captures.length === 0) return ''
 
-      return `
-        <section class="reference-capture-section">
-          <h2>${escapeHtml(scene.sceneLabel)} 레퍼런스 캡쳐</h2>
-          <div class="reference-capture-strip">
-            ${captures}
-          </div>
-        </section>
-      `
+  const captureHtml = captures
+    .map((capture) => `
+      <figure class="reference-capture-card">
+        <img src="${escapeHtml(capture.imageUrl)}" alt="${escapeHtml(scene.sceneLabel)} 레퍼런스 캡쳐">
+        <figcaption>${escapeHtml(capture.label)}</figcaption>
+      </figure>
+    `)
+    .join('')
+
+  return `
+    <section class="reference-capture-section">
+      <h3>레퍼런스 캡쳐</h3>
+      <div class="reference-capture-strip">
+        ${captureHtml}
+      </div>
+    </section>
+  `
+}
+
+function injectReferenceCapturesIntoSceneSections(
+  html: string,
+  viewModel: ShootingGuideViewModel
+) {
+  let result = html
+
+  viewModel.scenes.forEach((scene, index) => {
+    const captureHtml = buildReferenceCaptureSection(scene)
+    if (!captureHtml) return
+
+    const sceneNumber = getSceneNumberFromLabel(scene.sceneLabel)
+    if (!sceneNumber) return
+
+    const currentHeading = findSceneHeading(result, sceneNumber)
+    if (!currentHeading) return
+
+    const currentIndex = result.indexOf(currentHeading)
+    if (currentIndex < 0) return
+
+    const nextScene = viewModel.scenes.slice(index + 1).find((candidate) => {
+      const nextSceneNumber = getSceneNumberFromLabel(candidate.sceneLabel)
+      const nextHeading = nextSceneNumber ? findSceneHeading(result, nextSceneNumber, currentIndex + currentHeading.length) : null
+      return nextHeading ? result.indexOf(nextHeading, currentIndex + currentHeading.length) >= 0 : false
     })
+    const nextSceneNumber = nextScene ? getSceneNumberFromLabel(nextScene.sceneLabel) : null
+    const nextHeading = nextSceneNumber ? findSceneHeading(result, nextSceneNumber, currentIndex + currentHeading.length) : null
+    const nextIndex = nextHeading ? result.indexOf(nextHeading, currentIndex + currentHeading.length) : -1
+    const insertIndex = nextIndex >= 0 ? nextIndex : result.length
 
-  return sections.join('\n')
+    result = `${result.slice(0, insertIndex)}\n${captureHtml}\n${result.slice(insertIndex)}`
+  })
+
+  return result
+}
+
+function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
+  for (const level of [2, 3]) {
+    const heading = `<h${level}>SCENE_${sceneNumber}</h${level}>`
+    if (html.indexOf(heading, fromIndex) >= 0) return heading
+  }
+  return null
 }
 
 function normalizeSceneLabels(markdown: string) {
@@ -417,10 +457,9 @@ function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewMode
 }
 
 export function buildShootingGuidePrintHtml(markdown: string, viewModel: ShootingGuideViewModel) {
-  const documentHtml = renderMarkdownDocumentToHtml(
+  const documentHtml = injectReferenceCapturesIntoSceneSections(renderMarkdownDocumentToHtml(
     removeForbiddenDirectionBlocks(normalizePdfMarkdown(markdown, viewModel)).trim()
-  )
-  const referenceCaptureHtml = buildReferenceCaptureSections(viewModel)
+  ), viewModel)
 
   return `<!doctype html>
 <html lang="ko">
@@ -572,7 +611,6 @@ export function buildShootingGuidePrintHtml(markdown: string, viewModel: Shootin
 <body>
   <article>
     ${documentHtml || '<p>표시할 촬영가이드 문서를 찾지 못했습니다.</p>'}
-    ${referenceCaptureHtml}
   </article>
   <script>
     window.addEventListener('load', () => {
