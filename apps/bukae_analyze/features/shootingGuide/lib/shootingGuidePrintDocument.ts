@@ -13,6 +13,11 @@ function renderInlineMarkdownToHtml(text: string) {
   return escapeHtml(text.replace(/<br\s*\/?>/gi, ' / ')).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 }
 
+function renderListItemMarkdownToHtml(text: string) {
+  const html = renderInlineMarkdownToHtml(text)
+  return html.replace(/^([^:<]{1,30}[:：])\s*/, '<strong>$1</strong> ')
+}
+
 function isTableLine(line: string) {
   return line.trim().startsWith('|') && line.trim().endsWith('|')
 }
@@ -122,7 +127,7 @@ function renderMarkdownDocumentToHtml(text: string) {
         items.push((lines[index] ?? '').trim().replace(/^[-*]\s+/, ''))
         index += 1
       }
-      html.push(`<ul>${items.map((item) => `<li>${renderInlineMarkdownToHtml(item)}</li>`).join('')}</ul>`)
+      html.push(`<ul>${items.map((item) => `<li>${renderListItemMarkdownToHtml(item)}</li>`).join('')}</ul>`)
       continue
     }
 
