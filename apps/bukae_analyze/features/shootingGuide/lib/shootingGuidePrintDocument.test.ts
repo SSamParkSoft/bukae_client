@@ -188,4 +188,47 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(html).not.toContain('씬1 원본 스크립트')
     expect(html).not.toContain('씬2 원본 스크립트')
   })
+
+  it('renders reference capture strip only when scene captures are present', () => {
+    const viewModel: ShootingGuideViewModel = {
+      scenes: [
+        {
+          sceneKey: '1-hook-0-3',
+          sceneLabel: 'SCENE 1 : hook',
+          durationLabel: '0.0s − 3.0s',
+          description: '도입',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['인물'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/scene-001-01.webp',
+              timestampSec: 1.2,
+              label: '00:01',
+            },
+          ],
+        },
+        {
+          sceneKey: '2-proof-3-6',
+          sceneLabel: 'SCENE 2 : proof',
+          durationLabel: '3.0s − 6.0s',
+          description: '증명',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['결과'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['설명'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+        },
+      ],
+    }
+
+    const html = buildShootingGuidePrintHtml('# 촬영가이드', viewModel)
+
+    expect(html).toContain('reference-capture-strip')
+    expect(html).toContain('https://storage.test/scene-001-01.webp')
+    expect(html).toContain('SCENE 1 : hook 레퍼런스 캡쳐')
+    expect(html).not.toContain('SCENE 2 : proof 레퍼런스 캡쳐')
+  })
 })

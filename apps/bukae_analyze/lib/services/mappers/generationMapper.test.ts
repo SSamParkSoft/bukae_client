@@ -124,4 +124,35 @@ describe('mapGeneration script source compatibility', () => {
     expect(generation.shootingGuide?.scenes[0]?.audioScript).toBe('화면에 보이는 핵심 문구')
     expect(generation.shootingGuide?.scenes[0]?.subtitleScript).toBe('화면에 보이는 핵심 문구')
   })
+
+  it('maps optional scene reference captures from guide preview', () => {
+    const generation = mapGeneration({
+      generationRequestId: 'generation-a',
+      generationStatus: 'COMPLETED',
+      guidePreview: {
+        scenes: [
+          {
+            scene_no: 1,
+            subject: '결과 선공개',
+            narration: '바로 보여드릴게요',
+            reference_captures: [
+              {
+                image_url: 'https://storage.test/scene-001-01.webp',
+                timestamp_sec: 1.2,
+                label: '00:01',
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    expect(generation.shootingGuide?.scenes[0]?.referenceCaptures).toEqual([
+      {
+        imageUrl: 'https://storage.test/scene-001-01.webp',
+        timestampSec: 1.2,
+        label: '00:01',
+      },
+    ])
+  })
 })

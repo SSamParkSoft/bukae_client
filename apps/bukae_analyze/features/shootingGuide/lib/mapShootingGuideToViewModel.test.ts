@@ -142,4 +142,37 @@ describe('mapShootingGuideToViewModel', () => {
       },
     ])
   })
+
+  it('passes optional reference captures to the scene view model', () => {
+    const viewModel = mapShootingGuideToViewModel({
+      scenes: [
+        {
+          sceneNumber: 1,
+          sceneName: 'reference_scene_1',
+          startTimeSec: 0,
+          endTimeSec: 3,
+          description: '도입',
+          visualGuide: '결과 화면',
+          subtitleScript: '',
+          audioScript: '대사',
+          planningBasis: '훅을 강조합니다.',
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/scene-001-01.webp',
+              timestampSec: 1.2,
+              label: '00:01',
+            },
+          ],
+        },
+      ],
+    } satisfies ShootingGuide)
+
+    expect(viewModel.scenes[0]?.referenceCaptures).toEqual([
+      {
+        imageUrl: 'https://storage.test/scene-001-01.webp',
+        timestampSec: 1.2,
+        label: '00:01',
+      },
+    ])
+  })
 })
