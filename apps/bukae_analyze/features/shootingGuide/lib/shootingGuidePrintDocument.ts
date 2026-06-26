@@ -35,6 +35,10 @@ function isShotListHeader(cells: string[]) {
   return ['타임라인', '화면/피사체', '나레이션', '카메라', '감독지시'].every((header) => normalized.includes(header))
 }
 
+function isSceneHeadingText(value: string) {
+  return /^(?:SCENE[_\s]*\d+|Scene\s+\d+)(?:\b|\s|[.:·\-−–])/i.test(value)
+}
+
 function renderMarkdownDocumentToHtml(text: string) {
   const lines = text.split('\n')
   const html: string[] = []
@@ -49,10 +53,36 @@ function renderMarkdownDocumentToHtml(text: string) {
       continue
     }
 
+    if (trimmed === ':::bukae-script-fixed-grid') {
+      html.push('<section class="scene-script-grid">')
+      index += 1
+      continue
+    }
+
+    if (trimmed === ':::bukae-script-column') {
+      html.push('<div class="scene-script-column">')
+      index += 1
+      continue
+    }
+
+    if (trimmed === ':::bukae-fixed-overlay-column') {
+      html.push('</div><div class="scene-fixed-overlay-column">')
+      index += 1
+      continue
+    }
+
+    if (trimmed === ':::bukae-script-fixed-grid-end') {
+      html.push('</div></section>')
+      index += 1
+      continue
+    }
+
     const heading = /^(#{1,3})\s+(.+)$/.exec(trimmed)
     if (heading) {
       const level = Math.min(heading[1]?.length ?? 1, 3)
-      html.push(`<h${level}>${renderInlineMarkdownToHtml(heading[2] ?? '')}</h${level}>`)
+      const headingText = heading[2] ?? ''
+      const className = level === 2 && isSceneHeadingText(headingText) ? ' class="scene-print-heading"' : ''
+      html.push(`<h${level}${className}>${renderInlineMarkdownToHtml(headingText)}</h${level}>`)
       index += 1
       continue
     }
@@ -215,11 +245,20 @@ function buildSceneScriptSection(
   scriptLines: string[],
   fixedOverlayLines: string[]
 ) {
-  const lines = [`${'#'.repeat(headingLevel)} 스크립트`, ...scriptLines]
-
   if (fixedOverlayLines.length > 0) {
-    lines.push('', `${'#'.repeat(headingLevel)} 고정자막`, ...fixedOverlayLines)
+    return [
+      ':::bukae-script-fixed-grid',
+      ':::bukae-script-column',
+      `${'#'.repeat(headingLevel)} 스크립트`,
+      ...scriptLines,
+      ':::bukae-fixed-overlay-column',
+      `${'#'.repeat(headingLevel)} 고정자막`,
+      ...fixedOverlayLines,
+      ':::bukae-script-fixed-grid-end',
+    ].join('\n')
   }
+
+  const lines = [`${'#'.repeat(headingLevel)} 스크립트`, ...scriptLines]
 
   return lines.join('\n')
 }
@@ -428,7 +467,7 @@ function injectReferenceCapturesIntoSceneSections(
 function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
   const escapedSceneNumber = sceneNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const pattern = new RegExp(
-    `<h[23]>(?:SCENE[_\\s]*${escapedSceneNumber}|Scene\\s+${escapedSceneNumber})(?:\\b|\\s|[.:·\\-−–])[^<]*</h[23]>`,
+    `<h[23][^>]*>(?:SCENE[_\\s]*${escapedSceneNumber}|Scene\\s+${escapedSceneNumber})(?:\\b|\\s|[.:·\\-−–])[^<]*</h[23]>`,
     'i'
   )
   const match = pattern.exec(html.slice(fromIndex))
@@ -438,7 +477,7 @@ function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
 function findNextDocumentSectionIndex(html: string, fromIndex: number) {
   const rest = html.slice(fromIndex)
   const candidates = [
-    /<h[12]>[^<]+<\/h[12]>/i.exec(rest)?.index,
+    /<h[12][^>]*>[^<]+<\/h[12]>/i.exec(rest)?.index,
     /<table>/i.exec(rest)?.index,
   ].filter((index): index is number => typeof index === 'number')
 
@@ -528,6 +567,15 @@ export function buildShootingGuidePrintHtml(markdown: string, viewModel: Shootin
       font-weight: 740;
     }
 
+    h2.scene-print-heading {
+      break-before: page;
+      margin-top: 0;
+    }
+
+    h1 + h2.scene-print-heading {
+      break-before: auto;
+    }
+
     h3 {
       break-after: avoid;
       margin: 18px 0 8px;
@@ -581,6 +629,28 @@ export function buildShootingGuidePrintHtml(markdown: string, viewModel: Shootin
       border: 0;
       border-top: 1px solid #e0e0e0;
       margin: 22px 0;
+    }
+
+    .scene-script-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      break-inside: avoid;
+      margin: 14px 0 16px;
+      align-items: start;
+    }
+
+    .scene-script-column,
+    .scene-fixed-overlay-column {
+      min-width: 0;
+    }
+
+    .scene-script-grid h3 {
+      margin-top: 0;
+    }
+
+    .scene-script-grid p {
+      margin: 5px 0;
     }
 
     .reference-capture-section {
