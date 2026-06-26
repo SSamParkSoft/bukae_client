@@ -327,6 +327,28 @@ function removeScriptLabelLines(markdown: string) {
     .join('\n')
 }
 
+function mergeStandaloneBulletLabels(markdown: string) {
+  const lines = markdown.split('\n')
+  const merged: string[] = []
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const current = lines[index] ?? ''
+    const next = lines[index + 1] ?? ''
+    const currentLabel = /^(\s*[-*]\s+)([^:\n：]+[:：])\s*$/.exec(current)
+    const nextItem = /^\s*[-*]\s+(.+)$/.exec(next)
+
+    if (currentLabel && nextItem) {
+      merged.push(`${currentLabel[1]}${currentLabel[2]} ${nextItem[1]}`)
+      index += 1
+      continue
+    }
+
+    merged.push(current)
+  }
+
+  return merged.join('\n')
+}
+
 function compactTableCell(value: string) {
   return value.replace(/\|/g, '/').trim()
 }
@@ -599,7 +621,8 @@ function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewMode
     .map((line) => normalizeSceneLabels(line))
     .join('\n')
 
-  return reorderSceneScriptSections(normalized).replace(/\n---\n+(?=:::bukae-script-fixed-grid)/g, '\n')
+  return mergeStandaloneBulletLabels(reorderSceneScriptSections(normalized))
+    .replace(/\n---\n+(?=:::bukae-script-fixed-grid)/g, '\n')
 }
 
 export function buildShootingGuidePrintHtml(markdown: string, viewModel: ShootingGuideViewModel) {

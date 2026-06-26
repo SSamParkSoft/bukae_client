@@ -167,12 +167,16 @@ describe('buildShootingGuidePrintHtml', () => {
       '## SCENE 1 : hook',
       '### 비주얼 촬영 가이드',
       '비주얼 가이드',
+      '- 필수 노출:',
+      '- 제품 로고를 1초 이상 보여줍니다.',
       '',
       '### 스크립트',
       '씬1 원본 스크립트',
       '',
       '### AI 촬영감독 코멘트',
       '씬1 감독 코멘트',
+      '- AI 디렉팅:',
+      '- 카메라를 정면으로 봅니다.',
       '',
       '---',
       '',
@@ -194,6 +198,10 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(script2Index).toBeGreaterThan(scene2Index)
     expect(html.indexOf('비주얼 가이드')).toBeLessThan(html.indexOf('씬1 감독 코멘트'))
     expect(html.indexOf('씬1 감독 코멘트')).toBeLessThan(script1Index)
+    expect(html).toContain('<li>필수 노출: 제품 로고를 1초 이상 보여줍니다.</li>')
+    expect(html).toContain('<li>AI 디렉팅: 카메라를 정면으로 봅니다.</li>')
+    expect(html).not.toContain('<li>필수 노출:</li>')
+    expect(html).not.toContain('<li>AI 디렉팅:</li>')
     expect(html).toContain('scene-script-grid')
     expect(html).not.toMatch(/<hr>\s*<section class="scene-script-grid">/)
     expect(html).toContain('씬1 고정자막')
