@@ -334,6 +334,10 @@ describe('buildShootingGuidePrintHtml', () => {
       '### AI 촬영감독 코멘트',
       '- AI 디렉팅: 결과를 보여줍니다.',
       '',
+      '---',
+      '',
+      '# Shotlist',
+      '',
       '| 타임라인 | 화면/피사체 | AI 촬영감독 코멘트 |',
       '| --- | --- | --- |',
       '| SCENE 2 | 결과 | 코멘트 |',
@@ -342,6 +346,10 @@ describe('buildShootingGuidePrintHtml', () => {
     const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
 
     expect(html.indexOf('https://storage.test/last-scene.webp')).toBeGreaterThan(html.indexOf('SCENE_2'))
-    expect(html.indexOf('https://storage.test/last-scene.webp')).toBeLessThan(html.indexOf('<table>'))
+    const captureIndex = html.indexOf('https://storage.test/last-scene.webp')
+    expect(captureIndex).toBeLessThan(html.indexOf('Shotlist'))
+    expect(captureIndex).toBeLessThan(html.indexOf('<table>'))
+    expect(html).not.toMatch(/<hr>\s*<section class="reference-capture-section">/)
+    expect(html).not.toContain('.reference-capture-section {\n      break-inside: avoid;\n      margin: 24px 0 18px;\n      padding-top: 10px;\n      border-top: 1px solid #d8d8d8;')
   })
 })

@@ -417,8 +417,9 @@ function injectReferenceCapturesIntoSceneSections(
     const nextIndex = nextHeading ? result.indexOf(nextHeading, currentIndex + currentHeading.length) : -1
     const nextDocumentSectionIndex = findNextDocumentSectionIndex(result, currentIndex + currentHeading.length)
     const insertIndex = nextIndex >= 0 ? nextIndex : nextDocumentSectionIndex >= 0 ? nextDocumentSectionIndex : result.length
+    const beforeInsert = result.slice(0, insertIndex).replace(/\s*<hr>\s*$/i, '\n')
 
-    result = `${result.slice(0, insertIndex)}\n${captureHtml}\n${result.slice(insertIndex)}`
+    result = `${beforeInsert}\n${captureHtml}\n${result.slice(insertIndex)}`
   })
 
   return result
@@ -437,7 +438,7 @@ function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
 function findNextDocumentSectionIndex(html: string, fromIndex: number) {
   const rest = html.slice(fromIndex)
   const candidates = [
-    /<h2>[^<]+<\/h2>/i.exec(rest)?.index,
+    /<h[12]>[^<]+<\/h[12]>/i.exec(rest)?.index,
     /<table>/i.exec(rest)?.index,
   ].filter((index): index is number => typeof index === 'number')
 
@@ -584,9 +585,7 @@ export function buildShootingGuidePrintHtml(markdown: string, viewModel: Shootin
 
     .reference-capture-section {
       break-inside: avoid;
-      margin: 24px 0 18px;
-      padding-top: 10px;
-      border-top: 1px solid #d8d8d8;
+      margin: 18px 0 18px;
     }
 
     .reference-capture-section h2 {
