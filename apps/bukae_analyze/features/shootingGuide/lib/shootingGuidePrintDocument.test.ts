@@ -232,4 +232,59 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(html.indexOf('https://storage.test/scene-001-01.webp')).toBeGreaterThan(html.indexOf('SCENE_1'))
     expect(html.indexOf('https://storage.test/scene-001-01.webp')).toBeLessThan(html.indexOf('SCENE_2'))
   })
+
+  it('inserts reference captures under source scene headings that use Scene dot format', () => {
+    const viewModel: ShootingGuideViewModel = {
+      scenes: [
+        {
+          sceneKey: '1-hook-0-2',
+          sceneLabel: 'SCENE 1 : hook',
+          durationLabel: '0.0s − 2.0s',
+          description: '도입',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['인물'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [{ label: 'AI 디렉팅', lines: ['정면 응시'], withBullet: true }],
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/scene-dot-001.webp',
+              timestampSec: 1,
+              label: '00:01',
+            },
+          ],
+        },
+        {
+          sceneKey: '2-proof-2-6',
+          sceneLabel: 'SCENE 2 : proof_or_demo',
+          durationLabel: '2.0s − 6.0s',
+          description: '증명',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['결과'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['설명'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+        },
+      ],
+    }
+    const sourceMarkdown = [
+      '# 촬영가이드',
+      '',
+      '## Scene 1 · hook · 0.0s - 2.0s',
+      '',
+      '### AI 촬영감독 코멘트',
+      '- AI 디렉팅: 정면 응시',
+      '',
+      '## Scene 2 · proof_or_demo · 2.0s - 6.0s',
+      '',
+      '### AI 촬영감독 코멘트',
+      '- AI 디렉팅: 결과 설명',
+    ].join('\n')
+
+    const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
+
+    const captureIndex = html.indexOf('https://storage.test/scene-dot-001.webp')
+    expect(captureIndex).toBeGreaterThan(html.indexOf('SCENE_1'))
+    expect(captureIndex).toBeLessThan(html.indexOf('SCENE_2'))
+  })
 })

@@ -424,15 +424,19 @@ function injectReferenceCapturesIntoSceneSections(
 }
 
 function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
-  for (const level of [2, 3]) {
-    const heading = `<h${level}>SCENE_${sceneNumber}</h${level}>`
-    if (html.indexOf(heading, fromIndex) >= 0) return heading
-  }
-  return null
+  const escapedSceneNumber = sceneNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(
+    `<h[23]>(?:SCENE[_\\s]*${escapedSceneNumber}|Scene\\s+${escapedSceneNumber})(?:\\b|\\s|[.:·\\-−–])[^<]*</h[23]>`,
+    'i'
+  )
+  const match = pattern.exec(html.slice(fromIndex))
+  return match ? match[0] : null
 }
 
 function normalizeSceneLabels(markdown: string) {
-  return markdown.replace(/SCENE\s+(\d+)\s*:[^|\n]*/gi, 'SCENE_$1')
+  return markdown
+    .replace(/SCENE\s+(\d+)\s*:[^|\n]*/gi, 'SCENE_$1')
+    .replace(/^(\s*#{1,3}\s+)Scene\s+(\d+)(?:\s*[.:·\-−–]\s*[^\n]*)?$/gim, '$1SCENE_$2')
 }
 
 function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewModel) {
