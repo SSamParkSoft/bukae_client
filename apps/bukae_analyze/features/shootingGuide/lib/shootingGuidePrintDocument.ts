@@ -435,8 +435,13 @@ function findSceneHeading(html: string, sceneNumber: string, fromIndex = 0) {
 }
 
 function findNextDocumentSectionIndex(html: string, fromIndex: number) {
-  const match = /<h2>[^<]+<\/h2>/i.exec(html.slice(fromIndex))
-  return match ? fromIndex + match.index : -1
+  const rest = html.slice(fromIndex)
+  const candidates = [
+    /<h2>[^<]+<\/h2>/i.exec(rest)?.index,
+    /<table>/i.exec(rest)?.index,
+  ].filter((index): index is number => typeof index === 'number')
+
+  return candidates.length > 0 ? fromIndex + Math.min(...candidates) : -1
 }
 
 function normalizeSceneLabels(markdown: string) {

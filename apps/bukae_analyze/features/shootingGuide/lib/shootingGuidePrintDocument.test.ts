@@ -334,7 +334,6 @@ describe('buildShootingGuidePrintHtml', () => {
       '### AI 촬영감독 코멘트',
       '- AI 디렉팅: 결과를 보여줍니다.',
       '',
-      '## 샷리스트',
       '| 타임라인 | 화면/피사체 | AI 촬영감독 코멘트 |',
       '| --- | --- | --- |',
       '| SCENE 2 | 결과 | 코멘트 |',
@@ -343,6 +342,6 @@ describe('buildShootingGuidePrintHtml', () => {
     const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
 
     expect(html.indexOf('https://storage.test/last-scene.webp')).toBeGreaterThan(html.indexOf('SCENE_2'))
-    expect(html.indexOf('https://storage.test/last-scene.webp')).toBeLessThan(html.indexOf('샷리스트'))
+    expect(html.indexOf('https://storage.test/last-scene.webp')).toBeLessThan(html.indexOf('<table>'))
   })
 })
