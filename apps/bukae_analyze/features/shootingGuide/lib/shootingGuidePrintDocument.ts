@@ -490,8 +490,97 @@ function normalizeSceneLabels(markdown: string) {
     .replace(/^(\s*#{1,3}\s+)Scene\s+(\d+)(?:\s*[.:·\-−–]\s*[^\n]*)?$/gim, '$1SCENE_$2')
 }
 
+function getMarkdownHeading(line: string) {
+  const heading = /^(#{1,6})\s+(.+)$/.exec(line.trim())
+  return heading ? { level: heading[1]?.length ?? 1, text: heading[2] ?? '' } : null
+}
+
+function findSectionEnd(lines: string[], startIndex: number, fallbackEndIndex = lines.length) {
+  const heading = getMarkdownHeading(lines[startIndex] ?? '')
+  if (!heading) return fallbackEndIndex
+
+  for (let index = startIndex + 1; index < fallbackEndIndex; index += 1) {
+    const nextHeading = getMarkdownHeading(lines[index] ?? '')
+    if (nextHeading && nextHeading.level <= heading.level) return index
+  }
+
+  return fallbackEndIndex
+}
+
+function findScriptSectionEnd(lines: string[], startIndex: number, fallbackEndIndex: number) {
+  if ((lines[startIndex] ?? '').trim() === ':::bukae-script-fixed-grid') {
+    const endIndex = lines.findIndex((line, index) => index > startIndex && line.trim() === ':::bukae-script-fixed-grid-end')
+    return endIndex >= 0 && endIndex < fallbackEndIndex ? endIndex + 1 : fallbackEndIndex
+  }
+
+  return findSectionEnd(lines, startIndex, fallbackEndIndex)
+}
+
+function reorderSceneScriptSections(markdown: string) {
+  const lines = markdown.split('\n')
+  const reordered: string[] = []
+  let index = 0
+
+  while (index < lines.length) {
+    const heading = getMarkdownHeading(lines[index] ?? '')
+    if (!heading || heading.level !== 2 || !isSceneHeadingText(heading.text)) {
+      reordered.push(lines[index] ?? '')
+      index += 1
+      continue
+    }
+
+    const sceneStartIndex = index
+    let sceneEndIndex = lines.length
+    for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
+      const nextHeading = getMarkdownHeading(lines[cursor] ?? '')
+      if (nextHeading && nextHeading.level <= 2) {
+        sceneEndIndex = cursor
+        break
+      }
+    }
+
+    const sceneLines = lines.slice(sceneStartIndex, sceneEndIndex)
+    const scriptStartIndex = sceneLines.findIndex((line) => {
+      const trimmed = line.trim()
+      const sceneHeading = getMarkdownHeading(line)
+      return trimmed === ':::bukae-script-fixed-grid' || Boolean(sceneHeading && sceneHeading.level === 3 && /^스크립트$/i.test(sceneHeading.text.trim()))
+    })
+    const directorStartIndex = sceneLines.findIndex((line) => {
+      const sceneHeading = getMarkdownHeading(line)
+      return Boolean(sceneHeading && sceneHeading.level === 3 && /AI\s*촬영감독\s*코멘트/i.test(sceneHeading.text))
+    })
+
+    if (scriptStartIndex >= 0 && directorStartIndex >= 0 && scriptStartIndex < directorStartIndex) {
+      const scriptEndIndex = findScriptSectionEnd(sceneLines, scriptStartIndex, sceneLines.length)
+      const scriptLines = sceneLines.slice(scriptStartIndex, scriptEndIndex)
+      const withoutScript = [
+        ...sceneLines.slice(0, scriptStartIndex),
+        ...sceneLines.slice(scriptEndIndex),
+      ]
+      const nextDirectorStartIndex = withoutScript.findIndex((line) => {
+        const sceneHeading = getMarkdownHeading(line)
+        return Boolean(sceneHeading && sceneHeading.level === 3 && /AI\s*촬영감독\s*코멘트/i.test(sceneHeading.text))
+      })
+      const directorEndIndex = findSectionEnd(withoutScript, nextDirectorStartIndex, withoutScript.length)
+
+      reordered.push(
+        ...withoutScript.slice(0, directorEndIndex),
+        '',
+        ...scriptLines,
+        ...withoutScript.slice(directorEndIndex)
+      )
+    } else {
+      reordered.push(...sceneLines)
+    }
+
+    index = sceneEndIndex
+  }
+
+  return reordered.join('\n')
+}
+
 function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewModel) {
-  return normalizeShotListTables(
+  const normalized = normalizeShotListTables(
     removeScriptLabelLines(
       replaceScriptSections(
         removeMarkdownSections(
@@ -509,6 +598,8 @@ function normalizePdfMarkdown(markdown: string, viewModel: ShootingGuideViewMode
     .split('\n')
     .map((line) => normalizeSceneLabels(line))
     .join('\n')
+
+  return reorderSceneScriptSections(normalized)
 }
 
 export function buildShootingGuidePrintHtml(markdown: string, viewModel: ShootingGuideViewModel) {

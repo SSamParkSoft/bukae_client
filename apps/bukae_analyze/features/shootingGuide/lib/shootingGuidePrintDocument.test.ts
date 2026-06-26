@@ -165,8 +165,14 @@ describe('buildShootingGuidePrintHtml', () => {
       '# 원래 문서',
       '',
       '## SCENE 1 : hook',
+      '### 비주얼 촬영 가이드',
+      '비주얼 가이드',
+      '',
       '### 스크립트',
       '씬1 원본 스크립트',
+      '',
+      '### AI 촬영감독 코멘트',
+      '씬1 감독 코멘트',
       '',
       '## SCENE 2 : proof',
       '### 스크립트',
@@ -184,6 +190,9 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(script1Index).toBeGreaterThan(scene1Index)
     expect(script1Index).toBeLessThan(scene2Index)
     expect(script2Index).toBeGreaterThan(scene2Index)
+    expect(html.indexOf('비주얼 가이드')).toBeLessThan(html.indexOf('씬1 감독 코멘트'))
+    expect(html.indexOf('씬1 감독 코멘트')).toBeLessThan(script1Index)
+    expect(html).toContain('scene-script-grid')
     expect(html).toContain('씬1 고정자막')
     expect(html).not.toContain('씬1 원본 스크립트')
     expect(html).not.toContain('씬2 원본 스크립트')
