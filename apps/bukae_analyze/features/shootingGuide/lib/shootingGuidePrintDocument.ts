@@ -365,6 +365,32 @@ function buildShotListTableFromScenes(viewModel: ShootingGuideViewModel) {
   return rows.join('\n')
 }
 
+function buildReferenceCaptureSections(viewModel: ShootingGuideViewModel) {
+  const sections = viewModel.scenes
+    .filter((scene) => (scene.referenceCaptures ?? []).length > 0)
+    .map((scene) => {
+      const captures = (scene.referenceCaptures ?? [])
+        .map((capture) => `
+          <figure class="reference-capture-card">
+            <img src="${escapeHtml(capture.imageUrl)}" alt="${escapeHtml(scene.sceneLabel)} 레퍼런스 캡쳐">
+            <figcaption>${escapeHtml(capture.label)}</figcaption>
+          </figure>
+        `)
+        .join('')
+
+      return `
+        <section class="reference-capture-section">
+          <h2>${escapeHtml(scene.sceneLabel)} 레퍼런스 캡쳐</h2>
+          <div class="reference-capture-strip">
+            ${captures}
+          </div>
+        </section>
+      `
+    })
+
+  return sections.join('\n')
+}
+
 function normalizeSceneLabels(markdown: string) {
   return markdown.replace(/SCENE\s+(\d+)\s*:[^|\n]*/gi, 'SCENE_$1')
 }
@@ -394,6 +420,7 @@ export function buildShootingGuidePrintHtml(markdown: string, viewModel: Shootin
   const documentHtml = renderMarkdownDocumentToHtml(
     removeForbiddenDirectionBlocks(normalizePdfMarkdown(markdown, viewModel)).trim()
   )
+  const referenceCaptureHtml = buildReferenceCaptureSections(viewModel)
 
   return `<!doctype html>
 <html lang="ko">
@@ -500,11 +527,52 @@ export function buildShootingGuidePrintHtml(markdown: string, viewModel: Shootin
       border-top: 1px solid #e0e0e0;
       margin: 22px 0;
     }
+
+    .reference-capture-section {
+      break-inside: avoid;
+      margin: 24px 0 18px;
+      padding-top: 10px;
+      border-top: 1px solid #d8d8d8;
+    }
+
+    .reference-capture-section h2 {
+      margin-top: 0;
+    }
+
+    .reference-capture-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      align-items: start;
+    }
+
+    .reference-capture-card {
+      margin: 0;
+      break-inside: avoid;
+    }
+
+    .reference-capture-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      border: 1px solid #d4d4d4;
+      border-radius: 8px;
+      background: #f4f4f4;
+    }
+
+    .reference-capture-card figcaption {
+      margin-top: 4px;
+      color: #525252;
+      font-size: 10px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <article>
     ${documentHtml || '<p>표시할 촬영가이드 문서를 찾지 못했습니다.</p>'}
+    ${referenceCaptureHtml}
   </article>
   <script>
     window.addEventListener('load', () => {

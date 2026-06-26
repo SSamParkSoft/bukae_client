@@ -177,6 +177,7 @@ export function mapShootingGuideToViewModel(
           toContentItem('증거 요구사항', scene.proofRequirement),
           toContentItem('증거 삽입', scene.proofInsertion),
         ]),
+        referenceCaptures: scene.referenceCaptures ?? [],
       }
     }),
   }

@@ -6,6 +6,12 @@ export interface ShootingSceneContentItemViewModel {
   muted?: boolean
 }
 
+export interface ShootingSceneReferenceCaptureViewModel {
+  imageUrl: string
+  timestampSec: number | null
+  label: string
+}
+
 export interface ShootingSceneViewModel {
   sceneKey: string
   sceneLabel: string
@@ -16,6 +22,7 @@ export interface ShootingSceneViewModel {
   fixedOverlayItems: ShootingSceneContentItemViewModel[]
   subtitleScriptItems: ShootingSceneContentItemViewModel[]
   planningBasisItems: ShootingSceneContentItemViewModel[]
+  referenceCaptures?: ShootingSceneReferenceCaptureViewModel[]
 }
 
 export interface ShootingGuideViewModel {
