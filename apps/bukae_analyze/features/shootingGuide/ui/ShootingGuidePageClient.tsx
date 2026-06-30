@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
@@ -20,6 +20,7 @@ import type { ShootingGuideViewModel } from '@/features/shootingGuide/types/view
 import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
+  subscribeReferenceTemplateDraftChanges,
 } from '@/lib/storage/referenceTemplateStorage'
 import { useShootingGuideDocumentStore } from '@/store/useShootingGuideDocumentStore'
 
@@ -66,9 +67,13 @@ export function ShootingGuidePageClient({
     error,
     initialError,
   })
+  const referenceTemplateDraft = useSyncExternalStore(
+    subscribeReferenceTemplateDraftChanges,
+    () => projectId ? getStoredReferenceTemplateDraft(projectId) : null,
+    () => null
+  )
   const referenceTemplateOverrides = useMemo(() => {
-    if (!projectId) return {}
-    const payload = buildReferenceTemplateGenerationPayload(getStoredReferenceTemplateDraft(projectId))
+    const payload = buildReferenceTemplateGenerationPayload(referenceTemplateDraft)
     const finalScriptScenesById: Record<string, string> = Object.fromEntries(
       (payload?.finalScriptScenes ?? []).map((scene) => [scene.sceneId, scene.script])
     )
@@ -81,7 +86,7 @@ export function ShootingGuidePageClient({
     })
 
     return { finalScriptScenesById, finalOverlayScenesById }
-  }, [activeGenerationRequestId, projectId])
+  }, [referenceTemplateDraft])
   const {
     pageError,
     viewModel,
