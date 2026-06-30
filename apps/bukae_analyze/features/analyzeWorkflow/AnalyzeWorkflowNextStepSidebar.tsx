@@ -119,6 +119,16 @@ export function AnalyzeWorkflowNextStepSidebar() {
       }
       : null
 
+  if (routeState.pathname === '/my-page') {
+    return (
+      <aside
+        className="relative shrink-0"
+        style={{ width: LAYOUT.SIDEBAR_WIDTH }}
+        aria-hidden
+      />
+    )
+  }
+
   if (routeState.pathname.startsWith('/shooting-guide')) {
     return (
       <aside
