@@ -17,13 +17,13 @@ type SelectedDraftTarget =
   | { type: 'overlay' }
   | { type: 'scene'; sceneNumber: number }
 
-interface FixedOverlayDraft {
+export interface FixedOverlayDraft {
   referenceOverlayText: string[]
   editableOverlayText: string[]
   targetSceneNumbers: number[]
 }
 
-interface FixedOverlayDraftItem {
+export interface FixedOverlayDraftItem {
   referenceText: string
   editableText: string
   targetSceneNumbers: number[]
@@ -50,7 +50,7 @@ function uniqueText(values: string[]): string[] {
   return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)))
 }
 
-function buildFixedOverlayItems(overlayDraft: FixedOverlayDraft): FixedOverlayDraftItem[] {
+export function buildFixedOverlayItems(overlayDraft: FixedOverlayDraft): FixedOverlayDraftItem[] {
   const itemCount = Math.max(
     overlayDraft.referenceOverlayText.length,
     overlayDraft.editableOverlayText.length
@@ -70,7 +70,22 @@ function buildFixedOverlayItems(overlayDraft: FixedOverlayDraft): FixedOverlayDr
   })
 }
 
-function buildFixedOverlayDraft(
+function preserveEditableOverlayText(
+  referenceOverlayText: string[],
+  scenesWithOverlay: ReferenceTemplateSceneAdaptationDraft[]
+): string[] {
+  const editableOverlaySource = scenesWithOverlay
+    .map((scene) => scene.editableOverlayText)
+    .reduce<string[]>((longest, current) => (
+      current.length > longest.length ? current : longest
+    ), [])
+
+  return referenceOverlayText.map((referenceText, index) => (
+    editableOverlaySource[index] ?? referenceText
+  ))
+}
+
+export function buildFixedOverlayDraft(
   scenes: ReferenceTemplateSceneAdaptationDraft[],
   sceneTranscripts: SceneTranscriptsResult | null
 ): FixedOverlayDraft | null {
@@ -104,11 +119,7 @@ function buildFixedOverlayDraft(
   const referenceOverlayText = uniqueText(
     scenesWithOverlay.flatMap((scene) => scene.overlayText)
   )
-  const editableOverlayText = uniqueText(
-    scenesWithOverlay.flatMap((scene) => (
-      scene.editableOverlayText.length > 0 ? scene.editableOverlayText : scene.overlayText
-    ))
-  )
+  const editableOverlayText = preserveEditableOverlayText(referenceOverlayText, scenesWithOverlay)
 
   return {
     referenceOverlayText,
