@@ -26,7 +26,7 @@ export function mapCompletedProjectHistoryItem(
     durationSeconds: dto.durationSeconds ?? null,
     generationRequestId: dto.generationRequestId,
     generationStatus: dto.generationStatus ?? null,
-    href: `/shooting-guide?projectId=${dto.projectId}&generationRequestId=${dto.generationRequestId}`,
+    href: `/shooting-guide?projectId=${dto.projectId}&generationRequestId=${dto.generationRequestId}&mode=history`,
     readOnly: true,
     updatedAt: dto.updatedAt,
   }

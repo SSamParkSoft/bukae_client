@@ -45,6 +45,14 @@ describe('analyzeWorkflowSteps', () => {
     })).toBe('/shooting-guide?projectId=project-a&generationRequestId=explicit-generation-id')
   })
 
+  it('preserves history review mode in step paths', () => {
+    expect(buildAnalyzeWorkflowStepPath('/analysis', {
+      projectId: 'project-a',
+      generationRequestId: 'generation-a',
+      mode: 'history',
+    })).toBe('/analysis?projectId=project-a&generationRequestId=generation-a&mode=history')
+  })
+
   it('fills shooting guide path from stored generationRequestId', () => {
     storeGenerationRequestId('project-a', 'stored-generation-id')
 

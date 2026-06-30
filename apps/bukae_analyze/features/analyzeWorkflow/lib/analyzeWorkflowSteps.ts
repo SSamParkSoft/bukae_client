@@ -15,6 +15,7 @@ export function buildAnalyzeWorkflowStepPath(
     projectId: string | null
     briefVersionId?: string | null
     generationRequestId?: string | null
+    mode?: string | null
   }
 ): string {
   const params = new URLSearchParams()
@@ -32,6 +33,10 @@ export function buildAnalyzeWorkflowStepPath(
 
   if (options.briefVersionId) {
     params.set('briefVersionId', options.briefVersionId)
+  }
+
+  if (options.mode) {
+    params.set('mode', options.mode)
   }
 
   const query = params.toString()
