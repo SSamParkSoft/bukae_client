@@ -1,7 +1,7 @@
 import type { GenerationArtifactDto, GenerationRequestDto, GenerationResponseDto } from '@/lib/types/api/generation'
 import type { Generation, GenerationArtifact, GenerationFailure, GenerationStartCommand } from '@/lib/types/domain'
 import { createGenerationWorkflow, createProjectWorkflow } from '@/lib/types/domain'
-import type { ShootingGuide, ShootingScene } from '@/lib/types/domain/shootingGuide'
+import type { ShootingGuide, ShootingScene, ShootingSceneReferenceCapture } from '@/lib/types/domain/shootingGuide'
 
 function parseOptionalDate(value: string | null | undefined): Date | null {
   if (!value) return null
@@ -111,6 +111,20 @@ function readArray(record: Record<string, unknown>, keys: string[]): string[] {
   return []
 }
 
+function readRecordArray(record: Record<string, unknown>, keys: string[]): Record<string, unknown>[] {
+  for (const key of keys) {
+    const value = record[key]
+    if (!Array.isArray(value)) continue
+
+    const records = value
+      .map(asRecord)
+      .filter((item): item is Record<string, unknown> => item !== null)
+    if (records.length > 0) return records
+  }
+
+  return []
+}
+
 function readList(record: Record<string, unknown>, keys: string[]): string {
   for (const key of keys) {
     const value = joinList(record[key])
@@ -154,6 +168,50 @@ function parseTimelineRange(value: string): { startTimeSec: number; endTimeSec: 
     startTimeSec: parseTimeSec(start),
     endTimeSec: parseTimeSec(end),
   }
+}
+
+function formatTimestampLabel(timestampSec: number | null): string {
+  if (timestampSec === null) return ''
+
+  const totalSeconds = Math.max(0, Math.round(timestampSec))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+function readReferenceCaptures(scene: Record<string, unknown>): ShootingSceneReferenceCapture[] {
+  return readRecordArray(scene, [
+    'reference_captures',
+    'referenceCaptures',
+    'reference_stills',
+    'referenceStills',
+    'source_captures',
+    'sourceCaptures',
+  ])
+    .map((capture) => {
+      const imageUrl = readString(capture, ['image_url', 'imageUrl', 'url', 'public_url', 'publicUrl'])
+      if (!imageUrl) return null
+
+      const timestampSec = readTimeSec(capture, [
+        'timestamp_sec',
+        'timestampSec',
+        'time_sec',
+        'timeSec',
+        'source_time_sec',
+        'sourceTimeSec',
+      ])
+      const normalizedTimestampSec = timestampSec || null
+      const label = readString(capture, ['label', 'time_label', 'timeLabel', 'timestamp_label', 'timestampLabel'])
+        || formatTimestampLabel(normalizedTimestampSec)
+
+      return {
+        imageUrl,
+        timestampSec: normalizedTimestampSec,
+        label,
+      }
+    })
+    .filter((capture): capture is ShootingSceneReferenceCapture => capture !== null)
 }
 
 function parseJsonPreview(value: string): unknown | null {
@@ -400,6 +458,7 @@ function mapSceneRecordToShootingScene(
   ])
   const proofInsertion = readString(scene, ['proof_insertion', 'proofInsertion'])
   const proofRequirement = readString(scene, ['proof_requirement', 'proofRequirement'])
+  const referenceCaptures = readReferenceCaptures(scene)
 
   return {
     scene: {
@@ -425,6 +484,7 @@ function mapSceneRecordToShootingScene(
       emotionTarget,
       proofRequirement,
       proofInsertion,
+      referenceCaptures,
     },
     endTimeSec,
   }

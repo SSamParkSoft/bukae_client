@@ -1,3 +1,9 @@
+export interface ShootingSceneReferenceCapture {
+  imageUrl: string
+  timestampSec: number | null
+  label: string
+}
+
 export interface ShootingScene {
   sceneNumber: number
   sceneName: string
@@ -21,6 +27,7 @@ export interface ShootingScene {
   emotionTarget?: string
   proofRequirement?: string
   proofInsertion?: string
+  referenceCaptures?: ShootingSceneReferenceCapture[]
 }
 
 export interface ShootingGuide {

@@ -165,10 +165,27 @@ describe('buildShootingGuidePrintHtml', () => {
       '# 원래 문서',
       '',
       '## SCENE 1 : hook',
+      '### 비주얼 촬영 가이드',
+      '비주얼 가이드',
+      '- 필수 노출:',
+      '- 제품 로고를 1초 이상 보여줍니다.',
+      '',
       '### 스크립트',
       '씬1 원본 스크립트',
       '',
+      '### AI 촬영감독 코멘트',
+      '씬1 감독 코멘트',
+      '- AI 디렉팅:',
+      '- 카메라를 정면으로 봅니다.',
+      '',
+      '---',
+      '',
       '## SCENE 2 : proof',
+      '### AI 촬영감독 코멘트',
+      '씬2 감독 코멘트',
+      '',
+      '---',
+      '',
       '### 스크립트',
       '씬2 원본 스크립트',
     ].join('\n')
@@ -184,8 +201,181 @@ describe('buildShootingGuidePrintHtml', () => {
     expect(script1Index).toBeGreaterThan(scene1Index)
     expect(script1Index).toBeLessThan(scene2Index)
     expect(script2Index).toBeGreaterThan(scene2Index)
+    expect(html.indexOf('비주얼 가이드')).toBeLessThan(html.indexOf('씬1 감독 코멘트'))
+    expect(html.indexOf('씬1 감독 코멘트')).toBeLessThan(script1Index)
+    expect(html).toContain('<li><strong>필수 노출:</strong> 제품 로고를 1초 이상 보여줍니다.</li>')
+    expect(html).toContain('<li><strong>AI 디렉팅:</strong> 카메라를 정면으로 봅니다.</li>')
+    expect(html).not.toContain('<li>필수 노출:</li>')
+    expect(html).not.toContain('<li>AI 디렉팅:</li>')
+    expect(html).toContain('scene-script-grid')
+    expect(html).not.toMatch(/<hr>\s*<section class="scene-script-grid">/)
+    expect(html).not.toMatch(/<hr>\s*<h3>스크립트<\/h3>/)
     expect(html).toContain('씬1 고정자막')
     expect(html).not.toContain('씬1 원본 스크립트')
     expect(html).not.toContain('씬2 원본 스크립트')
+  })
+
+  it('renders reference capture strip only when scene captures are present', () => {
+    const viewModel: ShootingGuideViewModel = {
+      scenes: [
+        {
+          sceneKey: '1-hook-0-3',
+          sceneLabel: 'SCENE 1 : hook',
+          durationLabel: '0.0s − 3.0s',
+          description: '도입',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['인물'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/scene-001-01.webp',
+              timestampSec: 1.2,
+              label: '00:01',
+            },
+          ],
+        },
+        {
+          sceneKey: '2-proof-3-6',
+          sceneLabel: 'SCENE 2 : proof',
+          durationLabel: '3.0s − 6.0s',
+          description: '증명',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['결과'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['설명'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+        },
+      ],
+    }
+
+    const html = buildShootingGuidePrintHtml('# 촬영가이드', viewModel)
+
+    expect(html).toContain('reference-capture-strip')
+    expect(html).toContain('https://storage.test/scene-001-01.webp')
+    expect(html).toContain('<h3>레퍼런스 캡쳐</h3>')
+    expect(html.indexOf('https://storage.test/scene-001-01.webp')).toBeGreaterThan(html.indexOf('SCENE_1'))
+    expect(html.indexOf('https://storage.test/scene-001-01.webp')).toBeLessThan(html.indexOf('SCENE_2'))
+  })
+
+  it('inserts reference captures under source scene headings that use Scene dot format', () => {
+    const viewModel: ShootingGuideViewModel = {
+      scenes: [
+        {
+          sceneKey: '1-hook-0-2',
+          sceneLabel: 'SCENE 1 : hook',
+          durationLabel: '0.0s − 2.0s',
+          description: '도입',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['인물'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [{ label: 'AI 디렉팅', lines: ['정면 응시'], withBullet: true }],
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/scene-dot-001.webp',
+              timestampSec: 1,
+              label: '00:01',
+            },
+          ],
+        },
+        {
+          sceneKey: '2-proof-2-6',
+          sceneLabel: 'SCENE 2 : proof_or_demo',
+          durationLabel: '2.0s − 6.0s',
+          description: '증명',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['결과'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['설명'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+        },
+      ],
+    }
+    const sourceMarkdown = [
+      '# 촬영가이드',
+      '',
+      '## Scene 1 · hook · 0.0s - 2.0s',
+      '',
+      '### AI 촬영감독 코멘트',
+      '- AI 디렉팅: 정면 응시',
+      '',
+      '## Scene 2 · proof_or_demo · 2.0s - 6.0s',
+      '',
+      '### AI 촬영감독 코멘트',
+      '- AI 디렉팅: 결과 설명',
+    ].join('\n')
+
+    const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
+
+    const captureIndex = html.indexOf('https://storage.test/scene-dot-001.webp')
+    expect(captureIndex).toBeGreaterThan(html.indexOf('SCENE_1'))
+    expect(captureIndex).toBeLessThan(html.indexOf('SCENE_2'))
+  })
+
+  it('inserts the last scene captures before the next non-scene document section', () => {
+    const viewModel: ShootingGuideViewModel = {
+      scenes: [
+        {
+          sceneKey: '1-hook-0-2',
+          sceneLabel: 'SCENE 1 : hook',
+          durationLabel: '0.0s − 2.0s',
+          description: '도입',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['인물'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['대사'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [],
+        },
+        {
+          sceneKey: '2-proof-2-6',
+          sceneLabel: 'SCENE 2 : proof_or_demo',
+          durationLabel: '2.0s − 6.0s',
+          description: '증명',
+          visualGuideItems: [{ label: '화면/피사체', lines: ['결과'] }],
+          audioScriptItems: [{ label: '스크립트', lines: ['설명'] }],
+          fixedOverlayItems: [],
+          subtitleScriptItems: [],
+          planningBasisItems: [{ label: 'AI 디렉팅', lines: ['결과를 보여줍니다.'], withBullet: true }],
+          referenceCaptures: [
+            {
+              imageUrl: 'https://storage.test/last-scene.webp',
+              timestampSec: 4,
+              label: '00:04',
+            },
+          ],
+        },
+      ],
+    }
+    const sourceMarkdown = [
+      '# 촬영가이드',
+      '',
+      '## Scene 1 · hook · 0.0s - 2.0s',
+      '내용',
+      '',
+      '## Scene 2 · proof_or_demo · 2.0s - 6.0s',
+      '내용',
+      '',
+      '### AI 촬영감독 코멘트',
+      '- AI 디렉팅: 결과를 보여줍니다.',
+      '',
+      '---',
+      '',
+      '# Shotlist',
+      '',
+      '| 타임라인 | 화면/피사체 | AI 촬영감독 코멘트 |',
+      '| --- | --- | --- |',
+      '| SCENE 2 | 결과 | 코멘트 |',
+    ].join('\n')
+
+    const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
+
+    expect(html.indexOf('https://storage.test/last-scene.webp')).toBeGreaterThan(html.indexOf('SCENE_2'))
+    const captureIndex = html.indexOf('https://storage.test/last-scene.webp')
+    expect(captureIndex).toBeLessThan(html.indexOf('Shotlist'))
+    expect(captureIndex).toBeLessThan(html.indexOf('<table>'))
+    expect(html).not.toMatch(/<hr>\s*<section class="reference-capture-section">/)
+    expect(html).not.toContain('.reference-capture-section {\n      break-inside: avoid;\n      margin: 24px 0 18px;\n      padding-top: 10px;\n      border-top: 1px solid #d8d8d8;')
   })
 })

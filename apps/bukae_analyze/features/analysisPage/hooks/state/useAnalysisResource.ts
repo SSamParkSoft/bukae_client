@@ -11,10 +11,7 @@ import {
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { getProjectPollingState } from '@/lib/services/projects'
 import { isExpectedUserInputFailureMessage } from '@/lib/utils/failureMessage'
-import {
-  POLLING_MAX_DURATION_MS,
-  POLLING_WARNING_THRESHOLD_MS,
-} from '@/lib/utils/pollingThresholds'
+import { POLLING_MAX_DURATION_MS } from '@/lib/utils/pollingThresholds'
 import {
   createAnalysisResourceSnapshot,
   deriveAnalysisResourceState,
@@ -161,29 +158,11 @@ export function useAnalysisResource(
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     let completedRetryCount = 0
     const pollingStartedAt = Date.now()
-    let hasTrackedPollingWarning = false
     const traceId = createOperationalTraceId('analysis-polling')
 
     async function syncAnalysisResult() {
       try {
         const elapsedMs = Date.now() - pollingStartedAt
-
-        if (elapsedMs >= POLLING_WARNING_THRESHOLD_MS && !hasTrackedPollingWarning) {
-          hasTrackedPollingWarning = true
-          trackVercelEvent('analysis_polling_slow', {
-            projectId,
-            source: 'analysis_polling',
-            feature: 'analysis',
-            checkPoint: 'analysis_polling',
-            flow: 'analysis',
-            step: 'analysis_polling',
-            traceId,
-            opsStatus: 'blocked',
-            errorCategory: 'timeout_error',
-            errorMessage: 'analysis에서 polling 2분 초과',
-            pollingElapsedMs: elapsedMs,
-          })
-        }
 
         if (elapsedMs >= POLLING_MAX_DURATION_MS) {
           const timeoutMessage = 'analysis에서 polling 5분 초과'

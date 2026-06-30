@@ -47,6 +47,56 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
+function referenceCaptureDataUrl(title: string, timestamp: string, from: string, to: string) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280">
+      <defs>
+        <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0%" stop-color="${from}" />
+          <stop offset="100%" stop-color="${to}" />
+        </linearGradient>
+        <radialGradient id="glow" cx="45%" cy="32%" r="55%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="720" height="1280" fill="url(#bg)" />
+      <rect width="720" height="1280" fill="url(#glow)" />
+      <circle cx="558" cy="174" r="108" fill="#ffffff" opacity="0.16" />
+      <rect x="72" y="312" width="576" height="456" rx="42" fill="#020617" opacity="0.28" />
+      <rect x="112" y="376" width="496" height="88" rx="24" fill="#ffffff" opacity="0.22" />
+      <rect x="112" y="504" width="360" height="38" rx="19" fill="#9ffcf4" opacity="0.78" />
+      <rect x="112" y="574" width="430" height="30" rx="15" fill="#ffffff" opacity="0.32" />
+      <text x="72" y="910" fill="#ffffff" font-family="Arial, sans-serif" font-size="52" font-weight="700">${title}</text>
+      <text x="72" y="982" fill="#9ffcf4" font-family="Arial, sans-serif" font-size="34" font-weight="700">${timestamp}</text>
+      <text x="72" y="1044" fill="#ffffff" opacity="0.74" font-family="Arial, sans-serif" font-size="28">E2E reference capture</text>
+    </svg>
+  `.trim()
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+function referenceCaptures(scene: 1 | 2) {
+  const palette = scene === 1
+    ? [
+      ['Hook A', '00:01', '#111827', '#0f766e'],
+      ['Hook B', '00:02', '#172554', '#14b8a6'],
+      ['Hook C', '00:03', '#312e81', '#0891b2'],
+    ]
+    : [
+      ['Demo A', '00:04', '#1f2937', '#7c3aed'],
+      ['Demo B', '00:07', '#0f172a', '#2563eb'],
+      ['Demo C', '00:09', '#3b0764', '#db2777'],
+      ['Demo D', '00:11', '#164e63', '#0d9488'],
+    ]
+
+  return palette.map(([title, label, from, to]) => ({
+    image_url: referenceCaptureDataUrl(title, label, from, to),
+    timestamp_sec: Number(label.split(':')[1] ?? 0),
+    label,
+  }))
+}
+
 function uuidFor(projectId: string): string {
   return FIXTURE_PROJECT_IDS[projectId] ?? projectId
 }
@@ -483,6 +533,7 @@ function generationResponse(state: ProjectState, generationRequestId: string) {
             narration: '이 방식이면 초보자도 바로 따라할 수 있어요.',
             caption: '초보자도 바로 따라하는 방법',
             planning_basis: '레퍼런스의 결과 선공개 훅을 적용했습니다.',
+            reference_captures: referenceCaptures(1),
           },
           {
             scene_no: 2,
@@ -494,6 +545,7 @@ function generationResponse(state: ProjectState, generationRequestId: string) {
             narration: '핵심은 순서를 줄이고 결과를 자주 확인하는 겁니다.',
             caption: '핵심 과정만 빠르게',
             planning_basis: '짧은 증명 구간으로 이탈을 줄입니다.',
+            reference_captures: referenceCaptures(2),
           },
         ],
       }
