@@ -1,14 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { getProjectHistory } from '@/lib/services/projectHistory'
-import {
-  mapCompletedProjectHistory,
-  type CompletedProjectHistoryItem,
-} from '@/lib/services/mappers/projectHistoryMapper'
+import { mapCompletedProjectHistory } from '@/lib/services/mappers/projectHistoryMapper'
+
+const PROJECT_HISTORY_QUERY_KEY = ['project-history'] as const
+const PROJECT_HISTORY_CACHE_TTL_MS = 5 * 60 * 1000
+const PROJECT_HISTORY_GC_TIME_MS = 10 * 60 * 1000
 
 function formatUpdatedAt(value: string): string {
   const date = new Date(value)
@@ -29,32 +30,16 @@ function formatDuration(seconds: number | null): string | null {
 }
 
 export function ProjectHistoryList() {
-  const [items, setItems] = useState<CompletedProjectHistoryItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const historyQuery = useQuery({
+    queryKey: PROJECT_HISTORY_QUERY_KEY,
+    queryFn: getProjectHistory,
+    select: mapCompletedProjectHistory,
+    staleTime: PROJECT_HISTORY_CACHE_TTL_MS,
+    gcTime: PROJECT_HISTORY_GC_TIME_MS,
+  })
+  const items = historyQuery.data ?? []
 
-  useEffect(() => {
-    let cancelled = false
-    void getProjectHistory()
-      .then((history) => {
-        if (cancelled) return
-        setItems(mapCompletedProjectHistory(history))
-        setErrorMessage(null)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setErrorMessage('완료된 프로젝트를 불러오지 못했습니다.')
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (isLoading) {
+  if (historyQuery.isPending) {
     return (
       <div className="relative min-h-[440px]">
         <AnalysisLoadingOverlay
@@ -66,10 +51,10 @@ export function ProjectHistoryList() {
     )
   }
 
-  if (errorMessage) {
+  if (historyQuery.isError && !items.length) {
     return (
       <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-6 font-15-md text-red-100">
-        {errorMessage}
+        완료된 프로젝트를 불러오지 못했습니다.
       </div>
     )
   }
