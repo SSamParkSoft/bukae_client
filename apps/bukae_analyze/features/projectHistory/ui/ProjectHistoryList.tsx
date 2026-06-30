@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { getProjectHistory } from '@/lib/services/projectHistory'
 import {
   mapCompletedProjectHistory,
@@ -16,6 +18,14 @@ function formatUpdatedAt(value: string): string {
     month: '2-digit',
     day: '2-digit',
   })
+}
+
+function formatDuration(seconds: number | null): string | null {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null
+  const totalSeconds = Math.round(seconds)
+  const minutes = Math.floor(totalSeconds / 60)
+  const remainingSeconds = totalSeconds % 60
+  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
 }
 
 export function ProjectHistoryList() {
@@ -46,8 +56,12 @@ export function ProjectHistoryList() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">
-        완료된 프로젝트를 불러오는 중입니다.
+      <div className="relative min-h-[440px]">
+        <AnalysisLoadingOverlay
+          visible
+          label="완료된 프로젝트를 불러오는 중입니다"
+          stageLabel="잠시만 기다려 주세요."
+        />
       </div>
     )
   }
@@ -74,24 +88,49 @@ export function ProjectHistoryList() {
         <Link
           key={item.projectId}
           href={item.href}
-          className="group rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-colors hover:border-highlight/50 hover:bg-white/[0.07]"
+          className="group grid gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-colors hover:border-highlight/50 hover:bg-white/[0.07] sm:grid-cols-[168px_minmax(0,1fr)]"
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 space-y-2">
-              <div className="truncate font-18-md text-white">{item.title}</div>
-              {item.benchmarkUrl ? (
-                <div className="truncate font-13-md text-white/45">{item.benchmarkUrl}</div>
-              ) : null}
-            </div>
-            <div className="shrink-0 rounded-full border border-highlight/30 px-3 py-1 font-12-md text-highlight">
-              열람 전용
+          <div className="space-y-3">
+            <div className="font-13-md text-white/45">{formatUpdatedAt(item.updatedAt)}</div>
+            <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-highlight/25 via-white/[0.06] to-black/20">
+              {item.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.thumbnailUrl}
+                  alt={`${item.title} 썸네일`}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/logo.svg"
+                  alt="bukae"
+                  className="h-auto w-24 opacity-70"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
             </div>
           </div>
-          <div className="mt-4 flex items-center justify-between font-13-md text-white/45">
-            <span>{formatUpdatedAt(item.updatedAt)}</span>
-            <span className="text-white/60 transition-colors group-hover:text-highlight">
-              촬영가이드 보기
-            </span>
+
+          <div className="flex min-w-0 flex-col">
+            <div className="truncate font-13-md text-white/45">
+              {item.benchmarkUrl || 'URL 없음'}
+            </div>
+            <div className="mt-3 line-clamp-2 font-20-md leading-7 text-white">{item.mainText}</div>
+            {formatDuration(item.durationSeconds) ? (
+              <div className="mt-2 font-13-md text-white/45">
+                {formatDuration(item.durationSeconds)}
+              </div>
+            ) : null}
+            <div className="mt-auto flex justify-end pt-6">
+              <span className="inline-flex items-center gap-2 font-14-md text-white/65 transition-colors group-hover:text-highlight">
+                보러가기
+                <ArrowRight className="h-4 w-5" strokeWidth={1.6} aria-hidden />
+              </span>
+            </div>
           </div>
         </Link>
       ))}
