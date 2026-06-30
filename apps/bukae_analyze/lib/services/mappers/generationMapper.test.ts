@@ -137,6 +137,7 @@ describe('mapGeneration script source compatibility', () => {
             narration: '바로 보여드릴게요',
             reference_captures: [
               {
+                image_path: 'projects/project-1/generations/generation-1/reference-captures/scene-001-01.webp',
                 image_url: 'https://storage.test/scene-001-01.webp',
                 timestamp_sec: 1.2,
                 label: '00:01',
