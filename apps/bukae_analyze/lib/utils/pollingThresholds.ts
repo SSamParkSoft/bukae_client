@@ -1,3 +1,2 @@
 export const POLLING_WARNING_THRESHOLD_MS = 2 * 60 * 1000
-export const POLLING_MAX_DURATION_MS = 5 * 60 * 1000
-
+export const POLLING_MAX_DURATION_MS = 8 * 60 * 1000

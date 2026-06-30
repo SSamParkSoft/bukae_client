@@ -146,7 +146,7 @@ export function useFinalizePlanningWhenReady(params: {
       } catch (error) {
         if (!isMountedRef.current) return
         const errorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
-        const isPollingTimeout = errorMessage.includes('polling 5분 초과')
+        const isPollingTimeout = errorMessage.includes('polling 8분 초과')
         const diagnostic = reportOperationalError(error, {
           eventName: 'ai_planning_answer_failed',
           appErrorContext: 'planning_finalize_wait',

@@ -165,7 +165,7 @@ export function useAnalysisResource(
         const elapsedMs = Date.now() - pollingStartedAt
 
         if (elapsedMs >= POLLING_MAX_DURATION_MS) {
-          const timeoutMessage = 'analysis에서 polling 5분 초과'
+          const timeoutMessage = 'analysis에서 polling 8분 초과'
           const failureKey = `${projectId}:polling_timeout`
           if (!trackedAnalysisFailureRef.current.has(failureKey)) {
             trackedAnalysisFailureRef.current.add(failureKey)

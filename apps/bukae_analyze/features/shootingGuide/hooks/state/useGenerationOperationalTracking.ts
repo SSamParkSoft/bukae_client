@@ -101,7 +101,7 @@ export function useGenerationOperationalTracking(params: {
     }, POLLING_WARNING_THRESHOLD_MS)
 
     const timeoutTimer = window.setTimeout(() => {
-      const timeoutMessage = 'shooting-guide에서 polling 5분 초과'
+      const timeoutMessage = 'shooting-guide에서 polling 8분 초과'
       const failureKey = `${activeGenerationRequestId}:polling_timeout`
       if (!trackedGenerationFailureRef.current.has(failureKey)) {
         trackedGenerationFailureRef.current.add(failureKey)
