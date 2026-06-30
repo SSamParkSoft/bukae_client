@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
+import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -86,6 +88,7 @@ export function useFinalizePlanningWhenReady(params: {
     setStageMessage,
     setErrorMessage,
   } = params
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!enabled) return
@@ -120,6 +123,9 @@ export function useFinalizePlanningWhenReady(params: {
                 projectId,
                 finalizedProject: recovery.finalizedProject,
                 traceId,
+                onGenerationStarted: () => {
+                  void invalidateCreditSummary(queryClient)
+                },
               })
               applyFinalizedProject(recovery.finalizedProject)
               return
@@ -141,6 +147,9 @@ export function useFinalizePlanningWhenReady(params: {
           projectId,
           finalizedProject,
           traceId,
+          onGenerationStarted: () => {
+            void invalidateCreditSummary(queryClient)
+          },
         })
         applyFinalizedProject(finalizedProject)
       } catch (error) {
@@ -182,6 +191,7 @@ export function useFinalizePlanningWhenReady(params: {
     isMountedRef,
     isReadyForApproval,
     projectId,
+    queryClient,
     session,
     setErrorMessage,
     setIsSubmitting,

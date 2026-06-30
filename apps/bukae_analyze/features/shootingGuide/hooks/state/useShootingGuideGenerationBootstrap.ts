@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
+import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { startGenerationFromCommand } from '@/lib/services/generations'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
@@ -35,6 +37,7 @@ export function useShootingGuideGenerationBootstrap(params: {
     initialGeneration,
   } = params
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [storedGenerationRequestId] = useState<string | null>(() => getStoredGenerationRequestId(projectId))
   const [startedGenerationRequestId, setStartedGenerationRequestId] = useState<string | null>(null)
   const [generationStartError, setGenerationStartError] = useState<{
@@ -110,6 +113,7 @@ export function useShootingGuideGenerationBootstrap(params: {
         : {}),
     })
       .then((generation) => {
+        void invalidateCreditSummary(queryClient)
         storeGenerationRequestId(
           projectId,
           generation.generationRequestId,
@@ -176,6 +180,7 @@ export function useShootingGuideGenerationBootstrap(params: {
     activeGenerationRequestId,
     briefVersionId,
     projectId,
+    queryClient,
     router,
   ])
 

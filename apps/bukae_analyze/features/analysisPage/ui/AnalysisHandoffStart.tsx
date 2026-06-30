@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -9,6 +10,7 @@ import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
+import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { createProject, submitBenchmark } from '@/lib/services/projects'
 import {
   clearAnalysisHandoff,
@@ -114,6 +116,7 @@ function getHandoffStartRequest(handoffId: string): Promise<string> {
 
 export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState<ResolvedAppError | null>(null)
   const [startedProjectId, setStartedProjectId] = useState<string | null>(null)
@@ -124,6 +127,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
     async function startAnalysis() {
       try {
         const projectId = await getHandoffStartRequest(handoffId)
+        void invalidateCreditSummary(queryClient)
 
         if (!cancelled) {
           const nextPath = `/analysis?projectId=${encodeURIComponent(projectId)}`
@@ -166,7 +170,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
     return () => {
       cancelled = true
     }
-  }, [attempt, handoffId, router])
+  }, [attempt, handoffId, queryClient, router])
 
   if (startedProjectId) {
     return (

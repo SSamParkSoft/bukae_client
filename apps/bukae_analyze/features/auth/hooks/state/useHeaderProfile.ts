@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
 import type { CurrentUser } from '@/lib/services/auth'
 import { useAuthStore } from '@/store/useAuthStore'
 import { logout } from '@/lib/services/auth'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
 import { getCreditSummary } from '@/lib/services/credits'
+import { CREDIT_SUMMARY_QUERY_KEY } from '@/lib/services/creditQuery'
 import type { CreditSummaryDto } from '@/lib/types/api/credit'
 
 export interface HeaderProfileState {
@@ -24,25 +26,14 @@ export function useHeaderProfile(
   const router = useRouter()
   const user = useAuthStore((s) => s.user)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [creditSummary, setCreditSummary] = useState<CreditSummaryDto | null>(null)
   const resolvedUser = user ?? initialUser
-
-  useEffect(() => {
-    if (!resolvedUser) return
-
-    let cancelled = false
-    void getCreditSummary()
-      .then((summary) => {
-        if (!cancelled) setCreditSummary(summary)
-      })
-      .catch(() => {
-        if (!cancelled) setCreditSummary(null)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [resolvedUser])
+  const creditSummaryQuery = useQuery({
+    queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.email ?? 'anonymous'],
+    queryFn: getCreditSummary,
+    enabled: Boolean(resolvedUser),
+    staleTime: 30_000,
+    retry: false,
+  })
 
   const handleLogout = async () => {
     if (isLoggingOut) return
@@ -59,8 +50,8 @@ export function useHeaderProfile(
   return {
     name: resolvedUser?.name ?? '',
     profileImageUrl: resolvedUser?.profileImageUrl ?? null,
-    creditSummary,
-    isCreditLoading: false,
+    creditSummary: creditSummaryQuery.data ?? null,
+    isCreditLoading: creditSummaryQuery.isLoading,
     isLoggingOut,
     handleLogout,
   }
