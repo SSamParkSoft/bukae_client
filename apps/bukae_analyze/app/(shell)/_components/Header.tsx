@@ -11,7 +11,14 @@ import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 
 function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
-  const { name, profileImageUrl, isLoggingOut, handleLogout } = useHeaderProfile(initialUser)
+  const {
+    name,
+    profileImageUrl,
+    creditSummary,
+    isCreditLoading,
+    isLoggingOut,
+    handleLogout,
+  } = useHeaderProfile(initialUser)
 
   return (
     <div className="group relative">
@@ -35,7 +42,31 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
 
       {/* 호버/포커스 드롭다운 */}
       <div className="pointer-events-none absolute right-0 top-full pt-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-        <div className="min-w-[120px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 backdrop-glass-soft">
+        <div className="min-w-[240px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 backdrop-glass-soft">
+          <div className="space-y-2 border-b border-white/10 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-12-md text-white/50">plan</span>
+              <span className="font-13-md text-highlight">
+                {creditSummary?.planName ?? 'beta'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-12-md text-white/50">credits</span>
+              <span className="font-13-md text-white/85">
+                {isCreditLoading
+                  ? '불러오는 중'
+                  : creditSummary
+                    ? `${creditSummary.balance.toLocaleString()} / ${creditSummary.planTotal.toLocaleString()}`
+                    : '-'}
+              </span>
+            </div>
+          </div>
+          <Link
+            href="/my-page"
+            className="block w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
+          >
+            마이페이지
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
