@@ -26,6 +26,17 @@ describe('resolveAppError', () => {
     expect(error.title).toBe('기획 프리세팅을 제출할 수 없습니다')
   })
 
+  it('maps insufficient credit responses to insufficient_credit', () => {
+    const error = resolveAppError(
+      new ServiceResponseError('벤치마크 URL 제출 실패', 402, '{"code":"U003","message":"보유 크레딧이 부족합니다."}'),
+      'benchmark_url_submit'
+    )
+
+    expect(error.kind).toBe('insufficient_credit')
+    expect(error.status).toBe(402)
+    expect(error.title).toBe('크레딧이 부족합니다')
+  })
+
   it('maps server errors to server_error', () => {
     const error = resolveAppError(new ServiceResponseError('서버 실패', 503), 'generation_start')
 

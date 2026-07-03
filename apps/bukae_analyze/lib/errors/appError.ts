@@ -1,6 +1,7 @@
 export type AppErrorKind =
   | 'auth_expired'
   | 'forbidden'
+  | 'insufficient_credit'
   | 'invalid_project_state'
   | 'missing_result'
   | 'server_error'
@@ -42,6 +43,10 @@ const DEFAULT_ERROR_COPY_BY_KIND: Record<AppErrorKind, Omit<AppErrorCopy, 'kind'
   forbidden: {
     title: '접근할 수 없는 프로젝트입니다',
     message: '권한이 없거나 더 이상 접근할 수 없는 작업입니다.',
+  },
+  insufficient_credit: {
+    title: '크레딧이 부족합니다',
+    message: '분석을 시작하기에 크레딧이 부족해요. 요금제 또는 크레딧 충전 기능이 준비되면 다시 안내드릴게요.',
   },
   invalid_project_state: {
     title: '현재 프로젝트 상태로는 진행할 수 없습니다',
@@ -124,6 +129,20 @@ function getErrorStatus(error: unknown): number | null {
   return Number.isInteger(status) ? status : null
 }
 
+function getErrorBody(error: unknown): string {
+  if (isRecord(error) && typeof error.body === 'string') {
+    return error.body
+  }
+
+  return getErrorMessage(error)
+}
+
+function isInsufficientCreditError(error: unknown, status: number | null): boolean {
+  const body = getErrorBody(error)
+
+  return status === 402 || body.includes('U003') || body.includes('INSUFFICIENT_CREDIT')
+}
+
 function isNetworkError(error: unknown): boolean {
   const message = getErrorMessage(error).toLowerCase()
 
@@ -180,6 +199,10 @@ export function resolveAppError(
 
   if (status === 403) {
     return createResolvedAppError('forbidden', context, status)
+  }
+
+  if (isInsufficientCreditError(error, status)) {
+    return createResolvedAppError('insufficient_credit', context, status)
   }
 
   if (status === 400 || status === 404 || status === 409) {

@@ -4,11 +4,11 @@ import Link from 'next/link'
 import Image from 'next/image'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
-import logo from '@/public/logo.svg'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHeaderProfile } from '@/features/auth/hooks/state/useHeaderProfile'
 import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
+import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
 
 function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
   const {
@@ -96,9 +96,7 @@ export function Header({
       className="relative z-50 w-full flex items-center justify-between px-18 shrink-0"
       style={{ height: LAYOUT.HEADER_HEIGHT }}
     >
-      <Link href="/" className="text-lg font-bold tracking-tight">
-        <Image src={logo} alt="부캐 로고" />
-      </Link>
+      <HomeNavigationGuardLink />
 
       <div className="flex items-center gap-3">
         <OpenChatButton />
