@@ -2,8 +2,11 @@
 
 import Image from 'next/image'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import logo from '@/public/logo.svg'
+import { isGenerationCompleted } from '@/features/shootingGuide/lib/generationState'
+import type { Generation } from '@/lib/types/domain'
 
 const WORKFLOW_PATH_PREFIXES = [
   '/analysis',
@@ -21,14 +24,17 @@ function shouldConfirmHomeNavigation({
   handoffId,
   projectId,
   mode,
+  isGenerationReady,
 }: {
   pathname: string
   handoffId: string | null
   projectId: string | null
   mode: string | null
+  isGenerationReady: boolean
 }): boolean {
   if (pathname === '/analysis' && handoffId) return true
   if (mode === 'history') return false
+  if (pathname.startsWith('/shooting-guide') && isGenerationReady) return false
 
   return Boolean(projectId) && isWorkflowPath(pathname)
 }
@@ -40,7 +46,19 @@ export function HomeNavigationGuardLink() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const handoffId = searchParams.get('handoff')
   const projectId = searchParams.get('projectId')
+  const generationRequestId = searchParams.get('generationRequestId')
   const mode = searchParams.get('mode')
+  const queryClient = useQueryClient()
+  const cachedGeneration = useSyncExternalStore(
+    (onStoreChange) => queryClient.getQueryCache().subscribe(onStoreChange),
+    () => queryClient.getQueryData<Generation>([
+      'generation',
+      projectId,
+      generationRequestId,
+    ]) ?? null,
+    () => null
+  )
+  const isGenerationReady = isGenerationCompleted(cachedGeneration)
 
   const navigateHome = () => {
     setIsDialogOpen(false)
@@ -54,7 +72,13 @@ export function HomeNavigationGuardLink() {
         className="text-lg font-bold tracking-tight"
         aria-label="홈으로 이동"
         onClick={() => {
-          if (shouldConfirmHomeNavigation({ pathname, handoffId, projectId, mode })) {
+          if (shouldConfirmHomeNavigation({
+            pathname,
+            handoffId,
+            projectId,
+            mode,
+            isGenerationReady,
+          })) {
             setIsDialogOpen(true)
             return
           }
