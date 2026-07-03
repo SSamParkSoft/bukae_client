@@ -77,13 +77,10 @@ export function HomeNavigationGuardLink() {
               <h2 id="home-navigation-guard-title" className="font-24-md text-white">
                 홈으로 이동할까요?
               </h2>
-              <span className="rounded-full border border-highlight/30 bg-highlight/10 px-3 py-1 font-12-md text-highlight">
-                진행 중
-              </span>
             </div>
             <div className="space-y-3 font-16-rg text-white/75">
-              <p>지금 나가면 진행 중인 프로젝트가 저장되지 않을 수 있어요.</p>
-              <p>현재 단계가 끝난 뒤 이동하면 프로젝트를 이어서 볼 수 있습니다.</p>
+              <p>지금 나가면 진행 중인 프로젝트가 저장되지 않아요.</p>
+              <p>정말 나가시겠어요?</p>
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button
@@ -91,7 +88,7 @@ export function HomeNavigationGuardLink() {
                 onClick={() => setIsDialogOpen(false)}
                 className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-highlight px-4 font-14-sm text-brand shadow-[var(--shadow-feedback-button)] transition-all hover:scale-[1.02] hover:bg-white hover:shadow-[var(--shadow-feedback-button-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
               >
-                계속 기다리기
+                계속 진행하기
               </button>
               <button
                 type="button"
