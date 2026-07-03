@@ -65,4 +65,15 @@ export const ProjectHistoryItemSchema = z.object({
 
 export const ProjectHistoryResponseSchema = z.array(ProjectHistoryItemSchema)
 
+export const ProjectHistoryPageResponseSchema = z.object({
+  items: z.array(ProjectHistoryItemSchema),
+  page: z.number(),
+  size: z.number(),
+  totalElements: z.number(),
+  totalPages: z.number(),
+  hasPrevious: z.boolean(),
+  hasNext: z.boolean(),
+})
+
 export type ProjectHistoryItemDto = z.infer<typeof ProjectHistoryItemSchema>
+export type ProjectHistoryPageResponseDto = z.infer<typeof ProjectHistoryPageResponseSchema>

@@ -1,4 +1,4 @@
-import type { ProjectHistoryItemDto } from '@/lib/types/api/project'
+import type { ProjectHistoryItemDto, ProjectHistoryPageResponseDto } from '@/lib/types/api/project'
 
 export interface CompletedProjectHistoryItem {
   projectId: string
@@ -12,6 +12,16 @@ export interface CompletedProjectHistoryItem {
   href: string
   readOnly: true
   updatedAt: string
+}
+
+export interface CompletedProjectHistoryPage {
+  items: CompletedProjectHistoryItem[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  hasPrevious: boolean
+  hasNext: boolean
 }
 
 export function mapCompletedProjectHistoryItem(
@@ -36,4 +46,18 @@ export function mapCompletedProjectHistory(
   items: ProjectHistoryItemDto[]
 ): CompletedProjectHistoryItem[] {
   return items.map(mapCompletedProjectHistoryItem)
+}
+
+export function mapCompletedProjectHistoryPage(
+  page: ProjectHistoryPageResponseDto
+): CompletedProjectHistoryPage {
+  return {
+    items: mapCompletedProjectHistory(page.items),
+    page: page.page,
+    size: page.size,
+    totalElements: page.totalElements,
+    totalPages: page.totalPages,
+    hasPrevious: page.hasPrevious,
+    hasNext: page.hasNext,
+  }
 }
