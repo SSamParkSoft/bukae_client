@@ -5,8 +5,32 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import logo from '@/public/logo.svg'
 
-function shouldConfirmHomeNavigation(pathname: string, handoffId: string | null): boolean {
-  return pathname === '/analysis' && Boolean(handoffId)
+const WORKFLOW_PATH_PREFIXES = [
+  '/analysis',
+  '/planning-setup',
+  '/ai-planning',
+  '/shooting-guide',
+] as const
+
+function isWorkflowPath(pathname: string): boolean {
+  return WORKFLOW_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+function shouldConfirmHomeNavigation({
+  pathname,
+  handoffId,
+  projectId,
+  mode,
+}: {
+  pathname: string
+  handoffId: string | null
+  projectId: string | null
+  mode: string | null
+}): boolean {
+  if (pathname === '/analysis' && handoffId) return true
+  if (mode === 'history') return false
+
+  return Boolean(projectId) && isWorkflowPath(pathname)
 }
 
 export function HomeNavigationGuardLink() {
@@ -15,6 +39,8 @@ export function HomeNavigationGuardLink() {
   const searchParams = useSearchParams()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const handoffId = searchParams.get('handoff')
+  const projectId = searchParams.get('projectId')
+  const mode = searchParams.get('mode')
 
   const navigateHome = () => {
     setIsDialogOpen(false)
@@ -28,7 +54,7 @@ export function HomeNavigationGuardLink() {
         className="text-lg font-bold tracking-tight"
         aria-label="홈으로 이동"
         onClick={() => {
-          if (shouldConfirmHomeNavigation(pathname, handoffId)) {
+          if (shouldConfirmHomeNavigation({ pathname, handoffId, projectId, mode })) {
             setIsDialogOpen(true)
             return
           }
@@ -56,8 +82,8 @@ export function HomeNavigationGuardLink() {
               </span>
             </div>
             <div className="space-y-3 font-16-rg text-white/75">
-              <p>지금 나가면 입력한 영상 URL로 시작한 새 프로젝트가 저장되지 않을 수 있어요.</p>
-              <p>분석 준비가 끝난 뒤 이동하면 프로젝트를 이어서 볼 수 있습니다.</p>
+              <p>지금 나가면 진행 중인 프로젝트가 저장되지 않을 수 있어요.</p>
+              <p>현재 단계가 끝난 뒤 이동하면 프로젝트를 이어서 볼 수 있습니다.</p>
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button
