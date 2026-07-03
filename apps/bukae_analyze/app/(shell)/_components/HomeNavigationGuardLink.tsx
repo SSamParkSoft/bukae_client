@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import logo from '@/public/logo.svg'
 import { isGenerationCompleted } from '@/features/shootingGuide/lib/generationState'
@@ -49,16 +49,16 @@ export function HomeNavigationGuardLink() {
   const generationRequestId = searchParams.get('generationRequestId')
   const mode = searchParams.get('mode')
   const queryClient = useQueryClient()
-  const cachedGeneration = useSyncExternalStore(
-    (onStoreChange) => queryClient.getQueryCache().subscribe(onStoreChange),
-    () => queryClient.getQueryData<Generation>([
+
+  const isCurrentGenerationReady = () => {
+    const cachedGeneration = queryClient.getQueryData<Generation>([
       'generation',
       projectId,
       generationRequestId,
-    ]) ?? null,
-    () => null
-  )
-  const isGenerationReady = isGenerationCompleted(cachedGeneration)
+    ]) ?? null
+
+    return isGenerationCompleted(cachedGeneration)
+  }
 
   const navigateHome = () => {
     setIsDialogOpen(false)
@@ -77,7 +77,7 @@ export function HomeNavigationGuardLink() {
             handoffId,
             projectId,
             mode,
-            isGenerationReady,
+            isGenerationReady: isCurrentGenerationReady(),
           })) {
             setIsDialogOpen(true)
             return
