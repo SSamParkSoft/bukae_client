@@ -121,12 +121,17 @@ export function useAnalysisResource(
     ? localSnapshot.snapshot
     : initialSnapshotState
   const latestResultRef = useRef(snapshot.result)
+  const latestProgressRef = useRef(snapshot.progress)
   const trackedAnalysisCompletionRef = useRef<Set<string>>(new Set())
   const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     latestResultRef.current = snapshot.result
   }, [snapshot.result])
+
+  useEffect(() => {
+    latestProgressRef.current = snapshot.progress
+  }, [snapshot.progress])
 
   useEffect(() => {
     if (!initialError) return
@@ -213,7 +218,9 @@ export function useAnalysisResource(
           project,
           snapshot: analysisSnapshot,
           previousResult: latestResultRef.current,
+          previousProgress: latestProgressRef.current,
         })
+        latestProgressRef.current = nextSnapshot.progress
 
         setLocalSnapshot(createLocalAnalysisResourceSnapshot(
           projectId,
