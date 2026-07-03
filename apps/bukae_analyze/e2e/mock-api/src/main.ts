@@ -612,6 +612,15 @@ class MockApiController {
     return TEST_USER
   }
 
+  @Get('api/v1/user/credit/balance')
+  creditBalance() {
+    return {
+      balance: 10000,
+      planName: 'beta',
+      planTotal: 10000,
+    }
+  }
+
   @Post('api/v1/projects')
   createProject(@Body() body?: { title?: string }) {
     const projectId = randomUUID()
