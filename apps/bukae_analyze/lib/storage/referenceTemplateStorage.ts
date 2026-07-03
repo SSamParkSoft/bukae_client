@@ -170,6 +170,12 @@ function parseStringArray(value: unknown): string[] {
     : []
 }
 
+function parseEditableOverlayText(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string').map((item) => item.trim())
+    : []
+}
+
 function parseString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -228,7 +234,7 @@ function parseSceneAdaptationDraft(value: unknown, index: number): ReferenceTemp
     ?? value.globalOverlayText
     ?? value.global_overlay_text
   )
-  const editableOverlayText = parseStringArray(
+  const editableOverlayText = parseEditableOverlayText(
     value.editableOverlayText
     ?? value.editable_overlay_text
     ?? value.finalOverlayText
@@ -1012,7 +1018,7 @@ export function updateReferenceTemplateSceneEditableOverlayText(
 ): ReferenceTemplateDraft | null {
   const current = getStoredReferenceTemplateDraft(projectId)
   if (!current) return null
-  const normalizedOverlayText = editableOverlayText.map((item) => item.trim()).filter(Boolean)
+  const normalizedOverlayText = editableOverlayText.map((item) => item.trim())
   const sceneAdaptationDrafts = current.sceneAdaptationDrafts.map((scene) => (
     scene.sceneNumber === sceneNumber
       ? { ...scene, editableOverlayText: normalizedOverlayText }

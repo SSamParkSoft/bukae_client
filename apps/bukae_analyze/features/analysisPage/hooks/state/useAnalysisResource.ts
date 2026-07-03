@@ -121,12 +121,17 @@ export function useAnalysisResource(
     ? localSnapshot.snapshot
     : initialSnapshotState
   const latestResultRef = useRef(snapshot.result)
+  const latestProgressRef = useRef(snapshot.progress)
   const trackedAnalysisCompletionRef = useRef<Set<string>>(new Set())
   const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     latestResultRef.current = snapshot.result
   }, [snapshot.result])
+
+  useEffect(() => {
+    latestProgressRef.current = snapshot.progress
+  }, [snapshot.progress])
 
   useEffect(() => {
     if (!initialError) return
@@ -165,7 +170,7 @@ export function useAnalysisResource(
         const elapsedMs = Date.now() - pollingStartedAt
 
         if (elapsedMs >= POLLING_MAX_DURATION_MS) {
-          const timeoutMessage = 'analysis에서 polling 5분 초과'
+          const timeoutMessage = 'analysis에서 polling 8분 초과'
           const failureKey = `${projectId}:polling_timeout`
           if (!trackedAnalysisFailureRef.current.has(failureKey)) {
             trackedAnalysisFailureRef.current.add(failureKey)
@@ -213,7 +218,9 @@ export function useAnalysisResource(
           project,
           snapshot: analysisSnapshot,
           previousResult: latestResultRef.current,
+          previousProgress: latestProgressRef.current,
         })
+        latestProgressRef.current = nextSnapshot.progress
 
         setLocalSnapshot(createLocalAnalysisResourceSnapshot(
           projectId,

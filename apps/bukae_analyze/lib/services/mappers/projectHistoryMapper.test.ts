@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { mapCompletedProjectHistoryPage } from './projectHistoryMapper'
+
+describe('projectHistoryMapper', () => {
+  it('maps paged project history response and preserves pagination metadata', () => {
+    const mapped = mapCompletedProjectHistoryPage({
+      items: [
+        {
+          projectId: '11111111-1111-4111-8111-111111111111',
+          title: '완료 프로젝트',
+          benchmarkUrl: 'https://example.com/video',
+          thumbnailUrl: 'https://storage.test/thumb.jpg',
+          mainText: '대표 문구',
+          durationSeconds: 67.4,
+          generationRequestId: '22222222-2222-4222-8222-222222222222',
+          generationStatus: 'COMPLETED',
+          createdAt: '2026-07-03T00:00:00',
+          updatedAt: '2026-07-03T01:00:00',
+        },
+      ],
+      page: 2,
+      size: 5,
+      totalElements: 17,
+      totalPages: 4,
+      hasPrevious: true,
+      hasNext: true,
+    })
+
+    expect(mapped).toMatchObject({
+      page: 2,
+      size: 5,
+      totalElements: 17,
+      totalPages: 4,
+      hasPrevious: true,
+      hasNext: true,
+    })
+    expect(mapped.items).toHaveLength(1)
+    expect(mapped.items[0]).toMatchObject({
+      projectId: '11111111-1111-4111-8111-111111111111',
+      mainText: '대표 문구',
+      href: '/shooting-guide?projectId=11111111-1111-4111-8111-111111111111&generationRequestId=22222222-2222-4222-8222-222222222222&mode=history',
+      readOnly: true,
+    })
+  })
+})

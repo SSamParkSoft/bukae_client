@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -9,7 +10,10 @@ import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
+import { invalidateCreditSummary } from '@/lib/services/creditQuery'
+import { getCreditSummary } from '@/lib/services/credits'
 import { createProject, submitBenchmark } from '@/lib/services/projects'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import {
   clearAnalysisHandoff,
   getAnalysisHandoff,
@@ -18,6 +22,8 @@ import { AnalysisPageProvider } from '../context/AnalysisPageContext'
 import { AnalysisPageContent } from './AnalysisPageContent'
 
 type SubmissionPhase = 'read_handoff' | 'create_project' | 'submit_benchmark'
+
+const ANALYSIS_MINIMUM_CREDIT = 200
 
 interface HandoffStartFailure {
   error: unknown
@@ -58,6 +64,17 @@ function isHandoffStartFailure(error: unknown): error is HandoffStartFailure {
   )
 }
 
+function createInsufficientCreditError(): ServiceResponseError {
+  return new ServiceResponseError(
+    '벤치마크 URL 제출 실패',
+    402,
+    JSON.stringify({
+      code: 'U003',
+      message: '보유 크레딧이 부족합니다.',
+    })
+  )
+}
+
 async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
   let projectId: string | null = null
   let phase: SubmissionPhase = 'read_handoff'
@@ -68,6 +85,11 @@ async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
 
     if (!handoff) {
       throw new Error('분석 요청 정보를 찾을 수 없습니다.')
+    }
+
+    const creditSummary = await getCreditSummary()
+    if (creditSummary.balance < ANALYSIS_MINIMUM_CREDIT) {
+      throw createInsufficientCreditError()
     }
 
     phase = 'create_project'
@@ -114,6 +136,7 @@ function getHandoffStartRequest(handoffId: string): Promise<string> {
 
 export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState<ResolvedAppError | null>(null)
   const [startedProjectId, setStartedProjectId] = useState<string | null>(null)
@@ -124,6 +147,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
     async function startAnalysis() {
       try {
         const projectId = await getHandoffStartRequest(handoffId)
+        void invalidateCreditSummary(queryClient)
 
         if (!cancelled) {
           const nextPath = `/analysis?projectId=${encodeURIComponent(projectId)}`
@@ -132,6 +156,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
         }
       } catch (err) {
         if (cancelled) return
+        void invalidateCreditSummary(queryClient)
         const failure = isHandoffStartFailure(err)
           ? err
           : createHandoffStartFailure(err, {
@@ -166,7 +191,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
     return () => {
       cancelled = true
     }
-  }, [attempt, handoffId, router])
+  }, [attempt, handoffId, queryClient, router])
 
   if (startedProjectId) {
     return (

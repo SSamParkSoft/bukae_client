@@ -149,6 +149,64 @@ describe('referenceTemplateStorage', () => {
     })
   })
 
+  it('preserves blank fixed overlay edit slots across storage updates', () => {
+    storeReferenceTemplatePreparation('project-overlay-delete', {
+      preparationId: 'prep-overlay-delete',
+      status: 'completed',
+      projectId: 'project-overlay-delete',
+      benchmarkAnalysisId: null,
+      createdAt: null,
+      updatedAt: null,
+      result: {
+        displayFramework: [],
+        slots: [],
+        sourceMappings: [],
+        generationContext: null,
+        sceneAdaptationDrafts: [{
+          sceneNumber: 1,
+          role: 'hook',
+          timeRange: '00:00 - 00:05',
+          sceneCore: '고정자막 테스트',
+          referenceScript: '대사',
+          editableScript: '대사',
+          overlayText: ['a', 'b', 'c', 'd'],
+          editableOverlayText: ['a', 'b', 'c', 'd'],
+          note: {
+            sceneRole: '',
+            referenceDevice: '',
+            adaptationGuidance: '',
+            sourceSpecificElements: [],
+          },
+          visualReference: {
+            visualRole: '',
+            subjectFocus: '',
+            shotComposition: '',
+            cameraDistance: '',
+            cameraMovement: '',
+            keyAction: '',
+            pacingNote: '',
+            avoidCopyingSpecifics: [],
+          },
+        }],
+      },
+    })
+
+    updateReferenceTemplateSceneEditableOverlayText('project-overlay-delete', 1, ['', 'b', 'c', 'd'])
+    expect(
+      getStoredReferenceTemplateDraft('project-overlay-delete')?.sceneAdaptationDrafts[0]?.editableOverlayText
+    ).toEqual(['', 'b', 'c', 'd'])
+
+    updateReferenceTemplateSceneEditableOverlayText('project-overlay-delete', 1, ['', '', 'c', 'd'])
+    expect(
+      getStoredReferenceTemplateDraft('project-overlay-delete')?.sceneAdaptationDrafts[0]?.editableOverlayText
+    ).toEqual(['', '', 'c', 'd'])
+
+    updateReferenceTemplateSceneEditableOverlayText('project-overlay-delete', 1, ['', '', '', ''])
+    expect(
+      getStoredReferenceTemplateDraft('project-overlay-delete')?.sceneAdaptationDrafts[0]?.editableOverlayText
+    ).toEqual(['', '', '', ''])
+  })
+
   it('returns a stable draft snapshot while stored raw data is unchanged', () => {
     patchStoredReferenceTemplateDraft('project-a', {
       selectedCreationMode: 'reference_template',

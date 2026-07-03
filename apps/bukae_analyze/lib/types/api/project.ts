@@ -23,6 +23,7 @@ export const ProjectDetailSchema = z.object({
   activeBriefVersionId: z.string().nullable().optional(),
   activeWorkflowId: z.string().nullable().optional(),
   activeRunId: z.string().nullable().optional(),
+  activeGenerationRequestId: z.string().nullable().optional(),
   lastErrorCode: z.string().nullable().optional(),
   lastErrorMessage: z.string().nullable().optional(),
   briefStatus: z.string().nullable().optional(),
@@ -48,3 +49,31 @@ export const BenchmarkSubmissionSchema = z.object({
 })
 
 export type BenchmarkSubmissionDto = z.infer<typeof BenchmarkSubmissionSchema>
+
+export const ProjectHistoryItemSchema = z.object({
+  projectId: z.string().uuid(),
+  title: z.string().nullable().optional(),
+  benchmarkUrl: z.string().nullable().optional(),
+  thumbnailUrl: z.string().nullable().optional(),
+  mainText: z.string().nullable().optional(),
+  durationSeconds: z.number().nullable().optional(),
+  generationRequestId: z.string().uuid(),
+  generationStatus: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+export const ProjectHistoryResponseSchema = z.array(ProjectHistoryItemSchema)
+
+export const ProjectHistoryPageResponseSchema = z.object({
+  items: z.array(ProjectHistoryItemSchema),
+  page: z.number(),
+  size: z.number(),
+  totalElements: z.number(),
+  totalPages: z.number(),
+  hasPrevious: z.boolean(),
+  hasNext: z.boolean(),
+})
+
+export type ProjectHistoryItemDto = z.infer<typeof ProjectHistoryItemSchema>
+export type ProjectHistoryPageResponseDto = z.infer<typeof ProjectHistoryPageResponseSchema>

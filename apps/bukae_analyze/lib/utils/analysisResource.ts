@@ -84,6 +84,7 @@ export function createAnalysisResourceSnapshot(params: {
   project: ProjectPollingState
   snapshot: AnalysisSnapshot
   previousResult?: VideoAnalysisResult | null
+  previousProgress?: AnalysisProgressState | null
   errorMessage?: string | null
   appError?: ResolvedAppError | null
 }): AnalysisResourceSnapshotState {
@@ -91,6 +92,7 @@ export function createAnalysisResourceSnapshot(params: {
     project,
     snapshot,
     previousResult = null,
+    previousProgress = null,
     errorMessage,
     appError = null,
   } = params
@@ -100,12 +102,32 @@ export function createAnalysisResourceSnapshot(params: {
     submissionStatus: snapshot.polling.submissionStatus,
     analysisStatus: snapshot.polling.analysisStatus,
     result: snapshot.result ?? previousResult,
-    progress: snapshot.polling.progress,
+    progress: createMonotonicAnalysisProgress(snapshot.polling.progress, previousProgress),
     errorMessage: errorMessage ?? getAnalysisFailureMessage(project, snapshot),
     appError,
     isCompleted: isAnalysisCompleted(project, snapshot),
     isProjectFailed: isProjectFailedWorkflow(project.workflow),
   }
+}
+
+export function createMonotonicAnalysisProgress(
+  nextProgress: AnalysisProgressState | null,
+  previousProgress: AnalysisProgressState | null
+): AnalysisProgressState | null {
+  if (!nextProgress) return nextProgress
+  const nextPercent = nextProgress.percent
+  const previousPercent = previousProgress?.percent
+  if (
+    typeof nextPercent === 'number' &&
+    typeof previousPercent === 'number' &&
+    nextPercent < previousPercent
+  ) {
+    return {
+      ...nextProgress,
+      percent: previousPercent,
+    }
+  }
+  return nextProgress
 }
 
 export function deriveAnalysisResourceState(

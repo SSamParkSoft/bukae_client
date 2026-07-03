@@ -22,6 +22,7 @@ function AnalyzeWorkflowStepLink({
   state,
   projectId,
   generationRequestId,
+  mode,
   disabled,
 }: {
   step: { label: string; path: string }
@@ -29,6 +30,7 @@ function AnalyzeWorkflowStepLink({
   state: StepState
   projectId: string | null
   generationRequestId: string | null
+  mode: string | null
   disabled: boolean
 }) {
   const isActive = state === 'active'
@@ -89,7 +91,7 @@ function AnalyzeWorkflowStepLink({
 
   return (
     <Link
-      href={buildAnalyzeWorkflowStepPath(step.path, { projectId, generationRequestId })}
+      href={buildAnalyzeWorkflowStepPath(step.path, { projectId, generationRequestId, mode })}
       className={className}
     >
       {content}
@@ -102,6 +104,7 @@ export function AnalyzeWorkflowStepList() {
   const {
     projectId,
     generationRequestId,
+    mode,
     currentStepIndex,
     isChatbotMode,
   } = routeState
@@ -117,6 +120,7 @@ export function AnalyzeWorkflowStepList() {
             state={resolveStepState(index, currentStepIndex)}
             projectId={projectId}
             generationRequestId={generationRequestId}
+            mode={mode}
             disabled={isChatbotMode || (index !== currentStepIndex && !canOpenStepIndex(index))}
           />
         </li>

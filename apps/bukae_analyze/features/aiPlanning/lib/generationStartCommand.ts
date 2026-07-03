@@ -12,11 +12,13 @@ export async function ensureGenerationStarted(params: {
   projectId: string
   finalizedProject: FinalizedProject
   traceId: string
+  onGenerationStarted?: () => void
 }): Promise<string> {
   const {
     projectId,
     finalizedProject,
     traceId,
+    onGenerationStarted,
   } = params
   const storedGenerationRequestId = getStoredGenerationRequestId(
     projectId,
@@ -37,6 +39,7 @@ export async function ensureGenerationStarted(params: {
       }
       : {}),
   })
+  onGenerationStarted?.()
 
   storeGenerationRequestId(
     projectId,

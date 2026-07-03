@@ -95,7 +95,7 @@ export async function waitFinalizedProject(
     await sleep(POLLING_INTERVAL_MS)
   }
 
-  throw new Error('ai-planning에서 polling 5분 초과')
+  throw new Error('ai-planning에서 polling 8분 초과')
 }
 
 export async function getStepMismatchMessage(projectId: string): Promise<string | null> {

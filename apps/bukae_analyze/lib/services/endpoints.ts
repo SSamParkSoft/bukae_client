@@ -17,8 +17,12 @@ export const API_ENDPOINTS = {
   users: {
     me: `${BASE}/users/me`,
   },
+  credits: {
+    summary: `${BASE}/user/credit/balance`,
+  },
   projects: {
     list:   `${BASE}/projects`,
+    history: `${BASE}/projects/history`,
     detail: (projectId: string) => `${BASE}/projects/${projectId}`,
     benchmark:         (projectId: string) => `${BASE}/projects/${projectId}/benchmark`,
     benchmarkAnalysis: (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis`,

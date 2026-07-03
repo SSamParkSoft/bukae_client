@@ -4,17 +4,24 @@ import Link from 'next/link'
 import Image from 'next/image'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
-import logo from '@/public/logo.svg'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHeaderProfile } from '@/features/auth/hooks/state/useHeaderProfile'
 import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
+import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
 
 function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
-  const { name, profileImageUrl, isLoggingOut, handleLogout } = useHeaderProfile(initialUser)
+  const {
+    name,
+    profileImageUrl,
+    creditSummary,
+    isCreditLoading,
+    isLoggingOut,
+    handleLogout,
+  } = useHeaderProfile(initialUser)
 
   return (
-    <div className="group relative">
+    <div className="group relative z-50">
       {/* 프로필 */}
       <button type="button" className="flex cursor-pointer items-center gap-2" aria-haspopup="menu">
         {profileImageUrl ? (
@@ -34,8 +41,32 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
       </button>
 
       {/* 호버/포커스 드롭다운 */}
-      <div className="pointer-events-none absolute right-0 top-full pt-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-        <div className="min-w-[120px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 backdrop-glass-soft">
+      <div className="pointer-events-none absolute right-0 top-full z-50 pt-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+        <div className="min-w-[240px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 shadow-[0_16px_48px_rgba(0,0,0,0.45)] backdrop-glass-soft">
+          <div className="space-y-2 border-b border-white/10 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-12-md text-white/50">plan</span>
+              <span className="font-13-md text-highlight">
+                {creditSummary?.planName ?? 'beta'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-12-md text-white/50">credits</span>
+              <span className="font-13-md text-white/85">
+                {isCreditLoading
+                  ? '불러오는 중'
+                  : creditSummary
+                    ? `${creditSummary.balance.toLocaleString()} / ${creditSummary.planTotal.toLocaleString()}`
+                    : '-'}
+              </span>
+            </div>
+          </div>
+          <Link
+            href="/my-page"
+            className="block w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
+          >
+            마이페이지
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
@@ -62,12 +93,10 @@ export function Header({
 
   return (
     <header
-      className="w-full flex items-center justify-between px-18 shrink-0"
+      className="relative z-50 w-full flex items-center justify-between px-18 shrink-0"
       style={{ height: LAYOUT.HEADER_HEIGHT }}
     >
-      <Link href="/" className="text-lg font-bold tracking-tight">
-        <Image src={logo} alt="부캐 로고" />
-      </Link>
+      <HomeNavigationGuardLink />
 
       <div className="flex items-center gap-3">
         <OpenChatButton />

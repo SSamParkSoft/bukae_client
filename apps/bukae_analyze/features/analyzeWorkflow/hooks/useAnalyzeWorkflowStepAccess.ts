@@ -35,6 +35,7 @@ export function useAnalyzeWorkflowStepAccess(
   const {
     projectId,
     generationRequestId,
+    mode,
     currentStepIndex,
     isAnalysisStep,
     isPlanningSetupStep,
@@ -79,6 +80,7 @@ export function useAnalyzeWorkflowStepAccess(
 
   return useMemo(() => {
     const hasProject = Boolean(projectId)
+    const isHistoryReviewMode = mode === 'history' && Boolean(generationRequestId)
     const isAnalysisComplete = hasProject && (
       currentStepIndex > 0 ||
       (isAnalysisStep && hasCompletedAnalysis)
@@ -108,6 +110,7 @@ export function useAnalyzeWorkflowStepAccess(
     const canOpenStepIndex = (stepIndex: number) => {
       if (stepIndex === currentStepIndex) return true
       if (isChatbotMode) return false
+      if (isHistoryReviewMode) return stepIndex === 0 || stepIndex === 3
       return stepIndex <= maxAccessible
     }
     const canOpenPreviousStep = !isChatbotMode && currentStepIndex > 0 && canOpenStepIndex(currentStepIndex - 1)
@@ -132,6 +135,7 @@ export function useAnalyzeWorkflowStepAccess(
     isAiPlanningStep,
     isAnalysisStep,
     isChatbotMode,
+    mode,
     isPlanningSetupStep,
     isSubmittingPlanningSetup,
     maxAccessible,
