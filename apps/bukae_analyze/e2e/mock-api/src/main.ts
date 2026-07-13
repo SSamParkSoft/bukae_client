@@ -620,6 +620,37 @@ class MockApiController {
     }
   }
 
+  @Get('api/v1/user/credit/quote')
+  creditQuote(
+    @Query('operation') operation: 'ANALYSIS' | 'GENERATION',
+    @Query('durationSec') durationSecValue?: string
+  ) {
+    const durationSec = durationSecValue === undefined ? null : Number(durationSecValue)
+    if (operation === 'ANALYSIS' && durationSec === null) {
+      return {
+        operation,
+        durationSec: null,
+        tier: 'THREE_MINUTE',
+        requiredCredits: 400,
+      }
+    }
+
+    if (durationSec === null) {
+      throw new Error('GENERATION quote requires durationSec')
+    }
+
+    const tier = durationSec <= 60
+      ? 'ONE_MINUTE'
+      : durationSec <= 120
+        ? 'TWO_MINUTE'
+        : 'THREE_MINUTE'
+    const requiredCredits = operation === 'ANALYSIS'
+      ? { ONE_MINUTE: 300, TWO_MINUTE: 350, THREE_MINUTE: 400 }[tier]
+      : { ONE_MINUTE: 400, TWO_MINUTE: 500, THREE_MINUTE: 600 }[tier]
+
+    return { operation, durationSec, tier, requiredCredits }
+  }
+
   @Post('api/v1/projects')
   createProject(@Body() body?: { title?: string }) {
     const projectId = randomUUID()

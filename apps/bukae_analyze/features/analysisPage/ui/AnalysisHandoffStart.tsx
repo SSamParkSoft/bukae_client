@@ -11,7 +11,6 @@ import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { invalidateCreditSummary } from '@/lib/services/creditQuery'
-import { getCreditSummary } from '@/lib/services/credits'
 import { createProject, submitBenchmark } from '@/lib/services/projects'
 import { ServiceResponseError } from '@/lib/services/apiError'
 import {
@@ -19,11 +18,10 @@ import {
   getAnalysisHandoff,
 } from '@/lib/storage/analysisHandoffStorage'
 import { AnalysisPageProvider } from '../context/AnalysisPageContext'
+import { getAnalysisCreditPreflight } from '../lib/getAnalysisCreditPreflight'
 import { AnalysisPageContent } from './AnalysisPageContent'
 
-type SubmissionPhase = 'read_handoff' | 'create_project' | 'submit_benchmark'
-
-const ANALYSIS_MINIMUM_CREDIT = 200
+type SubmissionPhase = 'read_handoff' | 'credit_preflight' | 'create_project' | 'submit_benchmark'
 
 interface HandoffStartFailure {
   error: unknown
@@ -87,8 +85,9 @@ async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
       throw new Error('분석 요청 정보를 찾을 수 없습니다.')
     }
 
-    const creditSummary = await getCreditSummary()
-    if (creditSummary.balance < ANALYSIS_MINIMUM_CREDIT) {
+    phase = 'credit_preflight'
+    const creditPreflight = await getAnalysisCreditPreflight()
+    if (!creditPreflight.canStart) {
       throw createInsufficientCreditError()
     }
 
