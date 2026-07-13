@@ -9,13 +9,15 @@ import { logout } from '@/lib/services/auth'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
 import { getCreditSummary } from '@/lib/services/credits'
 import { CREDIT_SUMMARY_QUERY_KEY } from '@/lib/services/creditQuery'
-import type { CreditSummaryDto } from '@/lib/types/api/credit'
+import {
+  createHeaderCreditViewModel,
+  type HeaderCreditViewModel,
+} from '@/features/auth/lib/createHeaderCreditViewModel'
 
 export interface HeaderProfileState {
   name: string
   profileImageUrl: string | null
-  creditSummary: CreditSummaryDto | null
-  isCreditLoading: boolean
+  creditViewModel: HeaderCreditViewModel
   isLoggingOut: boolean
   handleLogout: () => Promise<void>
 }
@@ -50,8 +52,10 @@ export function useHeaderProfile(
   return {
     name: resolvedUser?.name ?? '',
     profileImageUrl: resolvedUser?.profileImageUrl ?? null,
-    creditSummary: creditSummaryQuery.data ?? null,
-    isCreditLoading: creditSummaryQuery.isLoading,
+    creditViewModel: createHeaderCreditViewModel(
+      creditSummaryQuery.data ?? null,
+      creditSummaryQuery.isLoading
+    ),
     isLoggingOut,
     handleLogout,
   }

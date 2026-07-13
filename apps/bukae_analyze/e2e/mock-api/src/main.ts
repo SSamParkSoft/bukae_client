@@ -617,7 +617,6 @@ class MockApiController {
     return {
       balance: 10000,
       planName: 'beta',
-      planTotal: 10000,
     }
   }
 

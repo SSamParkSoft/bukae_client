@@ -14,8 +14,7 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
   const {
     name,
     profileImageUrl,
-    creditSummary,
-    isCreditLoading,
+    creditViewModel,
     isLoggingOut,
     handleLogout,
   } = useHeaderProfile(initialUser)
@@ -47,17 +46,13 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
             <div className="flex items-center justify-between gap-3">
               <span className="font-12-md text-white/50">plan</span>
               <span className="font-13-md text-highlight">
-                {creditSummary?.planName ?? 'beta'}
+                {creditViewModel.planLabel}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-12-md text-white/50">credits</span>
               <span className="font-13-md text-white/85">
-                {isCreditLoading
-                  ? '불러오는 중'
-                  : creditSummary
-                    ? `${creditSummary.balance.toLocaleString()} / ${creditSummary.planTotal.toLocaleString()}`
-                    : '-'}
+                {creditViewModel.creditsLabel}
               </span>
             </div>
           </div>
