@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
   },
   credits: {
     summary: `${BASE}/user/credit/balance`,
+    account: `${BASE}/user/credit/account`,
     quote: `${BASE}/user/credit/quote`,
   },
   projects: {

@@ -1,7 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 export const CREDIT_SUMMARY_QUERY_KEY = ['credit-summary'] as const
+export const CREDIT_ACCOUNT_QUERY_KEY = ['credit-account'] as const
 
 export function invalidateCreditSummary(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: CREDIT_SUMMARY_QUERY_KEY })
+}
+
+export function invalidateCreditAccount(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: CREDIT_ACCOUNT_QUERY_KEY })
 }
