@@ -138,8 +138,8 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
   const currentPeriodLabel = currentPeriod
     ? `${currentPeriod.periodIndex}회차 · ${formatLocalDate(currentPeriod.periodStartAt)} ~ ${formatLocalDate(currentPeriod.periodEndAt)}`
     : null
-  const bucketBalance = (bucket: CreditAccount['bucketTotals']['beta']) => (
-    bucket.available + bucket.reserved + bucket.refundHeld
+  const availableBucketBalance = (bucket: CreditAccount['bucketTotals']['beta']) => (
+    bucket.available
   ).toLocaleString('ko-KR')
   const monthlyPriceForSixMonthTerm = account.catalog.proMonthly.priceKrw
     * account.catalog.proSixMonth.periodCount
@@ -157,9 +157,9 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
     planLabel: account.planName,
     balanceLabel: account.balance.toLocaleString('ko-KR'),
     balanceBreakdown: {
-      beta: bucketBalance(account.bucketTotals.beta),
-      proPlan: bucketBalance(account.bucketTotals.proPlan),
-      topUp: bucketBalance(account.bucketTotals.topUp),
+      beta: availableBucketBalance(account.bucketTotals.beta),
+      proPlan: availableBucketBalance(account.bucketTotals.proPlan),
+      topUp: availableBucketBalance(account.bucketTotals.topUp),
     },
     nearestExpiryLabel: formatLocalDate(account.nearestExpiry),
     subscriptionTitle: account.currentSubscription?.productCode === 'PRO_MONTHLY'

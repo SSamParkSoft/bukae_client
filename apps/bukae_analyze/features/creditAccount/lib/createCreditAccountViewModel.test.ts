@@ -107,7 +107,7 @@ describe('createCreditAccountViewModel', () => {
     })
   })
 
-  it('maps bucket balances and expiry without timezone conversion', () => {
+  it('maps only available bucket balances and expiry without timezone conversion', () => {
     const viewModel = createCreditAccountViewModel(account({
       balance: 9_500,
       nearestExpiry: '2026-10-14T00:30:00',
@@ -119,10 +119,12 @@ describe('createCreditAccountViewModel', () => {
     }))
 
     expect(viewModel.balanceBreakdown).toEqual({
-      beta: '2,000',
-      proPlan: '7,000',
+      beta: '1,500',
+      proPlan: '6,000',
       topUp: '1,000',
     })
+    expect(viewModel.balanceBreakdown.beta).not.toBe('2,000')
+    expect(viewModel.balanceBreakdown.proPlan).not.toBe('7,000')
     expect(viewModel.nearestExpiryLabel).toBe('2026.10.14')
   })
 
