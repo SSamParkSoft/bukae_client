@@ -49,7 +49,11 @@ describe('createCreditAccountViewModel', () => {
       currentSubscription: {
         subscriptionId: 'sub', productCode: 'PRO_MONTHLY', status: 'ACTIVE', termMonths: 1,
         serviceStartAt: '2026-07-14T12:00:00', serviceEndAt: '2026-08-14T12:00:00',
-        currentPeriod: null, cancellationScheduled: false,
+        currentPeriod: {
+          periodId: 'period', periodIndex: 1, status: 'GRANTED',
+          periodStartAt: '2026-07-14T12:00:00', periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        }, cancellationScheduled: false,
         cancellationRequestedAt: null, cancellationEffectiveAt: null,
       },
     }))
@@ -65,8 +69,10 @@ describe('createCreditAccountViewModel', () => {
     }))
 
     expect(active.accountState).toBe('PRO_ACTIVE')
+    expect(active.currentPeriodLabel).toBe('1회차 · 2026.07.14 ~ 2026.08.14')
     expect(scheduled.accountState).toBe('PRO_CANCEL_SCHEDULED')
     expect(scheduled.subscriptionDescription).toContain('2027.01.14')
+    expect(scheduled.subscriptionDescription).toContain('크레딧 충전')
   })
 
   it('uses only server catalog values for product labels', () => {
@@ -76,6 +82,7 @@ describe('createCreditAccountViewModel', () => {
     expect(viewModel.products.monthly.creditLabel).toBe('매월 8,000 크레딧')
     expect(viewModel.products.sixMonth.priceLabel).toBe('45,000원 일시 결제')
     expect(viewModel.products.sixMonth.monthlyEquivalentLabel).toBe('월 환산 7,500원')
+    expect(viewModel.products.sixMonth.discountLabel).toBe('월간 대비 50% 할인')
     expect(viewModel.topUp.priceLabel).toBe('11,000원')
     expect(viewModel.topUp.creditLabel).toBe('8,000 크레딧')
   })
@@ -94,10 +101,35 @@ describe('createCreditAccountViewModel', () => {
     }))
 
     expect(eligible.topUpAction).toEqual({
-      enabled: true,
+      enabled: false,
       label: '크레딧 충전하기',
       description: 'Pro 구독 중에만 추가 크레딧을 구매할 수 있어요.',
     })
   })
-})
 
+  it('maps bucket balances and expiry without timezone conversion', () => {
+    const viewModel = createCreditAccountViewModel(account({
+      balance: 9_500,
+      nearestExpiry: '2026-10-14T00:30:00',
+      bucketTotals: {
+        beta: { available: 1_500, reserved: 500, refundHeld: 0 },
+        proPlan: { available: 6_000, reserved: 1_000, refundHeld: 0 },
+        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
+      },
+    }))
+
+    expect(viewModel.balanceBreakdown).toEqual({
+      beta: '2,000',
+      proPlan: '7,000',
+      topUp: '1,000',
+    })
+    expect(viewModel.nearestExpiryLabel).toBe('2026.10.14')
+  })
+
+  it('explains both Pro requirement and unavailable purchases to beta users', () => {
+    const viewModel = createCreditAccountViewModel(account())
+
+    expect(viewModel.topUpAction.description).toContain('Pro 구독 후')
+    expect(viewModel.topUpAction.description).toContain('결제 기능을 준비')
+  })
+})
