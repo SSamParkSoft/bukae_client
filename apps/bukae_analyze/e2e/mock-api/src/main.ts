@@ -1,6 +1,19 @@
 import 'reflect-metadata'
 
-import { Body, Controller, Get, Logger, Module, Param, Post, Query, Redirect } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpException,
+  HttpStatus,
+  Logger,
+  Module,
+  Param,
+  Post,
+  Query,
+  Redirect,
+} from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
 
@@ -12,6 +25,182 @@ const TEST_USER = {
   name: 'E2E Tester',
   nickname: 'E2E Tester',
   profileImageUrl: null,
+}
+
+type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error'
+
+const CREDIT_CATALOG = {
+  policyVersion: 'v1',
+  beta: { initialCredits: 3_000 },
+  proMonthly: {
+    productCode: 'PRO_MONTHLY',
+    priceKrw: 13_800,
+    monthlyCredits: 7_000,
+    termMonths: 1,
+    periodCount: 1,
+    refundPerPeriodKrw: 0,
+    creditValidity: 'P3M',
+  },
+  proSixMonth: {
+    productCode: 'PRO_SIX_MONTH',
+    priceKrw: 41_400,
+    monthlyCredits: 7_000,
+    termMonths: 6,
+    periodCount: 6,
+    refundPerPeriodKrw: 6_900,
+    creditValidity: 'P3M',
+  },
+  topUp: { priceKrw: 10_000, credits: 7_000 },
+} as const
+
+const EMPTY_BUCKET = { available: 0, reserved: 0, refundHeld: 0 } as const
+
+function creditScenario(value?: string): CreditScenario {
+  switch (value) {
+    case 'active':
+    case 'cancel-scheduled':
+    case 'no-current':
+    case 'restricted':
+    case 'error':
+      return value
+    default:
+      return 'beta'
+  }
+}
+
+function creditAccountFixture(scenario: CreditScenario) {
+  const base = {
+    purchaseEnabled: false,
+    topUpEligibility: { eligible: false, reason: 'PURCHASE_DISABLED' },
+    catalog: CREDIT_CATALOG,
+  }
+
+  if (scenario === 'active') {
+    return {
+      ...base,
+      balance: 9_000,
+      planName: 'pro',
+      currentSubscription: {
+        subscriptionId: '11111111-1111-4111-8111-111111111121',
+        productCode: 'PRO_MONTHLY',
+        status: 'ACTIVE',
+        termMonths: 1,
+        serviceStartAt: '2026-07-14T12:00:00',
+        serviceEndAt: '2026-08-14T12:00:00',
+        currentPeriod: {
+          periodId: '22222222-2222-4222-8222-222222222221',
+          periodIndex: 1,
+          status: 'GRANTED',
+          periodStartAt: '2026-07-14T12:00:00',
+          periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        },
+        cancellationScheduled: false,
+        cancellationRequestedAt: null,
+        cancellationEffectiveAt: null,
+      },
+      bucketTotals: {
+        beta: { available: 2_000, reserved: 0, refundHeld: 0 },
+        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
+        topUp: EMPTY_BUCKET,
+      },
+      nearestExpiry: '2026-10-14T12:00:00',
+    }
+  }
+
+  if (scenario === 'cancel-scheduled') {
+    return {
+      ...base,
+      balance: 10_000,
+      planName: 'pro',
+      currentSubscription: {
+        subscriptionId: '11111111-1111-4111-8111-111111111122',
+        productCode: 'PRO_SIX_MONTH',
+        status: 'CANCEL_SCHEDULED',
+        termMonths: 6,
+        serviceStartAt: '2026-07-14T12:00:00',
+        serviceEndAt: '2027-01-14T12:00:00',
+        currentPeriod: {
+          periodId: '22222222-2222-4222-8222-222222222222',
+          periodIndex: 1,
+          status: 'USED',
+          periodStartAt: '2026-07-14T12:00:00',
+          periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        },
+        cancellationScheduled: true,
+        cancellationRequestedAt: '2026-07-20T12:00:00',
+        cancellationEffectiveAt: '2027-01-14T12:00:00',
+      },
+      bucketTotals: {
+        beta: { available: 2_000, reserved: 0, refundHeld: 0 },
+        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
+        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
+      },
+      nearestExpiry: '2026-10-14T12:00:00',
+    }
+  }
+
+  if (scenario === 'restricted') {
+    return {
+      ...base,
+      balance: 7_000,
+      planName: 'pro',
+      currentSubscription: {
+        subscriptionId: '11111111-1111-4111-8111-111111111123',
+        productCode: 'PRO_SIX_MONTH',
+        status: 'REVIEW_REQUIRED',
+        termMonths: 6,
+        serviceStartAt: '2026-07-14T12:00:00',
+        serviceEndAt: '2027-01-14T12:00:00',
+        currentPeriod: {
+          periodId: '22222222-2222-4222-8222-222222222223',
+          periodIndex: 1,
+          status: 'REVIEW_REQUIRED',
+          periodStartAt: '2026-07-14T12:00:00',
+          periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        },
+        cancellationScheduled: false,
+        cancellationRequestedAt: null,
+        cancellationEffectiveAt: null,
+      },
+      bucketTotals: {
+        beta: EMPTY_BUCKET,
+        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
+        topUp: EMPTY_BUCKET,
+      },
+      nearestExpiry: '2026-10-14T12:00:00',
+    }
+  }
+
+  if (scenario === 'no-current') {
+    return {
+      ...base,
+      balance: 1_000,
+      planName: 'beta',
+      currentSubscription: null,
+      bucketTotals: {
+        beta: EMPTY_BUCKET,
+        proPlan: EMPTY_BUCKET,
+        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
+      },
+      nearestExpiry: null,
+    }
+  }
+
+  return {
+    ...base,
+    balance: 3_000,
+    planName: 'beta',
+    currentSubscription: null,
+    bucketTotals: {
+      beta: { available: 3_000, reserved: 0, refundHeld: 0 },
+      proPlan: EMPTY_BUCKET,
+      topUp: EMPTY_BUCKET,
+    },
+    nearestExpiry: null,
+  }
 }
 
 const FIXTURE_PROJECT_IDS: Record<string, string> = {
@@ -613,11 +802,21 @@ class MockApiController {
   }
 
   @Get('api/v1/user/credit/balance')
-  creditBalance() {
+  creditBalance(@Headers('x-e2e-credit-scenario') value?: string) {
+    const account = creditAccountFixture(creditScenario(value))
     return {
-      balance: 10000,
-      planName: 'beta',
+      balance: account.balance,
+      planName: account.planName,
     }
+  }
+
+  @Get('api/v1/user/credit/account')
+  creditAccount(@Headers('x-e2e-credit-scenario') value?: string) {
+    const scenario = creditScenario(value)
+    if (scenario === 'error') {
+      throw new HttpException('E2E credit account failure', HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+    return creditAccountFixture(scenario)
   }
 
   @Get('api/v1/user/credit/quote')
@@ -670,6 +869,32 @@ class MockApiController {
     }
     projects.set(projectId, state)
     return projectDetail(state)
+  }
+
+  @Get('api/v1/projects/history')
+  projectHistory(@Query('page') pageValue = '0', @Query('size') sizeValue = '5') {
+    const page = Math.max(0, Number(pageValue) || 0)
+    const size = Math.max(1, Number(sizeValue) || 5)
+    return {
+      items: [{
+        projectId: '11111111-1111-4111-8111-111111111131',
+        title: '완료 E2E 프로젝트',
+        benchmarkUrl: 'https://www.youtube.com/shorts/e2e-history',
+        thumbnailUrl: null,
+        mainText: '완료 E2E 프로젝트',
+        durationSeconds: 67,
+        generationRequestId: '22222222-2222-4222-8222-222222222231',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-07-14T12:00:00',
+        updatedAt: '2026-07-14T12:30:00',
+      }],
+      page,
+      size,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
   }
 
   @Get('api/v1/projects/:projectId')
