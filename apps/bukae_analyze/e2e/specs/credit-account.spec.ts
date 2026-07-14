@@ -72,6 +72,9 @@ test('no-current and restricted contracts use safe generic states', async ({ pag
   await useCreditScenario(page, 'no-current')
   await page.goto('/my-page')
   await expect(page.getByRole('button', { name: 'Pro 구독하기' })).toBeDisabled()
+  const noCurrentBalanceCard = page.getByText('보유 크레딧').locator('..')
+  await expect(noCurrentBalanceCard.getByText('1,000', { exact: true })).toHaveCount(2)
+  await expect(noCurrentBalanceCard.getByText('3,000', { exact: true })).toHaveCount(0)
 
   await page.unrouteAll({ behavior: 'wait' })
   await useCreditScenario(page, 'restricted')
