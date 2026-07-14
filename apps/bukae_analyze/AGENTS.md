@@ -21,7 +21,7 @@
 
 현재 `pnpm build:analyze`는 Turbopack 빌드가 멈출 수 있으므로 검증용 빌드 명령으로 사용하지 않습니다.
 
-현재 이 앱에는 커밋된 테스트 파일과 전용 테스트 스크립트가 없습니다. 기능 변경 시 최소한 `lint`, `typecheck`, `next build --webpack`까지 통과시키고, 복잡한 상태 로직을 추가하면 Vitest 기반 테스트도 함께 도입하는 방향으로 작업하세요.
+기능 변경 시 최소한 `lint`, `typecheck`, `next build --webpack`까지 통과시키고, 순수 mapper·ViewModel·상태 로직은 기존 Vitest 패턴으로 회귀 테스트를 추가하세요. 사용자 노출 흐름은 `e2e/specs`의 Playwright 패턴으로 실제 렌더링과 상호작용도 확인하세요.
 
 ## 레이어 규칙
 데이터 흐름은 `lib/services` → `lib/types/domain` → `features` → `app/components` 순서만 허용합니다. UI에서 DTO를 직접 import하지 말고, `lib/services/mappers`에서만 DTO를 다루세요. `viewmodel` 훅은 변환만 담당하고 fetch나 자체 상태를 가지면 안 됩니다. 입력 상태는 `form`, 독립 상태 머신은 `state` 훅으로 분리합니다.
@@ -47,6 +47,9 @@
 - 서버에서 인증이 필요한 호출은 `lib/server/authSession.ts`의 세션 조회와 `lib/server/apiClient.ts` 기반으로 붙입니다. 새 서버 호출에서 클라이언트 store 토큰을 참조하지 마세요.
 - OAuth 진입/콜백 로직은 현재 `/oauth/callback -> /api/auth/callback -> /oauth/finalize` 흐름을 사용합니다. 새 인증 로직을 추가할 때 이 서버 라우트 경계를 우선 활용하세요.
 - 클라이언트 `useAuthStore.accessToken` 의존은 레거시 호환 경로입니다. 새 인증 기능은 cookie-first를 염두에 두고 설계하고, refresh/retry도 장기적으로는 서버/BFF로 이동할 수 있게 분리하세요.
+- 인증 사용자별 React Query 데이터는 안정적인 사용자 식별자를 query key에 포함하고, 비로그인 상태에서는 `enabled`로 요청을 막으세요. 전역 QueryClient가 로그아웃 뒤에도 유지되므로 사용자 비종속 key로 계정·잔액 데이터를 캐시하면 안 됩니다.
+- 크레딧 잔액 UI에서 `reserved`와 `refundHeld`를 사용 가능 잔액으로 합산하지 마세요. 단순 잔액·출처별 내역은 서버의 spendable `balance`와 bucket `available`만 표시하고, 보류 금액을 노출할 때는 별도 상태와 라벨을 사용하세요.
+- mock 시나리오 E2E는 공통 CTA만 확인하지 말고 해당 fixture만의 금액·상태도 함께 검증해 잘못된 기본 시나리오 fallback이 테스트를 통과하지 못하게 하세요.
 
 ## 환경 변수와 PR
 `next.config.ts`는 `NEXT_PUBLIC_API_BASE_URL`이 있을 때 `/api/v1/*`, `/oauth2/*`를 리라이트합니다. 환경 변수 의존성이 바뀌면 PR 본문에 반드시 적으세요. 커밋 제목은 최근 관례대로 `[analyze] fix: ...`, `[analyze] refactor: ...` 형식을 우선 사용하고, UI 변경이 있으면 스크린샷을 첨부하세요.
