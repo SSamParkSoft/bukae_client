@@ -41,7 +41,7 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
           key={option.value}
           className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-highlight/50 ${
             value === option.value
-              ? 'bg-white text-brand shadow-[var(--shadow-feedback-button)]'
+              ? 'bg-white/80 font-semibold text-brand shadow-[var(--shadow-feedback-button)]'
               : 'text-white/60 hover:text-white'
           }`}
         >
