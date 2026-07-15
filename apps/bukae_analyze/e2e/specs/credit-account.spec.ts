@@ -19,7 +19,7 @@ async function useCreditScenario(
   })
 }
 
-test('beta account keeps header compact and shows disabled catalog above history', async ({ page }) => {
+test('beta account shows only credit/plan/history and links Pro CTA to pricing', async ({ page }) => {
   await useCreditScenario(page, 'beta')
   await page.goto('/my-page')
 
@@ -32,17 +32,31 @@ test('beta account keeps header compact and shows disabled catalog above history
   expect(accountBox?.y).toBeLessThan(historyBox?.y ?? 0)
 
   await expect(page.getByText('무료 플랜')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Pro 구독하기' })).toBeDisabled()
-  await expect(page.getByText('Pro 구독 후 충전할 수 있어요. 현재 결제 기능을 준비하고 있어요.')).toBeVisible()
-  await expect(page.getByRole('button', { name: '크레딧 충전' })).toBeDisabled()
-  await expect(page.getByText('13,800원')).toBeVisible()
-  await expect(page.getByText('41,400원 일시 결제')).toBeVisible()
-  await expect(page.getByText('10,000원')).toBeVisible()
-  await expect(page.getByRole('button', { name: '결제 준비 중' })).toHaveCount(2)
-  for (const button of await page.getByRole('button', { name: '결제 준비 중' }).all()) {
-    await expect(button).toBeDisabled()
-  }
+  await expect(page.getByText('보유 크레딧', { exact: true })).toBeVisible()
+  await expect(page.getByText('현재 플랜', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
+  await expect(page.getByText('Pro 월간')).toHaveCount(0)
 
+  const pricingLink = page.getByRole('link', { name: 'Pro 구독하기' })
+  await expect(pricingLink).toHaveAttribute('href', '/pricing')
+  await pricingLink.click()
+  await expect(page).toHaveURL(/\/pricing$/)
+
+  await expect(page.getByRole('heading', { name: 'Beta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pro' })).toBeVisible()
+  const sixMonth = page.getByRole('radio', { name: /반년 구독/ })
+  const monthly = page.getByRole('radio', { name: /매월/ })
+  await expect(sixMonth).toBeChecked()
+  await expect(monthly).not.toBeChecked()
+  await expect(page.getByText('6,900원 / 월')).toBeVisible()
+  await expect(page.getByText('6개월 41,400원')).toBeVisible()
+
+  await monthly.check({ force: true })
+  await expect(page.getByText('13,800원 / 월')).toBeVisible()
+  const purchaseButton = page.getByRole('button', { name: '결제 준비 중' })
+  await expect(purchaseButton).toBeDisabled()
+
+  await page.goto('/my-page')
   await page.getByRole('button', { name: /E2E Tester/ }).hover()
   const header = page.locator('header')
   await expect(header.getByText('beta', { exact: true })).toBeVisible()
@@ -65,13 +79,13 @@ test('cancel-scheduled Pro keeps access and top-up entitlement until end', async
 
   await expect(page.getByText('해지 예약')).toBeVisible()
   await expect(page.getByText(/2027\.01\.14까지 Pro 이용과 크레딧 충전 자격이 유지돼요/)).toBeVisible()
-  await expect(page.getByRole('button', { name: '크레딧 충전' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
 })
 
 test('no-current and restricted contracts use safe generic states', async ({ page }) => {
   await useCreditScenario(page, 'no-current')
   await page.goto('/my-page')
-  await expect(page.getByRole('button', { name: 'Pro 구독하기' })).toBeDisabled()
+  await expect(page.getByRole('link', { name: 'Pro 구독하기' })).toHaveAttribute('href', '/pricing')
   const noCurrentBalanceCard = page.getByText('보유 크레딧').locator('..')
   await expect(noCurrentBalanceCard.getByText('1,000', { exact: true })).toHaveCount(2)
   await expect(noCurrentBalanceCard.getByText('3,000', { exact: true })).toHaveCount(0)
