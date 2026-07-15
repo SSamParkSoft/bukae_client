@@ -9,8 +9,8 @@ interface ProBillingToggleProps {
   onChange: (nextValue: BillingPeriod) => void
 }
 
-const options: Array<{ value: BillingPeriod; label: string }> = [
-  { value: 'sixMonth', label: '반년 구독 (-50%)' },
+const options: Array<{ value: BillingPeriod; label: string; discountLabel?: string }> = [
+  { value: 'sixMonth', label: '반년 구독', discountLabel: '50% 할인' },
   { value: 'monthly', label: '매월' },
 ]
 
@@ -41,7 +41,7 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
           key={option.value}
           className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-highlight/50 ${
             value === option.value
-              ? 'bg-highlight text-brand shadow-[var(--shadow-feedback-button)]'
+              ? 'bg-white text-brand shadow-[var(--shadow-feedback-button)]'
               : 'text-white/60 hover:text-white'
           }`}
         >
@@ -64,6 +64,17 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
             className="sr-only"
           />
           {option.label}
+          {option.discountLabel ? (
+            <span
+              className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none transition-colors ${
+                value === option.value
+                  ? 'bg-highlight text-brand'
+                  : 'bg-white/10 text-white/45'
+              }`}
+            >
+              {option.discountLabel}
+            </span>
+          ) : null}
         </label>
       ))}
     </div>
