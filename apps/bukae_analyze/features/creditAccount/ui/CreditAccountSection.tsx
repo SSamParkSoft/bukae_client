@@ -2,9 +2,7 @@
 
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import { CreditBalanceCard } from './CreditBalanceCard'
-import { ProductCards } from './ProductCards'
 import { SubscriptionCard } from './SubscriptionCard'
-import { TopUpCard } from './TopUpCard'
 
 function CreditAccountSkeleton() {
   return (
@@ -22,7 +20,7 @@ export function CreditAccountSection() {
     <section className="space-y-4" aria-labelledby="credit-account-title">
       <div>
         <h2 id="credit-account-title" className="font-20-md text-white">크레딧과 구독</h2>
-        <p className="mt-1 font-14-rg text-white/50">현재 크레딧과 준비 중인 요금제를 확인하세요.</p>
+        <p className="mt-1 font-14-rg text-white/50">현재 보유 크레딧과 구독 상태를 확인하세요.</p>
       </div>
 
       {accountQuery.isPending ? <CreditAccountSkeleton /> : null}
@@ -41,30 +39,21 @@ export function CreditAccountSection() {
       ) : null}
 
       {accountQuery.viewModel ? (
-        <div className="space-y-3">
-          <div className="grid gap-3 lg:grid-cols-2">
-            <CreditBalanceCard
-              balanceLabel={accountQuery.viewModel.balanceLabel}
-              balanceBreakdown={accountQuery.viewModel.balanceBreakdown}
-              nearestExpiryLabel={accountQuery.viewModel.nearestExpiryLabel}
-            />
-            <SubscriptionCard
-              state={accountQuery.viewModel.accountState}
-              title={accountQuery.viewModel.subscriptionTitle}
-              description={accountQuery.viewModel.subscriptionDescription}
-              currentPeriodLabel={accountQuery.viewModel.currentPeriodLabel}
-              action={accountQuery.viewModel.subscriptionAction}
-            />
-          </div>
-          <ProductCards {...accountQuery.viewModel.products} />
-          <TopUpCard
-            priceLabel={accountQuery.viewModel.topUp.priceLabel}
-            creditLabel={accountQuery.viewModel.topUp.creditLabel}
-            action={accountQuery.viewModel.topUpAction}
+        <div className="grid gap-3 lg:grid-cols-2">
+          <CreditBalanceCard
+            balanceLabel={accountQuery.viewModel.balanceLabel}
+            balanceBreakdown={accountQuery.viewModel.balanceBreakdown}
+            nearestExpiryLabel={accountQuery.viewModel.nearestExpiryLabel}
+          />
+          <SubscriptionCard
+            state={accountQuery.viewModel.accountState}
+            title={accountQuery.viewModel.subscriptionTitle}
+            description={accountQuery.viewModel.subscriptionDescription}
+            currentPeriodLabel={accountQuery.viewModel.currentPeriodLabel}
+            action={accountQuery.viewModel.subscriptionAction}
           />
         </div>
       ) : null}
     </section>
   )
 }
-

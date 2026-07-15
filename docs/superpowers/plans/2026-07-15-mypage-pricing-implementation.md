@@ -30,7 +30,7 @@
 - Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.tsx` — 반년/월간 접근 가능한 토글.
 - Create: `apps/bukae_analyze/app/pricing/page.tsx` — 인증/metadata와 독립 route wrapper.
 - Modify: `apps/bukae_analyze/features/creditAccount/ui/CreditAccountSection.test.ts` — 마이페이지에서 상품/충전 카드가 제거된 계약 검증.
-- Modify: `apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.tsx` — Beta CTA 링크와 비Beta disabled 상태 검증.
+- Modify: `apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.ts` — Beta CTA 링크와 비Beta disabled 상태 검증.
 - Create: `apps/bukae_analyze/features/pricing/ui/PricingPage.test.tsx` — 토글/가격/disabled CTA 검증.
 - Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.test.tsx` — 기본값과 키보드 선택 검증.
 - Create: `apps/bukae_analyze/app/pricing/page.test.ts` — route metadata/구성 smoke 계약.
@@ -94,7 +94,7 @@ git commit -m "[bukae_analyze] feat: 마이페이지 계정 카드 간소화"
 
 **Files:**
 - Modify: `apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.tsx`
-- Test: `apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.tsx`
+- Test: `apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.ts`
 
 **Interfaces:**
 - Consumes: `SubscriptionCardProps.action`, `CreditAccountState`.
@@ -117,7 +117,7 @@ it('Pro 상태에서는 구독 CTA를 disabled로 유지한다', () => {
 
 - [ ] **Step 2: 테스트를 실행해 현재 button-only 구현의 실패를 확인한다.**
 
-Run: `npm run test -- features/creditAccount/ui/SubscriptionCard.test.tsx`
+Run: `npm run test -- features/creditAccount/ui/SubscriptionCard.test.ts`
 
 Expected: Beta link 기대가 FAIL.
 
@@ -139,7 +139,7 @@ Expected: Beta link 기대가 FAIL.
 
 - [ ] **Step 4: 테스트를 통과시킨다.**
 
-Run: `npm run test -- features/creditAccount/ui/SubscriptionCard.test.tsx`
+Run: `npm run test -- features/creditAccount/ui/SubscriptionCard.test.ts`
 
 Expected: PASS.
 
@@ -147,7 +147,7 @@ Expected: PASS.
 
 ```bash
 git add apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.tsx \
-  apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.tsx
+  apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.ts
 git commit -m "[bukae_analyze] feat: Beta 구독 진입 링크 연결"
 ```
 

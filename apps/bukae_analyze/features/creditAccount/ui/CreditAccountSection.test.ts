@@ -57,17 +57,14 @@ function queryState(vm: CreditAccountViewModel | null, overrides: Record<string,
 afterEach(() => cleanup())
 
 describe('CreditAccountSection', () => {
-  it('renders beta balance, server catalog, and disabled purchase controls', () => {
+  it('보유 크레딧과 현재 플랜만 표시하고 상품/충전 카드는 표시하지 않는다', async () => {
     useCreditAccount.mockReturnValue(queryState(viewModel()))
     render(createElement(CreditAccountSection))
 
-    expect(screen.getAllByText('3,000')).toHaveLength(2)
-    expect(screen.getByText('Beta 크레딧')).toBeTruthy()
-    expect(screen.getByText('41,400원 일시 결제')).toBeTruthy()
-    expect(screen.getByText('월간 대비 50% 할인')).toBeTruthy()
-    expect(screen.getByText(/Pro 구독 후/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Pro 구독하기' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByRole('button', { name: '크레딧 충전' }).hasAttribute('disabled')).toBe(true)
+    expect(await screen.findByText('보유 크레딧')).toBeTruthy()
+    expect(screen.getByText('현재 플랜')).toBeTruthy()
+    expect(screen.queryByText('Pro 월간')).toBeNull()
+    expect(screen.queryByText('크레딧 충전')).toBeNull()
   })
 
   it('renders active Pro current period and service end', () => {
@@ -80,7 +77,7 @@ describe('CreditAccountSection', () => {
     })))
     render(createElement(CreditAccountSection))
 
-    expect(screen.getAllByText('Pro 월간')).toHaveLength(2)
+    expect(screen.getByText('Pro 월간')).toBeTruthy()
     expect(screen.getByText('1회차 · 2026.07.14 ~ 2026.08.14')).toBeTruthy()
     expect(screen.getByText('2026.08.14까지 Pro를 이용할 수 있어요.')).toBeTruthy()
   })
