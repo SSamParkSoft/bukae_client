@@ -106,6 +106,7 @@ export function PricingPage() {
                   : [
                       account.products.monthly.creditLabel,
                     ]}
+                featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 action={{ label: '결제 준비 중', disabled: true }}
               />
             </div>
