@@ -34,7 +34,7 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
     <div
       role="radiogroup"
       aria-label="Pro 결제 기간"
-      className="inline-flex rounded-full border border-white/10 p-1"
+      className="inline-flex rounded-full"
     >
       {options.map((option, index) => (
         <label
