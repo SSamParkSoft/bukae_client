@@ -79,6 +79,8 @@ describe('PricingPage', () => {
     expect(screen.queryByText('현재 플랜: Beta')).toBeNull()
     expect(screen.getByText('0원 / 월')).toBeTruthy()
     expect(screen.getByText('기본 3,000 크레딧 제공')).toBeTruthy()
+    expect(screen.getByText('계정당 1회 지급')).toBeTruthy()
+    expect(screen.getByText('크레딧 소진 전까지 핵심 기능 이용')).toBeTruthy()
     expect(screen.queryByText('Pro 구독 후 충전할 수 있어요.')).toBeNull()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('6,900원 / 월')).toBeTruthy()

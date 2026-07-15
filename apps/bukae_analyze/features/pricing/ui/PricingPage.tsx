@@ -85,6 +85,8 @@ export function PricingPage() {
                 description={account.subscriptionDescription}
                 features={[
                   '기본 3,000 크레딧 제공',
+                  '계정당 1회 지급',
+                  '크레딧 소진 전까지 핵심 기능 이용',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 action={{ label: '이용 중', disabled: true }}
