@@ -10,7 +10,7 @@ interface ProBillingToggleProps {
 }
 
 const options: Array<{ value: BillingPeriod; label: string }> = [
-  { value: 'sixMonth', label: '반년 구독' },
+  { value: 'sixMonth', label: '반년 구독 (-50%)' },
   { value: 'monthly', label: '매월' },
 ]
 

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 import { PricingPlanCard } from './PricingPlanCard'
@@ -41,12 +43,21 @@ export function PricingPage() {
   return (
     <main className="min-h-screen px-5 py-12 text-white sm:px-8 lg:px-12">
       <div className="mx-auto max-w-5xl">
-        <header>
-          <p className="font-13-md text-white/55">Bukae 요금제</p>
-          <h1 className="mt-2 font-fluid-32-md">필요한 만큼, 더 오래 만들어요</h1>
-          <p className="mt-3 max-w-2xl font-15-rg leading-7 text-white/60">
-            현재 계정 상태와 서버 카탈로그 기준 가격을 확인할 수 있어요.
-          </p>
+        <header className="flex items-start justify-between gap-6">
+          <div>
+            <p className="font-13-md text-white/55">Bukae 요금제</p>
+            <h1 className="mt-2 font-fluid-32-md">필요한 만큼, 더 오래 만들어요</h1>
+            <p className="mt-3 max-w-2xl font-15-rg leading-7 text-white/60">
+              현재 계정 상태와 서버 카탈로그 기준 가격을 확인할 수 있어요.
+            </p>
+          </div>
+          <Link
+            href="/my-page"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-4 py-2 font-13-md text-white/70 transition-colors hover:border-highlight/50 hover:text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+          >
+            <ArrowLeft aria-hidden size={16} strokeWidth={1.8} />
+            돌아가기
+          </Link>
         </header>
 
         {accountQuery.isPending ? <div className="mt-8"><PricingPageSkeleton /></div> : null}

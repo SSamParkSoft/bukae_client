@@ -16,7 +16,7 @@ describe('ProBillingToggle', () => {
   it('반년 구독을 기본 선택하고 월간 선택으로 변경할 수 있다', () => {
     render(createElement(Harness))
 
-    const sixMonth = screen.getByRole('radio', { name: /반년 구독/ }) as HTMLInputElement
+    const sixMonth = screen.getByRole('radio', { name: /반년 구독 \(-50%\)/ }) as HTMLInputElement
     const monthly = screen.getByRole('radio', { name: /매월/ }) as HTMLInputElement
 
     expect(sixMonth.checked).toBe(true)

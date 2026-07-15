@@ -74,6 +74,7 @@ describe('PricingPage', () => {
 
     expect(screen.getByText('Beta')).toBeTruthy()
     expect(screen.getByText('Pro')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/my-page')
     expect(screen.getByText('0원 / 월')).toBeTruthy()
     expect(screen.getByText('3,000 크레딧')).toBeTruthy()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
