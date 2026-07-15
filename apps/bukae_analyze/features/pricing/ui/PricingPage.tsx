@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 import { PricingPlanCard } from './PricingPlanCard'
@@ -86,6 +86,7 @@ export function PricingPage() {
                 features={[
                   '기본 3,000 크레딧 제공',
                 ]}
+                featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 action={{ label: '이용 중', disabled: true }}
               />
               <PricingPlanCard

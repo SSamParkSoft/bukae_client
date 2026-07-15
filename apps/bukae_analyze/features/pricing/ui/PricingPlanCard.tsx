@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 interface PricingPlanAction {
   label: string
   disabled?: boolean
@@ -9,6 +11,7 @@ export interface PricingPlanCardProps {
   price: string
   priceDetail?: string
   features: string[]
+  featureIcon?: ReactNode
   action: PricingPlanAction | string
   description?: string
   badge?: string
@@ -20,6 +23,7 @@ export function PricingPlanCard({
   price,
   priceDetail,
   features,
+  featureIcon,
   action,
   description,
   badge,
@@ -53,7 +57,12 @@ export function PricingPlanCard({
       ) : null}
 
       <ul className="mt-6 flex-1 space-y-3 font-14-rg text-white/75">
-        {features.map((feature) => <li key={feature}>{feature}</li>)}
+        {features.map((feature) => (
+          <li key={feature} className={featureIcon ? 'flex items-center gap-2' : undefined}>
+            {featureIcon}
+            <span>{feature}</span>
+          </li>
+        ))}
       </ul>
 
       <button
