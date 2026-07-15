@@ -109,6 +109,24 @@ describe('PricingPage', () => {
     expect(purchaseButton.disabled).toBe(true)
   })
 
+  it('활성 Pro 계정은 Pro 카드를 이용 중으로 표시하고 충전 안내를 반복하지 않는다', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel({
+      accountState: 'PRO_ACTIVE',
+      planLabel: 'pro',
+      subscriptionTitle: 'Pro 월간',
+      topUpAction: {
+        enabled: false,
+        label: '크레딧 충전',
+        description: '결제 기능을 준비하고 있어요.',
+      },
+    })))
+    render(createElement(PricingPage))
+
+    expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByText('Pro 구독 후 충전할 수 있어요.')).toBeNull()
+  })
+
   it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {
     const refetch = vi.fn()
     useCreditAccount.mockReturnValue(queryState(null, { isError: true, refetch }))

@@ -36,6 +36,13 @@ export function PricingPage() {
   const accountQuery = useCreditAccount()
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('sixMonth')
   const account = accountQuery.viewModel
+  const isCurrentPro = account?.accountState === 'PRO_ACTIVE'
+    || account?.accountState === 'PRO_CANCEL_SCHEDULED'
+  const proActionLabel = isCurrentPro
+    ? '이용 중'
+    : account?.accountState === 'PRO_RESTRICTED'
+      ? '확인 중'
+      : '결제 준비 중'
 
   return (
     <main className="min-h-screen px-5 py-12 text-white sm:px-8 lg:px-12">
@@ -90,7 +97,7 @@ export function PricingPage() {
                   '크레딧 소진 전까지 핵심 기능 이용',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
-                action={{ label: '이용 중', disabled: true }}
+                action={{ label: isCurrentPro ? 'Beta 플랜' : '이용 중', disabled: true }}
               />
               <PricingPlanCard
                 plan="Pro"
@@ -113,7 +120,7 @@ export function PricingPage() {
                   '작업 우선 처리',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
-                action={{ label: '결제 준비 중', disabled: true }}
+                action={{ label: proActionLabel, disabled: true }}
               />
             </div>
 
