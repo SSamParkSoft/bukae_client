@@ -31,8 +31,8 @@
 - Create: `apps/bukae_analyze/app/pricing/page.tsx` — 인증/metadata와 독립 route wrapper.
 - Modify: `apps/bukae_analyze/features/creditAccount/ui/CreditAccountSection.test.ts` — 마이페이지에서 상품/충전 카드가 제거된 계약 검증.
 - Modify: `apps/bukae_analyze/features/creditAccount/ui/SubscriptionCard.test.ts` — Beta CTA 링크와 비Beta disabled 상태 검증.
-- Create: `apps/bukae_analyze/features/pricing/ui/PricingPage.test.tsx` — 토글/가격/disabled CTA 검증.
-- Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.test.tsx` — 기본값과 키보드 선택 검증.
+- Create: `apps/bukae_analyze/features/pricing/ui/PricingPage.test.ts` — 토글/가격/disabled CTA 검증.
+- Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.test.ts` — 기본값과 키보드 선택 검증.
 - Create: `apps/bukae_analyze/app/pricing/page.test.ts` — route metadata/구성 smoke 계약.
 
 ---
@@ -155,10 +155,10 @@ git commit -m "[bukae_analyze] feat: Beta 구독 진입 링크 연결"
 
 **Files:**
 - Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.tsx`
-- Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.test.tsx`
+- Create: `apps/bukae_analyze/features/pricing/ui/ProBillingToggle.test.ts`
 - Create: `apps/bukae_analyze/features/pricing/ui/PricingPlanCard.tsx`
 - Create: `apps/bukae_analyze/features/pricing/ui/PricingPage.tsx`
-- Create: `apps/bukae_analyze/features/pricing/ui/PricingPage.test.tsx`
+- Create: `apps/bukae_analyze/features/pricing/ui/PricingPage.test.ts`
 
 **Interfaces:**
 - `ProBillingToggle({ value, onChange })` consumes `value: 'sixMonth' | 'monthly'` and `onChange(nextValue)`; produces keyboard-accessible period selection.
@@ -184,7 +184,7 @@ it('반년 구독을 기본 선택하고 월간 선택으로 변경할 수 있�
 
 - [ ] **Step 3: 토글 테스트를 통과시킨다.**
 
-Run: `npm run test -- features/pricing/ui/ProBillingToggle.test.tsx`
+Run: `npm run test -- features/pricing/ui/ProBillingToggle.test.ts`
 
 Expected: PASS.
 
@@ -208,7 +208,7 @@ expect(screen.getByRole('button', { name: '결제 준비 중' })).toBeDisabled()
 
 - [ ] **Step 6: pricing UI 테스트를 실행한다.**
 
-Run: `npm run test -- features/pricing/ui/ProBillingToggle.test.tsx features/pricing/ui/PricingPage.test.tsx`
+Run: `npm run test -- features/pricing/ui/ProBillingToggle.test.ts features/pricing/ui/PricingPage.test.ts`
 
 Expected: PASS.
 
@@ -264,7 +264,7 @@ git commit -m "[bukae_analyze] feat: 요금제 독립 라우트 추가"
 
 - [ ] **Step 1: 관련 단위/컴포넌트 테스트를 한 번에 실행한다.**
 
-Run: `npm run test -- features/creditAccount/ui/CreditAccountSection.test.ts features/creditAccount/ui/SubscriptionCard.test.tsx features/pricing/ui/ProBillingToggle.test.tsx features/pricing/ui/PricingPage.test.tsx app/pricing/page.test.ts`
+Run: `npm run test -- features/creditAccount/ui/CreditAccountSection.test.ts features/creditAccount/ui/SubscriptionCard.test.ts features/pricing/ui/ProBillingToggle.test.ts features/pricing/ui/PricingPage.test.ts app/pricing/page.test.ts`
 
 Expected: PASS.
 
