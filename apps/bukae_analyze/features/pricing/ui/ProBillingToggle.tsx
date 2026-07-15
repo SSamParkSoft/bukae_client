@@ -41,7 +41,7 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
           key={option.value}
           className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-white/40 ${
             value === option.value
-              ? 'bg-white/20 font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_0_24px_rgba(255,255,255,0.08)] ring-1 ring-inset ring-white/20 hover:bg-white/25'
+              ? 'bg-white/20 font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_0_24px_rgba(255,255,255,0.08)] ring-1 ring-inset ring-white/10 hover:bg-white/25'
               : 'text-white/60 hover:bg-white/10 hover:text-white'
           }`}
         >
