@@ -19,6 +19,30 @@ async function useCreditScenario(
   })
 }
 
+async function expectPricingCardsDoNotOverlap(page: Page) {
+  const betaCard = page.locator('article').filter({
+    has: page.getByRole('heading', { name: 'Beta', exact: true }),
+  })
+  const proCard = page.locator('article').filter({
+    has: page.getByRole('heading', { name: 'Pro', exact: true }),
+  })
+
+  await expect(betaCard).toBeVisible()
+  await expect(proCard).toBeVisible()
+
+  const betaBox = await betaCard.boundingBox()
+  const proBox = await proCard.boundingBox()
+  if (!betaBox || !proBox) {
+    throw new Error('가격 카드의 bounding box를 확인할 수 없습니다.')
+  }
+
+  const overlaps = betaBox.x < proBox.x + proBox.width
+    && proBox.x < betaBox.x + betaBox.width
+    && betaBox.y < proBox.y + proBox.height
+    && proBox.y < betaBox.y + betaBox.height
+  expect(overlaps).toBe(false)
+}
+
 test('beta account shows only credit/plan/history and links Pro CTA to pricing', async ({ page }) => {
   await useCreditScenario(page, 'beta')
   await page.goto('/my-page')
@@ -131,4 +155,13 @@ test('my-page account hydrates without console errors or narrow desktop overflow
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
   expect(runtimeErrors).toEqual([])
+})
+
+test('pricing cards do not overlap on desktop viewport', async ({ page }) => {
+  await useCreditScenario(page, 'beta')
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto('/pricing')
+  await expect(page.getByRole('heading', { name: 'Beta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pro' })).toBeVisible()
+  await expectPricingCardsDoNotOverlap(page)
 })
