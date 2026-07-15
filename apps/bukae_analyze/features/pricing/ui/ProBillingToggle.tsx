@@ -34,15 +34,15 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
     <div
       role="radiogroup"
       aria-label="Pro 결제 기간"
-      className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1"
+      className="inline-flex rounded-full border border-white/10 bg-white/[0.08] p-1"
     >
       {options.map((option, index) => (
         <label
           key={option.value}
-          className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-slate-900/20 ${
+          className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-highlight/50 ${
             value === option.value
-              ? 'bg-slate-900 text-white shadow-sm'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'bg-highlight text-brand shadow-[var(--shadow-feedback-button)]'
+              : 'text-white/60 hover:text-white'
           }`}
         >
           <input

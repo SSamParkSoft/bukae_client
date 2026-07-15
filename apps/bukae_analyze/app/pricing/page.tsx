@@ -16,9 +16,5 @@ export default async function PricingRoutePage() {
     redirect('/login')
   }
 
-  return (
-    <div className="min-h-screen bg-[#f5f8fc] text-slate-900">
-      <PricingPage />
-    </div>
-  )
+  return <PricingPage />
 }

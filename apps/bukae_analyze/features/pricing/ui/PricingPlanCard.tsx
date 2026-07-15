@@ -27,27 +27,27 @@ export function PricingPlanCard({
 
   return (
     <article
-      className={`flex h-full flex-col rounded-3xl border p-6 shadow-sm ${
+      className={`flex h-full flex-col rounded-3xl border p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm ${
         highlighted
-          ? 'border-slate-900 bg-slate-900 text-white'
-          : 'border-slate-200 bg-white text-slate-900'
+          ? 'border-highlight/45 bg-highlight/10 text-white'
+          : 'border-white/10 bg-white/[0.05] text-white'
       }`}
     >
       <div className="flex items-start justify-between gap-4">
         <h2 className="font-20-md">{plan}</h2>
         {badge ? (
-          <span className="rounded-full bg-cyan-100 px-3 py-1 font-12-md text-cyan-800">{badge}</span>
+          <span className="rounded-full border border-highlight/30 bg-highlight/15 px-3 py-1 font-12-md text-highlight">{badge}</span>
         ) : null}
       </div>
 
       <p className="mt-6 font-fluid-28-md">{price}</p>
       {description ? (
-        <p className={`mt-2 font-14-rg leading-6 ${highlighted ? 'text-white/65' : 'text-slate-500'}`}>
+        <p className="mt-2 font-14-rg leading-6 text-white/65">
           {description}
         </p>
       ) : null}
 
-      <ul className={`mt-6 flex-1 space-y-3 font-14-rg ${highlighted ? 'text-white/75' : 'text-slate-600'}`}>
+      <ul className="mt-6 flex-1 space-y-3 font-14-rg text-white/75">
         {features.map((feature) => <li key={feature}>{feature}</li>)}
       </ul>
 
@@ -57,8 +57,8 @@ export function PricingPlanCard({
         onClick={actionViewModel.onClick}
         className={`mt-8 inline-flex h-11 w-full items-center justify-center rounded-full px-5 font-14-md transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           highlighted
-            ? 'bg-white text-slate-900 hover:bg-white/90'
-            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            ? 'bg-highlight text-brand shadow-[var(--shadow-feedback-button)] hover:bg-white hover:shadow-[var(--shadow-feedback-button-hover)]'
+            : 'border border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/10'
         }`}
       >
         {actionViewModel.label}

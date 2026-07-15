@@ -27,8 +27,8 @@ function displayPlanLabel(planLabel: string): string {
 function PricingPageSkeleton() {
   return (
     <div className="grid animate-pulse gap-4 md:grid-cols-2" aria-label="요금제 정보를 불러오는 중">
-      <div className="h-80 rounded-3xl border border-slate-200 bg-white" />
-      <div className="h-80 rounded-3xl border border-slate-200 bg-white" />
+      <div className="h-80 rounded-3xl border border-white/10 bg-white/[0.05]" />
+      <div className="h-80 rounded-3xl border border-white/10 bg-white/[0.05]" />
     </div>
   )
 }
@@ -39,12 +39,12 @@ export function PricingPage() {
   const account = accountQuery.viewModel
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-12 text-slate-900 sm:px-8 lg:px-12">
+    <main className="min-h-screen px-5 py-12 text-white sm:px-8 lg:px-12">
       <div className="mx-auto max-w-5xl">
         <header>
-          <p className="font-13-md text-slate-500">Bukae 요금제</p>
+          <p className="font-13-md text-white/55">Bukae 요금제</p>
           <h1 className="mt-2 font-fluid-32-md">필요한 만큼, 더 오래 만들어요</h1>
-          <p className="mt-3 max-w-2xl font-15-rg leading-7 text-slate-500">
+          <p className="mt-3 max-w-2xl font-15-rg leading-7 text-white/60">
             현재 계정 상태와 서버 카탈로그 기준 가격을 확인할 수 있어요.
           </p>
         </header>
@@ -52,12 +52,12 @@ export function PricingPage() {
         {accountQuery.isPending ? <div className="mt-8"><PricingPageSkeleton /></div> : null}
 
         {accountQuery.isError && !account ? (
-          <div className="mt-8 rounded-3xl border border-red-200 bg-red-50 p-6">
-            <p className="font-14-md text-red-800">요금제 정보를 불러오지 못했습니다.</p>
+          <div className="mt-8 rounded-3xl border border-red-200/30 bg-red-500/10 p-6">
+            <p className="font-14-md text-red-100">요금제 정보를 불러오지 못했습니다.</p>
             <button
               type="button"
               onClick={() => { void accountQuery.refetch() }}
-              className="mt-4 rounded-full border border-red-200 px-4 py-2 font-13-md text-red-800 transition-colors hover:bg-red-100"
+              className="mt-4 rounded-full border border-red-200/30 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10"
             >
               다시 시도
             </button>
@@ -66,10 +66,10 @@ export function PricingPage() {
 
         {account ? (
           <div className="mt-8 space-y-6">
-            <div className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div>
-                <p className="font-13-md text-slate-500">Pro 구독 기간</p>
-                <p className="mt-1 font-16-md text-slate-900">원하는 결제 기간을 선택하세요</p>
+                <p className="font-13-md text-white/55">Pro 구독 기간</p>
+                <p className="mt-1 font-16-md text-white">원하는 결제 기간을 선택하세요</p>
               </div>
               <ProBillingToggle value={billingPeriod} onChange={setBillingPeriod} />
             </div>
