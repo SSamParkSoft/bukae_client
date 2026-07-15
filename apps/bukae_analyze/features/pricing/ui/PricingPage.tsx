@@ -22,10 +22,6 @@ function sixMonthTotalLabel(product: ProductViewModel): string {
   return amount ? `${product.termLabel} ${amount}` : product.priceLabel
 }
 
-function displayPlanLabel(planLabel: string): string {
-  return planLabel.length ? `${planLabel.slice(0, 1).toUpperCase()}${planLabel.slice(1)}` : planLabel
-}
-
 function PricingPageSkeleton() {
   return (
     <div className="grid animate-pulse gap-4 md:grid-cols-2" aria-label="요금제 정보를 불러오는 중">
@@ -88,9 +84,7 @@ export function PricingPage() {
                 price="0원 / 월"
                 description={account.subscriptionDescription}
                 features={[
-                  `현재 플랜: ${displayPlanLabel(account.planLabel)}`,
-                  `${account.balanceLabel} 크레딧`,
-                  account.topUpAction.description,
+                  '기본 3,000 크레딧 제공',
                 ]}
                 action={{ label: '이용 중', disabled: true }}
               />
