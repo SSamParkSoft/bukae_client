@@ -21,9 +21,9 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     subscriptionDescription: 'Pro 구독으로 매월 크레딧을 받을 수 있어요.',
     currentPeriodLabel: null,
     subscriptionAction: {
-      enabled: false,
+      enabled: true,
       label: 'Pro 구독하기',
-      description: '결제 기능을 준비하고 있어요.',
+      description: '',
     },
     topUpAction: {
       enabled: false,

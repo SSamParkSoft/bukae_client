@@ -47,7 +47,7 @@ export function SubscriptionCard({
       {state === 'BETA_OR_NO_CURRENT' ? (
         <Link
           href="/pricing"
-          className="mt-5 inline-flex h-10 w-full cursor-not-allowed items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 font-14-md text-white/35"
+          className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-full bg-highlight px-4 font-14-md text-brand shadow-[var(--shadow-feedback-button)] transition-all hover:scale-[1.02] hover:bg-white hover:shadow-[var(--shadow-feedback-button-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
         >
           {action.label}
         </Link>
@@ -60,7 +60,9 @@ export function SubscriptionCard({
           {action.label}
         </button>
       )}
-      <p className="mt-2 text-center font-12-rg text-white/35">{action.description}</p>
+      {action.description ? (
+        <p className="mt-2 text-center font-12-rg text-white/35">{action.description}</p>
+      ) : null}
     </article>
   )
 }

@@ -21,17 +21,7 @@ export function AnalyzeWorkflowProgressSidebar() {
   } = routeState
   const { canOpenPreviousStep } = useAnalyzeWorkflowStepAccess(routeState)
 
-  if (routeState.pathname === '/my-page') {
-    return (
-      <aside
-        className="relative shrink-0"
-        style={{ width: LAYOUT.SIDEBAR_WIDTH }}
-        aria-hidden
-      />
-    )
-  }
-
-  if (isHomePage) return null
+  if (routeState.pathname === '/my-page' || isHomePage) return null
 
   const openPreviousWorkflowStep = () => {
     if (!canOpenPreviousStep) return

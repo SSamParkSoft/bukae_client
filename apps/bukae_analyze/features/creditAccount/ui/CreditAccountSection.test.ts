@@ -63,6 +63,7 @@ describe('CreditAccountSection', () => {
 
     expect(await screen.findByText('보유 크레딧')).toBeTruthy()
     expect(screen.getByText('현재 플랜')).toBeTruthy()
+    expect(screen.queryByText('크레딧과 구독')).toBeNull()
     expect(screen.queryByText('Pro 월간')).toBeNull()
     expect(screen.queryByText('크레딧 충전')).toBeNull()
   })

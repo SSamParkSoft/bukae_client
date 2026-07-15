@@ -12,9 +12,9 @@ const betaProps = {
   description: 'Pro 구독으로 매월 크레딧을 받을 수 있어요.',
   currentPeriodLabel: null,
   action: {
-    enabled: false,
+    enabled: true,
     label: 'Pro 구독하기',
-    description: '결제 기능을 준비하고 있어요.',
+    description: '',
   },
 }
 
@@ -36,7 +36,10 @@ describe('SubscriptionCard', () => {
   it('Beta 상태에서 Pro 구독하기를 pricing으로 연결한다', () => {
     render(createElement(SubscriptionCard, betaProps))
 
-    expect(screen.getByRole('link', { name: 'Pro 구독하기' }).getAttribute('href')).toBe('/pricing')
+    const link = screen.getByRole('link', { name: 'Pro 구독하기' })
+    expect(link.getAttribute('href')).toBe('/pricing')
+    expect(link.className).not.toContain('cursor-not-allowed')
+    expect(screen.queryByText('결제 기능을 준비하고 있어요.')).toBeNull()
   })
 
   it('Pro 상태에서는 구독 CTA를 disabled로 유지한다', () => {

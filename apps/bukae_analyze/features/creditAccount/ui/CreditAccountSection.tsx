@@ -17,12 +17,7 @@ export function CreditAccountSection() {
   const accountQuery = useCreditAccount()
 
   return (
-    <section className="space-y-4" aria-labelledby="credit-account-title">
-      <div>
-        <h2 id="credit-account-title" className="font-20-md text-white">크레딧과 구독</h2>
-        <p className="mt-1 font-14-rg text-white/50">현재 보유 크레딧과 구독 상태를 확인하세요.</p>
-      </div>
-
+    <section className="space-y-4" aria-label="크레딧 계정">
       {accountQuery.isPending ? <CreditAccountSkeleton /> : null}
 
       {accountQuery.isError && !accountQuery.viewModel ? (

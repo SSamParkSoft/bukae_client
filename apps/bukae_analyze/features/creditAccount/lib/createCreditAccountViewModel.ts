@@ -170,11 +170,13 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
     subscriptionDescription,
     currentPeriodLabel,
     subscriptionAction: {
-      enabled: false,
+      enabled: state === 'BETA_OR_NO_CURRENT',
       label: state === 'BETA_OR_NO_CURRENT' ? 'Pro 구독하기' : 'Pro 구독 중',
-      description: account.purchaseEnabled
-        ? '구독 결제 연결을 준비하고 있어요.'
-        : '결제 기능을 준비하고 있어요.',
+      description: state === 'BETA_OR_NO_CURRENT'
+        ? ''
+        : account.purchaseEnabled
+          ? '구독 결제 연결을 준비하고 있어요.'
+          : '결제 기능을 준비하고 있어요.',
     },
     topUpAction: {
       enabled: false,

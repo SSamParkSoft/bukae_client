@@ -47,9 +47,12 @@ test('beta account shows only credit/plan/history and links Pro CTA to pricing',
   await useCreditScenario(page, 'beta')
   await page.goto('/my-page')
 
-  const accountTitle = page.getByRole('heading', { name: '크레딧과 구독' })
+  const accountTitle = page.getByRole('heading', { name: '마이페이지' })
   await expect(accountTitle).toBeVisible()
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '크레딧과 구독' })).toHaveCount(0)
+  await expect(page.getByText('© 2026 contentruck(콘텐트럭). All rights reserved.')).toBeVisible()
+  await expect(page.getByTestId('main-bottom-fade')).toHaveCount(0)
 
   const accountBox = await accountTitle.boundingBox()
   const historyBox = await page.getByText('완료 E2E 프로젝트').boundingBox()
@@ -151,7 +154,8 @@ test('my-page account hydrates without console errors or narrow desktop overflow
   await useCreditScenario(page, 'beta')
   await page.goto('/my-page')
 
-  await expect(page.getByRole('heading', { name: '크레딧과 구독' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible()
+  await expect(page.getByTestId('main-bottom-fade')).toHaveCount(0)
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
   expect(runtimeErrors).toEqual([])
