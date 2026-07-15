@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export default function MyPage() {
   return (
-    <div className="space-y-8">
-      <div className="mx-auto max-w-[1296px] space-y-8 px-8 pt-10 pb-16">
+    <div className="space-y-4">
+      <div className="mx-auto max-w-[1296px] space-y-8 px-8 pt-10 pb-4">
         <PageTitle
           title="마이페이지"
           description="크레딧과 완료된 프로젝트를 한곳에서 확인하세요."
