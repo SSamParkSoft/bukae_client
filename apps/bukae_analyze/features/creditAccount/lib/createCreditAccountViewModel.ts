@@ -30,6 +30,7 @@ export interface ProductViewModel {
 export interface CreditAccountViewModel {
   accountState: CreditAccountState
   planLabel: CreditAccount['planName']
+  purchaseEnabled: boolean
   balanceLabel: string
   balanceBreakdown: {
     beta: string
@@ -153,6 +154,7 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
   return {
     accountState: state,
     planLabel: account.planName,
+    purchaseEnabled: account.purchaseEnabled,
     balanceLabel: account.balance.toLocaleString('ko-KR'),
     balanceBreakdown: {
       beta: availableBucketBalance(account.bucketTotals.beta),

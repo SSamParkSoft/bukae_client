@@ -5,8 +5,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CreditAccountViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 
-const { useCreditAccount } = vi.hoisted(() => ({ useCreditAccount: vi.fn() }))
+const { useCreditAccount, usePurchaseSubscription } = vi.hoisted(() => ({
+  useCreditAccount: vi.fn(),
+  usePurchaseSubscription: vi.fn(),
+}))
 vi.mock('@/features/creditAccount/hooks/state/useCreditAccount', () => ({ useCreditAccount }))
+vi.mock('@/features/billing/hooks/usePurchaseSubscription', () => ({ usePurchaseSubscription }))
 
 import { PricingPage } from './PricingPage'
 
@@ -14,6 +18,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
   return {
     accountState: 'BETA_OR_NO_CURRENT',
     planLabel: 'beta',
+    purchaseEnabled: true,
     balanceLabel: '3,000',
     balanceBreakdown: { beta: '3,000', proPlan: '0', topUp: '0' },
     nearestExpiryLabel: null,
@@ -67,9 +72,14 @@ function queryState(vm: CreditAccountViewModel | null, overrides: Record<string,
 
 afterEach(() => cleanup())
 
+function purchaseMutation(overrides: Record<string, unknown> = {}) {
+  return { mutate: vi.fn(), isPending: false, isError: false, ...overrides }
+}
+
 describe('PricingPage', () => {
   it('Beta와 Pro 카드에 반년 가격을 기본 표시하고 월간 가격으로 전환한다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel()))
+    usePurchaseSubscription.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect(screen.getByText('Beta')).toBeTruthy()
@@ -102,7 +112,8 @@ describe('PricingPage', () => {
   })
 
   it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {
-    useCreditAccount.mockReturnValue(queryState(viewModel()))
+    useCreditAccount.mockReturnValue(queryState(viewModel({ purchaseEnabled: false })))
+    usePurchaseSubscription.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     const purchaseButton = screen.getByRole('button', { name: '결제 준비 중' }) as HTMLButtonElement
@@ -120,6 +131,7 @@ describe('PricingPage', () => {
         description: '결제 기능을 준비하고 있어요.',
       },
     })))
+    usePurchaseSubscription.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
@@ -130,10 +142,22 @@ describe('PricingPage', () => {
   it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {
     const refetch = vi.fn()
     useCreditAccount.mockReturnValue(queryState(null, { isError: true, refetch }))
+    usePurchaseSubscription.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect(screen.getByText('요금제 정보를 불러오지 못했습니다.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
     expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('활성화된 Pro CTA는 선택한 결제 기간의 상품 코드로 구매 mutation을 호출한다', () => {
+    const mutation = purchaseMutation()
+    useCreditAccount.mockReturnValue(queryState(viewModel()))
+    usePurchaseSubscription.mockReturnValue(mutation)
+    render(createElement(PricingPage))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pro 구독하기' }))
+
+    expect(mutation.mutate).toHaveBeenCalledWith('PRO_SIX_MONTH')
   })
 })

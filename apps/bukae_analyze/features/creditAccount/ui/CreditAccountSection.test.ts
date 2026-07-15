@@ -14,6 +14,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
   return {
     accountState: 'BETA_OR_NO_CURRENT',
     planLabel: 'beta',
+    purchaseEnabled: false,
     balanceLabel: '3,000',
     balanceBreakdown: { beta: '3,000', proPlan: '0', topUp: '0' },
     nearestExpiryLabel: null,

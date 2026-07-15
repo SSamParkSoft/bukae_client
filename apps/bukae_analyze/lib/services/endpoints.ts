@@ -22,6 +22,9 @@ export const API_ENDPOINTS = {
     account: `${BASE}/user/credit/account`,
     quote: `${BASE}/user/credit/quote`,
   },
+  billing: {
+    subscriptionPurchase: `${BASE}/user/billing/subscriptions/purchase`,
+  },
   projects: {
     list:   `${BASE}/projects`,
     history: `${BASE}/projects/history`,
