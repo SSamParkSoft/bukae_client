@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
+import { TopUpCard } from '@/features/creditAccount/ui/TopUpCard'
 import { PricingPlanCard } from './PricingPlanCard'
 import { ProBillingToggle, type BillingPeriod } from './ProBillingToggle'
 
@@ -115,6 +116,12 @@ export function PricingPage() {
                 action={{ label: '결제 준비 중', disabled: true }}
               />
             </div>
+
+            <TopUpCard
+              priceLabel={account.topUp.priceLabel}
+              creditLabel={account.topUp.creditLabel}
+              action={account.topUpAction}
+            />
           </div>
         ) : null}
       </div>
