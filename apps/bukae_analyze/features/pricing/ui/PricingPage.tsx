@@ -101,13 +101,16 @@ export function PricingPage() {
                   : undefined}
                 highlighted
                 description="매월 크레딧을 받고 더 많은 프로젝트를 만들어 보세요."
-                features={billingPeriod === 'sixMonth'
-                  ? [
-                      account.products.sixMonth.creditLabel,
-                    ]
-                  : [
-                      account.products.monthly.creditLabel,
-                    ]}
+                features={[
+                  `${billingPeriod === 'sixMonth'
+                    ? account.products.sixMonth.creditLabel
+                    : account.products.monthly.creditLabel} 지급`,
+                  '남은 크레딧 최대 3개월 이월',
+                  '구독 중 추가 크레딧 충전 가능',
+                  '신규 기능 및 AI 모델 얼리 액세스',
+                  '분석 결과 장기 보관',
+                  '작업 우선 처리',
+                ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 action={{ label: '결제 준비 중', disabled: true }}
               />
