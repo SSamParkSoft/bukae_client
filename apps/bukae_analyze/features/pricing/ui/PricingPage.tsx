@@ -50,7 +50,7 @@ export function PricingPage() {
           </div>
           <Link
             href="/my-page"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-4 py-2 font-13-md text-white/70 transition-colors hover:border-white/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+            className="inline-flex shrink-0 items-center gap-1.5 px-4 py-2 font-13-md text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
           >
             <ArrowLeft aria-hidden size={16} strokeWidth={1.8} />
             돌아가기
