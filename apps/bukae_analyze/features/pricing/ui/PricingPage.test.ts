@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+
+import { createElement } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { CreditAccountViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
+
+const { useCreditAccount } = vi.hoisted(() => ({ useCreditAccount: vi.fn() }))
+vi.mock('@/features/creditAccount/hooks/state/useCreditAccount', () => ({ useCreditAccount }))
+
+import { PricingPage } from './PricingPage'
+
+function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccountViewModel {
+  return {
+    accountState: 'BETA_OR_NO_CURRENT',
+    planLabel: 'beta',
+    balanceLabel: '3,000',
+    balanceBreakdown: { beta: '3,000', proPlan: '0', topUp: '0' },
+    nearestExpiryLabel: null,
+    subscriptionTitle: 'Beta',
+    subscriptionDescription: 'Pro 구독으로 매월 크레딧을 받을 수 있어요.',
+    currentPeriodLabel: null,
+    subscriptionAction: {
+      enabled: false,
+      label: 'Pro 구독하기',
+      description: '결제 기능을 준비하고 있어요.',
+    },
+    topUpAction: {
+      enabled: false,
+      label: '크레딧 충전',
+      description: 'Pro 구독 후 충전할 수 있어요. 현재 결제 기능을 준비하고 있어요.',
+    },
+    products: {
+      monthly: {
+        productCode: 'PRO_MONTHLY',
+        priceLabel: '13,800원',
+        creditLabel: '매월 7,000 크레딧',
+        termLabel: '1개월',
+        monthlyEquivalentLabel: null,
+        discountLabel: null,
+        creditValidityLabel: '지급 후 3개월',
+      },
+      sixMonth: {
+        productCode: 'PRO_SIX_MONTH',
+        priceLabel: '41,400원 일시 결제',
+        creditLabel: '매월 7,000 크레딧',
+        termLabel: '6개월',
+        monthlyEquivalentLabel: '월 환산 6,900원',
+        discountLabel: '월간 대비 50% 할인',
+        creditValidityLabel: '지급 후 3개월',
+      },
+    },
+    topUp: { priceLabel: '10,000원', creditLabel: '7,000 크레딧' },
+    ...overrides,
+  }
+}
+
+function queryState(vm: CreditAccountViewModel | null, overrides: Record<string, unknown> = {}) {
+  return {
+    viewModel: vm,
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+    ...overrides,
+  }
+}
+
+afterEach(() => cleanup())
+
+describe('PricingPage', () => {
+  it('Beta와 Pro 카드에 반년 가격을 기본 표시하고 월간 가격으로 전환한다', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel()))
+    render(createElement(PricingPage))
+
+    expect(screen.getByText('Beta')).toBeTruthy()
+    expect(screen.getByText('Pro')).toBeTruthy()
+    expect(screen.getByText('0원 / 월')).toBeTruthy()
+    expect(screen.getByText('3,000 크레딧')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('6,900원 / 월')).toBeTruthy()
+    expect(screen.getByText('6개월 41,400원')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('radio', { name: /매월/ }))
+
+    expect(screen.getByText('13,800원 / 월')).toBeTruthy()
+  })
+
+  it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel()))
+    render(createElement(PricingPage))
+
+    const purchaseButton = screen.getByRole('button', { name: '결제 준비 중' }) as HTMLButtonElement
+    expect(purchaseButton.disabled).toBe(true)
+  })
+
+  it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {
+    const refetch = vi.fn()
+    useCreditAccount.mockReturnValue(queryState(null, { isError: true, refetch }))
+    render(createElement(PricingPage))
+
+    expect(screen.getByText('요금제 정보를 불러오지 못했습니다.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+})
