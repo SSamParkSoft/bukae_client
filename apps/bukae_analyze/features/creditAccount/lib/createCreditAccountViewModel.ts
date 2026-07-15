@@ -147,9 +147,7 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
     ? Math.round((1 - account.catalog.proSixMonth.priceKrw / monthlyPriceForSixMonthTerm) * 100)
     : 0
   const topUpDescription = state === 'BETA_OR_NO_CURRENT'
-    ? account.purchaseEnabled
-      ? 'Pro 구독 후 충전할 수 있어요.'
-      : 'Pro 구독 후 충전할 수 있어요. 현재 결제 기능을 준비하고 있어요.'
+    ? 'Pro 구독 후 충전할 수 있어요.'
     : topUpDescriptionFor(account.topUpEligibility.reason)
 
   return {

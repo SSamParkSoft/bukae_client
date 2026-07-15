@@ -7,6 +7,7 @@ interface PricingPlanAction {
 export interface PricingPlanCardProps {
   plan: string
   price: string
+  priceDetail?: string
   features: string[]
   action: PricingPlanAction | string
   description?: string
@@ -17,6 +18,7 @@ export interface PricingPlanCardProps {
 export function PricingPlanCard({
   plan,
   price,
+  priceDetail,
   features,
   action,
   description,
@@ -40,7 +42,10 @@ export function PricingPlanCard({
         ) : null}
       </div>
 
-      <p className="mt-6 font-fluid-28-md">{price}</p>
+      <div className="mt-6 flex items-baseline gap-3">
+        <p className="font-fluid-28-md">{price}</p>
+        {priceDetail ? <span className="font-14-md text-white/65">{priceDetail}</span> : null}
+      </div>
       {description ? (
         <p className="mt-2 font-14-rg leading-6 text-white/65">
           {description}

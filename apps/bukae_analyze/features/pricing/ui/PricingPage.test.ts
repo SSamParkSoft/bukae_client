@@ -28,7 +28,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     topUpAction: {
       enabled: false,
       label: '크레딧 충전',
-      description: 'Pro 구독 후 충전할 수 있어요. 현재 결제 기능을 준비하고 있어요.',
+      description: 'Pro 구독 후 충전할 수 있어요.',
     },
     products: {
       monthly: {
@@ -75,6 +75,7 @@ describe('PricingPage', () => {
     expect(screen.getByText('Beta')).toBeTruthy()
     expect(screen.getByText('Pro')).toBeTruthy()
     expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/my-page')
+    expect(screen.queryByText(/현재 결제 기능을 준비하고 있어요/)).toBeNull()
     expect(screen.getByText('0원 / 월')).toBeTruthy()
     expect(screen.getByText('3,000 크레딧')).toBeTruthy()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)

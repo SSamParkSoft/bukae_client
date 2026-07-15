@@ -129,10 +129,10 @@ describe('createCreditAccountViewModel', () => {
     expect(viewModel.nearestExpiryLabel).toBe('2026.10.14')
   })
 
-  it('explains both Pro requirement and unavailable purchases to beta users', () => {
+  it('explains the Pro requirement to beta users without payment status copy', () => {
     const viewModel = createCreditAccountViewModel(account())
 
-    expect(viewModel.topUpAction.description).toContain('Pro 구독 후')
-    expect(viewModel.topUpAction.description).toContain('결제 기능을 준비')
+    expect(viewModel.topUpAction.description).toBe('Pro 구독 후 충전할 수 있어요.')
+    expect(viewModel.topUpAction.description).not.toContain('결제 기능을 준비')
   })
 })

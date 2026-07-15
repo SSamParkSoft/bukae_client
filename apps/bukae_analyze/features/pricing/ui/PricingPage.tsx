@@ -99,11 +99,13 @@ export function PricingPage() {
                 price={billingPeriod === 'sixMonth'
                   ? monthlyPriceLabel(account.products.sixMonth)
                   : monthlyPriceLabel(account.products.monthly)}
+                priceDetail={billingPeriod === 'sixMonth'
+                  ? sixMonthTotalLabel(account.products.sixMonth)
+                  : undefined}
                 highlighted
                 description="매월 크레딧을 받고 더 많은 프로젝트를 만들어 보세요."
                 features={billingPeriod === 'sixMonth'
                   ? [
-                      sixMonthTotalLabel(account.products.sixMonth),
                       account.products.sixMonth.creditLabel,
                       account.products.sixMonth.creditValidityLabel,
                     ]
