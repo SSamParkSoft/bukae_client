@@ -57,7 +57,7 @@ function queryState(vm: CreditAccountViewModel | null, overrides: Record<string,
 afterEach(() => cleanup())
 
 describe('CreditAccountSection', () => {
-  it('보유 크레딧과 현재 플랜만 표시하고 상품/충전 카드는 표시하지 않는다', async () => {
+  it('보유 크레딧과 현재 플랜, 충전 진입점을 표시한다', async () => {
     useCreditAccount.mockReturnValue(queryState(viewModel()))
     render(createElement(CreditAccountSection))
 
@@ -65,7 +65,7 @@ describe('CreditAccountSection', () => {
     expect(screen.getByText('현재 플랜')).toBeTruthy()
     expect(screen.queryByText('크레딧과 구독')).toBeNull()
     expect(screen.queryByText('Pro 월간')).toBeNull()
-    expect(screen.queryByText('크레딧 충전')).toBeNull()
+    expect(screen.getByRole('link', { name: '크레딧 충전하기' }).getAttribute('href')).toBe('/pricing')
   })
 
   it('renders active Pro current period and service end', () => {

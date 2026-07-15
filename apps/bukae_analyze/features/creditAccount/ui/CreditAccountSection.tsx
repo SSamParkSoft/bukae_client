@@ -46,6 +46,8 @@ export function CreditAccountSection() {
             description={accountQuery.viewModel.subscriptionDescription}
             currentPeriodLabel={accountQuery.viewModel.currentPeriodLabel}
             action={accountQuery.viewModel.subscriptionAction}
+            topUpAction={accountQuery.viewModel.topUpAction}
+            topUp={accountQuery.viewModel.topUp}
           />
         </div>
       ) : null}
