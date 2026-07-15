@@ -39,10 +39,10 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
       {options.map((option, index) => (
         <label
           key={option.value}
-          className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-highlight/50 ${
+          className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-white/40 ${
             value === option.value
-              ? 'bg-white/80 font-semibold text-brand shadow-[var(--shadow-feedback-button)]'
-              : 'text-white/60 hover:text-white'
+              ? 'bg-white/80 font-semibold text-brand shadow-[0_0_24px_rgba(255,255,255,0.12)] hover:bg-white/90'
+              : 'text-white/60 hover:bg-white/10 hover:text-white'
           }`}
         >
           <input
