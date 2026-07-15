@@ -2,6 +2,7 @@ import type {
   AccountActionViewModel,
   CreditAccountState,
 } from '@/features/creditAccount/lib/createCreditAccountViewModel'
+import Link from 'next/link'
 
 interface SubscriptionCardProps {
   state: CreditAccountState
@@ -43,15 +44,23 @@ export function SubscriptionCard({
         <p className="mt-2 font-13-md text-white/45">{currentPeriodLabel}</p>
       ) : null}
 
-      <button
-        type="button"
-        disabled
-        className="mt-5 inline-flex h-10 w-full cursor-not-allowed items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 font-14-md text-white/35"
-      >
-        {action.label}
-      </button>
+      {state === 'BETA_OR_NO_CURRENT' ? (
+        <Link
+          href="/pricing"
+          className="mt-5 inline-flex h-10 w-full cursor-not-allowed items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 font-14-md text-white/35"
+        >
+          {action.label}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          disabled
+          className="mt-5 inline-flex h-10 w-full cursor-not-allowed items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 font-14-md text-white/35"
+        >
+          {action.label}
+        </button>
+      )}
       <p className="mt-2 text-center font-12-rg text-white/35">{action.description}</p>
     </article>
   )
 }
-
