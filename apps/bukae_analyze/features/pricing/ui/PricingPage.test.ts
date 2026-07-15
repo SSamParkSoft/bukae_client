@@ -81,6 +81,8 @@ describe('PricingPage', () => {
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('6,900원 / 월')).toBeTruthy()
     expect(screen.getByText('6개월 41,400원')).toBeTruthy()
+    expect(screen.queryByText('지급 후 3개월')).toBeNull()
+    expect(screen.queryByText('1개월 단위 결제')).toBeNull()
 
     fireEvent.click(screen.getByRole('radio', { name: /매월/ }))
 

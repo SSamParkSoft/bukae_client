@@ -107,12 +107,9 @@ export function PricingPage() {
                 features={billingPeriod === 'sixMonth'
                   ? [
                       account.products.sixMonth.creditLabel,
-                      account.products.sixMonth.creditValidityLabel,
                     ]
                   : [
-                      `${account.products.monthly.termLabel} 단위 결제`,
                       account.products.monthly.creditLabel,
-                      account.products.monthly.creditValidityLabel,
                     ]}
                 action={{ label: '결제 준비 중', disabled: true }}
               />
