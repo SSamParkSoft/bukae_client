@@ -1,5 +1,7 @@
 'use client'
 
+import { useRef } from 'react'
+
 export type BillingPeriod = 'sixMonth' | 'monthly'
 
 interface ProBillingToggleProps {
@@ -13,6 +15,8 @@ const options: Array<{ value: BillingPeriod; label: string }> = [
 ]
 
 export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([])
+
   const selectByKeyboard = (current: BillingPeriod, key: string) => {
     const currentIndex = options.findIndex((option) => option.value === current)
     const isNext = key === 'ArrowRight' || key === 'ArrowDown'
@@ -23,6 +27,7 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
       ? (currentIndex + 1) % options.length
       : (currentIndex - 1 + options.length) % options.length
     onChange(options[nextIndex].value)
+    inputRefs.current[nextIndex]?.focus()
   }
 
   return (
@@ -31,7 +36,7 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
       aria-label="Pro 결제 기간"
       className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1"
     >
-      {options.map((option) => (
+      {options.map((option, index) => (
         <label
           key={option.value}
           className={`cursor-pointer rounded-full px-4 py-2 font-13-md transition-colors focus-within:ring-2 focus-within:ring-slate-900/20 ${
@@ -41,6 +46,9 @@ export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
           }`}
         >
           <input
+            ref={(input) => {
+              inputRefs.current[index] = input
+            }}
             type="radio"
             name="pro-billing-period"
             value={option.value}

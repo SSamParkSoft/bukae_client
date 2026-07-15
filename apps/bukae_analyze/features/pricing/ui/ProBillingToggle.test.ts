@@ -44,4 +44,22 @@ describe('ProBillingToggle', () => {
 
     expect(monthly.checked).toBe(true)
   })
+
+  it('방향키로 선택된 결제 기간에 포커스를 이동하고 연속 입력을 지원한다', () => {
+    render(createElement(Harness))
+
+    const sixMonth = screen.getByRole('radio', { name: /반년 구독/ }) as HTMLInputElement
+    const monthly = screen.getByRole('radio', { name: /매월/ }) as HTMLInputElement
+
+    sixMonth.focus()
+    fireEvent.keyDown(sixMonth, { key: 'ArrowRight' })
+
+    expect(document.activeElement).toBe(monthly)
+    expect(monthly.checked).toBe(true)
+
+    fireEvent.keyDown(monthly, { key: 'ArrowLeft' })
+
+    expect(document.activeElement).toBe(sixMonth)
+    expect(sixMonth.checked).toBe(true)
+  })
 })
