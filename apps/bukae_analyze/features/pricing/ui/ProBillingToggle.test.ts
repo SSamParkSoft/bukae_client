@@ -22,7 +22,7 @@ describe('ProBillingToggle', () => {
 
     expect(sixMonth.checked).toBe(true)
     expect(monthly.checked).toBe(false)
-    expect(sixMonth.parentElement?.className).toContain('bg-white/10')
+    expect(sixMonth.parentElement?.className).toContain('bg-white/20')
     expect(sixMonth.parentElement?.className).toContain('font-semibold')
     expect(discountBadge.className).toContain('bg-highlight')
 
