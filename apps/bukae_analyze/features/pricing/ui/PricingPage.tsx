@@ -47,13 +47,10 @@ export function PricingPage() {
           <div>
             <p className="font-13-md text-white/55">Bukae 요금제</p>
             <h1 className="mt-2 font-fluid-32-md">필요한 만큼, 더 오래 만들어요</h1>
-            <p className="mt-3 max-w-2xl font-15-rg leading-7 text-white/60">
-              현재 계정 상태와 서버 카탈로그 기준 가격을 확인할 수 있어요.
-            </p>
           </div>
           <Link
             href="/my-page"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-4 py-2 font-13-md text-white/70 transition-colors hover:border-highlight/50 hover:text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-4 py-2 font-13-md text-white/70 transition-colors hover:border-white/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
           >
             <ArrowLeft aria-hidden size={16} strokeWidth={1.8} />
             돌아가기
