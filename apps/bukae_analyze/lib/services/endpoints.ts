@@ -24,6 +24,9 @@ export const API_ENDPOINTS = {
   },
   billing: {
     subscriptionPurchase: `${BASE}/user/billing/subscriptions/purchase`,
+    transactions: `${BASE}/user/billing/transactions`,
+    transaction: (paymentTransactionId: string) =>
+      `${BASE}/user/billing/transactions/${paymentTransactionId}`,
   },
   projects: {
     list:   `${BASE}/projects`,

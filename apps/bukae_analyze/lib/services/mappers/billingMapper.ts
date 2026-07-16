@@ -1,8 +1,58 @@
-import type { SubscriptionPurchaseResponseDto } from '@/lib/types/api/billing'
-import type { SubscriptionPurchaseResult } from '@/lib/types/domain/billing'
+import type {
+  BillingTransactionDetailDto,
+  BillingTransactionPageDto,
+  BillingTransactionSummaryDto,
+  SubscriptionPurchaseResponseDto,
+} from '@/lib/types/api/billing'
+import type {
+  BillingTransactionDetail,
+  BillingTransactionPage,
+  BillingTransactionSummary,
+  SubscriptionPurchaseResult,
+} from '@/lib/types/domain/billing'
+import type { ProductCode } from '@/lib/types/domain/credit'
+
+const PRODUCT_LABELS: Record<ProductCode, string> = {
+  PRO_MONTHLY: 'Pro 월간',
+  PRO_SIX_MONTH: 'Pro 6개월',
+}
 
 export function mapSubscriptionPurchase(
   dto: SubscriptionPurchaseResponseDto,
 ): SubscriptionPurchaseResult {
   return { ...dto }
+}
+
+function mapBillingTransactionSummary(
+  dto: BillingTransactionSummaryDto,
+): BillingTransactionSummary {
+  return {
+    ...dto,
+    productLabel: PRODUCT_LABELS[dto.productCode],
+  }
+}
+
+export function mapBillingTransactionPage(
+  dto: BillingTransactionPageDto,
+): BillingTransactionPage {
+  return {
+    ...dto,
+    items: dto.items.map(mapBillingTransactionSummary),
+  }
+}
+
+export function mapBillingTransactionDetail(
+  dto: BillingTransactionDetailDto,
+): BillingTransactionDetail {
+  return {
+    ...mapBillingTransactionSummary(dto),
+    displayReference: dto.displayReference,
+    statusChangedAt: dto.statusChangedAt,
+    serviceStartAt: dto.serviceStartAt,
+    serviceEndAt: dto.serviceEndAt,
+    refundedAmountKrw: dto.refundedAmountKrw,
+    remainingAmountKrw: dto.remainingAmountKrw,
+    refundStatus: dto.refundStatus,
+    receiptUrl: dto.receiptUrl,
+  }
 }
