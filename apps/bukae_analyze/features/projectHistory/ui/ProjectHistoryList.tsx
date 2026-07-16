@@ -99,6 +99,7 @@ export function ProjectHistoryList() {
       <div className="relative min-h-[440px]">
         <AnalysisLoadingOverlay
           visible
+          contentClassName="translate-y-[6vh]"
           label="완료된 프로젝트를 불러오는 중입니다"
           stageLabel="잠시만 기다려 주세요."
         />

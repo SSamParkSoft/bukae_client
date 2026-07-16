@@ -22,6 +22,11 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
   await page.getByRole('button', { name: '설정' }).click()
   const dialog = page.getByRole('dialog', { name: '설정' })
   await expect(dialog).toBeVisible()
+  const dialogBox = await dialog.boundingBox()
+  expect(Math.round(dialogBox?.width ?? 0)).toBe(720)
+  expect(Math.round(dialogBox?.height ?? 0)).toBe(600)
+  const sidebarBox = await dialog.locator('aside').boundingBox()
+  expect(Math.round(sidebarBox?.width ?? 0)).toBe(180)
   await expect(dialog.getByRole('tab')).toHaveCount(3)
   await expect(dialog.getByText('Google 계정으로 로그인됨')).toBeVisible()
 

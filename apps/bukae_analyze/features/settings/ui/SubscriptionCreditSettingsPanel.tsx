@@ -106,10 +106,10 @@ export function SubscriptionCreditSettingsPanel() {
   if (!accountQuery.viewModel) return null
 
   return (
-    <section aria-labelledby="subscription-credit-settings-title" className="space-y-6">
+    <section aria-labelledby="subscription-credit-settings-title" className="space-y-5">
       <div>
         <p className="font-13-md text-white/50">구독 및 크레딧</p>
-        <h3 id="subscription-credit-settings-title" className="mt-2 font-24-md text-white">
+        <h3 id="subscription-credit-settings-title" className="mt-2 font-20-md text-white">
           구독 및 크레딧
         </h3>
       </div>

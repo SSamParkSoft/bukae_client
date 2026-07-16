@@ -73,11 +73,11 @@ export function SettingsDialogFrame({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-dialog-title"
-        className="flex max-h-[680px] w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-brand/95 text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-glass-strong"
+        className="flex h-[600px] max-h-[calc(100vh-48px)] w-full max-w-[720px] overflow-hidden rounded-2xl border border-white/10 bg-brand/95 text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-glass-strong"
       >
-        <aside className="w-[220px] shrink-0 border-r border-white/10 p-5">
+        <aside className="w-[180px] shrink-0 border-r border-white/10 p-4">
           <div className="flex items-start justify-between gap-3">
-            <h2 id="settings-dialog-title" className="font-20-md text-white">설정</h2>
+            <h2 id="settings-dialog-title" className="font-18-md text-white">설정</h2>
             <button
               type="button"
               aria-label="설정 닫기"
@@ -87,7 +87,7 @@ export function SettingsDialogFrame({
               <X aria-hidden size={18} strokeWidth={1.8} />
             </button>
           </div>
-          <div role="tablist" aria-label="설정 메뉴" className="mt-6 space-y-1">
+          <div role="tablist" aria-label="설정 메뉴" className="mt-5 space-y-1">
             {SETTINGS_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -101,15 +101,15 @@ export function SettingsDialogFrame({
                 onClick={() => selectTab(tab.id)}
                 onKeyDown={handleTabKeyDown}
                 className={activeTab === tab.id
-                  ? 'flex w-full items-center rounded-xl bg-highlight/15 px-3 py-3 text-left font-14-md text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'
-                  : 'flex w-full items-center rounded-xl px-3 py-3 text-left font-14-md text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'}
+                  ? 'flex w-full items-center rounded-xl bg-highlight/15 px-3 py-2.5 text-left font-13-md text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'
+                  : 'flex w-full items-center rounded-xl px-3 py-2.5 text-left font-13-md text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'}
               >
                 {tab.label}
               </button>
             ))}
           </div>
         </aside>
-        <div className="min-w-0 flex-1 overflow-y-auto p-7">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
           <div
             id={activePanelId}
             role="tabpanel"

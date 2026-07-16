@@ -79,7 +79,7 @@ export function BillingTransactionDetail({
 
       <div>
         <p className="font-13-md text-white/50">결제 상세</p>
-        <h3 id="billing-transaction-detail-title" className="mt-2 font-24-md text-white">
+        <h3 id="billing-transaction-detail-title" className="mt-2 font-20-md text-white">
           {viewModel.productLabel}
         </h3>
         <p className="mt-2 font-13-rg text-white/45">{viewModel.displayReference}</p>

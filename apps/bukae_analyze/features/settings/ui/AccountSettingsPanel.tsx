@@ -14,30 +14,30 @@ export function AccountSettingsPanel({
   onLogout,
 }: AccountSettingsPanelProps) {
   return (
-    <section aria-labelledby="account-settings-title" className="space-y-6">
+    <section aria-labelledby="account-settings-title" className="space-y-5">
       <div>
         <p className="font-13-md text-white/50">계정</p>
-        <h3 id="account-settings-title" className="mt-2 font-24-md text-white">계정 정보</h3>
+        <h3 id="account-settings-title" className="mt-2 font-20-md text-white">계정 정보</h3>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
         <div className="flex items-center gap-4">
           {currentUser.profileImageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={currentUser.profileImageUrl}
               alt=""
-              width={56}
-              height={56}
-              className="size-14 rounded-full object-cover"
+              width={48}
+              height={48}
+              className="size-12 rounded-full object-cover"
             />
           ) : (
-            <div className="flex size-14 items-center justify-center rounded-full bg-white/15 font-20-md text-white">
+            <div className="flex size-12 items-center justify-center rounded-full bg-white/15 font-18-md text-white">
               {currentUser.name.charAt(0) || '?'}
             </div>
           )}
           <div className="min-w-0">
-            <p className="truncate font-18-md text-white">{currentUser.name || '이름 없음'}</p>
+            <p className="truncate font-16-md text-white">{currentUser.name || '이름 없음'}</p>
             <p className="mt-1 truncate font-14-rg text-white/55">
               {currentUser.email ?? '이메일 정보를 불러오지 못했습니다'}
             </p>
