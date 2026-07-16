@@ -19,6 +19,17 @@ async function useCreditScenario(
   })
 }
 
+async function openCreditSettings(page: Page) {
+  await page.goto('/projects')
+  await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
+  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await page.getByRole('button', { name: '설정' }).click()
+  const dialog = page.getByRole('dialog', { name: '설정' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('tab', { name: '구독 및 크레딧' }).click()
+  return dialog
+}
+
 async function expectPricingCardsDoNotOverlap(page: Page) {
   const betaCard = page.locator('article').filter({
     has: page.getByRole('heading', { name: 'Beta', exact: true }),
@@ -32,9 +43,7 @@ async function expectPricingCardsDoNotOverlap(page: Page) {
 
   const betaBox = await betaCard.boundingBox()
   const proBox = await proCard.boundingBox()
-  if (!betaBox || !proBox) {
-    throw new Error('가격 카드의 bounding box를 확인할 수 없습니다.')
-  }
+  if (!betaBox || !proBox) throw new Error('가격 카드의 bounding box를 확인할 수 없습니다.')
 
   const overlaps = betaBox.x < proBox.x + proBox.width
     && proBox.x < betaBox.x + betaBox.width
@@ -43,85 +52,54 @@ async function expectPricingCardsDoNotOverlap(page: Page) {
   expect(overlaps).toBe(false)
 }
 
-test('beta account shows only credit/plan/history and links Pro CTA to pricing', async ({ page }) => {
+test('beta account keeps history on projects and shows read-only credit settings', async ({ page }) => {
   await useCreditScenario(page, 'beta')
-  await page.goto('/my-page')
+  const dialog = await openCreditSettings(page)
 
-  const accountTitle = page.getByRole('heading', { name: '마이페이지' })
-  await expect(accountTitle).toBeVisible()
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
-  await expect(page.getByRole('heading', { name: '크레딧과 구독' })).toHaveCount(0)
-  await expect(page.getByText('© 2026 contentruck(콘텐트럭). All rights reserved.')).toBeVisible()
-  await expect(page.getByTestId('main-bottom-fade')).toHaveCount(0)
+  await expect(page.getByText('크레딧과 구독')).toHaveCount(0)
+  await expect(dialog.getByText('무료 플랜')).toBeVisible()
+  await expect(dialog.getByText('사용 가능한 크레딧', { exact: true })).toBeVisible()
+  await expect(dialog.locator('p').filter({ hasText: '3,000' }).first()).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
 
-  const accountBox = await accountTitle.boundingBox()
-  const historyBox = await page.getByText('완료 E2E 프로젝트').boundingBox()
-  expect(accountBox?.y).toBeLessThan(historyBox?.y ?? 0)
-
-  await expect(page.getByText('무료 플랜')).toBeVisible()
-  await expect(page.getByText('보유 크레딧', { exact: true })).toBeVisible()
-  await expect(page.getByText('현재 플랜', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
-  await expect(page.getByText('Pro 월간')).toHaveCount(0)
-
-  const pricingLink = page.getByRole('link', { name: 'Pro 구독하기' })
-  await expect(pricingLink).toHaveAttribute('href', '/pricing')
-  await pricingLink.click()
-  await expect(page).toHaveURL(/\/pricing$/)
-
-  await expect(page.getByRole('heading', { name: 'Beta' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Pro' })).toBeVisible()
-  const sixMonth = page.getByRole('radio', { name: /반년 구독/ })
-  const monthly = page.getByRole('radio', { name: /매월/ })
-  await expect(sixMonth).toBeChecked()
-  await expect(monthly).not.toBeChecked()
-  await expect(page.getByText('6,900원 / 월')).toBeVisible()
-  await expect(page.getByText('6개월 41,400원')).toBeVisible()
-
-  await monthly.check({ force: true })
-  await expect(page.getByText('13,800원 / 월')).toBeVisible()
-  const purchaseButton = page.getByRole('button', { name: '결제 준비 중' })
-  await expect(purchaseButton).toBeDisabled()
-
-  await page.goto('/my-page')
-  await page.getByRole('button', { name: /E2E Tester/ }).hover()
-  const header = page.locator('header')
-  await expect(header.getByText('beta', { exact: true })).toBeVisible()
-  await expect(header.getByText('3,000', { exact: true })).toBeVisible()
-  await expect(header.getByText(/3,000\s*\/\s*3,000/)).toHaveCount(0)
+  await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveCount(0)
 })
 
-test('active Pro shows its current period and service end', async ({ page }) => {
+test('active Pro shows its current period and service end in settings', async ({ page }) => {
   await useCreditScenario(page, 'active')
-  await page.goto('/my-page')
+  const dialog = await openCreditSettings(page)
 
-  await expect(page.getByText('이용 중')).toBeVisible()
-  await expect(page.getByText('1회차 · 2026.07.14 ~ 2026.08.14')).toBeVisible()
-  await expect(page.getByText('2026.08.14까지 Pro를 이용할 수 있어요.')).toBeVisible()
+  await expect(dialog.getByText('이용 중')).toBeVisible()
+  await expect(dialog.getByText('1회차 · 2026.07.14 ~ 2026.08.14')).toBeVisible()
+  await expect(dialog.getByText('2026.08.14까지 Pro를 이용할 수 있어요.')).toBeVisible()
 })
 
-test('cancel-scheduled Pro keeps access and top-up entitlement until end', async ({ page }) => {
+test('cancel-scheduled Pro keeps the read-only entitlement text', async ({ page }) => {
   await useCreditScenario(page, 'cancel-scheduled')
-  await page.goto('/my-page')
+  const dialog = await openCreditSettings(page)
 
-  await expect(page.getByText('해지 예약')).toBeVisible()
-  await expect(page.getByText(/2027\.01\.14까지 Pro 이용과 크레딧 충전 자격이 유지돼요/)).toBeVisible()
-  await expect(page.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
+  await expect(dialog.getByText('해지 예약')).toBeVisible()
+  await expect(dialog.getByText(/2027\.01\.14까지 Pro 이용과 크레딧 충전 자격이 유지돼요/)).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
 })
 
 test('no-current and restricted contracts use safe generic states', async ({ page }) => {
   await useCreditScenario(page, 'no-current')
-  await page.goto('/my-page')
-  await expect(page.getByRole('link', { name: 'Pro 구독하기' })).toHaveAttribute('href', '/pricing')
-  const noCurrentBalanceCard = page.getByText('보유 크레딧').locator('..')
-  await expect(noCurrentBalanceCard.getByText('1,000', { exact: true })).toHaveCount(2)
-  await expect(noCurrentBalanceCard.getByText('3,000', { exact: true })).toHaveCount(0)
+  let dialog = await openCreditSettings(page)
+  await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveCount(0)
+  await expect(dialog.getByText('1,000', { exact: true })).toHaveCount(2)
 
+  await page.getByRole('button', { name: '설정 닫기' }).click()
   await page.unrouteAll({ behavior: 'wait' })
   await useCreditScenario(page, 'restricted')
   await page.reload()
-  await expect(page.getByText('확인 중')).toBeVisible()
-  await expect(page.getByText('구독 상태를 확인하고 있어요.')).toBeVisible()
+  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await page.getByRole('button', { name: '설정' }).click()
+  dialog = page.getByRole('dialog', { name: '설정' })
+  await dialog.getByRole('tab', { name: '구독 및 크레딧' }).click()
+  await expect(dialog.getByText('확인 중')).toBeVisible()
+  await expect(dialog.getByText('구독 상태를 확인하고 있어요.')).toBeVisible()
 })
 
 test('account retry recovers without blocking project history', async ({ page }) => {
@@ -131,16 +109,16 @@ test('account retry recovers without blocking project history', async ({ page })
     accountAttempts += 1
     return accountAttempts === 1 ? 'error' : 'beta'
   })
-  await page.goto('/my-page')
+  const dialog = await openCreditSettings(page)
 
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
-  await expect(page.getByText('크레딧 계정을 불러오지 못했습니다.')).toBeVisible()
-  await page.getByRole('button', { name: '다시 시도' }).click()
-  await expect(page.getByText('무료 플랜')).toBeVisible()
+  await expect(dialog.getByText('구독 및 크레딧 정보를 불러오지 못했습니다.')).toBeVisible()
+  await dialog.getByRole('button', { name: '다시 시도' }).click()
+  await expect(dialog.getByText('무료 플랜')).toBeVisible()
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
 })
 
-test('my-page account hydrates without console errors or narrow desktop overflow', async ({ page }) => {
+test('projects and settings stay within a 1024px desktop viewport', async ({ page }) => {
   const runtimeErrors: string[] = []
   page.on('pageerror', (error) => runtimeErrors.push(error.message))
   page.on('console', (message) => {
@@ -152,11 +130,8 @@ test('my-page account hydrates without console errors or narrow desktop overflow
   })
   await page.setViewportSize({ width: 1024, height: 768 })
   await useCreditScenario(page, 'beta')
-  await page.goto('/my-page')
+  await openCreditSettings(page)
 
-  await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible()
-  await expect(page.getByTestId('main-bottom-fade')).toHaveCount(0)
-  await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
   expect(runtimeErrors).toEqual([])
 })

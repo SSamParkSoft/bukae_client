@@ -27,6 +27,76 @@ const TEST_USER = {
   profileImageUrl: null,
 }
 
+const MANUAL_TRANSACTION_ID = '11111111-1111-4111-8111-111111111141'
+const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
+
+function billingTransactionDetail(paymentTransactionId: string) {
+  if (paymentTransactionId === MANUAL_TRANSACTION_ID) {
+    return {
+      paymentTransactionId,
+      displayReference: 'BKA-11111141',
+      productCode: 'PRO_SIX_MONTH',
+      status: 'PAID',
+      amountKrw: 41_400,
+      currency: 'KRW',
+      paidAt: '2026-07-15T12:30:00',
+      createdAt: '2026-07-15T12:29:00',
+      statusChangedAt: '2026-07-15T12:30:00',
+      serviceStartAt: '2026-07-15T12:30:00',
+      serviceEndAt: '2027-01-15T12:30:00',
+      refundedAmountKrw: 0,
+      remainingAmountKrw: 41_400,
+      refundStatus: 'NONE',
+      testPayment: true,
+      receiptUrl: null,
+    }
+  }
+
+  if (paymentTransactionId === PG_TRANSACTION_ID) {
+    return {
+      paymentTransactionId,
+      displayReference: 'BKA-11111142',
+      productCode: 'PRO_MONTHLY',
+      status: 'PAID',
+      amountKrw: 13_800,
+      currency: 'KRW',
+      paidAt: '2026-07-14T12:30:00',
+      createdAt: '2026-07-14T12:29:00',
+      statusChangedAt: '2026-07-14T12:30:00',
+      serviceStartAt: '2026-07-14T12:30:00',
+      serviceEndAt: '2026-08-14T12:30:00',
+      refundedAmountKrw: 0,
+      remainingAmountKrw: 13_800,
+      refundStatus: 'PROCESSING',
+      testPayment: false,
+      receiptUrl: 'https://receipt.example.test/pg-transaction',
+    }
+  }
+
+  return null
+}
+
+function billingTransactionSummaries() {
+  return [
+    billingTransactionDetail(PG_TRANSACTION_ID),
+    billingTransactionDetail(MANUAL_TRANSACTION_ID),
+  ].map((transaction) => {
+    if (!transaction) return transaction
+    const {
+      displayReference: _displayReference,
+      statusChangedAt: _statusChangedAt,
+      serviceStartAt: _serviceStartAt,
+      serviceEndAt: _serviceEndAt,
+      refundedAmountKrw: _refundedAmountKrw,
+      remainingAmountKrw: _remainingAmountKrw,
+      refundStatus: _refundStatus,
+      receiptUrl: _receiptUrl,
+      ...summary
+    } = transaction
+    return summary
+  })
+}
+
 type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error'
 
 const CREDIT_CATALOG = {
@@ -848,6 +918,37 @@ class MockApiController {
       : { ONE_MINUTE: 400, TWO_MINUTE: 500, THREE_MINUTE: 600 }[tier]
 
     return { operation, durationSec, tier, requiredCredits }
+  }
+
+  @Get('api/v1/user/billing/transactions')
+  billingTransactions(
+    @Query('page') pageValue = '0',
+    @Query('size') sizeValue = '20'
+  ) {
+    const page = Math.max(0, Number(pageValue) || 0)
+    const size = Math.max(1, Number(sizeValue) || 20)
+    const transactions = billingTransactionSummaries()
+    const start = page * size
+    const items = transactions.slice(start, start + size)
+    const totalPages = Math.ceil(transactions.length / size)
+    return {
+      items,
+      page,
+      size,
+      totalElements: transactions.length,
+      totalPages,
+      hasPrevious: page > 0,
+      hasNext: start + size < transactions.length,
+    }
+  }
+
+  @Get('api/v1/user/billing/transactions/:paymentTransactionId')
+  billingTransaction(@Param('paymentTransactionId') paymentTransactionId: string) {
+    const transaction = billingTransactionDetail(paymentTransactionId)
+    if (!transaction) {
+      throw new HttpException('Billing transaction not found', HttpStatus.NOT_FOUND)
+    }
+    return transaction
   }
 
   @Post('api/v1/projects')
