@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { useCallback, useRef, useState } from 'react'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -9,15 +10,20 @@ import { useHeaderProfile } from '@/features/auth/hooks/state/useHeaderProfile'
 import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
+import { SettingsDialog } from '@/features/settings/ui/SettingsDialog'
 
 function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
   const {
     name,
+    email,
     profileImageUrl,
     creditViewModel,
     isLoggingOut,
     handleLogout,
   } = useHeaderProfile(initialUser)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
   return (
     <div className="group relative z-50">
@@ -57,11 +63,19 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
             </div>
           </div>
           <Link
-            href="/my-page"
+            href="/projects"
             className="block w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
           >
-            마이페이지
+            내 프로젝트
           </Link>
+          <button
+            ref={settingsButtonRef}
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
+          >
+            설정
+          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -72,6 +86,18 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
           </button>
         </div>
       </div>
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={closeSettings}
+        returnFocusRef={settingsButtonRef}
+        currentUser={{
+          email,
+          name,
+          profileImageUrl,
+        }}
+        isLoggingOut={isLoggingOut}
+        onLogout={handleLogout}
+      />
     </div>
   )
 }

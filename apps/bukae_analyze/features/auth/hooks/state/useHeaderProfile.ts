@@ -16,6 +16,7 @@ import {
 
 export interface HeaderProfileState {
   name: string
+  email: string | null
   profileImageUrl: string | null
   creditViewModel: HeaderCreditViewModel
   isLoggingOut: boolean
@@ -51,6 +52,7 @@ export function useHeaderProfile(
 
   return {
     name: resolvedUser?.name ?? '',
+    email: resolvedUser?.email ?? null,
     profileImageUrl: resolvedUser?.profileImageUrl ?? null,
     creditViewModel: createHeaderCreditViewModel(
       creditSummaryQuery.data ?? null,
