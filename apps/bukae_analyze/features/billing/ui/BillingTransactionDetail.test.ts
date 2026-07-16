@@ -61,6 +61,8 @@ describe('BillingTransactionDetail', () => {
       onBack: vi.fn(),
     }))
 
+    expect(screen.getByText('결제일')).toBeTruthy()
+    expect(screen.getByText('생성일')).toBeTruthy()
     expect(screen.getByText('법적 영수증이 아닙니다')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'PG 영수증 보기' })).toBeNull()
     expect(screen.queryByRole('button', { name: '영수증 링크 복사' })).toBeNull()

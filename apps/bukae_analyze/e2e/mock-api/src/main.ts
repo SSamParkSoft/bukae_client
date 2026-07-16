@@ -78,8 +78,8 @@ function billingTransactionDetail(paymentTransactionId: string) {
 
 function billingTransactionSummaries() {
   return [
-    billingTransactionDetail(PG_TRANSACTION_ID),
     billingTransactionDetail(MANUAL_TRANSACTION_ID),
+    billingTransactionDetail(PG_TRANSACTION_ID),
   ].map((transaction) => {
     if (!transaction) return transaction
     const {

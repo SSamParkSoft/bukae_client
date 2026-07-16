@@ -76,7 +76,7 @@ describe('PricingPage', () => {
 
     expect(screen.getByText('Beta')).toBeTruthy()
     expect(screen.getByText('Pro')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/my-page')
+    expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/projects')
     expect(screen.queryByText(/현재 결제 기능을 준비하고 있어요/)).toBeNull()
     expect(screen.queryByText('현재 플랜: Beta')).toBeNull()
     expect(screen.getByText('0원 / 월')).toBeTruthy()

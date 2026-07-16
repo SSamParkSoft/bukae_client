@@ -31,6 +31,8 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
   await expect(dialog.getByText('Google 계정으로 로그인됨')).toBeVisible()
 
   await dialog.getByRole('tab', { name: '결제 및 청구' }).click()
+  const transactionRows = dialog.locator('button[aria-label*="원"]')
+  await expect(transactionRows.first()).toHaveAttribute('aria-label', /Pro 6개월.*41,400원.*결제 완료/)
   const manualRow = dialog.getByRole('button', { name: /Pro 6개월.*41,400원.*결제 완료/ })
   await expect(manualRow).toBeVisible()
   await manualRow.click()

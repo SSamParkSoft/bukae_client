@@ -95,6 +95,14 @@ export function BillingTransactionDetail({
           <dd className="mt-1 font-14-md text-white/80">{viewModel.statusLabel}</dd>
         </div>
         <div>
+          <dt className="font-12-md text-white/45">결제일</dt>
+          <dd className="mt-1 font-14-md text-white/80">{viewModel.paidAtLabel}</dd>
+        </div>
+        <div>
+          <dt className="font-12-md text-white/45">생성일</dt>
+          <dd className="mt-1 font-14-md text-white/80">{viewModel.createdAtLabel}</dd>
+        </div>
+        <div>
           <dt className="font-12-md text-white/45">서비스 기간</dt>
           <dd className="mt-1 font-14-md text-white/80">{viewModel.servicePeriodLabel}</dd>
         </div>
