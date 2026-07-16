@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 export function MainBottomFade() {
   const pathname = usePathname()
 
-  if (pathname === '/my-page') return null
+  if (pathname === '/my-page' || pathname === '/projects') return null
 
   return (
     <div

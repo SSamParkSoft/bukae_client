@@ -119,7 +119,7 @@ export function AnalyzeWorkflowNextStepSidebar() {
       }
       : null
 
-  if (routeState.pathname === '/my-page') return null
+  if (routeState.pathname === '/my-page' || routeState.pathname === '/projects') return null
 
   if (routeState.pathname.startsWith('/shooting-guide')) {
     return (

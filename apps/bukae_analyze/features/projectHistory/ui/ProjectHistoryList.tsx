@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useAuthStore } from '@/store/useAuthStore'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { getProjectHistory } from '@/lib/services/projectHistory'
 import { mapCompletedProjectHistoryPage } from '@/lib/services/mappers/projectHistoryMapper'
@@ -13,8 +14,8 @@ const PROJECT_HISTORY_PAGE_SIZE = 5
 const PROJECT_HISTORY_CACHE_TTL_MS = 5 * 60 * 1000
 const PROJECT_HISTORY_GC_TIME_MS = 10 * 60 * 1000
 
-function projectHistoryQueryKey(page: number, size: number) {
-  return ['project-history', page, size] as const
+function projectHistoryQueryKey(userKey: string | null, page: number, size: number) {
+  return ['project-history', userKey, page, size] as const
 }
 
 function formatUpdatedAt(value: string): string {
@@ -51,12 +52,15 @@ export function ProjectHistoryList() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
+  const user = useAuthStore((state) => state.user)
+  const userKey = user?.email ?? null
   const uiPage = parseUiPage(searchParams.get('page'))
   const apiPage = uiPage - 1
   const historyQuery = useQuery({
-    queryKey: projectHistoryQueryKey(apiPage, PROJECT_HISTORY_PAGE_SIZE),
+    queryKey: projectHistoryQueryKey(userKey, apiPage, PROJECT_HISTORY_PAGE_SIZE),
     queryFn: () => getProjectHistory({ page: apiPage, size: PROJECT_HISTORY_PAGE_SIZE }),
     select: mapCompletedProjectHistoryPage,
+    enabled: userKey !== null,
     staleTime: PROJECT_HISTORY_CACHE_TTL_MS,
     gcTime: PROJECT_HISTORY_GC_TIME_MS,
   })
@@ -72,22 +76,22 @@ export function ProjectHistoryList() {
     if (!historyPage?.hasNext) return
     const nextApiPage = historyPage.page + 1
     queryClient.prefetchQuery({
-      queryKey: projectHistoryQueryKey(nextApiPage, PROJECT_HISTORY_PAGE_SIZE),
+      queryKey: projectHistoryQueryKey(userKey, nextApiPage, PROJECT_HISTORY_PAGE_SIZE),
       queryFn: () => getProjectHistory({ page: nextApiPage, size: PROJECT_HISTORY_PAGE_SIZE }),
       staleTime: PROJECT_HISTORY_CACHE_TTL_MS,
       gcTime: PROJECT_HISTORY_GC_TIME_MS,
     })
-  }, [historyPage?.hasNext, historyPage?.page, queryClient])
+  }, [historyPage?.hasNext, historyPage?.page, queryClient, userKey])
 
   useEffect(() => {
     if (!historyPage || historyPage.totalPages <= 0) return
     if (uiPage <= historyPage.totalPages) return
-    router.replace(`/my-page?page=${historyPage.totalPages}`)
+    router.replace(`/projects?page=${historyPage.totalPages}`)
   }, [historyPage, router, uiPage])
 
   const goToPage = (nextUiPage: number) => {
     const normalizedPage = Math.max(1, nextUiPage)
-    router.push(`/my-page?page=${normalizedPage}`)
+    router.push(`/projects?page=${normalizedPage}`)
   }
 
   if (historyQuery.isPending) {

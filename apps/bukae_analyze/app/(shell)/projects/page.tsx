@@ -1,0 +1,37 @@
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { PageTitle } from '@/components/page/PageTitle'
+import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
+import { noIndexMetadata } from '@/lib/seo'
+import { ProjectHistoryList } from '@/features/projectHistory/ui/ProjectHistoryList'
+import { HomeFooter } from '@/app/_components/HomeFooter'
+
+export const metadata: Metadata = {
+  ...noIndexMetadata,
+  title: '내 프로젝트',
+}
+
+export default function ProjectsPage() {
+  return (
+    <div className="space-y-4">
+      <div className="mx-auto max-w-[1296px] space-y-8 px-8 pb-8 pt-10">
+        <PageTitle
+          title="내 프로젝트"
+          description="완료된 프로젝트 결과를 다시 확인하세요."
+        />
+        <Suspense fallback={(
+          <div className="relative min-h-[440px]">
+            <AnalysisLoadingOverlay
+              visible
+              label="완료된 프로젝트를 불러오는 중입니다"
+              stageLabel="잠시만 기다려 주세요."
+            />
+          </div>
+        )}>
+          <ProjectHistoryList />
+        </Suspense>
+      </div>
+      <HomeFooter />
+    </div>
+  )
+}

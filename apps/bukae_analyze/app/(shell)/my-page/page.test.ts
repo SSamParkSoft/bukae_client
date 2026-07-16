@@ -1,27 +1,24 @@
-// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/features/creditAccount/ui/CreditAccountSection', () => ({
-  CreditAccountSection: () => createElement('section', null, '크레딧 계정 영역'),
-}))
-vi.mock('@/features/projectHistory/ui/ProjectHistoryList', () => ({
-  ProjectHistoryList: () => createElement('section', null, '프로젝트 히스토리 영역'),
-}))
+const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }))
+vi.mock('next/navigation', () => ({ redirect }))
 
 import MyPage from './page'
 
-afterEach(() => cleanup())
-
 describe('MyPage', () => {
-  it('places the independent credit account section above project history', () => {
-    render(createElement(MyPage))
+  beforeEach(() => redirect.mockReset())
 
-    const account = screen.getByText('크레딧 계정 영역')
-    const history = screen.getByText('프로젝트 히스토리 영역')
-    expect(account.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  it('redirects the legacy route to the canonical projects route', async () => {
+    await MyPage({ searchParams: Promise.resolve({ page: '3' }) })
+
+    expect(redirect).toHaveBeenCalledWith('/projects?page=3')
+  })
+
+  it('normalizes invalid or first-page pagination to the canonical route', async () => {
+    await MyPage({ searchParams: Promise.resolve({ page: '1' }) })
+    await MyPage({ searchParams: Promise.resolve({ page: 'oops' }) })
+
+    expect(redirect).toHaveBeenNthCalledWith(1, '/projects')
+    expect(redirect).toHaveBeenNthCalledWith(2, '/projects')
   })
 })
-
