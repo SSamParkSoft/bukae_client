@@ -2,28 +2,35 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useHeaderProfile } from '@/features/auth/hooks/state/useHeaderProfile'
+import {
+  useHeaderProfile,
+  type HeaderProfileState,
+} from '@/features/auth/hooks/state/useHeaderProfile'
 import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
 import { SettingsDialog } from '@/features/settings/ui/SettingsDialog'
 
-function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
+function UserProfileMenu({
+  profile,
+  onOpenSettings,
+  settingsButtonRef,
+}: {
+  profile: HeaderProfileState
+  onOpenSettings: () => void
+  settingsButtonRef: RefObject<HTMLButtonElement | null>
+}) {
   const {
     name,
-    email,
     profileImageUrl,
     creditViewModel,
     isLoggingOut,
     handleLogout,
-  } = useHeaderProfile(initialUser)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsButtonRef = useRef<HTMLButtonElement>(null)
-  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  } = profile
 
   return (
     <div className="group relative z-50">
@@ -71,7 +78,7 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
           <button
             ref={settingsButtonRef}
             type="button"
-            onClick={() => setSettingsOpen(true)}
+            onClick={onOpenSettings}
             className="w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
           >
             설정
@@ -86,18 +93,6 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
           </button>
         </div>
       </div>
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={closeSettings}
-        returnFocusRef={settingsButtonRef}
-        currentUser={{
-          email,
-          name,
-          profileImageUrl,
-        }}
-        isLoggingOut={isLoggingOut}
-        onLogout={handleLogout}
-      />
     </div>
   )
 }
@@ -111,6 +106,11 @@ export function Header({
 }) {
   const user = useAuthStore((s) => s.user)
   const resolvedUser = user ?? initialUser
+  const profile = useHeaderProfile(resolvedUser)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
   return (
     <header
@@ -123,7 +123,11 @@ export function Header({
         <OpenChatButton />
         <FeedbackButton user={resolvedUser} />
         {resolvedUser ? (
-          <UserProfileMenu initialUser={resolvedUser} />
+          <UserProfileMenu
+            profile={profile}
+            onOpenSettings={openSettings}
+            settingsButtonRef={settingsButtonRef}
+          />
         ) : !isAuthenticated ? (
           <Link
             href="/login"
@@ -135,6 +139,16 @@ export function Header({
           <div className="h-8 w-[120px]" />
         )}
       </div>
+      {resolvedUser ? (
+        <SettingsDialog
+          open={settingsOpen}
+          onClose={closeSettings}
+          returnFocusRef={settingsButtonRef}
+          currentUser={resolvedUser}
+          isLoggingOut={profile.isLoggingOut}
+          onLogout={profile.handleLogout}
+        />
+      ) : null}
     </header>
   )
 }
