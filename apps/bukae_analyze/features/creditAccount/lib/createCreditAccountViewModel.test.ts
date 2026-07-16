@@ -33,15 +33,14 @@ function account(overrides: Partial<CreditAccount> = {}): CreditAccount {
 }
 
 describe('createCreditAccountViewModel', () => {
-  it('models a beta or no-current account with a generic Pro CTA', () => {
-    const viewModel = createCreditAccountViewModel(account())
+  it('models a beta account with a supported Pro link only when purchase is enabled', () => {
+    const viewModel = createCreditAccountViewModel(account({ purchaseEnabled: true }))
 
     expect(viewModel.accountState).toBe('BETA_OR_NO_CURRENT')
     expect(viewModel.planLabel).toBe('beta')
-    expect(viewModel.subscriptionAction.label).toBe('Pro 구독하기')
-    expect(viewModel.subscriptionAction.enabled).toBe(true)
-    expect(viewModel.subscriptionAction.description).toBe('')
-    expect(viewModel.topUpAction.enabled).toBe(false)
+    expect(viewModel.subscriptionAction).toEqual({ href: '/pricing', label: 'Pro 구독하기' })
+    expect(createCreditAccountViewModel(account()).subscriptionAction).toBeNull()
+    expect(viewModel.topUpAction).toBeNull()
   })
 
   it('models active and cancel-scheduled Pro independently', () => {
@@ -101,11 +100,7 @@ describe('createCreditAccountViewModel', () => {
       },
     }))
 
-    expect(eligible.topUpAction).toEqual({
-      enabled: false,
-      label: '크레딧 충전하기',
-      description: 'Pro 구독 중에만 추가 크레딧을 구매할 수 있어요.',
-    })
+    expect(eligible.topUpAction).toBeNull()
   })
 
   it('maps only available bucket balances and expiry without timezone conversion', () => {
@@ -129,10 +124,9 @@ describe('createCreditAccountViewModel', () => {
     expect(viewModel.nearestExpiryLabel).toBe('2026.10.14')
   })
 
-  it('explains the Pro requirement to beta users without payment status copy', () => {
+  it('does not expose unsupported top-up actions', () => {
     const viewModel = createCreditAccountViewModel(account())
 
-    expect(viewModel.topUpAction.description).toBe('Pro 구독 후 충전할 수 있어요.')
-    expect(viewModel.topUpAction.description).not.toContain('결제 기능을 준비')
+    expect(viewModel.topUpAction).toBeNull()
   })
 })

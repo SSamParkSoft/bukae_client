@@ -152,11 +152,13 @@ export function PricingPage() {
               </p>
             ) : null}
 
-            <TopUpCard
-              priceLabel={account.topUp.priceLabel}
-              creditLabel={account.topUp.creditLabel}
-              action={account.topUpAction}
-            />
+            {account.topUpAction ? (
+              <TopUpCard
+                priceLabel={account.topUp.priceLabel}
+                creditLabel={account.topUp.creditLabel}
+                action={account.topUpAction}
+              />
+            ) : null}
           </div>
         ) : null}
       </div>

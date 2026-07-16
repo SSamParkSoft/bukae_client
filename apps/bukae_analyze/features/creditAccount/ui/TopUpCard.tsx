@@ -3,10 +3,12 @@ import type { AccountActionViewModel } from '@/features/creditAccount/lib/create
 interface TopUpCardProps {
   priceLabel: string
   creditLabel: string
-  action: AccountActionViewModel
+  action: AccountActionViewModel | null
 }
 
 export function TopUpCard({ priceLabel, creditLabel, action }: TopUpCardProps) {
+  if (!action) return null
+
   return (
     <article className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -15,16 +17,14 @@ export function TopUpCard({ priceLabel, creditLabel, action }: TopUpCardProps) {
           <p className="font-20-md text-white">{priceLabel}</p>
           <p className="font-14-md text-highlight">{creditLabel}</p>
         </div>
-        <p className="mt-2 font-13-rg text-white/50">{action.description}</p>
+      <p className="mt-2 font-13-rg text-white/50">추가 크레딧 구매</p>
       </div>
-      <button
-        type="button"
-        disabled
-        className="inline-flex h-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-5 font-14-md text-white/35"
+      <a
+        href={action.href}
+        className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-5 font-14-md text-white/70 transition-colors hover:border-highlight/50 hover:text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
       >
         {action.label}
-      </button>
+      </a>
     </article>
   )
 }
-

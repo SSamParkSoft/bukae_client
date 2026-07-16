@@ -28,6 +28,7 @@ export function useDialogFocus({
     if (!open) return
 
     const previousOverflow = document.body.style.overflow
+    const returnFocusElement = returnFocusRef.current
     document.body.style.overflow = 'hidden'
 
     const focusable = () => Array.from(
@@ -69,7 +70,7 @@ export function useDialogFocus({
       window.cancelAnimationFrame(frame)
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = previousOverflow
-      returnFocusRef.current?.focus()
+      returnFocusElement?.focus()
     }
   }, [onClose, open, returnFocusRef])
 

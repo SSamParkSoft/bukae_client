@@ -21,13 +21,8 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     subscriptionTitle: 'Beta',
     subscriptionDescription: 'Pro 구독으로 매월 크레딧을 받을 수 있어요.',
     currentPeriodLabel: null,
-    subscriptionAction: {
-      enabled: false, label: 'Pro 구독하기', description: '결제 기능을 준비하고 있어요.',
-    },
-    topUpAction: {
-      enabled: false, label: '크레딧 충전',
-      description: 'Pro 구독 후 충전할 수 있어요. 현재 결제 기능을 준비하고 있어요.',
-    },
+    subscriptionAction: null,
+    topUpAction: null,
     products: {
       monthly: {
         productCode: 'PRO_MONTHLY', priceLabel: '13,800원', creditLabel: '매월 7,000 크레딧',
@@ -58,7 +53,7 @@ function queryState(vm: CreditAccountViewModel | null, overrides: Record<string,
 afterEach(() => cleanup())
 
 describe('CreditAccountSection', () => {
-  it('보유 크레딧과 현재 플랜, 충전 진입점을 표시한다', async () => {
+  it('보유 크레딧과 현재 플랜만 표시하고 unsupported 충전 진입점은 숨긴다', async () => {
     useCreditAccount.mockReturnValue(queryState(viewModel()))
     render(createElement(CreditAccountSection))
 
@@ -66,7 +61,7 @@ describe('CreditAccountSection', () => {
     expect(screen.getByText('현재 플랜')).toBeTruthy()
     expect(screen.queryByText('크레딧과 구독')).toBeNull()
     expect(screen.queryByText('Pro 월간')).toBeNull()
-    expect(screen.getByRole('link', { name: '크레딧 충전하기' }).getAttribute('href')).toBe('/pricing')
+    expect(screen.queryByRole('link', { name: '크레딧 충전하기' })).toBeNull()
   })
 
   it('renders active Pro current period and service end', () => {

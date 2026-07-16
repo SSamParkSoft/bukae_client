@@ -30,6 +30,8 @@ export function SettingsDialogFrame({
   const dialogRef = useDialogFocus({ open, onClose, returnFocusRef })
 
   useEffect(() => {
+    // The dialog closes before the next open cycle, so reset the initial tab here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!open) setActiveTab('account')
   }, [open])
 

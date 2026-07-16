@@ -25,16 +25,8 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     subscriptionTitle: 'Beta',
     subscriptionDescription: 'Pro 구독으로 매월 크레딧을 받을 수 있어요.',
     currentPeriodLabel: null,
-    subscriptionAction: {
-      enabled: true,
-      label: 'Pro 구독하기',
-      description: '',
-    },
-    topUpAction: {
-      enabled: false,
-      label: '크레딧 충전',
-      description: 'Pro 구독 후 충전할 수 있어요.',
-    },
+    subscriptionAction: { href: '/pricing', label: 'Pro 구독하기' },
+    topUpAction: null,
     products: {
       monthly: {
         productCode: 'PRO_MONTHLY',
@@ -91,9 +83,6 @@ describe('PricingPage', () => {
     expect(screen.getByText('기본 3,000 크레딧 제공')).toBeTruthy()
     expect(screen.getByText('계정당 1회 지급')).toBeTruthy()
     expect(screen.getByText('크레딧 소진 전까지 핵심 기능 이용')).toBeTruthy()
-    expect(screen.getByText('추가 크레딧')).toBeTruthy()
-    expect(screen.getByText('10,000원')).toBeTruthy()
-    expect(screen.getByText('7,000 크레딧')).toBeTruthy()
     expect(screen.getByText('매월 7,000 크레딧 지급')).toBeTruthy()
     expect(screen.getByText('남은 크레딧 최대 3개월 이월')).toBeTruthy()
     expect(screen.getByText('구독 중 추가 크레딧 충전 가능')).toBeTruthy()
@@ -125,11 +114,7 @@ describe('PricingPage', () => {
       accountState: 'PRO_ACTIVE',
       planLabel: 'pro',
       subscriptionTitle: 'Pro 월간',
-      topUpAction: {
-        enabled: false,
-        label: '크레딧 충전',
-        description: '결제 기능을 준비하고 있어요.',
-      },
+      topUpAction: null,
     })))
     usePurchaseSubscription.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))

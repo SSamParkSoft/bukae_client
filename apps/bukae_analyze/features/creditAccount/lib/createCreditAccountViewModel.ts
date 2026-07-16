@@ -2,7 +2,6 @@ import type {
   CreditAccount,
   CreditProduct,
   SubscriptionStatus,
-  TopUpEligibilityReason,
 } from '@/lib/types/domain'
 
 export type CreditAccountState =
@@ -12,9 +11,8 @@ export type CreditAccountState =
   | 'PRO_RESTRICTED'
 
 export interface AccountActionViewModel {
-  enabled: boolean
+  href: string
   label: string
-  description: string
 }
 
 export interface ProductViewModel {
@@ -41,8 +39,8 @@ export interface CreditAccountViewModel {
   subscriptionTitle: string
   subscriptionDescription: string
   currentPeriodLabel: string | null
-  subscriptionAction: AccountActionViewModel
-  topUpAction: AccountActionViewModel
+  subscriptionAction: AccountActionViewModel | null
+  topUpAction: AccountActionViewModel | null
   products: {
     monthly: ProductViewModel
     sixMonth: ProductViewModel
@@ -108,19 +106,6 @@ function productViewModel(
   }
 }
 
-function topUpDescriptionFor(reason: TopUpEligibilityReason): string {
-  switch (reason) {
-    case 'ELIGIBLE':
-      return 'Pro 구독 중에만 추가 크레딧을 구매할 수 있어요.'
-    case 'PURCHASE_DISABLED':
-      return '결제 기능을 준비하고 있어요.'
-    case 'NO_CURRENT_SUBSCRIPTION':
-      return 'Pro 구독 후 추가 크레딧을 구매할 수 있어요.'
-    case 'SUBSCRIPTION_NOT_ELIGIBLE':
-      return '현재 구독 상태에서는 추가 크레딧을 구매할 수 없어요.'
-  }
-}
-
 export function createCreditAccountViewModel(account: CreditAccount): CreditAccountViewModel {
   const state = accountState(account.currentSubscription?.status)
   const subscriptionEnd = formatLocalDate(
@@ -147,10 +132,6 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
   const discountRate = monthlyPriceForSixMonthTerm > 0
     ? Math.round((1 - account.catalog.proSixMonth.priceKrw / monthlyPriceForSixMonthTerm) * 100)
     : 0
-  const topUpDescription = state === 'BETA_OR_NO_CURRENT'
-    ? 'Pro 구독 후 충전할 수 있어요.'
-    : topUpDescriptionFor(account.topUpEligibility.reason)
-
   return {
     accountState: state,
     planLabel: account.planName,
@@ -169,20 +150,10 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
         : 'Beta',
     subscriptionDescription,
     currentPeriodLabel,
-    subscriptionAction: {
-      enabled: state === 'BETA_OR_NO_CURRENT',
-      label: state === 'BETA_OR_NO_CURRENT' ? 'Pro 구독하기' : 'Pro 구독 중',
-      description: state === 'BETA_OR_NO_CURRENT'
-        ? ''
-        : account.purchaseEnabled
-          ? '구독 결제 연결을 준비하고 있어요.'
-          : '결제 기능을 준비하고 있어요.',
-    },
-    topUpAction: {
-      enabled: false,
-      label: account.topUpEligibility.eligible ? '크레딧 충전하기' : '크레딧 충전',
-      description: topUpDescription,
-    },
+    subscriptionAction: state === 'BETA_OR_NO_CURRENT' && account.purchaseEnabled
+      ? { href: '/pricing', label: 'Pro 구독하기' }
+      : null,
+    topUpAction: null,
     products: {
       monthly: productViewModel(account.catalog.proMonthly),
       sixMonth: productViewModel(

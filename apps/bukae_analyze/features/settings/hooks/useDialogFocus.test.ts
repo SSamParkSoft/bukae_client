@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createElement, useRef, type RefObject } from 'react'
+import { createElement, type RefObject } from 'react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useDialogFocus } from './useDialogFocus'
