@@ -24,8 +24,9 @@ export function InsufficientCreditErrorGate({
   const open = error?.kind === 'insufficient_credit'
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const closeToHome = useCallback(() => {
+    onDismiss?.()
     router.replace('/')
-  }, [router])
+  }, [onDismiss, router])
   const dismiss = onDismiss ?? closeToHome
   const dialogRef = useDialogFocus({
     open,

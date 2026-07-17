@@ -74,6 +74,7 @@ describe('InsufficientCreditErrorGate', () => {
     expect(router.replace).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: '처음으로' }))
+    expect(onDismiss).toHaveBeenCalledTimes(4)
     expect(router.replace).toHaveBeenCalledTimes(1)
     expect(router.replace).toHaveBeenCalledWith('/')
   })
