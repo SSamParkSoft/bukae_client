@@ -27,6 +27,8 @@ Mock E2E는 Analyze `3302`와 mock API `4410`만 사용하며 `3002`에는 bind,
 
 React 컴포넌트를 `createElement`로 테스트하면서 `children`이 필수 prop이면 prop 타입을 optional로 완화하거나 `react/no-children-prop` suppression을 추가하지 마세요. `ComponentProps<typeof Component>` 기반 typed helper로 완전한 props를 구성하세요.
 
+수정 파일과 계약 경계가 이미 확인된 UI 회귀 작업은 다시 광범위 탐색하거나 서브에이전트 조사를 시작하지 마세요. 공용 컴포넌트, 출발 화면 상태, 라우팅처럼 독립 검증 가능한 최소 세로 슬라이스로 나누고 각 슬라이스는 focused TDD와 커밋 하나로 끝내세요. 전체 Webpack build와 mock E2E는 모든 슬라이스가 끝난 뒤 한 번만 실행하며, 의존 파일이 다시 바뀌지 않은 통과 항목은 반복 실행하지 마세요.
+
 ## 레이어 규칙
 데이터 흐름은 `lib/services` → `lib/types/domain` → `features` → `app/components` 순서만 허용합니다. UI에서 DTO를 직접 import하지 말고, `lib/services/mappers`에서만 DTO를 다루세요. `viewmodel` 훅은 변환만 담당하고 fetch나 자체 상태를 가지면 안 됩니다. 입력 상태는 `form`, 독립 상태 머신은 `state` 훅으로 분리합니다.
 
