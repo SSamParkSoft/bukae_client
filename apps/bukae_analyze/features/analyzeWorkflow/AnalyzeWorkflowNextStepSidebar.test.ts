@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+
+import { createElement, Fragment, type ReactNode } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAppError } from '@/lib/errors/appError'
+import { AnalyzeWorkflowNextStepSidebar } from './AnalyzeWorkflowNextStepSidebar'
+
+const mocks = vi.hoisted(() => ({
+  replace: vi.fn(),
+  advance: vi.fn(),
+  setAdvanceError: vi.fn(),
+}))
+
+const storeState = {
+  isSavingPt1Answers: false,
+  isAdvancing: false,
+  nextTarget: 'shooting-guide' as const,
+  advanceError: createAppError('insufficient_credit', 'generation_start'),
+  setAdvanceError: mocks.setAdvanceError,
+}
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mocks.replace }),
+}))
+
+vi.mock('framer-motion', () => ({
+  AnimatePresence: ({ children }: { children: ReactNode }) => createElement(Fragment, null, children),
+  motion: { div: 'div' },
+}))
+
+vi.mock('@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState', () => ({
+  useAnalyzeWorkflowRouteState: () => ({
+    pathname: '/ai-planning',
+    projectId: 'project-a',
+    generationRequestId: null,
+  }),
+}))
+
+vi.mock('@/features/analyzeWorkflow/useAnalyzeWorkflowNextStep', () => ({
+  useAnalyzeWorkflowNextStep: () => ({
+    shouldRenderNextStepButton: true,
+    isNextStepButtonDisabled: false,
+    isSubmittingPlanningSetup: false,
+    advanceToNextWorkflowStep: mocks.advance,
+  }),
+}))
+
+vi.mock('@/store/useAiPlanningStore', () => ({
+  useAiPlanningStore: (selector: (state: typeof storeState) => unknown) => selector(storeState),
+}))
+
+vi.mock('@/store/useShootingGuideDocumentStore', () => ({
+  useShootingGuideDocumentStore: (selector: (state: { viewModel: null }) => unknown) => selector({ viewModel: null }),
+}))
+
+describe('AnalyzeWorkflowNextStepSidebar', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    storeState.advanceError = createAppError('insufficient_credit', 'generation_start')
+  })
+
+  afterEach(cleanup)
+
+  it('keeps the sidebar visible behind the shared credit dialog and clears only the error', () => {
+    render(createElement(AnalyzeWorkflowNextStepSidebar))
+
+    expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '다음 단계' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '크레딧 부족 안내 닫기' }))
+    expect(mocks.setAdvanceError).toHaveBeenCalledWith(null)
+    expect(mocks.replace).not.toHaveBeenCalled()
+  })
+
+  it('keeps the existing status card for non-credit advance errors', () => {
+    storeState.advanceError = createAppError('network_error', 'generation_start')
+
+    render(createElement(AnalyzeWorkflowNextStepSidebar))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('연결 상태를 확인해주세요')).toBeTruthy()
+    expect(screen.getByText('네트워크 문제이거나 일시적인 오류일 수 있습니다. 잠시 후 화면을 새로고침해 주세요.')).toBeTruthy()
+  })
+})
