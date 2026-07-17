@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createElement } from 'react'
+import { createElement, type ComponentProps, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAppError } from '@/lib/errors/appError'
@@ -17,15 +17,23 @@ afterEach(() => {
   router.replace.mockReset()
 })
 
+type GateProps = ComponentProps<typeof InsufficientCreditErrorGate>
+
+function createGateProps(
+  error: GateProps['error'],
+  children: ReactNode,
+): GateProps {
+  return { error, children }
+}
+
 describe('InsufficientCreditErrorGate', () => {
   it('renders children unchanged for non-credit errors', () => {
-    // eslint-disable-next-line react/no-children-prop
     render(createElement(
       InsufficientCreditErrorGate,
-      {
-        error: createAppError('network_error'),
-        children: createElement('p', null, '기존 네트워크 오류 화면'),
-      }
+      createGateProps(
+        createAppError('network_error'),
+        createElement('p', null, '기존 네트워크 오류 화면'),
+      ),
     ))
 
     expect(screen.getByText('기존 네트워크 오류 화면')).toBeTruthy()
@@ -33,13 +41,12 @@ describe('InsufficientCreditErrorGate', () => {
   })
 
   it('owns the shared purchase presentation for insufficient credit', () => {
-    // eslint-disable-next-line react/no-children-prop
     render(createElement(
       InsufficientCreditErrorGate,
-      {
-        error: createAppError('insufficient_credit'),
-        children: createElement('button', null, '다시 시도'),
-      }
+      createGateProps(
+        createAppError('insufficient_credit'),
+        createElement('button', null, '다시 시도'),
+      ),
     ))
 
     expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
@@ -49,13 +56,12 @@ describe('InsufficientCreditErrorGate', () => {
   })
 
   it('routes every close input to home', () => {
-    // eslint-disable-next-line react/no-children-prop
     render(createElement(
       InsufficientCreditErrorGate,
-      {
-        error: createAppError('insufficient_credit'),
-        children: createElement('p', null, 'fallback'),
-      }
+      createGateProps(
+        createAppError('insufficient_credit'),
+        createElement('p', null, 'fallback'),
+      ),
     ))
 
     fireEvent.click(screen.getByRole('button', { name: '처음으로' }))
