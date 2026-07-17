@@ -26,14 +26,11 @@ describe('pricing route', () => {
     expect(redirect).toHaveBeenCalledWith('/login')
   })
 
-  it('renders the client pricing page inside an opaque route wrapper', async () => {
+  it('renders the client pricing page directly', async () => {
     getServerCurrentUser.mockResolvedValue({ id: 'user-1' })
 
     const page = await PricingRoutePage()
 
-    expect(page.props.className).toContain('min-h-screen')
-    expect(page.props.className).toContain('bg-[#f5f8fc]')
-    expect(page.props.className).toContain('text-slate-900')
-    expect(page.props.children.type.name).toBe('PricingPage')
+    expect(page.type.name).toBe('PricingPage')
   })
 })

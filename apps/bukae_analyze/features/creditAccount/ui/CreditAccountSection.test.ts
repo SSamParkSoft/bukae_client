@@ -23,6 +23,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     currentPeriodLabel: null,
     subscriptionAction: null,
     topUpAction: null,
+    topUpAvailabilityLabel: 'Pro 전용',
     products: {
       monthly: {
         productCode: 'PRO_MONTHLY', priceLabel: '13,800원', creditLabel: '매월 7,000 크레딧',

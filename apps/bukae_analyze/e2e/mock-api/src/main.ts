@@ -17,7 +17,7 @@ import {
 import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
 
-const PORT = Number(process.env.MOCK_API_PORT ?? 4010)
+const PORT = Number(process.env.MOCK_API_PORT ?? 4410)
 const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3302'
 
 const TEST_USER = {
