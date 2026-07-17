@@ -24,10 +24,28 @@ const { AccountWithdrawalConflictError, getWithdrawalCheck, withdrawAccount } = 
   }
 })
 
+const cleanupMocks = vi.hoisted(() => ({
+  clearServerAccessToken: vi.fn(),
+  clearAnalyzeWorkflowStorage: vi.fn(),
+  router: {
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  },
+}))
+
 vi.mock('@/lib/services/accountWithdrawal', () => ({
   AccountWithdrawalConflictError,
   getWithdrawalCheck,
   withdrawAccount,
+}))
+vi.mock('@/lib/services/authSession', () => ({
+  clearServerAccessToken: cleanupMocks.clearServerAccessToken,
+}))
+vi.mock('@/lib/storage/analyzeWorkflowStorage', () => ({
+  clearAnalyzeWorkflowStorage: cleanupMocks.clearAnalyzeWorkflowStorage,
+}))
+vi.mock('next/navigation', () => ({
+  useRouter: () => cleanupMocks.router,
 }))
 
 import { useAccountWithdrawal } from './useAccountWithdrawal'
@@ -48,6 +66,10 @@ describe('useAccountWithdrawal', () => {
   beforeEach(() => {
     getWithdrawalCheck.mockReset()
     withdrawAccount.mockReset()
+    cleanupMocks.clearServerAccessToken.mockReset().mockResolvedValue(undefined)
+    cleanupMocks.clearAnalyzeWorkflowStorage.mockReset()
+    cleanupMocks.router.replace.mockReset()
+    cleanupMocks.router.refresh.mockReset()
     useAuthStore.getState().clearUser()
   })
 
@@ -90,6 +112,7 @@ describe('useAccountWithdrawal', () => {
       name: 'Withdraw',
       profileImageUrl: null,
     })
+    getWithdrawalCheck.mockResolvedValue(allowed)
     withdrawAccount.mockResolvedValue(undefined)
 
     const { result } = renderHook(() => useAccountWithdrawal(true), {
@@ -174,5 +197,74 @@ describe('useAccountWithdrawal', () => {
 
     rerender({ open: false })
     await waitFor(() => expect(result.current.submitError).toBeNull())
+  })
+
+  it('clears user caches and navigates home in the required order after 204', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const userId = '99999999-9999-4999-8999-999999999986'
+    useAuthStore.getState().setUser({
+      id: userId,
+      email: 'withdraw-cleanup@test.com',
+      name: 'Withdraw',
+      profileImageUrl: null,
+    })
+    getWithdrawalCheck.mockResolvedValue(allowed)
+    withdrawAccount.mockResolvedValue(undefined)
+    const order: string[] = []
+    cleanupMocks.clearServerAccessToken.mockImplementationOnce(async () => {
+      order.push('clear-server-access-token')
+      throw new Error('cookie cleanup failed')
+    })
+    cleanupMocks.clearAnalyzeWorkflowStorage.mockImplementation(() => {
+      order.push('clear-workflow-storage')
+    })
+    cleanupMocks.router.replace.mockImplementation(() => {
+      order.push('router.replace')
+    })
+    cleanupMocks.router.refresh.mockImplementation(() => {
+      order.push('router.refresh')
+    })
+    const clearQueryClient = vi.spyOn(queryClient, 'clear').mockImplementation(() => {
+      order.push('query-client.clear')
+      QueryClient.prototype.clear.call(queryClient)
+    })
+    const clearUser = vi.spyOn(useAuthStore.getState(), 'clearUser').mockImplementation(() => {
+      order.push('auth.clearUser')
+      useAuthStore.setState({ user: null })
+    })
+
+    const cacheKeys = [
+      ['account-withdrawal-check', userId],
+      ['credit-summary', userId],
+      ['credit-account', userId],
+      ['billing-transactions', userId, 0, 20],
+      ['billing-transaction', userId, '11111111-1111-4111-8111-111111111141'],
+      ['project-history', userId, 0, 5],
+      ['workflow-sentinel', userId],
+    ] as const
+    cacheKeys.forEach((key) => queryClient.setQueryData(key, { cached: true }))
+
+    const { result } = renderHook(() => useAccountWithdrawal(true), {
+      wrapper: wrapper(queryClient),
+    })
+
+    await act(async () => { await result.current.submit() })
+
+    expect(cleanupMocks.clearServerAccessToken).toHaveBeenCalledOnce()
+    expect(clearQueryClient).toHaveBeenCalledOnce()
+    expect(cleanupMocks.clearAnalyzeWorkflowStorage).toHaveBeenCalledOnce()
+    expect(clearUser).toHaveBeenCalledOnce()
+    expect(cleanupMocks.router.replace).toHaveBeenCalledWith('/')
+    expect(cleanupMocks.router.refresh).toHaveBeenCalledOnce()
+    expect(order).toEqual([
+      'clear-server-access-token',
+      'query-client.clear',
+      'clear-workflow-storage',
+      'auth.clearUser',
+      'router.replace',
+      'router.refresh',
+    ])
+    cacheKeys.forEach((key) => expect(queryClient.getQueryData(key)).toBeUndefined())
+    expect(useAuthStore.getState().user).toBeNull()
   })
 })

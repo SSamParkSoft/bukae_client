@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CurrentUser } from '@/lib/services/auth'
 import { useAuthStore } from '@/store/useAuthStore'
 import { logout } from '@/lib/services/auth'
@@ -27,9 +27,11 @@ export function useHeaderProfile(
   initialUser: CurrentUser | null = null
 ): HeaderProfileState {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const resolvedUser = user ?? initialUser
+  const [hasLoggedOut, setHasLoggedOut] = useState(false)
+  const resolvedUser = user ?? (hasLoggedOut ? null : initialUser)
   const creditSummaryQuery = useQuery({
     queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.id ?? 'anonymous'],
     queryFn: getCreditSummary,
@@ -42,9 +44,11 @@ export function useHeaderProfile(
     if (isLoggingOut) return
 
     setIsLoggingOut(true)
+    setHasLoggedOut(true)
     const { clearUser } = useAuthStore.getState()
 
     clearAnalyzeWorkflowStorage()
+    queryClient.clear()
     clearUser()
     await logout().catch(() => {})
     router.replace('/login')
