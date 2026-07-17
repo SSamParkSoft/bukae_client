@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { invalidateCreditSummary } from '@/lib/services/creditQuery'
@@ -72,6 +73,7 @@ export function useFinalizePlanningWhenReady(params: {
   setIsSubmitting: StateSetter<boolean>
   setStageMessage: StateSetter<FollowUpStageMessage>
   setErrorMessage: StateSetter<string | null>
+  setFinalizeError: StateSetter<ResolvedAppError | null>
 }) {
   const {
     enabled,
@@ -87,6 +89,7 @@ export function useFinalizePlanningWhenReady(params: {
     setIsSubmitting,
     setStageMessage,
     setErrorMessage,
+    setFinalizeError,
   } = params
   const queryClient = useQueryClient()
 
@@ -97,6 +100,7 @@ export function useFinalizePlanningWhenReady(params: {
     if (!canFinalizeCurrentPlanning && !isReadyForApproval) return
 
     isFinalizingRef.current = true
+    setFinalizeError(null)
 
     async function finalizeAndGenerate() {
       const activeSession = session
@@ -155,6 +159,7 @@ export function useFinalizePlanningWhenReady(params: {
       } catch (error) {
         if (!isMountedRef.current) return
         const errorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
+        const finalizeError = resolveAppError(error, 'generation_start')
         const isPollingTimeout = errorMessage.includes('polling 8분 초과')
         const diagnostic = reportOperationalError(error, {
           eventName: 'ai_planning_answer_failed',
@@ -171,6 +176,7 @@ export function useFinalizePlanningWhenReady(params: {
           },
         })
 
+        setFinalizeError(finalizeError)
         setErrorMessage(errorMessage || diagnostic.userMessage)
       } finally {
         if (isMountedRef.current) {
@@ -194,6 +200,7 @@ export function useFinalizePlanningWhenReady(params: {
     queryClient,
     session,
     setErrorMessage,
+    setFinalizeError,
     setIsSubmitting,
     setStageMessage,
   ])
