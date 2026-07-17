@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
+import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
@@ -205,23 +206,25 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
 
   if (error) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col pt-10 pb-32">
-        <PageErrorState
-          title={error.title}
-          description={error.message}
-          icon={AlertTriangle}
-          actions={[
-            {
-              label: '다시 시도',
-              onClick: () => {
-                setError(null)
-                setAttempt((value) => value + 1)
+      <InsufficientCreditErrorGate error={error}>
+        <div className="flex min-w-0 flex-1 flex-col pt-10 pb-32">
+          <PageErrorState
+            title={error.title}
+            description={error.message}
+            icon={AlertTriangle}
+            actions={[
+              {
+                label: '다시 시도',
+                onClick: () => {
+                  setError(null)
+                  setAttempt((value) => value + 1)
+                },
               },
-            },
-            { label: '처음으로', href: '/', variant: 'secondary' },
-          ]}
-        />
-      </div>
+              { label: '처음으로', href: '/', variant: 'secondary' },
+            ]}
+          />
+        </div>
+      </InsufficientCreditErrorGate>
     )
   }
 
