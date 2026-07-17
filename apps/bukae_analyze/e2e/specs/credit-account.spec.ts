@@ -144,3 +144,25 @@ test('pricing cards do not overlap on desktop viewport', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Pro' })).toBeVisible()
   await expectPricingCardsDoNotOverlap(page)
 })
+
+test('profile menu exposes upgrade and pricing returns home', async ({ page }) => {
+  await useCreditScenario(page, 'beta')
+  await page.goto('/projects')
+  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await expect(page.getByRole('link', { name: '업그레이드' })).toHaveAttribute('href', '/pricing')
+  await page.getByRole('link', { name: '업그레이드' }).click()
+  await expect(page).toHaveURL(/\/pricing$/)
+  await page.getByRole('link', { name: '돌아가기' }).click()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('settings keeps its title stable while credit cards load', async ({ page }) => {
+  await useCreditScenario(page, 'delayed')
+  const dialog = await openCreditSettings(page)
+
+  await expect(dialog.getByRole('heading', { name: '구독 및 크레딧' })).toBeVisible()
+  const loadingBody = dialog.locator('[aria-label="구독 및 크레딧을 불러오는 중"]')
+  await expect(loadingBody).toHaveAttribute('aria-busy', 'true')
+  await expect(loadingBody.locator(':scope > div')).toHaveCount(2)
+  await expect(dialog.getByText('무료 플랜')).toBeVisible()
+})

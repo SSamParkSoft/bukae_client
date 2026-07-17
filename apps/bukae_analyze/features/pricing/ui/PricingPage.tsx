@@ -68,7 +68,7 @@ export function PricingPage() {
             <h1 className="mt-2 font-fluid-32-md">필요한 만큼, 더 오래 만들어요</h1>
           </div>
           <Link
-            href="/projects"
+            href="/"
             className="inline-flex shrink-0 items-center gap-1.5 px-4 py-2 font-13-md text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
           >
             <ArrowLeft aria-hidden size={16} strokeWidth={1.8} />

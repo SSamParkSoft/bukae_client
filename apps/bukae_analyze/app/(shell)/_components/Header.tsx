@@ -75,6 +75,12 @@ function UserProfileMenu({
           >
             내 프로젝트
           </Link>
+          <Link
+            href="/pricing"
+            className="block w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
+          >
+            업그레이드
+          </Link>
           <button
             ref={settingsButtonRef}
             type="button"
