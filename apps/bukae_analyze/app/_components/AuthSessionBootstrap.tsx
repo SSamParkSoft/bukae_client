@@ -21,6 +21,7 @@ export function AuthSessionBootstrap() {
     hasStartedRef.current = true
 
     let cancelled = false
+    const capturedGeneration = useAuthStore.getState().sessionGeneration
 
     async function syncAuthSession() {
       try {
@@ -32,23 +33,32 @@ export function AuthSessionBootstrap() {
             try {
               const refreshed = await refreshToken()
               const user = await syncServerAccessToken(refreshed.accessToken)
-              if (!cancelled) useAuthStore.getState().setUser(user)
+              if (!cancelled) {
+                useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
+              }
             } catch {
-              await clearServerAccessToken().catch(() => {})
-              if (!cancelled) useAuthStore.getState().clearUser()
+              if (!cancelled) {
+                const state = useAuthStore.getState()
+                if (!state.sessionInvalidated && state.sessionGeneration === capturedGeneration) {
+                  await clearServerAccessToken().catch(() => {})
+                  state.clearUserIfCurrent(capturedGeneration)
+                }
+              }
             }
           } else {
-            if (!cancelled) useAuthStore.getState().clearUser()
+            if (!cancelled) {
+              useAuthStore.getState().clearUserIfCurrent(capturedGeneration)
+            }
           }
           return
         }
 
         const { user } = await res.json() as SessionPayload
         if (cancelled) return
-        useAuthStore.getState().setUser(user)
+        useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
       } catch {
         if (cancelled) return
-        useAuthStore.getState().clearUser()
+        useAuthStore.getState().clearUserIfCurrent(capturedGeneration)
       }
     }
 
