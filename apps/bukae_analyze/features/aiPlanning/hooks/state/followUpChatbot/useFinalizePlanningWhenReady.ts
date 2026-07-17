@@ -121,7 +121,7 @@ export function useFinalizePlanningWhenReady(params: {
             if (recovery.finalizedProject) {
               await ensureGenerationStarted({
                 projectId,
-                finalizedProject: recovery.finalizedProject,
+                briefVersionId: recovery.finalizedProject.briefVersionId,
                 traceId,
                 onGenerationStarted: () => {
                   void invalidateCreditSummary(queryClient)
@@ -145,7 +145,7 @@ export function useFinalizePlanningWhenReady(params: {
         trackPlanningFinalized(projectId, traceId)
         await ensureGenerationStarted({
           projectId,
-          finalizedProject,
+          briefVersionId: finalizedProject.briefVersionId,
           traceId,
           onGenerationStarted: () => {
             void invalidateCreditSummary(queryClient)
