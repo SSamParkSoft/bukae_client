@@ -46,7 +46,10 @@ vi.mock('../../../lib/planningWorkflow', () => ({
 }))
 
 vi.mock('../../../lib/followUpChatbot/recovery', () => ({
-  getErrorMessage: vi.fn(() => '보유 크레딧이 부족합니다.'),
+  getErrorMessage: vi.fn(
+    () =>
+      '촬영가이드 생성 시작 실패 (402): {"code":"U003","message":"보유 크레딧이 부족합니다."}'
+  ),
   resolvePlanningRecovery: vi.fn(),
 }))
 
@@ -104,6 +107,8 @@ describe('useFinalizePlanningWhenReady', () => {
       context: 'generation_start',
       status: 402,
     })))
-    expect(setErrorMessage).toHaveBeenCalledWith('보유 크레딧이 부족합니다.')
+    expect(setErrorMessage).toHaveBeenCalledWith(
+      '촬영가이드를 만들 크레딧이 부족해요. 크레딧을 구매한 뒤 다시 시도해 주세요.'
+    )
   })
 })

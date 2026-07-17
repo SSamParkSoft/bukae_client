@@ -22,6 +22,20 @@ export const FOLLOW_UP_STAGE_MESSAGES = {
   error: '진행 중 문제가 발생했습니다.',
 } as const
 
+/** generations 402 등 사용자에게 보여줄 복구 안내 멘트 */
+export const FOLLOW_UP_ERROR_MESSAGES = {
+  insufficientCredit:
+    '촬영가이드를 만들 크레딧이 부족해요. 크레딧을 구매한 뒤 다시 시도해 주세요.',
+} as const
+
+export function formatFollowUpErrorChatMessage(errorMessage: string): string {
+  if (errorMessage === FOLLOW_UP_ERROR_MESSAGES.insufficientCredit) {
+    return errorMessage
+  }
+
+  return `${FOLLOW_UP_STAGE_MESSAGES.error} ${errorMessage}`
+}
+
 export const FOLLOW_UP_FINALIZE_PROGRESS_MESSAGES = [
   '잠시만 기다려주세요. 거의 다 준비됐어요.',
   '장면별 촬영 포인트를 정리하고 있어요.',
@@ -84,7 +98,7 @@ export function createChatbotMessages(params: {
   if (errorMessage) {
     return [
       ...transcript,
-      createErrorChatMessage(`${FOLLOW_UP_STAGE_MESSAGES.error} ${errorMessage}`),
+      createErrorChatMessage(formatFollowUpErrorChatMessage(errorMessage)),
     ]
   }
 

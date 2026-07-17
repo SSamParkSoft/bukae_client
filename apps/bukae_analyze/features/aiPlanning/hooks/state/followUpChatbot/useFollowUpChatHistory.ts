@@ -12,6 +12,7 @@ import {
 import {
   FOLLOW_UP_FINALIZE_PROGRESS_MESSAGES,
   FOLLOW_UP_STAGE_MESSAGES,
+  formatFollowUpErrorChatMessage,
   type FollowUpStageMessage,
 } from '../../../lib/followUpChatbot/messages'
 import type { ActiveFollowUpQuestion } from '../../../lib/followUpChatbot/questions'
@@ -151,7 +152,7 @@ export function useFollowUpChatHistory({
     if (!enabled || !errorMessage) return
 
     return scheduleChatHistoryTask(() => {
-      appendErrorMessage(`${FOLLOW_UP_STAGE_MESSAGES.error} ${errorMessage}`)
+      appendErrorMessage(formatFollowUpErrorChatMessage(errorMessage))
     })
   }, [appendErrorMessage, enabled, errorMessage])
 

@@ -10,6 +10,7 @@ import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
+  FOLLOW_UP_ERROR_MESSAGES,
   FOLLOW_UP_STAGE_MESSAGES,
   type FollowUpStageMessage,
 } from '../../../lib/followUpChatbot/messages'
@@ -158,9 +159,13 @@ export function useFinalizePlanningWhenReady(params: {
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return
-        const errorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
         const finalizeError = resolveAppError(error, 'generation_start')
-        const isPollingTimeout = errorMessage.includes('polling 8분 초과')
+        const rawErrorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
+        const errorMessage =
+          finalizeError.kind === 'insufficient_credit'
+            ? FOLLOW_UP_ERROR_MESSAGES.insufficientCredit
+            : rawErrorMessage
+        const isPollingTimeout = rawErrorMessage.includes('polling 8분 초과')
         const diagnostic = reportOperationalError(error, {
           eventName: 'ai_planning_answer_failed',
           appErrorContext: 'planning_finalize_wait',
@@ -171,7 +176,7 @@ export function useFinalizePlanningWhenReady(params: {
           opsProperties: {
             source: 'planning_finalize_wait',
             phase: isPollingTimeout ? 'polling_timeout' : 'finalize',
-            errorMessage,
+            errorMessage: rawErrorMessage,
             planningSessionId: activeSession.planningSessionId ?? null,
           },
         })
