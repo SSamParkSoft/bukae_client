@@ -35,8 +35,8 @@ export function useAccountWithdrawal(open: boolean) {
   const latestCheck = latestCheckFromError(submitError) ?? checkQuery.data ?? null
 
   useEffect(() => {
-    if (!open) resetSubmit()
-  }, [open, resetSubmit])
+    if (!open && !isSubmitting) resetSubmit()
+  }, [isSubmitting, open, resetSubmit])
 
   return {
     ...checkQuery,

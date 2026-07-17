@@ -135,4 +135,44 @@ describe('useAccountWithdrawal', () => {
     expect(result.current.submitError).toBeNull()
     expect(getWithdrawalCheck).toHaveBeenCalledTimes(2)
   })
+
+  it('keeps a pending mutation through close and resets after it settles while closed', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    useAuthStore.getState().setUser({
+      id: '99999999-9999-4999-8999-999999999987',
+      email: 'withdraw-pending@test.com',
+      name: 'Withdraw',
+      profileImageUrl: null,
+    })
+    getWithdrawalCheck.mockResolvedValue(allowed)
+    let rejectDelete!: (error: Error) => void
+    const pendingDelete = new Promise<void>((_, reject) => {
+      rejectDelete = reject
+    })
+    withdrawAccount.mockReturnValue(pendingDelete)
+
+    const { result, rerender } = renderHook(({ open }) => useAccountWithdrawal(open), {
+      initialProps: { open: true },
+      wrapper: wrapper(queryClient),
+    })
+    await waitFor(() => expect(result.current.check).toEqual(allowed))
+
+    let submitPromise!: Promise<void>
+    act(() => {
+      submitPromise = result.current.submit()
+    })
+    await waitFor(() => expect(result.current.isSubmitting).toBe(true))
+
+    rerender({ open: false })
+    rerender({ open: true })
+    expect(result.current.isSubmitting).toBe(true)
+
+    rejectDelete(new Error('network'))
+    await expect(submitPromise).rejects.toThrow('network')
+    await waitFor(() => expect(result.current.isSubmitting).toBe(false))
+    expect(result.current.submitError).toBeTruthy()
+
+    rerender({ open: false })
+    await waitFor(() => expect(result.current.submitError).toBeNull())
+  })
 })

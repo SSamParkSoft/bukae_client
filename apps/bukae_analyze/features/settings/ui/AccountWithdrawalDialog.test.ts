@@ -126,6 +126,59 @@ describe('AccountWithdrawalDialog', () => {
     await waitFor(() => expect(onWithdrawn).toHaveBeenCalledOnce())
   })
 
+  it('keeps one pending delete across Escape close and immediate reopen', async () => {
+    let resolveDelete!: () => void
+    const deferredDelete = new Promise<void>((resolve) => {
+      resolveDelete = resolve
+    })
+    const deleteRequest = vi.fn()
+    const onClose = vi.fn()
+    const onWithdrawn = vi.fn()
+    useAccountWithdrawal.mockImplementation(() => {
+      const [isSubmitting, setIsSubmitting] = useState(false)
+      return state({
+        isSubmitting,
+        submit: () => {
+          deleteRequest()
+          setIsSubmitting(true)
+          return deferredDelete
+        },
+      })
+    })
+    const view = render(createElement(AccountWithdrawalDialog, {
+      open: true,
+      onClose,
+      onWithdrawn,
+      returnFocusRef: { current: null },
+    }))
+
+    fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: '탈퇴 처리 중' })).toBeTruthy())
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+
+    view.rerender(createElement(AccountWithdrawalDialog, {
+      open: false,
+      onClose,
+      onWithdrawn,
+      returnFocusRef: { current: null },
+    }))
+    view.rerender(createElement(AccountWithdrawalDialog, {
+      open: true,
+      onClose,
+      onWithdrawn,
+      returnFocusRef: { current: null },
+    }))
+
+    const reopenedButton = screen.getByRole('button', { name: '탈퇴 처리 중' }) as HTMLButtonElement
+    expect(reopenedButton.disabled).toBe(true)
+    fireEvent.click(reopenedButton)
+    expect(deleteRequest).toHaveBeenCalledOnce()
+
+    resolveDelete()
+    await waitFor(() => expect(onWithdrawn).toHaveBeenCalledOnce())
+  })
+
   it('closes through the success callback after a 204 mutation', async () => {
     const { onWithdrawn } = renderDialog()
 
