@@ -1,4 +1,21 @@
 import type { CurrentUser } from './auth'
+import { useAuthStore } from '@/store/useAuthStore'
+
+export interface SyncServerAccessTokenOptions {
+  generation: number
+  canRun: () => boolean
+}
+
+let authSessionMutationQueue: Promise<void> = Promise.resolve()
+
+function enqueueAuthSessionMutation<T>(mutation: () => Promise<T>): Promise<T> {
+  const run = authSessionMutationQueue.then(mutation, mutation)
+  authSessionMutationQueue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
 
 async function throwIfNotOk(res: Response, label: string): Promise<void> {
   if (res.ok) return
@@ -7,22 +24,42 @@ async function throwIfNotOk(res: Response, label: string): Promise<void> {
   throw new Error(`${label} (${res.status})${body ? `: ${body}` : ''}`)
 }
 
-export async function syncServerAccessToken(accessToken: string): Promise<CurrentUser> {
-  const res = await fetch('/api/auth/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ accessToken }),
-  })
+export function syncServerAccessToken(accessToken: string): Promise<CurrentUser>
+export function syncServerAccessToken(
+  accessToken: string,
+  options: SyncServerAccessTokenOptions,
+): Promise<CurrentUser | null>
+export function syncServerAccessToken(
+  accessToken: string,
+  options?: SyncServerAccessTokenOptions,
+): Promise<CurrentUser | null> {
+  return enqueueAuthSessionMutation(async () => {
+    if (options && (
+      !options.canRun() ||
+      useAuthStore.getState().sessionInvalidated ||
+      useAuthStore.getState().sessionGeneration !== options.generation
+    )) {
+      return null
+    }
 
-  await throwIfNotOk(res, '서버 세션 동기화 실패')
-  const { user } = await res.json() as { user: CurrentUser }
-  return user
+    const res = await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken }),
+    })
+
+    await throwIfNotOk(res, '서버 세션 동기화 실패')
+    const { user } = await res.json() as { user: CurrentUser }
+    return user
+  })
 }
 
-export async function clearServerAccessToken(): Promise<void> {
-  const res = await fetch('/api/auth/session', {
-    method: 'DELETE',
-  })
+export function clearServerAccessToken(): Promise<void> {
+  return enqueueAuthSessionMutation(async () => {
+    const res = await fetch('/api/auth/session', {
+      method: 'DELETE',
+    })
 
-  await throwIfNotOk(res, '서버 세션 정리 실패')
+    await throwIfNotOk(res, '서버 세션 정리 실패')
+  })
 }

@@ -97,7 +97,10 @@ describe('AuthSessionBootstrap', () => {
     useAuthStore.getState().setUser(userB)
     refresh.resolve({ accessToken: 'stale-token' })
 
-    await waitFor(() => expect(mocks.syncServerAccessToken).toHaveBeenCalledWith('stale-token'))
+    await waitFor(() => expect(mocks.syncServerAccessToken).toHaveBeenCalledWith(
+      'stale-token',
+      expect.objectContaining({ generation: expect.any(Number) }),
+    ))
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(userB))
     expect(mocks.clearServerAccessToken).not.toHaveBeenCalled()
   })

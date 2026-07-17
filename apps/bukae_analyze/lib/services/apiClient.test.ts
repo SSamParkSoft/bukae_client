@@ -123,4 +123,36 @@ describe('apiFetch auth refresh generation', () => {
     expect(useAuthStore.getState().user).toBeNull()
     expect(useAuthStore.getState().sessionInvalidated).toBe(true)
   })
+
+  it('does not reuse an in-flight refresh attempt across session generations', async () => {
+    const firstRefresh = deferred<{ accessToken: string }>()
+    const secondRefresh = deferred<{ accessToken: string }>()
+    let requestCount = 0
+    mocks.apiFetchViaProxy.mockImplementation(async () => {
+      requestCount += 1
+      return new Response(null, { status: requestCount <= 2 ? 401 : 200 })
+    })
+    mocks.refreshToken
+      .mockReturnValueOnce(firstRefresh.promise)
+      .mockReturnValueOnce(secondRefresh.promise)
+    mocks.syncServerAccessToken
+      .mockResolvedValueOnce(userA)
+      .mockResolvedValueOnce(userB)
+    useAuthStore.getState().setUser(userA)
+
+    const firstRequest = apiFetch('/api/v1/user/profile')
+    await vi.waitFor(() => expect(mocks.refreshToken).toHaveBeenCalledOnce())
+
+    useAuthStore.getState().clearUser()
+    useAuthStore.getState().setUser(userB)
+    const secondRequest = apiFetch('/api/v1/user/profile')
+    await vi.waitFor(() => expect(mocks.refreshToken).toHaveBeenCalledTimes(2))
+
+    firstRefresh.resolve({ accessToken: 'old-token' })
+    secondRefresh.resolve({ accessToken: 'new-token' })
+    await expect(Promise.all([firstRequest, secondRequest])).resolves.toHaveLength(2)
+    expect(mocks.refreshToken).toHaveBeenCalledTimes(2)
+    expect(mocks.syncServerAccessToken).toHaveBeenCalledTimes(2)
+    expect(useAuthStore.getState().user).toEqual(userB)
+  })
 })

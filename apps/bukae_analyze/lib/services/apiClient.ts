@@ -12,13 +12,19 @@ interface RefreshAttempt {
 let _refreshingAttempt: RefreshAttempt | null = null
 
 function refreshAndSync(): RefreshAttempt {
-  if (_refreshingAttempt) return _refreshingAttempt
-
   const capturedGeneration = useAuthStore.getState().sessionGeneration
+  if (_refreshingAttempt?.generation === capturedGeneration) return _refreshingAttempt
+
   const promise = (async () => {
     const refreshed = await refreshToken()
-    const user = await syncServerAccessToken(refreshed.accessToken)
-    useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
+    const user = await syncServerAccessToken(refreshed.accessToken, {
+      generation: capturedGeneration,
+      canRun: () => {
+        const state = useAuthStore.getState()
+        return !state.sessionInvalidated && state.sessionGeneration === capturedGeneration
+      },
+    })
+    if (user) useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
   })()
   const attempt = { generation: capturedGeneration, promise }
   _refreshingAttempt = attempt

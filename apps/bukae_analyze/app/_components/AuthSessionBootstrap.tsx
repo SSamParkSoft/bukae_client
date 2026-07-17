@@ -32,8 +32,16 @@ export function AuthSessionBootstrap() {
             // BFF 쿠키 만료 — refresh 시도
             try {
               const refreshed = await refreshToken()
-              const user = await syncServerAccessToken(refreshed.accessToken)
-              if (!cancelled) {
+              const user = await syncServerAccessToken(refreshed.accessToken, {
+                generation: capturedGeneration,
+                canRun: () => {
+                  const state = useAuthStore.getState()
+                  return !cancelled &&
+                    !state.sessionInvalidated &&
+                    state.sessionGeneration === capturedGeneration
+                },
+              })
+              if (!cancelled && user) {
                 useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
               }
             } catch {
