@@ -167,6 +167,48 @@ describe('auth session mutation queue', () => {
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 
+  it('keeps withdrawal local state invalidated after explicit POST completion races queued DELETE', async () => {
+    const explicitPost = deferred<Response>()
+    const withdrawalDelete = deferred<Response>()
+    fetchMock
+      .mockReturnValueOnce(explicitPost.promise)
+      .mockReturnValueOnce(withdrawalDelete.promise)
+    useAuthStore.getState().setUser(userA)
+    const completionOrder: string[] = []
+
+    const explicitSync = syncServerAccessToken('oauth-token').then((user) => {
+      useAuthStore.getState().setUser(user)
+      completionOrder.push('explicit-set-user')
+      return user
+    })
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+
+    useAuthStore.getState().clearUser()
+    completionOrder.push('withdrawal-pre-clear')
+    const withdrawalCleanup = clearServerAccessToken().then(() => {
+      completionOrder.push('withdrawal-delete-done')
+      useAuthStore.getState().clearUser()
+      completionOrder.push('withdrawal-final-clear')
+    })
+
+    explicitPost.resolve(new Response(JSON.stringify({ user: userB }), { status: 200 }))
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: 'DELETE' })
+    await expect(explicitSync).resolves.toEqual(userB)
+    expect(useAuthStore.getState().user).toEqual(userB)
+
+    withdrawalDelete.resolve(new Response(null, { status: 200 }))
+    await withdrawalCleanup
+    expect(completionOrder).toEqual([
+      'withdrawal-pre-clear',
+      'explicit-set-user',
+      'withdrawal-delete-done',
+      'withdrawal-final-clear',
+    ])
+    expect(useAuthStore.getState().user).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('continues with the next queued mutation after a rejection', async () => {
     const deleteRequest = deferred<Response>()
     fetchMock

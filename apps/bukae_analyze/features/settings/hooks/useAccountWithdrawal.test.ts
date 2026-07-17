@@ -245,6 +245,50 @@ describe('useAccountWithdrawal', () => {
     await waitFor(() => expect(result.current.submitError).toBeNull())
   })
 
+  it('re-invalidates local auth after delayed BFF cleanup and an interleaved login', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    useAuthStore.getState().setUser({
+      id: '99999999-9999-4999-8999-999999999984',
+      email: 'withdraw-race@test.com',
+      name: 'Withdraw',
+      profileImageUrl: null,
+    })
+    getWithdrawalCheck.mockResolvedValue(allowed)
+    withdrawAccount.mockResolvedValue(undefined)
+    let resolveCleanup!: () => void
+    cleanupMocks.clearServerAccessToken.mockReturnValue(new Promise<void>((resolve) => {
+      resolveCleanup = resolve
+    }))
+    const originalClearUser = useAuthStore.getState().clearUser
+    const clearUser = vi.spyOn(useAuthStore.getState(), 'clearUser').mockImplementation(() => {
+      originalClearUser()
+    })
+
+    const { result } = renderHook(() => useAccountWithdrawal(true), {
+      wrapper: wrapper(queryClient),
+    })
+    let submitPromise!: Promise<void>
+    act(() => {
+      submitPromise = result.current.submit()
+    })
+    await waitFor(() => expect(cleanupMocks.clearServerAccessToken).toHaveBeenCalledOnce())
+    expect(clearUser).toHaveBeenCalledOnce()
+
+    useAuthStore.getState().setUser({
+      id: '99999999-9999-4999-8999-999999999985',
+      email: 'new-login@test.com',
+      name: 'New Login',
+      profileImageUrl: null,
+    })
+    expect(useAuthStore.getState().user?.email).toBe('new-login@test.com')
+
+    resolveCleanup()
+    await act(async () => { await submitPromise })
+    expect(clearUser).toHaveBeenCalledTimes(2)
+    expect(useAuthStore.getState().user).toBeNull()
+    clearUser.mockRestore()
+  })
+
   it('clears user caches and navigates home in the required order after 204', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const userId = '99999999-9999-4999-8999-999999999986'
@@ -278,6 +322,7 @@ describe('useAccountWithdrawal', () => {
       order.push('auth.clearUser')
       useAuthStore.setState({ user: null, sessionInvalidated: true })
     })
+    clearUser.mockClear()
 
     const cacheKeys = [
       ['account-withdrawal-check', userId],
@@ -299,12 +344,13 @@ describe('useAccountWithdrawal', () => {
     expect(cleanupMocks.clearServerAccessToken).toHaveBeenCalledOnce()
     expect(clearQueryClient).toHaveBeenCalledOnce()
     expect(cleanupMocks.clearAnalyzeWorkflowStorage).toHaveBeenCalledOnce()
-    expect(clearUser).toHaveBeenCalledOnce()
+    expect(clearUser).toHaveBeenCalledTimes(2)
     expect(cleanupMocks.router.replace).toHaveBeenCalledWith('/')
     expect(cleanupMocks.router.refresh).toHaveBeenCalledOnce()
     expect(order).toEqual([
       'auth.clearUser',
       'clear-server-access-token',
+      'auth.clearUser',
       'query-client.clear',
       'clear-workflow-storage',
       'router.replace',
@@ -312,5 +358,6 @@ describe('useAccountWithdrawal', () => {
     ])
     cacheKeys.forEach((key) => expect(queryClient.getQueryData(key)).toBeUndefined())
     expect(useAuthStore.getState().user).toBeNull()
+    clearUser.mockRestore()
   })
 })

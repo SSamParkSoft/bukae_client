@@ -52,6 +52,7 @@ export function useAccountWithdrawal(open: boolean) {
         deleteSucceeded = true
         useAuthStore.getState().clearUser()
         await clearServerAccessToken().catch(() => undefined)
+        useAuthStore.getState().clearUser()
         queryClient.clear()
         clearAnalyzeWorkflowStorage()
         router.replace('/')
