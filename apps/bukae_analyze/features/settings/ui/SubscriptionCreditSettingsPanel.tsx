@@ -69,33 +69,6 @@ function CreditSettingsCard({ viewModel }: { viewModel: CreditAccountViewModel }
 
 export function SubscriptionCreditSettingsPanel() {
   const accountQuery = useCreditAccount()
-
-  if (accountQuery.isPending) {
-    return (
-      <section aria-label="구독 및 크레딧을 불러오는 중" className="space-y-4">
-        <div className="h-52 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
-        <div className="h-52 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
-      </section>
-    )
-  }
-
-  if (accountQuery.isError && !accountQuery.viewModel) {
-    return (
-      <section className="rounded-2xl border border-red-400/30 bg-red-500/10 p-5">
-        <p className="font-14-md text-red-100">구독 및 크레딧 정보를 불러오지 못했습니다.</p>
-        <button
-          type="button"
-          onClick={() => { void accountQuery.refetch() }}
-          className="mt-4 rounded-full border border-red-200/20 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
-        >
-          다시 시도
-        </button>
-      </section>
-    )
-  }
-
-  if (!accountQuery.viewModel) return null
-
   return (
     <section aria-labelledby="subscription-credit-settings-title" className="space-y-5">
       <div>
@@ -104,10 +77,28 @@ export function SubscriptionCreditSettingsPanel() {
           구독 및 크레딧
         </h3>
       </div>
-      <div className="space-y-4">
-        <SubscriptionSettingsCard viewModel={accountQuery.viewModel} />
-        <CreditSettingsCard viewModel={accountQuery.viewModel} />
-      </div>
+      {accountQuery.isPending ? (
+        <div className="space-y-4" aria-label="구독 및 크레딧을 불러오는 중" aria-busy="true">
+          <div className="h-52 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
+          <div className="h-52 animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
+        </div>
+      ) : accountQuery.isError && !accountQuery.viewModel ? (
+        <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-5">
+          <p className="font-14-md text-red-100">구독 및 크레딧 정보를 불러오지 못했습니다.</p>
+          <button
+            type="button"
+            onClick={() => { void accountQuery.refetch() }}
+            className="mt-4 rounded-full border border-red-200/20 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+          >
+            다시 시도
+          </button>
+        </div>
+      ) : accountQuery.viewModel ? (
+        <div className="space-y-4">
+          <SubscriptionSettingsCard viewModel={accountQuery.viewModel} />
+          <CreditSettingsCard viewModel={accountQuery.viewModel} />
+        </div>
+      ) : null}
     </section>
   )
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error'
+type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error' | 'delayed'
 
 async function useCreditScenario(
   page: Page,
