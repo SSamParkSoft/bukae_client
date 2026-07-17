@@ -55,14 +55,28 @@ function ReferenceCaptureCarousel({
   sceneLabel: string
 }) {
   const [activeIndex, setActiveIndex] = useState(0)
+  const [failedCaptureUrls, setFailedCaptureUrls] = useState<Set<string>>(() => new Set())
   const activeCapture = captures[activeIndex]
   const hasMultipleCaptures = captures.length > 1
 
   useEffect(() => {
     setActiveIndex(0)
+    setFailedCaptureUrls(new Set())
   }, [captures])
 
   if (!activeCapture) return null
+
+  const activeCaptureFailed = failedCaptureUrls.has(activeCapture.imageUrl)
+
+  const handleImageError = () => {
+    setFailedCaptureUrls((current) => {
+      if (current.has(activeCapture.imageUrl)) return current
+
+      const next = new Set(current)
+      next.add(activeCapture.imageUrl)
+      return next
+    })
+  }
 
   const goToPrevious = () => {
     setActiveIndex((current) => (current === 0 ? captures.length - 1 : current - 1))
@@ -83,12 +97,23 @@ function ReferenceCaptureCarousel({
         </span>
       </div>
       <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-black/30 shadow-[0_18px_40px_rgba(0,0,0,0.24)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={activeCapture.imageUrl}
-          alt={`${sceneLabel} 레퍼런스 캡쳐 ${activeIndex + 1}`}
-          className="aspect-[9/16] max-h-[420px] w-full object-cover"
-        />
+        {activeCaptureFailed ? (
+          <div
+            role="img"
+            aria-label="레퍼런스 이미지를 불러오지 못했습니다"
+            className="flex aspect-[9/16] max-h-[420px] w-full items-center justify-center bg-white/[0.03] px-6 text-center text-sm text-white/60"
+          >
+            레퍼런스 이미지를 불러오지 못했습니다
+          </div>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={activeCapture.imageUrl}
+            alt={`${sceneLabel} 레퍼런스 캡쳐 ${activeIndex + 1}`}
+            onError={handleImageError}
+            className="aspect-[9/16] max-h-[420px] w-full object-cover"
+          />
+        )}
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.18)_0%,rgba(0,0,0,0)_34%,rgba(0,0,0,0.36)_100%)]" />
         {hasMultipleCaptures ? (
           <>

@@ -156,4 +156,29 @@ describe('mapGeneration script source compatibility', () => {
       },
     ])
   })
+
+  it('omits captures without image_url instead of deriving one from image_path', () => {
+    const generation = mapGeneration({
+      generationRequestId: 'generation-a',
+      generationStatus: 'COMPLETED',
+      guidePreview: {
+        scenes: [
+          {
+            scene_no: 1,
+            subject: '결과 선공개',
+            narration: '바로 보여드릴게요',
+            reference_captures: [
+              {
+                image_path: 'projects/project-1/generations/generation-a/reference-captures/scene-001-01.webp',
+                timestamp_sec: 1.2,
+                label: '00:01',
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    expect(generation.shootingGuide?.scenes[0]?.referenceCaptures).toEqual([])
+  })
 })
