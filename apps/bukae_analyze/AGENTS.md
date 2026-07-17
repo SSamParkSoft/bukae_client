@@ -25,6 +25,8 @@
 
 Mock E2E는 Analyze `3302`와 mock API `4410`만 사용하며 `3002`에는 bind, reuse, kill을 하지 않습니다. E2E cleanup은 해당 포트에서 직접 캡처한 owned PID만 종료하고, 전역 `next-server`/`mock-api` 프로세스 검색 후 kill하지 않습니다. 시작 전 `git status`를 기록하고 검증 후 `.next-e2e`와 Next가 자동 추가한 `tsconfig.json` entries를 제거해 시작 상태로 복원하세요.
 
+React 컴포넌트를 `createElement`로 테스트하면서 `children`이 필수 prop이면 prop 타입을 optional로 완화하거나 `react/no-children-prop` suppression을 추가하지 마세요. `ComponentProps<typeof Component>` 기반 typed helper로 완전한 props를 구성하세요.
+
 ## 레이어 규칙
 데이터 흐름은 `lib/services` → `lib/types/domain` → `features` → `app/components` 순서만 허용합니다. UI에서 DTO를 직접 import하지 말고, `lib/services/mappers`에서만 DTO를 다루세요. `viewmodel` 훅은 변환만 담당하고 fetch나 자체 상태를 가지면 안 됩니다. 입력 상태는 `form`, 독립 상태 머신은 `state` 훅으로 분리합니다.
 
