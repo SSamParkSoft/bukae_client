@@ -10,7 +10,7 @@ export function billingTransactionQueryKey(userKey: string | null, transactionId
 
 export function useBillingTransaction(transactionId: string | null) {
   const user = useAuthStore((state) => state.user)
-  const userKey = user?.email ?? null
+  const userKey = user?.id ?? null
 
   return useQuery({
     queryKey: billingTransactionQueryKey(userKey, transactionId),

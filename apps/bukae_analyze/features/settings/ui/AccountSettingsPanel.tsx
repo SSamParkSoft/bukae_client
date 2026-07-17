@@ -1,17 +1,22 @@
 'use client'
 
+import type { RefObject } from 'react'
 import type { CurrentUser } from '@/lib/services/auth'
 
 export interface AccountSettingsPanelProps {
   currentUser: CurrentUser
   isLoggingOut: boolean
   onLogout: () => Promise<void> | void
+  onOpenWithdrawal: () => void
+  withdrawalTriggerRef?: RefObject<HTMLButtonElement | null>
 }
 
 export function AccountSettingsPanel({
   currentUser,
   isLoggingOut,
   onLogout,
+  onOpenWithdrawal,
+  withdrawalTriggerRef,
 }: AccountSettingsPanelProps) {
   return (
     <section aria-labelledby="account-settings-title" className="space-y-5">
@@ -55,6 +60,21 @@ export function AccountSettingsPanel({
           className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-full border border-white/15 px-4 font-14-md text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight disabled:cursor-wait disabled:text-white/35"
         >
           {isLoggingOut ? '로그아웃 중' : '로그아웃'}
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-red-300/15 bg-red-500/[0.06] p-4">
+        <p className="font-14-md text-red-100">계정 탈퇴</p>
+        <p className="mt-2 font-13-rg leading-5 text-white/55">
+          탈퇴하면 프로젝트와 분석 결과를 복구할 수 없습니다.
+        </p>
+        <button
+          ref={withdrawalTriggerRef}
+          type="button"
+          onClick={onOpenWithdrawal}
+          className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-red-200/30 px-4 font-14-md text-red-100 transition-colors hover:bg-red-400/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-200"
+        >
+          회원탈퇴
         </button>
       </div>
     </section>

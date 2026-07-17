@@ -65,7 +65,7 @@ describe('billing query hooks', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     getBillingTransactions.mockResolvedValue(page)
     getBillingTransaction.mockResolvedValue(detail)
-    useAuthStore.getState().setUser({ email: 'billing-a@test.com', name: 'A', profileImageUrl: null })
+    useAuthStore.getState().setUser({ id: '99999999-9999-4999-8999-999999999996', email: 'billing-a@test.com', name: 'A', profileImageUrl: null })
 
     const list = renderHook(() => useBillingTransactions(2, 20), { wrapper: wrapper(queryClient) })
     const detailHook = renderHook(() => useBillingTransaction('11111111-1111-4111-8111-111111111141'), {
@@ -74,15 +74,15 @@ describe('billing query hooks', () => {
 
     await waitFor(() => expect(list.result.current.data).toEqual(page))
     await waitFor(() => expect(detailHook.result.current.data).toEqual(detail))
-    expect(queryClient.getQueryData(['billing-transactions', 'billing-a@test.com', 2, 20])).toEqual(page)
+    expect(queryClient.getQueryData(['billing-transactions', '99999999-9999-4999-8999-999999999996', 2, 20])).toEqual(page)
     expect(queryClient.getQueryData([
       'billing-transaction',
-      'billing-a@test.com',
+      '99999999-9999-4999-8999-999999999996',
       '11111111-1111-4111-8111-111111111141',
     ])).toEqual(detail)
 
     act(() => useAuthStore.getState().setUser({
-      email: 'billing-b@test.com', name: 'B', profileImageUrl: null,
+      id: '99999999-9999-4999-8999-999999999995', email: 'billing-b@test.com', name: 'B', profileImageUrl: null,
     }))
     expect(list.result.current.data).toBeUndefined()
     expect(detailHook.result.current.data).toBeUndefined()

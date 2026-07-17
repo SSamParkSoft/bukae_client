@@ -31,7 +31,7 @@ export function useHeaderProfile(
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const resolvedUser = user ?? initialUser
   const creditSummaryQuery = useQuery({
-    queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.email ?? 'anonymous'],
+    queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.id ?? 'anonymous'],
     queryFn: getCreditSummary,
     enabled: Boolean(resolvedUser),
     staleTime: 30_000,

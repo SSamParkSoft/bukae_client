@@ -53,7 +53,7 @@ export function ProjectHistoryList() {
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
-  const userKey = user?.email ?? null
+  const userKey = user?.id ?? null
   const uiPage = parseUiPage(searchParams.get('page'))
   const apiPage = uiPage - 1
   const historyQuery = useQuery({

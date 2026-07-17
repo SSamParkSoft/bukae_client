@@ -9,7 +9,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 export function useCreditAccount() {
   const user = useAuthStore((state) => state.user)
   const query = useQuery({
-    queryKey: [...CREDIT_ACCOUNT_QUERY_KEY, user?.email ?? 'anonymous'],
+    queryKey: [...CREDIT_ACCOUNT_QUERY_KEY, user?.id ?? 'anonymous'],
     queryFn: getCreditAccount,
     enabled: Boolean(user),
     staleTime: 30_000,

@@ -1,8 +1,9 @@
 'use client'
 
-import type { RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { CurrentUser } from '@/lib/services/auth'
 import { AccountSettingsPanel } from './AccountSettingsPanel'
+import { AccountWithdrawalDialog } from './AccountWithdrawalDialog'
 import { BillingSettingsPanel } from './BillingSettingsPanel'
 import { SettingsDialogFrame } from './SettingsDialogFrame'
 import { SubscriptionCreditSettingsPanel } from './SubscriptionCreditSettingsPanel'
@@ -24,22 +25,49 @@ export function SettingsDialog({
   isLoggingOut,
   onLogout,
 }: SettingsDialogProps) {
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false)
+  const withdrawalTriggerRef = useRef<HTMLButtonElement>(null)
+  const openWithdrawal = useCallback(() => setWithdrawalOpen(true), [])
+  const closeWithdrawal = useCallback(() => setWithdrawalOpen(false), [])
+  const closeSettingsOrWithdrawal = useCallback(() => {
+    if (withdrawalOpen) {
+      setWithdrawalOpen(false)
+      return
+    }
+    onClose()
+  }, [onClose, withdrawalOpen])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!open) setWithdrawalOpen(false)
+  }, [open])
+
   return (
-    <SettingsDialogFrame
-      open={open}
-      onClose={onClose}
-      returnFocusRef={returnFocusRef}
-      panels={{
-        account: (
-          <AccountSettingsPanel
-            currentUser={currentUser}
-            isLoggingOut={isLoggingOut}
-            onLogout={onLogout}
-          />
-        ),
-        'subscription-credit': <SubscriptionCreditSettingsPanel />,
-        billing: <BillingSettingsPanel />,
-      }}
-    />
+    <>
+      <SettingsDialogFrame
+        open={open}
+        onClose={closeSettingsOrWithdrawal}
+        returnFocusRef={returnFocusRef}
+        panels={{
+          account: (
+            <AccountSettingsPanel
+              currentUser={currentUser}
+              isLoggingOut={isLoggingOut}
+              onLogout={onLogout}
+              onOpenWithdrawal={openWithdrawal}
+              withdrawalTriggerRef={withdrawalTriggerRef}
+            />
+          ),
+          'subscription-credit': <SubscriptionCreditSettingsPanel />,
+          billing: <BillingSettingsPanel />,
+        }}
+      />
+      <AccountWithdrawalDialog
+        open={open && withdrawalOpen}
+        onClose={closeWithdrawal}
+        returnFocusRef={withdrawalTriggerRef}
+        onWithdrawn={closeWithdrawal}
+      />
+    </>
   )
 }

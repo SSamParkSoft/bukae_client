@@ -38,6 +38,8 @@ export function useDialogFocus({
       focusable()[0]?.focus()
     })
     const handleKeyDown = (event: KeyboardEvent) => {
+      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
+      if (dialogs.at(-1) !== dialogRef.current) return
       if (event.key === 'Escape') {
         event.preventDefault()
         onClose()

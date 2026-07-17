@@ -27,7 +27,7 @@ describe('pricing route', () => {
   })
 
   it('renders the client pricing page directly', async () => {
-    getServerCurrentUser.mockResolvedValue({ id: 'user-1' })
+    getServerCurrentUser.mockResolvedValue({ id: '99999999-9999-4999-8999-999999999988' })
 
     const page = await PricingRoutePage()
 

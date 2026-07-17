@@ -4,7 +4,7 @@ import { createElement, type ReactNode } from 'react'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const authState = { user: { email: 'first@example.com' } as { email: string } | null }
+const authState = { user: { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' } as { id: string; email: string } | null }
 const queryKeys: unknown[][] = []
 
 vi.mock('next/link', () => ({
@@ -45,17 +45,17 @@ import { ProjectHistoryList } from './ProjectHistoryList'
 afterEach(() => {
   cleanup()
   queryKeys.length = 0
-  authState.user = { email: 'first@example.com' }
+  authState.user = { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' }
 })
 
 describe('ProjectHistoryList', () => {
   it('scopes history query keys to the authenticated user', () => {
     const view = render(createElement(ProjectHistoryList))
 
-    authState.user = { email: 'second@example.com' }
+    authState.user = { id: '99999999-9999-4999-8999-999999999991', email: 'second@example.com' }
     view.rerender(createElement(ProjectHistoryList))
 
-    expect(queryKeys[0]).toEqual(['project-history', 'first@example.com', 0, 5])
-    expect(queryKeys[1]).toEqual(['project-history', 'second@example.com', 0, 5])
+    expect(queryKeys[0]).toEqual(['project-history', '99999999-9999-4999-8999-999999999992', 0, 5])
+    expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', 0, 5])
   })
 })

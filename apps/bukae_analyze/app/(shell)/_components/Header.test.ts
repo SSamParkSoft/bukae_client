@@ -34,7 +34,7 @@ describe('Header', () => {
 
     render(createElement(Header, {
       isAuthenticated: true,
-      initialUser: { email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
+      initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
     }))
 
     const projectsLink = screen.getByRole('link', { name: '내 프로젝트' })

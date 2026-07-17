@@ -75,7 +75,7 @@ describe('useCreditAccount', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     getCreditAccount.mockResolvedValueOnce(account(1_111)).mockResolvedValueOnce(account(2_222))
     useAuthStore.getState().setUser({
-      email: 'user-a@test.com', name: 'A', profileImageUrl: null,
+      id: '99999999-9999-4999-8999-999999999994', email: 'user-a@test.com', name: 'A', profileImageUrl: null,
     })
     const { result } = renderHook(() => useCreditAccount(), {
       wrapper: wrapper(queryClient),
@@ -84,13 +84,13 @@ describe('useCreditAccount', () => {
     await waitFor(() => expect(result.current.viewModel?.balanceLabel).toBe('1,111'))
 
     act(() => useAuthStore.getState().setUser({
-      email: 'user-b@test.com', name: 'B', profileImageUrl: null,
+      id: '99999999-9999-4999-8999-999999999993', email: 'user-b@test.com', name: 'B', profileImageUrl: null,
     }))
 
     expect(result.current.viewModel).toBeNull()
     await waitFor(() => expect(result.current.viewModel?.balanceLabel).toBe('2,222'))
     expect(getCreditAccount).toHaveBeenCalledTimes(2)
-    expect(queryClient.getQueryData(['credit-account', 'user-a@test.com'])).toMatchObject({ balance: 1_111 })
-    expect(queryClient.getQueryData(['credit-account', 'user-b@test.com'])).toMatchObject({ balance: 2_222 })
+    expect(queryClient.getQueryData(['credit-account', '99999999-9999-4999-8999-999999999994'])).toMatchObject({ balance: 1_111 })
+    expect(queryClient.getQueryData(['credit-account', '99999999-9999-4999-8999-999999999993'])).toMatchObject({ balance: 2_222 })
   })
 })

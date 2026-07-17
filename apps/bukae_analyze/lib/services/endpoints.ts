@@ -16,6 +16,7 @@ export const API_ENDPOINTS = {
   },
   users: {
     me: `${BASE}/users/me`,
+    withdrawalCheck: `${BASE}/users/me/withdrawal-check`,
   },
   credits: {
     summary: `${BASE}/user/credit/balance`,

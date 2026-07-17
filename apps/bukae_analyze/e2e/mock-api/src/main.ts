@@ -3,8 +3,10 @@ import 'reflect-metadata'
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
+  HttpCode,
   HttpException,
   HttpStatus,
   Logger,
@@ -21,6 +23,7 @@ const PORT = Number(process.env.MOCK_API_PORT ?? 4410)
 const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3302'
 
 const TEST_USER = {
+  id: '99999999-9999-4999-8999-999999999999',
   email: 'e2e@bukae.test',
   name: 'E2E Tester',
   nickname: 'E2E Tester',
@@ -29,6 +32,32 @@ const TEST_USER = {
 
 const MANUAL_TRANSACTION_ID = '11111111-1111-4111-8111-111111111141'
 const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
+
+type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
+
+function withdrawalScenario(value?: string): WithdrawalScenario {
+  if (value === 'blocked' || value === 'stale') return value
+  return 'allowed'
+}
+
+function withdrawalCheckFixture(scenario: WithdrawalScenario) {
+  if (scenario === 'allowed') {
+    return {
+      allowed: true,
+      code: 'ACCOUNT_WITHDRAWAL_ALLOWED',
+      blockers: [],
+    }
+  }
+
+  return {
+    allowed: false,
+    code: 'ACCOUNT_WITHDRAWAL_BLOCKED',
+    blockers: [{
+      code: scenario === 'stale' ? 'PAYMENT_IN_PROGRESS' : 'ACTIVE_SUBSCRIPTION',
+      message: scenario === 'stale' ? '결제 상태가 변경되어 탈퇴 가능 여부를 다시 확인해 주세요.' : '활성 구독이 있어요.',
+    }],
+  }
+}
 
 function billingTransactionDetail(paymentTransactionId: string) {
   if (paymentTransactionId === MANUAL_TRANSACTION_ID) {
@@ -872,6 +901,21 @@ class MockApiController {
   @Get('api/v1/users/me')
   currentUser() {
     return TEST_USER
+  }
+
+  @Get('api/v1/users/me/withdrawal-check')
+  withdrawalCheck(@Headers('x-e2e-withdrawal-scenario') value?: string) {
+    return withdrawalCheckFixture(withdrawalScenario(value))
+  }
+
+  @Delete('api/v1/users/me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  withdrawal(@Headers('x-e2e-withdrawal-scenario') value?: string) {
+    const scenario = withdrawalScenario(value)
+    if (scenario !== 'allowed') {
+      throw new HttpException(withdrawalCheckFixture(scenario), HttpStatus.CONFLICT)
+    }
+    return undefined
   }
 
   @Get('api/v1/user/credit/balance')
