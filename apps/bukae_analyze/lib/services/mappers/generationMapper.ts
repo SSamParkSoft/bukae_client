@@ -190,7 +190,7 @@ function readReferenceCaptures(scene: Record<string, unknown>): ShootingSceneRef
     'sourceCaptures',
   ])
     .map((capture) => {
-      const imageUrl = readString(capture, ['image_url', 'imageUrl', 'url', 'public_url', 'publicUrl'])
+      const imageUrl = readString(capture, ['image_url'])
       if (!imageUrl) return null
 
       const timestampSec = readTimeSec(capture, [

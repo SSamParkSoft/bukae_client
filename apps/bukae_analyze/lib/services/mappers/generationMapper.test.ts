@@ -181,4 +181,29 @@ describe('mapGeneration script source compatibility', () => {
 
     expect(generation.shootingGuide?.scenes[0]?.referenceCaptures).toEqual([])
   })
+
+  it.each(['imageUrl', 'url', 'public_url', 'publicUrl', 'image_path'])(
+    'omits captures that only provide the non-canonical %s field',
+    (key) => {
+      const generation = mapGeneration({
+        generationRequestId: 'generation-a',
+        generationStatus: 'COMPLETED',
+        guidePreview: {
+          scenes: [
+            {
+              scene_no: 1,
+              subject: '결과 선공개',
+              reference_captures: [{
+                [key]: 'https://storage.test/non-canonical.webp',
+                timestamp_sec: 1.2,
+                label: '00:01',
+              }],
+            },
+          ],
+        },
+      })
+
+      expect(generation.shootingGuide?.scenes[0]?.referenceCaptures).toEqual([])
+    },
+  )
 })

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error' | 'delayed'
 
-async function useCreditScenario(
+async function routeCreditScenario(
   page: Page,
   scenario: CreditScenario | ((url: string) => CreditScenario)
 ) {
@@ -53,7 +53,7 @@ async function expectPricingCardsDoNotOverlap(page: Page) {
 }
 
 test('beta account keeps history on projects and shows read-only credit settings', async ({ page }) => {
-  await useCreditScenario(page, 'beta')
+  await routeCreditScenario(page, 'beta')
   const dialog = await openCreditSettings(page)
 
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
@@ -67,7 +67,7 @@ test('beta account keeps history on projects and shows read-only credit settings
 })
 
 test('active Pro shows its current period and service end in settings', async ({ page }) => {
-  await useCreditScenario(page, 'active')
+  await routeCreditScenario(page, 'active')
   const dialog = await openCreditSettings(page)
 
   await expect(dialog.getByText('이용 중')).toBeVisible()
@@ -76,7 +76,7 @@ test('active Pro shows its current period and service end in settings', async ({
 })
 
 test('cancel-scheduled Pro keeps the read-only entitlement text', async ({ page }) => {
-  await useCreditScenario(page, 'cancel-scheduled')
+  await routeCreditScenario(page, 'cancel-scheduled')
   const dialog = await openCreditSettings(page)
 
   await expect(dialog.getByText('해지 예약')).toBeVisible()
@@ -85,14 +85,14 @@ test('cancel-scheduled Pro keeps the read-only entitlement text', async ({ page 
 })
 
 test('no-current and restricted contracts use safe generic states', async ({ page }) => {
-  await useCreditScenario(page, 'no-current')
+  await routeCreditScenario(page, 'no-current')
   let dialog = await openCreditSettings(page)
   await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveCount(0)
   await expect(dialog.getByText('1,000', { exact: true })).toHaveCount(2)
 
   await page.getByRole('button', { name: '설정 닫기' }).click()
   await page.unrouteAll({ behavior: 'wait' })
-  await useCreditScenario(page, 'restricted')
+  await routeCreditScenario(page, 'restricted')
   await page.reload()
   await page.getByRole('button', { name: /E2E Tester/ }).hover()
   await page.getByRole('button', { name: '설정' }).click()
@@ -104,7 +104,7 @@ test('no-current and restricted contracts use safe generic states', async ({ pag
 
 test('account retry recovers without blocking project history', async ({ page }) => {
   let accountAttempts = 0
-  await useCreditScenario(page, (url) => {
+  await routeCreditScenario(page, (url) => {
     if (!url.includes('/credit/account')) return 'beta'
     accountAttempts += 1
     return accountAttempts === 1 ? 'error' : 'beta'
@@ -129,7 +129,7 @@ test('projects and settings stay within a 1024px desktop viewport', async ({ pag
     }
   })
   await page.setViewportSize({ width: 1024, height: 768 })
-  await useCreditScenario(page, 'beta')
+  await routeCreditScenario(page, 'beta')
   await openCreditSettings(page)
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
@@ -137,7 +137,7 @@ test('projects and settings stay within a 1024px desktop viewport', async ({ pag
 })
 
 test('pricing cards do not overlap on desktop viewport', async ({ page }) => {
-  await useCreditScenario(page, 'beta')
+  await routeCreditScenario(page, 'beta')
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.goto('/pricing')
   await expect(page.getByRole('heading', { name: 'Beta' })).toBeVisible()
@@ -146,7 +146,7 @@ test('pricing cards do not overlap on desktop viewport', async ({ page }) => {
 })
 
 test('profile menu exposes upgrade and pricing returns home', async ({ page }) => {
-  await useCreditScenario(page, 'beta')
+  await routeCreditScenario(page, 'beta')
   await page.goto('/projects')
   await page.getByRole('button', { name: /E2E Tester/ }).hover()
   await expect(page.getByRole('link', { name: '업그레이드' })).toHaveAttribute('href', '/pricing')
@@ -156,8 +156,43 @@ test('profile menu exposes upgrade and pricing returns home', async ({ page }) =
   await expect(page).toHaveURL(/\/$/)
 })
 
+test('Pro pricing fixtures keep labels and top-up read-only across lifecycle states', async ({ page }) => {
+  await routeCreditScenario(page, 'active')
+  await page.goto('/projects')
+  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await page.getByRole('link', { name: '업그레이드' }).click()
+  await expect(page).toHaveURL(/\/pricing$/)
+
+  const topUpCard = () => page.locator('article').filter({ hasText: '추가 크레딧' }).last()
+  const expectReadOnlyTopUp = async () => {
+    await expect(topUpCard()).toContainText('충전 준비 중')
+    await expect(topUpCard().getByRole('link')).toHaveCount(0)
+    await expect(topUpCard().getByRole('button')).toHaveCount(0)
+  }
+
+  await expect(page.getByRole('button', { name: '이용 중' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Beta 플랜' })).toBeDisabled()
+  await expectReadOnlyTopUp()
+  await page.getByRole('link', { name: '돌아가기' }).click()
+  await expect(page).toHaveURL(/\/$/)
+
+  for (const scenario of ['cancel-scheduled', 'restricted'] as const) {
+    await page.unrouteAll({ behavior: 'wait' })
+    await routeCreditScenario(page, scenario)
+    await page.goto('/pricing')
+    await expect(page.getByRole('heading', { name: 'Beta' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Beta 플랜' })).toBeDisabled()
+    if (scenario === 'restricted') {
+      await expect(page.getByRole('button', { name: '확인 중' })).toBeDisabled()
+    } else {
+      await expect(page.getByRole('button', { name: '이용 중' })).toBeDisabled()
+    }
+    await expectReadOnlyTopUp()
+  }
+})
+
 test('settings keeps its title stable while credit cards load', async ({ page }) => {
-  await useCreditScenario(page, 'delayed')
+  await routeCreditScenario(page, 'delayed')
   const dialog = await openCreditSettings(page)
 
   await expect(dialog.getByRole('heading', { name: '구독 및 크레딧' })).toBeVisible()
