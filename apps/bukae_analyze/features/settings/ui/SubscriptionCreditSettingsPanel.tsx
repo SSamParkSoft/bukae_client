@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import type {
   CreditAccountState,
@@ -35,14 +34,6 @@ function SubscriptionSettingsCard({ viewModel }: { viewModel: CreditAccountViewM
       <p className="mt-4 font-14-rg leading-6 text-white/65">{viewModel.subscriptionDescription}</p>
       {viewModel.currentPeriodLabel ? (
         <p className="mt-2 font-13-md text-white/45">{viewModel.currentPeriodLabel}</p>
-      ) : null}
-      {viewModel.subscriptionAction ? (
-        <Link
-          href={viewModel.subscriptionAction.href}
-          className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-full bg-highlight px-4 font-14-md text-brand transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
-        >
-          {viewModel.subscriptionAction.label}
-        </Link>
       ) : null}
     </article>
   )

@@ -23,6 +23,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     currentPeriodLabel: '1회차 · 2026.07.14 ~ 2026.08.14',
     subscriptionAction: null,
     topUpAction: null,
+    topUpAvailabilityLabel: '충전 준비 중',
     products: {
       monthly: {
         productCode: 'PRO_MONTHLY',
@@ -73,7 +74,7 @@ describe('SubscriptionCreditSettingsPanel', () => {
     expect(screen.queryByRole('button', { name: /해지|철회|충전/ })).toBeNull()
   })
 
-  it('renders a Pro subscription link only when the supported action exists', () => {
+  it('does not duplicate the pricing CTA inside settings', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'BETA_OR_NO_CURRENT',
       subscriptionTitle: 'Beta',
@@ -81,8 +82,18 @@ describe('SubscriptionCreditSettingsPanel', () => {
     })))
     render(createElement(SubscriptionCreditSettingsPanel))
 
-    expect(screen.getByRole('link', { name: 'Pro 구독하기' }).getAttribute('href')).toBe('/pricing')
+    expect(screen.queryByRole('link', { name: 'Pro 구독하기' })).toBeNull()
     expect(screen.queryByRole('button', { name: /충전/ })).toBeNull()
+  })
+
+  it('keeps the eyebrow and title visible while only card bodies are loading', () => {
+    useCreditAccount.mockReturnValue(queryState(null, { isPending: true }))
+    render(createElement(SubscriptionCreditSettingsPanel))
+
+    expect(screen.getByRole('heading', { name: '구독 및 크레딧' })).toBeTruthy()
+    const loadingBody = screen.getByLabelText('구독 및 크레딧을 불러오는 중')
+    expect(loadingBody.getAttribute('aria-busy')).toBe('true')
+    expect(loadingBody.children).toHaveLength(2)
   })
 
   it('keeps query errors local and offers retry', () => {
