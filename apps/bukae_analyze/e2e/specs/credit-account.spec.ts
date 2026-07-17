@@ -136,6 +136,46 @@ test('projects and settings stay within a 1024px desktop viewport', async ({ pag
   expect(runtimeErrors).toEqual([])
 })
 
+test('projects footer stays at the viewport bottom while history is loading without becoming fixed', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await page.route('**/api/v1/projects/history**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    await route.continue()
+  })
+
+  await page.goto('/projects')
+  await expect(page.getByText('완료된 프로젝트를 불러오는 중입니다')).toBeVisible()
+
+  const footer = page.locator('footer')
+  const footerBox = await footer.boundingBox()
+  if (!footerBox) throw new Error('프로젝트 푸터의 bounding box를 확인할 수 없습니다.')
+
+  expect(Math.abs(footerBox.y + footerBox.height - 900)).toBeLessThanOrEqual(2)
+  expect(await footer.evaluate((element) => getComputedStyle(element).position)).toBe('relative')
+})
+
+test('projects footer follows long content instead of following the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 360 })
+  await page.goto('/projects')
+  await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
+
+  const main = page.locator('main')
+  const footer = page.locator('footer')
+  expect(await main.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+
+  const before = await footer.boundingBox()
+  if (!before) throw new Error('스크롤 전 프로젝트 푸터 위치를 확인할 수 없습니다.')
+  expect(before.y).toBeGreaterThanOrEqual(360)
+
+  await main.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+  await expect(footer).toBeInViewport()
+
+  const after = await footer.boundingBox()
+  if (!after) throw new Error('스크롤 후 프로젝트 푸터 위치를 확인할 수 없습니다.')
+  expect(after.y).toBeLessThan(before.y)
+  expect(await footer.evaluate((element) => getComputedStyle(element).position)).toBe('relative')
+})
+
 test('pricing cards do not overlap on desktop viewport', async ({ page }) => {
   await routeCreditScenario(page, 'beta')
   await page.setViewportSize({ width: 1024, height: 768 })

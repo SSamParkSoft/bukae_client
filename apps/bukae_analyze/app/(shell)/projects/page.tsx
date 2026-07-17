@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   return (
-    <div className="space-y-4">
-      <div className="mx-auto max-w-[1296px] space-y-8 px-8 pb-8 pt-10">
+    <div className="flex min-h-full flex-col">
+      <div className="mx-auto w-full max-w-[1296px] flex-1 space-y-8 px-8 pb-8 pt-10">
         <PageTitle
           title="내 프로젝트"
           description="완료된 프로젝트 결과를 다시 확인하세요."
