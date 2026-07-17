@@ -1,10 +1,31 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const authFile = 'e2e/.auth/user.json'
-const analyzePort = Number(process.env.E2E_ANALYZE_PORT ?? 3002)
-const mockApiPort = Number(process.env.MOCK_API_PORT ?? 4010)
+function parsePort(value: string | undefined, name: string, fallback: number) {
+  const port = Number(value ?? fallback)
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`${name} must be a valid TCP port`)
+  }
+  return port
+}
+
+const analyzePort = parsePort(process.env.E2E_ANALYZE_PORT, 'E2E_ANALYZE_PORT', 3302)
+const mockApiPort = parsePort(process.env.MOCK_API_PORT, 'MOCK_API_PORT', 4410)
+
+if (analyzePort === 3002 || mockApiPort === 3002) {
+  throw new Error('port 3002 is reserved for the developer server')
+}
+if (analyzePort === mockApiPort) {
+  throw new Error('Analyze and mock API E2E ports must differ')
+}
+
 const analyzeOrigin = `http://localhost:${analyzePort}`
 const mockApiOrigin = `http://127.0.0.1:${mockApiPort}`
+const childEnv = {
+  E2E_ANALYZE_PORT: String(analyzePort),
+  E2E_ANALYZE_ORIGIN: analyzeOrigin,
+  MOCK_API_PORT: String(mockApiPort),
+}
 
 export default defineConfig({
   testDir: './e2e/specs',
@@ -22,14 +43,16 @@ export default defineConfig({
     {
       command: 'pnpm mock-api:e2e',
       url: `${mockApiOrigin}/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 30_000,
+      env: childEnv,
     },
     {
       command: 'pnpm dev:e2e',
       url: analyzeOrigin,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
+      env: childEnv,
     },
   ],
   projects: [

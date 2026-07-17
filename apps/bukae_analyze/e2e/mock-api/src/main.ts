@@ -18,7 +18,7 @@ import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4010)
-const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3002'
+const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3302'
 
 const TEST_USER = {
   email: 'e2e@bukae.test',
@@ -97,7 +97,7 @@ function billingTransactionSummaries() {
   })
 }
 
-type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error'
+type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error' | 'delayed'
 
 const CREDIT_CATALOG = {
   policyVersion: 'v1',
@@ -132,6 +132,7 @@ function creditScenario(value?: string): CreditScenario {
     case 'no-current':
     case 'restricted':
     case 'error':
+    case 'delayed':
       return value
     default:
       return 'beta'
@@ -349,8 +350,10 @@ function referenceCaptures(scene: 1 | 2) {
       ['Demo D', '00:11', '#164e63', '#0d9488'],
     ]
 
-  return palette.map(([title, label, from, to]) => ({
-    image_url: referenceCaptureDataUrl(title, label, from, to),
+  return palette.map(([title, label, from, to], index) => ({
+    image_url: scene === 1 && index === 1
+      ? `${ANALYZE_ORIGIN}/e2e-reference-missing.webp`
+      : referenceCaptureDataUrl(title, label, from, to),
     timestamp_sec: Number(label.split(':')[1] ?? 0),
     label,
   }))
@@ -881,10 +884,13 @@ class MockApiController {
   }
 
   @Get('api/v1/user/credit/account')
-  creditAccount(@Headers('x-e2e-credit-scenario') value?: string) {
+  async creditAccount(@Headers('x-e2e-credit-scenario') value?: string) {
     const scenario = creditScenario(value)
     if (scenario === 'error') {
       throw new HttpException('E2E credit account failure', HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+    if (scenario === 'delayed') {
+      await new Promise((resolve) => setTimeout(resolve, 500))
     }
     return creditAccountFixture(scenario)
   }
@@ -1170,7 +1176,7 @@ class MockApiController {
 class MockApiModule {}
 
 async function bootstrap() {
-  const app = await NestFactory.create(MockApiModule, { cors: true })
+  const app = await NestFactory.create(MockApiModule, { cors: { origin: ANALYZE_ORIGIN } })
   await app.listen(PORT, '127.0.0.1')
   Logger.log(`listening on http://127.0.0.1:${PORT}`, 'BukaeMockApi')
 }

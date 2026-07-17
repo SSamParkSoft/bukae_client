@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack -p 3002",
-    "dev:e2e": "NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:${MOCK_API_PORT:-4010} next dev --webpack -p ${E2E_ANALYZE_PORT:-3002}",
-    "mock-api:e2e": "MOCK_API_PORT=${MOCK_API_PORT:-4010} tsx --tsconfig e2e/mock-api/tsconfig.json e2e/mock-api/src/main.ts",
+    "dev:e2e": "NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:${MOCK_API_PORT:-4410} next dev --webpack -p ${E2E_ANALYZE_PORT:-3302}",
+    "mock-api:e2e": "MOCK_API_PORT=${MOCK_API_PORT:-4410} tsx --tsconfig e2e/mock-api/tsconfig.json e2e/mock-api/src/main.ts",
     "e2e": "node e2e/run-e2e.mjs final",
     "e2e:ci": "node e2e/run-e2e.mjs final --ci",
     "e2e:final": "node e2e/run-e2e.mjs final",

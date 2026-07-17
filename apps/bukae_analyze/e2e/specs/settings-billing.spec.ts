@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('desktop settings exposes account, credit, and billing read-only flows', async ({ page }) => {
+test('desktop settings exposes account, credit, and billing read-only flows', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('Playwright baseURL is required for clipboard permissions')
+
   const runtimeErrors: string[] = []
   page.on('pageerror', (error) => runtimeErrors.push(error.message))
   page.on('console', (message) => {
@@ -13,7 +15,7 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
 
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-    origin: 'http://localhost:3002',
+    origin: baseURL,
   })
   await page.goto('/projects')
   await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
