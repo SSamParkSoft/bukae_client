@@ -19,10 +19,13 @@ afterEach(() => {
 
 describe('InsufficientCreditErrorGate', () => {
   it('renders children unchanged for non-credit errors', () => {
+    // eslint-disable-next-line react/no-children-prop
     render(createElement(
       InsufficientCreditErrorGate,
-      { error: createAppError('network_error') },
-      createElement('p', null, '기존 네트워크 오류 화면')
+      {
+        error: createAppError('network_error'),
+        children: createElement('p', null, '기존 네트워크 오류 화면'),
+      }
     ))
 
     expect(screen.getByText('기존 네트워크 오류 화면')).toBeTruthy()
@@ -30,10 +33,13 @@ describe('InsufficientCreditErrorGate', () => {
   })
 
   it('owns the shared purchase presentation for insufficient credit', () => {
+    // eslint-disable-next-line react/no-children-prop
     render(createElement(
       InsufficientCreditErrorGate,
-      { error: createAppError('insufficient_credit') },
-      createElement('button', null, '다시 시도')
+      {
+        error: createAppError('insufficient_credit'),
+        children: createElement('button', null, '다시 시도'),
+      }
     ))
 
     expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
@@ -43,10 +49,13 @@ describe('InsufficientCreditErrorGate', () => {
   })
 
   it('routes every close input to home', () => {
+    // eslint-disable-next-line react/no-children-prop
     render(createElement(
       InsufficientCreditErrorGate,
-      { error: createAppError('insufficient_credit') },
-      createElement('p', null, 'fallback')
+      {
+        error: createAppError('insufficient_credit'),
+        children: createElement('p', null, 'fallback'),
+      }
     ))
 
     fireEvent.click(screen.getByRole('button', { name: '처음으로' }))
