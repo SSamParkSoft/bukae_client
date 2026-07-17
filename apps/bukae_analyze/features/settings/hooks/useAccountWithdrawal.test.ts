@@ -121,7 +121,53 @@ describe('useAccountWithdrawal', () => {
 
     await act(async () => { await result.current.submit() })
     expect(withdrawAccount).toHaveBeenCalledOnce()
-    expect(result.current.isSubmitting).toBe(false)
+    expect(result.current.isSubmitting).toBe(true)
+  })
+
+  it('keeps one submit flight through delayed cookie cleanup and close-reopen', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    useAuthStore.getState().setUser({
+      id: '99999999-9999-4999-8999-999999999991',
+      email: 'withdraw-flight@test.com',
+      name: 'Withdraw',
+      profileImageUrl: null,
+    })
+    getWithdrawalCheck.mockResolvedValue(allowed)
+    withdrawAccount.mockResolvedValue(undefined)
+    let resolveCookie!: () => void
+    const delayedCookieCleanup = new Promise<void>((resolve) => {
+      resolveCookie = resolve
+    })
+    cleanupMocks.clearServerAccessToken.mockReturnValue(delayedCookieCleanup)
+
+    const { result, rerender } = renderHook(({ open }) => useAccountWithdrawal(open), {
+      initialProps: { open: true },
+      wrapper: wrapper(queryClient),
+    })
+    await waitFor(() => expect(result.current.check).toEqual(allowed))
+
+    let firstSubmit!: Promise<void>
+    act(() => {
+      firstSubmit = result.current.submit()
+    })
+    await waitFor(() => expect(cleanupMocks.clearServerAccessToken).toHaveBeenCalledOnce())
+    expect(result.current.isSubmitting).toBe(true)
+
+    const secondSubmit = result.current.submit()
+    rerender({ open: false })
+    rerender({ open: true })
+    const thirdSubmit = result.current.submit()
+
+    expect(withdrawAccount).toHaveBeenCalledOnce()
+    expect(result.current.isSubmitting).toBe(true)
+
+    await act(async () => {
+      resolveCookie()
+      await Promise.all([firstSubmit, secondSubmit, thirdSubmit])
+    })
+
+    expect(withdrawAccount).toHaveBeenCalledOnce()
+    expect(cleanupMocks.router.replace).toHaveBeenCalledWith('/')
   })
 
   it('resets stale mutation errors on close and lets a fresh allowed check win on reopen', async () => {
@@ -230,7 +276,7 @@ describe('useAccountWithdrawal', () => {
     })
     const clearUser = vi.spyOn(useAuthStore.getState(), 'clearUser').mockImplementation(() => {
       order.push('auth.clearUser')
-      useAuthStore.setState({ user: null })
+      useAuthStore.setState({ user: null, sessionInvalidated: true })
     })
 
     const cacheKeys = [

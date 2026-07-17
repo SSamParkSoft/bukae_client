@@ -29,9 +29,9 @@ export function useHeaderProfile(
   const router = useRouter()
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
+  const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [hasLoggedOut, setHasLoggedOut] = useState(false)
-  const resolvedUser = user ?? (hasLoggedOut ? null : initialUser)
+  const resolvedUser = sessionInvalidated ? null : user ?? initialUser
   const creditSummaryQuery = useQuery({
     queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.id ?? 'anonymous'],
     queryFn: getCreditSummary,
@@ -44,7 +44,6 @@ export function useHeaderProfile(
     if (isLoggingOut) return
 
     setIsLoggingOut(true)
-    setHasLoggedOut(true)
     const { clearUser } = useAuthStore.getState()
 
     clearAnalyzeWorkflowStorage()

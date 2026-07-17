@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AccountWithdrawalConflictError,
@@ -33,21 +33,42 @@ export function useAccountWithdrawal(open: boolean) {
   })
   const {
     error: submitError,
-    isPending: isSubmitting,
+    isPending: isMutationPending,
     mutateAsync,
     reset: resetSubmit,
   } = useMutation({ mutationFn: withdrawAccount })
+  const submitFlightRef = useRef<Promise<void> | null>(null)
+  const [isCleanupPending, setIsCleanupPending] = useState(false)
   const latestCheck = latestCheckFromError(submitError) ?? checkQuery.data ?? null
 
   const submit = async () => {
-    await mutateAsync()
-    await clearServerAccessToken().catch(() => undefined)
-    queryClient.clear()
-    clearAnalyzeWorkflowStorage()
-    useAuthStore.getState().clearUser()
-    router.replace('/')
-    router.refresh()
+    if (submitFlightRef.current) return submitFlightRef.current
+
+    setIsCleanupPending(true)
+    let deleteSucceeded = false
+    const flight = (async () => {
+      try {
+        await mutateAsync()
+        deleteSucceeded = true
+        await clearServerAccessToken().catch(() => undefined)
+        queryClient.clear()
+        clearAnalyzeWorkflowStorage()
+        useAuthStore.getState().clearUser()
+        router.replace('/')
+        router.refresh()
+      } catch (error) {
+        if (!deleteSucceeded) {
+          submitFlightRef.current = null
+          setIsCleanupPending(false)
+        }
+        throw error
+      }
+    })()
+    submitFlightRef.current = flight
+    return flight
   }
+
+  const isSubmitting = isMutationPending || isCleanupPending
 
   useEffect(() => {
     if (!open && !isSubmitting) resetSubmit()

@@ -9,12 +9,14 @@ interface AuthUser {
 
 interface AuthStore {
   user: AuthUser | null
+  sessionInvalidated: boolean
   setUser: (user: AuthUser) => void
   clearUser: () => void
 }
 
 export const useAuthStore = create<AuthStore>()((set) => ({
   user: null,
-  setUser: (user) => set({ user }),
-  clearUser: () => set({ user: null }),
+  sessionInvalidated: false,
+  setUser: (user) => set({ user, sessionInvalidated: false }),
+  clearUser: () => set({ user: null, sessionInvalidated: true }),
 }))

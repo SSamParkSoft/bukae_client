@@ -111,7 +111,8 @@ export function Header({
   initialUser?: CurrentUser | null
 }) {
   const user = useAuthStore((s) => s.user)
-  const resolvedUser = user ?? initialUser
+  const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
+  const resolvedUser = sessionInvalidated ? null : user ?? initialUser
   const profile = useHeaderProfile(resolvedUser)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsButtonRef = useRef<HTMLButtonElement>(null)

@@ -75,4 +75,20 @@ describe('useHeaderProfile', () => {
     expect(queryClient.getQueryData(['credit-summary', currentUser.id])).toBeUndefined()
     expect(mocks.router.replace).toHaveBeenCalledWith('/login')
   })
+
+  it('does not restore the SSR fallback after the session is invalidated', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    useAuthStore.getState().setUser(currentUser)
+    expect(useAuthStore.getState().sessionInvalidated).toBe(false)
+    useAuthStore.getState().clearUser()
+    expect(useAuthStore.getState().sessionInvalidated).toBe(true)
+
+    const { result } = renderHook(() => useHeaderProfile(currentUser), {
+      wrapper: wrapper(queryClient),
+    })
+
+    expect(result.current.name).toBe('')
+    expect(result.current.email).toBeNull()
+    expect(mocks.getCreditSummary).not.toHaveBeenCalled()
+  })
 })
