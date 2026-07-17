@@ -66,7 +66,9 @@ describe('AnalyzeWorkflowNextStepSidebar', () => {
     render(createElement(AnalyzeWorkflowNextStepSidebar))
 
     expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '다음 단계' })).toBeTruthy()
+    const background = screen.getByTestId('insufficient-credit-background')
+    expect(background.getAttribute('aria-hidden')).toBe('true')
+    expect(background.querySelector('button')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '크레딧 부족 안내 닫기' }))
     expect(mocks.setAdvanceError).toHaveBeenCalledWith(null)

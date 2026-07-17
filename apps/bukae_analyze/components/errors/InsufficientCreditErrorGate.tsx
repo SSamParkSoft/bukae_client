@@ -35,7 +35,14 @@ export function InsufficientCreditErrorGate({
 
   return (
     <>
-      {error && !open ? fallback ?? children : children}
+      <div
+        data-testid="insufficient-credit-background"
+        className="contents"
+        aria-hidden={open || undefined}
+        inert={open}
+      >
+        {error && !open ? fallback ?? children : children}
+      </div>
       {open ? (
         <div
           data-testid="insufficient-credit-backdrop"

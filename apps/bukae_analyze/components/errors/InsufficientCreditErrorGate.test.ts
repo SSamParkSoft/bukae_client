@@ -48,6 +48,9 @@ describe('InsufficientCreditErrorGate', () => {
     ))
 
     expect(screen.getByText('기존 분석 화면')).toBeTruthy()
+    const background = screen.getByTestId('insufficient-credit-background')
+    expect(background.getAttribute('aria-hidden')).toBe('true')
+    expect(background.hasAttribute('inert')).toBe(true)
     expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
     expect(screen.getByRole('link', { name: '크레딧 구매하기' }).getAttribute('href')).toBe('/pricing')
     expect(screen.getByRole('button', { name: '처음으로' })).toBeTruthy()
