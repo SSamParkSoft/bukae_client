@@ -35,6 +35,13 @@ const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
 
 type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
 
+const revokedWithdrawalTokens = new Set<string>()
+
+function withdrawalToken(value?: string) {
+  const token = value?.trim()
+  return token ? token : null
+}
+
 function withdrawalScenario(value?: string): WithdrawalScenario {
   if (value === 'blocked' || value === 'stale') return value
   return 'allowed'
@@ -899,7 +906,13 @@ class MockApiController {
   }
 
   @Get('api/v1/users/me')
-  currentUser() {
+  currentUser(
+    @Headers('x-e2e-withdrawal-token') withdrawalTokenHeader?: string,
+  ) {
+    const token = withdrawalToken(withdrawalTokenHeader)
+    if (token && revokedWithdrawalTokens.has(token)) {
+      throw new HttpException('E2E access token revoked', HttpStatus.UNAUTHORIZED)
+    }
     return TEST_USER
   }
 
@@ -910,11 +923,16 @@ class MockApiController {
 
   @Delete('api/v1/users/me')
   @HttpCode(HttpStatus.NO_CONTENT)
-  withdrawal(@Headers('x-e2e-withdrawal-scenario') value?: string) {
+  withdrawal(
+    @Headers('x-e2e-withdrawal-scenario') value?: string,
+    @Headers('x-e2e-withdrawal-token') withdrawalTokenHeader?: string,
+  ) {
     const scenario = withdrawalScenario(value)
     if (scenario !== 'allowed') {
       throw new HttpException(withdrawalCheckFixture(scenario), HttpStatus.CONFLICT)
     }
+    const token = withdrawalToken(withdrawalTokenHeader)
+    if (token) revokedWithdrawalTokens.add(token)
     return undefined
   }
 

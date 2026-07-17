@@ -1,4 +1,37 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page, type Request } from '@playwright/test'
+
+type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
+
+async function routeWithdrawalScenario(
+  page: Page,
+  token: string,
+  scenario: WithdrawalScenario | ((request: Request) => WithdrawalScenario),
+) {
+  await page.route('**/api/v1/users/me**', async (route) => {
+    const request = route.request()
+    const resolved = typeof scenario === 'function' ? scenario(request) : scenario
+    await route.continue({
+      headers: {
+        ...request.headers(),
+        'x-e2e-withdrawal-scenario': resolved,
+        'x-e2e-withdrawal-token': token,
+      },
+    })
+  })
+}
+
+async function openWithdrawalDialog(page: Page) {
+  await page.goto('/projects')
+  await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
+  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await page.getByRole('button', { name: '설정' }).click()
+  const settings = page.getByRole('dialog', { name: '설정' })
+  await expect(settings).toBeVisible()
+  await settings.getByRole('button', { name: '회원탈퇴' }).click()
+  const withdrawal = page.getByRole('dialog', { name: '회원탈퇴' })
+  await expect(withdrawal).toBeVisible()
+  return withdrawal
+}
 
 test('desktop settings exposes account, credit, and billing read-only flows', async ({ page, baseURL }) => {
   if (!baseURL) throw new Error('Playwright baseURL is required for clipboard permissions')
@@ -67,4 +100,54 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
 test('my-page preserves page query when redirecting to projects', async ({ page }) => {
   await page.goto('/my-page?page=2')
   await expect(page).toHaveURL(/\/projects\?page=2$/)
+})
+
+test('allowed withdrawal returns home and rejects the old JWT', async ({ page, request }) => {
+  const token = `allowed-${Date.now()}`
+  await routeWithdrawalScenario(page, token, 'allowed')
+  const withdrawal = await openWithdrawalDialog(page)
+
+  await expect(withdrawal.getByText('현재 회원탈퇴를 진행할 수 있습니다.')).toBeVisible()
+  await withdrawal.getByRole('button', { name: '회원탈퇴' }).click()
+  await expect(page).toHaveURL(/\/$/)
+
+  const oldJwtResponse = await request.get('http://127.0.0.1:4410/api/v1/users/me', {
+    headers: {
+      Authorization: 'Bearer e2e-access-token',
+      'x-e2e-withdrawal-token': token,
+    },
+  })
+  expect(oldJwtResponse.status()).toBe(401)
+})
+
+test('blocked withdrawal renders the exact blocker and disables delete', async ({ page }) => {
+  const token = `blocked-${Date.now()}`
+  await routeWithdrawalScenario(page, token, 'blocked')
+  const withdrawal = await openWithdrawalDialog(page)
+
+  await expect(withdrawal.getByText('현재는 회원탈퇴를 진행할 수 없습니다.')).toBeVisible()
+  await expect(withdrawal.locator('li')).toHaveText(['활성 구독이 있어요.'])
+  await expect(withdrawal.getByRole('button', { name: '회원탈퇴' })).toBeDisabled()
+})
+
+test('stale withdrawal conflict replaces the allowed check with the latest blocker', async ({ page }) => {
+  let checkCount = 0
+  let deleteCount = 0
+  const token = `stale-${Date.now()}`
+  await routeWithdrawalScenario(page, token, (request) => {
+    if (request.method() === 'DELETE') {
+      deleteCount += 1
+      return 'stale'
+    }
+    if (request.url().includes('/withdrawal-check')) checkCount += 1
+    return 'allowed'
+  })
+  const withdrawal = await openWithdrawalDialog(page)
+
+  await expect(withdrawal.getByText('현재 회원탈퇴를 진행할 수 있습니다.')).toBeVisible()
+  await withdrawal.getByRole('button', { name: '회원탈퇴' }).click()
+  await expect(withdrawal.getByText('결제 상태가 변경되어 탈퇴 가능 여부를 다시 확인해 주세요.')).toBeVisible()
+  await expect(withdrawal.getByRole('button', { name: '회원탈퇴' })).toBeDisabled()
+  expect(checkCount).toBeGreaterThan(0)
+  expect(deleteCount).toBe(1)
 })
