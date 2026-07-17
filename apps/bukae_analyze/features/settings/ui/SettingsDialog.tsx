@@ -27,15 +27,25 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [withdrawalOpen, setWithdrawalOpen] = useState(false)
   const withdrawalTriggerRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+  const withdrawalOpenRef = useRef(withdrawalOpen)
   const openWithdrawal = useCallback(() => setWithdrawalOpen(true), [])
   const closeWithdrawal = useCallback(() => setWithdrawalOpen(false), [])
   const closeSettingsOrWithdrawal = useCallback(() => {
-    if (withdrawalOpen) {
+    if (withdrawalOpenRef.current) {
       setWithdrawalOpen(false)
       return
     }
-    onClose()
-  }, [onClose, withdrawalOpen])
+    onCloseRef.current()
+  }, [])
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    withdrawalOpenRef.current = withdrawalOpen
+  }, [withdrawalOpen])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

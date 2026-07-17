@@ -7,12 +7,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountWithdrawalCheck } from '@/lib/types/domain/accountWithdrawal'
 import { useAuthStore } from '@/store/useAuthStore'
 
-const { getWithdrawalCheck, withdrawAccount } = vi.hoisted(() => ({
-  getWithdrawalCheck: vi.fn(),
-  withdrawAccount: vi.fn(),
-}))
+const { AccountWithdrawalConflictError, getWithdrawalCheck, withdrawAccount } = vi.hoisted(() => {
+  class MockAccountWithdrawalConflictError extends Error {
+    check: AccountWithdrawalCheck
 
-vi.mock('@/lib/services/accountWithdrawal', () => ({ getWithdrawalCheck, withdrawAccount }))
+    constructor(check: AccountWithdrawalCheck) {
+      super('conflict')
+      this.check = check
+    }
+  }
+
+  return {
+    AccountWithdrawalConflictError: MockAccountWithdrawalConflictError,
+    getWithdrawalCheck: vi.fn(),
+    withdrawAccount: vi.fn(),
+  }
+})
+
+vi.mock('@/lib/services/accountWithdrawal', () => ({
+  AccountWithdrawalConflictError,
+  getWithdrawalCheck,
+  withdrawAccount,
+}))
 
 import { useAccountWithdrawal } from './useAccountWithdrawal'
 
@@ -83,5 +99,40 @@ describe('useAccountWithdrawal', () => {
     await act(async () => { await result.current.submit() })
     expect(withdrawAccount).toHaveBeenCalledOnce()
     expect(result.current.isSubmitting).toBe(false)
+  })
+
+  it('resets stale mutation errors on close and lets a fresh allowed check win on reopen', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    useAuthStore.getState().setUser({
+      id: '99999999-9999-4999-8999-999999999988',
+      email: 'withdraw-refresh@test.com',
+      name: 'Withdraw',
+      profileImageUrl: null,
+    })
+    const blocked: AccountWithdrawalCheck = {
+      allowed: false,
+      code: 'ACCOUNT_WITHDRAWAL_BLOCKED',
+      blockers: [{ code: 'PAYMENT_IN_PROGRESS', message: '결제가 진행 중이에요.' }],
+    }
+    getWithdrawalCheck.mockResolvedValueOnce(blocked).mockResolvedValueOnce(allowed)
+    withdrawAccount.mockRejectedValueOnce(new AccountWithdrawalConflictError(blocked))
+
+    const { result, rerender } = renderHook(({ open }) => useAccountWithdrawal(open), {
+      initialProps: { open: true },
+      wrapper: wrapper(queryClient),
+    })
+
+    await waitFor(() => expect(result.current.check).toEqual(blocked))
+    await expect(result.current.submit()).rejects.toBeInstanceOf(AccountWithdrawalConflictError)
+    await waitFor(() => expect(result.current.submitError).toBeTruthy())
+    expect(result.current.latestCheck).toEqual(blocked)
+
+    rerender({ open: false })
+    await waitFor(() => expect(result.current.submitError).toBeNull())
+
+    rerender({ open: true })
+    await waitFor(() => expect(result.current.latestCheck).toEqual(allowed))
+    expect(result.current.submitError).toBeNull()
+    expect(getWithdrawalCheck).toHaveBeenCalledTimes(2)
   })
 })

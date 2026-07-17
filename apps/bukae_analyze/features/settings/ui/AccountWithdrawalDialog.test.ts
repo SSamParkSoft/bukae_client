@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createElement } from 'react'
+import { createElement, useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountWithdrawalConflictError } from '@/lib/services/accountWithdrawal'
@@ -23,14 +23,19 @@ const blocked: AccountWithdrawalCheck = {
 }
 
 function state(overrides: Record<string, unknown> = {}) {
+  const check = Object.prototype.hasOwnProperty.call(overrides, 'check')
+    ? overrides.check as AccountWithdrawalCheck | null
+    : allowed
   return {
-    check: allowed,
+    check,
+    latestCheck: check,
     isPending: false,
     isError: false,
     refetch: vi.fn(),
     isSubmitting: false,
     submit: vi.fn().mockResolvedValue(undefined),
     submitError: null,
+    resetSubmit: vi.fn(),
     ...overrides,
   }
 }
@@ -78,18 +83,47 @@ describe('AccountWithdrawalDialog', () => {
   })
 
   it('replaces an allowed check with the latest 409 blockers', () => {
-    renderDialog({ submitError: new AccountWithdrawalConflictError(blocked) })
+    renderDialog({
+      submitError: new AccountWithdrawalConflictError(blocked),
+      latestCheck: blocked,
+    })
 
     expect(screen.getByText('활성 구독이 있어요.')).toBeTruthy()
     expect((screen.getByRole('button', { name: '회원탈퇴' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('prevents duplicate submit while the delete request is pending', () => {
-    const submit = vi.fn()
-    renderDialog({ submit, isSubmitting: true })
+  it('prevents duplicate submit with one deferred delete request', async () => {
+    let resolveDelete!: () => void
+    const deferredDelete = new Promise<void>((resolve) => {
+      resolveDelete = resolve
+    })
+    const deleteRequest = vi.fn()
+    const onWithdrawn = vi.fn()
+    useAccountWithdrawal.mockImplementation(() => {
+      const [isSubmitting, setIsSubmitting] = useState(false)
+      return state({
+        isSubmitting,
+        submit: () => {
+          deleteRequest()
+          setIsSubmitting(true)
+          return deferredDelete
+        },
+      })
+    })
+    render(createElement(AccountWithdrawalDialog, {
+      open: true,
+      onClose: vi.fn(),
+      onWithdrawn,
+      returnFocusRef: { current: null },
+    }))
 
-    fireEvent.click(screen.getByRole('button', { name: '탈퇴 처리 중' }))
-    expect(submit).not.toHaveBeenCalled()
+    const button = screen.getByRole('button', { name: '회원탈퇴' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(deleteRequest).toHaveBeenCalledOnce()
+
+    resolveDelete()
+    await waitFor(() => expect(onWithdrawn).toHaveBeenCalledOnce())
   })
 
   it('closes through the success callback after a 204 mutation', async () => {
@@ -97,5 +131,14 @@ describe('AccountWithdrawalDialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }))
     await waitFor(() => expect(onWithdrawn).toHaveBeenCalledOnce())
+  })
+
+  it('handles a rejected mutation from the click path without an unhandled rejection', async () => {
+    const submit = vi.fn().mockRejectedValue(new Error('network'))
+    const { onWithdrawn } = renderDialog({ submit })
+
+    fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }))
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce())
+    expect(onWithdrawn).not.toHaveBeenCalled()
   })
 })

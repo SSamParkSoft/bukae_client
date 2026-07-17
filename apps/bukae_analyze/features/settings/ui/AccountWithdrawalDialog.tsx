@@ -1,10 +1,6 @@
 'use client'
 
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
-import {
-  AccountWithdrawalConflictError,
-} from '@/lib/services/accountWithdrawal'
-import type { AccountWithdrawalCheck } from '@/lib/types/domain/accountWithdrawal'
 import { useAccountWithdrawal } from '@/features/settings/hooks/useAccountWithdrawal'
 import type { RefObject } from 'react'
 
@@ -15,10 +11,6 @@ export interface AccountWithdrawalDialogProps {
   onWithdrawn?: () => void
 }
 
-function conflictCheck(error: unknown): AccountWithdrawalCheck | null {
-  return error instanceof AccountWithdrawalConflictError ? error.check : null
-}
-
 export function AccountWithdrawalDialog({
   open,
   onClose,
@@ -27,8 +19,9 @@ export function AccountWithdrawalDialog({
 }: AccountWithdrawalDialogProps) {
   const dialogRef = useDialogFocus({ open, onClose, returnFocusRef })
   const withdrawal = useAccountWithdrawal(open)
-  const latestCheck = conflictCheck(withdrawal.submitError) ?? withdrawal.check
+  const latestCheck = withdrawal.latestCheck ?? withdrawal.check
   const blocked = latestCheck ? !latestCheck.allowed || latestCheck.blockers.length > 0 : false
+  const submitError = Boolean(withdrawal.submitError && !blocked)
 
   if (!open) return null
 
@@ -74,6 +67,17 @@ export function AccountWithdrawalDialog({
                 다시 시도
               </button>
             </div>
+          ) : submitError ? (
+            <div className="rounded-xl border border-red-300/20 bg-red-500/10 p-4">
+              <p className="font-14-md text-red-100">회원탈퇴 요청을 완료하지 못했습니다.</p>
+              <button
+                type="button"
+                onClick={withdrawal.resetSubmit}
+                className="mt-3 rounded-full border border-red-200/30 px-4 py-2 font-13-md text-red-50 hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+              >
+                다시 시도
+              </button>
+            </div>
           ) : blocked ? (
             <div className="rounded-xl border border-yellow-200/20 bg-yellow-300/10 p-4">
               <p className="font-14-md text-yellow-50">현재는 회원탈퇴를 진행할 수 없습니다.</p>
@@ -99,8 +103,8 @@ export function AccountWithdrawalDialog({
           </button>
           <button
             type="button"
-            onClick={() => { void submit() }}
-            disabled={withdrawal.isPending || withdrawal.isError || blocked || withdrawal.isSubmitting || !latestCheck}
+            onClick={() => { void submit().catch(() => undefined) }}
+            disabled={withdrawal.isPending || withdrawal.isError || submitError || blocked || withdrawal.isSubmitting || !latestCheck}
             className="inline-flex h-10 items-center justify-center rounded-full bg-red-400/80 px-5 font-14-md text-white transition-colors hover:bg-red-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {withdrawal.isSubmitting ? '탈퇴 처리 중' : '회원탈퇴'}

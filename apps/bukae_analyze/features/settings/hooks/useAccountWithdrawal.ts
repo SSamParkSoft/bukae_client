@@ -1,11 +1,21 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { getWithdrawalCheck, withdrawAccount } from '@/lib/services/accountWithdrawal'
+import { useEffect } from 'react'
+import {
+  AccountWithdrawalConflictError,
+  getWithdrawalCheck,
+  withdrawAccount,
+} from '@/lib/services/accountWithdrawal'
+import type { AccountWithdrawalCheck } from '@/lib/types/domain/accountWithdrawal'
 import { useAuthStore } from '@/store/useAuthStore'
 
 export function accountWithdrawalQueryKey(userId: string | null) {
   return ['account-withdrawal-check', userId] as const
+}
+
+function latestCheckFromError(error: unknown): AccountWithdrawalCheck | null {
+  return error instanceof AccountWithdrawalConflictError ? error.check : null
 }
 
 export function useAccountWithdrawal(open: boolean) {
@@ -16,14 +26,25 @@ export function useAccountWithdrawal(open: boolean) {
     enabled: open && user?.id !== undefined,
     retry: false,
   })
-  const withdrawalMutation = useMutation({ mutationFn: withdrawAccount })
+  const {
+    error: submitError,
+    isPending: isSubmitting,
+    mutateAsync: submit,
+    reset: resetSubmit,
+  } = useMutation({ mutationFn: withdrawAccount })
+  const latestCheck = latestCheckFromError(submitError) ?? checkQuery.data ?? null
+
+  useEffect(() => {
+    if (!open) resetSubmit()
+  }, [open, resetSubmit])
 
   return {
     ...checkQuery,
     check: checkQuery.data ?? null,
-    submit: withdrawalMutation.mutateAsync,
-    isSubmitting: withdrawalMutation.isPending,
-    submitError: withdrawalMutation.error,
-    resetSubmit: withdrawalMutation.reset,
+    latestCheck,
+    submit,
+    isSubmitting,
+    submitError,
+    resetSubmit,
   }
 }

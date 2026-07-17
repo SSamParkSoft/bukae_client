@@ -18,7 +18,7 @@ function FocusHarness({
 
   return createElement(
     'div',
-    { ref: dialogRef },
+    { ref: dialogRef, role: 'dialog', 'aria-modal': 'true' },
     createElement('button', { type: 'button' }, 'first'),
     createElement('button', { type: 'button' }, 'last'),
   )
