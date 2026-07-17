@@ -33,6 +33,9 @@ test('shows the shared credit purchase dialog before analysis starts', async ({ 
   await page.getByLabel('레퍼런스 숏폼 URL').fill('https://www.youtube.com/shorts/e2e-no-credit')
   await page.getByRole('button', { name: '분석 시작' }).click()
 
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByText('Plan Your Shorts')).toBeVisible()
+  await expect(page.getByLabel('레퍼런스 숏폼 URL')).toBeVisible()
   const dialog = page.getByRole('dialog', { name: '크레딧이 부족해요' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: '다시 시도' })).toHaveCount(0)
