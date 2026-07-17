@@ -303,10 +303,10 @@ describe('useAccountWithdrawal', () => {
     expect(cleanupMocks.router.replace).toHaveBeenCalledWith('/')
     expect(cleanupMocks.router.refresh).toHaveBeenCalledOnce()
     expect(order).toEqual([
+      'auth.clearUser',
       'clear-server-access-token',
       'query-client.clear',
       'clear-workflow-storage',
-      'auth.clearUser',
       'router.replace',
       'router.refresh',
     ])

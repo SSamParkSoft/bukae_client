@@ -76,9 +76,23 @@ export const apiFetch: ApiFetcher = async (
     if (isAuthError(err)) {
       const state = useAuthStore.getState()
       if (!state.sessionInvalidated && state.sessionGeneration === refreshAttempt.generation) {
-        await clearServerAccessToken().catch(() => {})
-        const invalidated = state.clearUserIfCurrent(refreshAttempt.generation)
-        if (invalidated) redirectToLoginAfterAuthFailure()
+        let clearResult: boolean | undefined
+        try {
+          clearResult = await clearServerAccessToken({
+            generation: refreshAttempt.generation,
+            canRun: () => {
+              const currentState = useAuthStore.getState()
+              return !currentState.sessionInvalidated &&
+                currentState.sessionGeneration === refreshAttempt.generation
+            },
+          })
+        } catch {
+          clearResult = undefined
+        }
+        if (clearResult !== false) {
+          const invalidated = state.clearUserIfCurrent(refreshAttempt.generation)
+          if (invalidated) redirectToLoginAfterAuthFailure()
+        }
       }
     }
     throw err

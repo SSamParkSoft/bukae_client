@@ -1,10 +1,13 @@
 import type { CurrentUser } from './auth'
 import { useAuthStore } from '@/store/useAuthStore'
 
-export interface SyncServerAccessTokenOptions {
+export interface AuthSessionMutationGuard {
   generation: number
   canRun: () => boolean
 }
+
+export type SyncServerAccessTokenOptions = AuthSessionMutationGuard
+export type ClearServerAccessTokenOptions = AuthSessionMutationGuard
 
 let authSessionMutationQueue: Promise<void> = Promise.resolve()
 
@@ -27,7 +30,7 @@ async function throwIfNotOk(res: Response, label: string): Promise<void> {
 export function syncServerAccessToken(accessToken: string): Promise<CurrentUser>
 export function syncServerAccessToken(
   accessToken: string,
-  options: SyncServerAccessTokenOptions,
+  options: AuthSessionMutationGuard,
 ): Promise<CurrentUser | null>
 export function syncServerAccessToken(
   accessToken: string,
@@ -54,12 +57,27 @@ export function syncServerAccessToken(
   })
 }
 
-export function clearServerAccessToken(): Promise<void> {
+export function clearServerAccessToken(): Promise<void>
+export function clearServerAccessToken(
+  options: AuthSessionMutationGuard,
+): Promise<boolean>
+export function clearServerAccessToken(
+  options?: AuthSessionMutationGuard,
+): Promise<void | boolean> {
   return enqueueAuthSessionMutation(async () => {
+    if (options && (
+      !options.canRun() ||
+      useAuthStore.getState().sessionInvalidated ||
+      useAuthStore.getState().sessionGeneration !== options.generation
+    )) {
+      return false
+    }
+
     const res = await fetch('/api/auth/session', {
       method: 'DELETE',
     })
 
     await throwIfNotOk(res, '서버 세션 정리 실패')
+    return options ? true : undefined
   })
 }

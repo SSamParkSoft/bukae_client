@@ -48,8 +48,23 @@ export function AuthSessionBootstrap() {
               if (!cancelled) {
                 const state = useAuthStore.getState()
                 if (!state.sessionInvalidated && state.sessionGeneration === capturedGeneration) {
-                  await clearServerAccessToken().catch(() => {})
-                  state.clearUserIfCurrent(capturedGeneration)
+                  let clearResult: boolean | undefined
+                  try {
+                    clearResult = await clearServerAccessToken({
+                      generation: capturedGeneration,
+                      canRun: () => {
+                        const currentState = useAuthStore.getState()
+                        return !cancelled &&
+                          !currentState.sessionInvalidated &&
+                          currentState.sessionGeneration === capturedGeneration
+                      },
+                    })
+                  } catch {
+                    clearResult = undefined
+                  }
+                  if (clearResult !== false) {
+                    state.clearUserIfCurrent(capturedGeneration)
+                  }
                 }
               }
             }

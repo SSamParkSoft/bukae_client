@@ -22,10 +22,12 @@ const userB: CurrentUser = {
 
 function deferred<T>() {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>((promiseResolve) => {
+  let reject!: (error: unknown) => void
+  const promise = new Promise<T>((promiseResolve, promiseReject) => {
     resolve = promiseResolve
+    reject = promiseReject
   })
-  return { promise, resolve }
+  return { promise, resolve, reject }
 }
 
 function currentGenerationGuard(generation: number) {
@@ -125,5 +127,59 @@ describe('auth session mutation queue', () => {
     useAuthStore.getState().setUser(userB)
     expect(completionOrder).toEqual(['stale-post', 'delete', 'explicit-post'])
     expect(useAuthStore.getState().user).toEqual(userB)
+  })
+
+  it('skips a guarded stale POST queued behind an in-flight DELETE', async () => {
+    const deleteRequest = deferred<Response>()
+    fetchMock.mockReturnValueOnce(deleteRequest.promise)
+    useAuthStore.getState().setUser(userA)
+    const capturedGeneration = useAuthStore.getState().sessionGeneration
+
+    const clearPromise = clearServerAccessToken()
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    const staleSync = syncServerAccessToken(
+      'stale-token',
+      currentGenerationGuard(capturedGeneration),
+    )
+    useAuthStore.getState().clearUser()
+    deleteRequest.resolve(new Response(null, { status: 200 }))
+
+    await expect(clearPromise).resolves.toBeUndefined()
+    await expect(staleSync).resolves.toBeNull()
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('skips a guarded stale DELETE queued behind an in-flight explicit POST', async () => {
+    const explicitPost = deferred<Response>()
+    fetchMock.mockReturnValueOnce(explicitPost.promise)
+    useAuthStore.getState().setUser(userA)
+    const capturedGeneration = useAuthStore.getState().sessionGeneration
+
+    const explicitSync = syncServerAccessToken('new-token')
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    const staleClear = clearServerAccessToken(currentGenerationGuard(capturedGeneration))
+    useAuthStore.getState().clearUser()
+    useAuthStore.getState().setUser(userB)
+    explicitPost.resolve(new Response(JSON.stringify({ user: userB }), { status: 200 }))
+
+    await expect(explicitSync).resolves.toEqual(userB)
+    await expect(staleClear).resolves.toBe(false)
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('continues with the next queued mutation after a rejection', async () => {
+    const deleteRequest = deferred<Response>()
+    fetchMock
+      .mockResolvedValueOnce(new Response('failed', { status: 500 }))
+      .mockReturnValueOnce(deleteRequest.promise)
+
+    const failedSync = syncServerAccessToken('failed-token')
+    const clearPromise = clearServerAccessToken()
+    await expect(failedSync).rejects.toThrow('서버 세션 동기화 실패 (500): failed')
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: 'DELETE' })
+
+    deleteRequest.resolve(new Response(null, { status: 200 }))
+    await expect(clearPromise).resolves.toBeUndefined()
   })
 })
