@@ -27,6 +27,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     currentPeriodLabel: null,
     subscriptionAction: { href: '/pricing', label: 'Pro 구독하기' },
     topUpAction: null,
+    topUpAvailabilityLabel: 'Pro 전용',
     products: {
       monthly: {
         productCode: 'PRO_MONTHLY',
@@ -76,7 +77,7 @@ describe('PricingPage', () => {
 
     expect(screen.getByText('Beta')).toBeTruthy()
     expect(screen.getByText('Pro')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/projects')
+    expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/')
     expect(screen.queryByText(/현재 결제 기능을 준비하고 있어요/)).toBeNull()
     expect(screen.queryByText('현재 플랜: Beta')).toBeNull()
     expect(screen.getByText('0원 / 월')).toBeTruthy()
@@ -89,6 +90,7 @@ describe('PricingPage', () => {
     expect(screen.getByText('신규 기능 및 AI 모델 얼리 액세스')).toBeTruthy()
     expect(screen.getByText('분석 결과 2배 장기 보관')).toBeTruthy()
     expect(screen.getByText('작업 우선 처리')).toBeTruthy()
+    expect(screen.getByText('Pro 전용')).toBeTruthy()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('6,900원 / 월')).toBeTruthy()
     expect(screen.getByText('6개월 41,400원')).toBeTruthy()
@@ -115,6 +117,7 @@ describe('PricingPage', () => {
       planLabel: 'pro',
       subscriptionTitle: 'Pro 월간',
       topUpAction: null,
+      topUpAvailabilityLabel: '충전 준비 중',
     })))
     usePurchaseSubscription.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
@@ -122,6 +125,20 @@ describe('PricingPage', () => {
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByText('Pro 구독 후 충전할 수 있어요.')).toBeNull()
+    expect(screen.getByText('충전 준비 중')).toBeTruthy()
+  })
+
+  it('restricted Pro account keeps the purchase action read-only', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel({
+      accountState: 'PRO_RESTRICTED',
+      planLabel: 'pro',
+      topUpAvailabilityLabel: '충전 준비 중',
+    })))
+    usePurchaseSubscription.mockReturnValue(purchaseMutation())
+    render(createElement(PricingPage))
+
+    expect((screen.getByRole('button', { name: '확인 중' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {

@@ -112,7 +112,7 @@ export function PricingPage() {
                   '크레딧 소진 전까지 핵심 기능 이용',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
-                action={{ label: isCurrentPro ? 'Beta 플랜' : '이용 중', disabled: true }}
+                action={{ label: account.planLabel === 'beta' ? '이용 중' : 'Beta 플랜', disabled: true }}
               />
               <PricingPlanCard
                 plan="Pro"
@@ -152,13 +152,11 @@ export function PricingPage() {
               </p>
             ) : null}
 
-            {account.topUpAction ? (
-              <TopUpCard
-                priceLabel={account.topUp.priceLabel}
-                creditLabel={account.topUp.creditLabel}
-                action={account.topUpAction}
-              />
-            ) : null}
+            <TopUpCard
+              priceLabel={account.topUp.priceLabel}
+              creditLabel={account.topUp.creditLabel}
+              availabilityLabel={account.topUpAvailabilityLabel}
+            />
           </div>
         ) : null}
       </div>

@@ -41,6 +41,7 @@ export interface CreditAccountViewModel {
   currentPeriodLabel: string | null
   subscriptionAction: AccountActionViewModel | null
   topUpAction: AccountActionViewModel | null
+  topUpAvailabilityLabel: 'Pro 전용' | '충전 준비 중'
   products: {
     monthly: ProductViewModel
     sixMonth: ProductViewModel
@@ -154,6 +155,7 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
       ? { href: '/pricing', label: 'Pro 구독하기' }
       : null,
     topUpAction: null,
+    topUpAvailabilityLabel: account.planName === 'pro' ? '충전 준비 중' : 'Pro 전용',
     products: {
       monthly: productViewModel(account.catalog.proMonthly),
       sixMonth: productViewModel(

@@ -41,6 +41,7 @@ describe('createCreditAccountViewModel', () => {
     expect(viewModel.subscriptionAction).toEqual({ href: '/pricing', label: 'Pro 구독하기' })
     expect(createCreditAccountViewModel(account()).subscriptionAction).toBeNull()
     expect(viewModel.topUpAction).toBeNull()
+    expect(viewModel.topUpAvailabilityLabel).toBe('Pro 전용')
   })
 
   it('models active and cancel-scheduled Pro independently', () => {
@@ -69,6 +70,7 @@ describe('createCreditAccountViewModel', () => {
     }))
 
     expect(active.accountState).toBe('PRO_ACTIVE')
+    expect(active.topUpAvailabilityLabel).toBe('충전 준비 중')
     expect(active.currentPeriodLabel).toBe('1회차 · 2026.07.14 ~ 2026.08.14')
     expect(scheduled.accountState).toBe('PRO_CANCEL_SCHEDULED')
     expect(scheduled.subscriptionDescription).toContain('2027.01.14')
