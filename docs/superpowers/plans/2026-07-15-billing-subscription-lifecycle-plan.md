@@ -29,12 +29,14 @@
 - 서버 카탈로그 기반 `/api/v1/user/credit/account`, 잔액, 견적, 히스토리 API
 - 프론트 `/pricing`, 마이페이지의 동적 Beta/Pro 카드와 Top-up 카드
 
-### 현재 구현 체크포인트 (2026-07-15)
+### 현재 구현 체크포인트 (2026-07-16)
 
 - [x] local/test 수동 결제 어댑터로 Pro 구매를 재현하는 `payment_transactions` 멱등 기록 추가
 - [x] 구매 승인 후 Pro 구독과 첫 기간 7,000크레딧을 한 번만 활성화
 - [x] `/pricing` CTA가 선택한 상품 코드로 구매 mutation을 호출하고 성공 후 계정 캐시를 갱신
 - [x] 계정·구독·결제 설정 모달 정보구조와 결제내역 1차 구현 계획 확정
+- [x] 인증 사용자용 Pro 결제 거래 목록·상세 API와 `/projects`·데스크톱 설정 모달 구현
+- [x] 수동 테스트 결제와 PG HTTPS 영수증 링크 표시 경계를 unit·PostgreSQL·desktop E2E로 검증
 - [ ] 청구서·환불·해지·Top-up 결제·회원탈퇴 전체 수명주기 연결
 - [ ] 실제 PG 어댑터·웹훅·법적 영수증 연동
 
@@ -136,7 +138,7 @@
 - [ ] 구매 상태를 `CREATED → PAID → ACTIVE` 또는 `FAILED/REVIEW_REQUIRED`로 고정한다.
 - [ ] 해지는 `ACTIVE → CANCEL_SCHEDULED → ENDED`, 재구독은 종료 전 취소 철회 또는 새 구매로 정의한다.
 - [ ] 월간은 1기간, 6개월 상품은 6기간이며 각 기간의 Pro 크레딧 지급 키를 `membershipId + creditPeriod`로 고정한다.
-- [ ] 영수증과 세금계산서를 구분한다. PG가 발행할 수 없는 개발 수동 결제에서는 “테스트 결제내역”만 표시하고 법적 영수증으로 표시하지 않는다.
+- [x] 영수증과 세금계산서를 구분한다. PG가 발행할 수 없는 개발 수동 결제에서는 “테스트 결제내역”만 표시하고 법적 영수증으로 표시하지 않는다.
 - [ ] 회원탈퇴 정책을 고정한다. 활성/해지 예정 구독은 기간 말 해지 또는 환불 처리가 끝나야 탈퇴를 완료하고, 결제·환불 감사 기록은 법적 보존 기간 동안 비식별 보존한다.
 - [ ] Pro 카드의 얼리 액세스·2배 보관·우선 처리를 실제 구현할지, 출시 전 카피에서 제거할지 결정한다. 카피만 남긴 상태로 결제 기능을 완료로 판정하지 않는다.
 
@@ -177,11 +179,17 @@
 이 첫 슬라이스는 Pro 구독 거래 목록·상세, 테스트 결제 구분, PG 영수증 링크 경계, `/projects`, 데스크톱 설정 모달까지 포함한다. Top-up 거래 통합과 해지·환불·탈퇴 mutation은 포함하지 않는다.
 
 - [ ] 결제 시도, 승인, 실패, 환불, 환불 실패를 `PaymentTransaction`과 원장에 남긴다.
-- [ ] `GET /api/v1/billing/transactions`와 `GET /api/v1/billing/transactions/{id}`를 추가한다.
+- [x] `GET /api/v1/user/billing/transactions`와 `GET /api/v1/user/billing/transactions/{id}`를 추가한다.
+- [x] `/projects`는 완료 프로젝트만 표시하고 `/my-page`는 query를 보존해 redirect한다.
+- [x] 설정 모달에서 계정, 구독 및 크레딧, 결제 및 청구를 한 화면으로 제공하고 미구현 mutation은 렌더링하지 않는다.
 - [ ] 화면에는 결제일, 상품, 결제 금액, 상태, 환불 금액, PG 거래 식별자를 표시한다.
 - [ ] 사업자 등록/PG 발행 전에는 법적 세금계산서 다운로드를 제공하지 않고, 사업자 등록 후 PG의 영수증/현금영수증/세금계산서 제공 여부를 연결한다.
 
 **검증:** 최신순 정렬, 사용자 간 조회 차단, 상태별 표시 테스트.
+
+**후속 gate:** 현재 첫 슬라이스는 `1 payment ↔ 1 subscription`과 가변 `Subscription` projection을 사용한다. 월간 갱신·부분 환불·실제 PG 전에 거래별 billing period/refund attempt 연결 또는 immutable snapshot을 추가해 과거 내역이 최신 구독 상태로 바뀌지 않게 한다. 실제 PG adapter는 provider identity와 검증된 receipt host를 ingest 경계에서 확인한 뒤에만 URL을 저장한다.
+
+**인증 cache 후속:** Backend `/users/me`의 opaque UUID를 Frontend `CurrentUser`가 아직 버리고 있다. 계정별 query key는 email 대신 UUID로 전환하고 email은 표시 전용으로 남긴다.
 
 ### Task 5: 구독 취소·재구독
 
