@@ -7,51 +7,10 @@ import {
   getStoredSceneTranscripts,
   storeSceneTranscripts,
 } from '@/lib/storage/sceneTranscriptsStorage'
-import type { SceneTranscriptsResult } from '@/lib/types/domain'
-import type { SceneTranscriptsViewModel, SceneTranscriptItemViewModel } from '@/features/videoAnalysis/types/viewModel'
-
-function formatDurationSec(sec: number): string {
-  const m = Math.floor(sec / 60)
-  const s = Math.round(sec % 60)
-  if (m > 0) return `${m}분 ${s}초`
-  return `${s}초`
-}
-
-function mapToViewModel(data: SceneTranscriptsResult): SceneTranscriptsViewModel {
-  const scenes: SceneTranscriptItemViewModel[] = data.scenes.map((scene) => ({
-    sceneNumber: scene.sceneNumber,
-    sceneRole: scene.sceneRole,
-    timeRangeLabel: scene.timeRange ?? (
-      scene.startTimeSec != null && scene.endTimeSec != null
-        ? `${scene.startTimeSec.toFixed(1)}s – ${scene.endTimeSec.toFixed(1)}s`
-        : ''
-    ),
-    durationLabel: scene.durationSec != null ? formatDurationSec(scene.durationSec) : undefined,
-    displayScript: scene.displayScript || undefined,
-    spokenTranscript: scene.spokenTranscript || undefined,
-    spokenTranscriptInference: scene.spokenTranscriptInference,
-    spokenTranscriptInferenceReason: scene.spokenTranscriptInferenceReason || undefined,
-    spokenTranscriptInaccurate: scene.spokenTranscriptInaccurate,
-    spokenTranscriptInaccurateReason: scene.spokenTranscriptInaccurateReason || undefined,
-    speechRecognitionTranscript: scene.speechRecognitionTranscript || undefined,
-    overlayText: scene.overlayText,
-    visualSummary: scene.visualSummary || undefined,
-    confidence: scene.confidence,
-    notes: scene.notes || undefined,
-  }))
-
-  return {
-    available: data.available,
-    unavailableReason: data.unavailableReason,
-    sceneCountLabel: `${data.sceneCount}개 씬`,
-    totalDurationLabel: formatDurationSec(data.totalDurationSec),
-    language: data.language,
-    scenes,
-  }
-}
+import type { ScriptTracks } from '@/lib/types/domain'
 
 export interface SceneTranscriptsState {
-  viewModel: SceneTranscriptsViewModel | null
+  scriptTracks: ScriptTracks | null
   isLoading: boolean
   isError: boolean
 }
@@ -75,13 +34,13 @@ export function useSceneTranscripts(
     refetchOnWindowFocus: false,
   })
 
-  const viewModel = useMemo(
-    () => (query.data ? mapToViewModel(query.data) : null),
+  const scriptTracks = useMemo(
+    () => query.data?.scriptTracks ?? null,
     [query.data]
   )
 
   return {
-    viewModel,
+    scriptTracks,
     isLoading: query.isLoading && !cached,
     isError: query.isError,
   }

@@ -13,15 +13,6 @@ import type {
 } from '@/lib/types/domain'
 import { normalizeFailureMessage } from '@/lib/utils/failureMessage'
 
-const SCENE_ROLE_LABEL: Record<string, string> = {
-  hook: '훅',
-  problem_setup: '문제 제기',
-  proof_or_demo: '증명/데모',
-  cta: 'CTA',
-  resolution: '해결',
-  outro: '아웃트로',
-}
-
 function hasMeaningfulText(value: string | null | undefined): boolean {
   return Boolean(value?.trim())
 }
@@ -96,8 +87,8 @@ function parseAvgCutLengthFromEvidence(evidence: string[]): number | undefined {
   return undefined
 }
 
-function translateSceneRole(role: string): string {
-  return SCENE_ROLE_LABEL[role] ?? role
+function getSceneTitle(scene: { scene_title?: string; scene_role: string }): string {
+  return scene.scene_title ?? scene.scene_role
 }
 
 const KOREAN_COLOR_HEX_ALIASES: Record<string, string> = {
@@ -207,8 +198,10 @@ function mapStoryStructure(dto: BenchmarkAnalysisResponseDto): StorySegment[] {
 
   return scenes.map((scene) => ({
     timeframe: scene.time_range,
-    title: translateSceneRole(scene.scene_role),
-    description: scene.scene_point ?? scene.visual_summary ?? '',
+    title: getSceneTitle(scene),
+    description: [scene.scene_role, scene.scene_point ?? scene.visual_summary]
+      .filter(Boolean)
+      .join('\n'),
   }))
 }
 
@@ -218,7 +211,7 @@ function mapViralPointCards(dto: BenchmarkAnalysisResponseDto): ViralPointCard[]
   return scenes
     .filter((scene) => scene.why_it_works)
     .map((scene) => ({
-      title: translateSceneRole(scene.scene_role),
+      title: getSceneTitle(scene),
       summary: scene.why_it_works!,
     }))
 }

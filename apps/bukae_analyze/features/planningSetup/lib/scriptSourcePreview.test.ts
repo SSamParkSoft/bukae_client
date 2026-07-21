@@ -1,31 +1,67 @@
 import { describe, expect, it } from 'vitest'
-import type { SceneTranscriptItem } from '@/lib/types/domain'
+import type { ScriptTracks } from '@/lib/types/domain'
 import {
-  getSceneScriptSourcePreviewText,
   getScriptSourceChoiceLabel,
+  getScriptSourcePreview,
 } from './scriptSourcePreview'
 
-const scene: SceneTranscriptItem = {
-  sceneNumber: 1,
-  timeRange: '00:00-00:04',
-  displayScript: '화면 자막입니다.',
-  spokenTranscript: '말로 읽은 나레이션입니다.',
+const scriptTracks: ScriptTracks = {
+  version: 'benchmark_script_tracks.v1',
+  transcriptMode: 'mixed_narration_subtitle',
+  fixedOverlays: [{
+    id: 'overlay-1',
+    type: 'brand',
+    text: '공유 고정자막',
+    firstSeenSec: 0,
+    appearanceStartSecs: [0],
+    sourceUnitIds: ['ocr-1'],
+  }],
+  narrationSegments: [{
+    id: 'narration-1',
+    startTimeSec: 4,
+    endTimeSec: 6,
+    text: '나레이션 고유 내용',
+    sourceUnitIds: ['speech-1'],
+    confidence: 'high',
+  }],
+  screenTextEvents: [{
+    id: 'screen-1',
+    startTimeSec: 1,
+    endTimeSec: 3,
+    text: '자막 고유 내용',
+    sourceUnitIds: ['ocr-2'],
+    confidence: 'high',
+  }],
 }
 
 describe('scriptSourcePreview', () => {
-  it('returns display script for subtitle source', () => {
-    expect(getSceneScriptSourcePreviewText(scene, 'subtitle')).toBe('화면 자막입니다.')
+  it('returns only screen text events and shared overlays for subtitle choice', () => {
+    const preview = getScriptSourcePreview(scriptTracks, 'subtitle')
+
+    expect(preview.segments.map((segment) => segment.text)).toEqual(['자막 고유 내용'])
+    expect(preview.fixedOverlays.map((overlay) => overlay.text)).toEqual(['공유 고정자막'])
   })
 
-  it('returns spoken transcript for narration source', () => {
-    expect(getSceneScriptSourcePreviewText(scene, 'narration')).toBe('말로 읽은 나레이션입니다.')
+  it('returns only narration segments and shared overlays for narration choice', () => {
+    const preview = getScriptSourcePreview(scriptTracks, 'narration')
+
+    expect(preview.segments.map((segment) => segment.text)).toEqual(['나레이션 고유 내용'])
+    expect(preview.fixedOverlays).toHaveLength(1)
   })
 
-  it('trims empty source text to an empty string', () => {
-    expect(getSceneScriptSourcePreviewText({
-      ...scene,
-      spokenTranscript: '   ',
-    }, 'narration')).toBe('')
+  it('keeps selected segments chronological without synthesizing text', () => {
+    const preview = getScriptSourcePreview({
+      ...scriptTracks,
+      narrationSegments: [
+        { ...scriptTracks.narrationSegments[0], startTimeSec: 8 },
+        { ...scriptTracks.narrationSegments[0], id: 'narration-0', startTimeSec: 2, text: '먼저 나오는 문장' },
+      ],
+    }, 'narration')
+
+    expect(preview.segments.map((segment) => segment.text)).toEqual([
+      '먼저 나오는 문장',
+      '나레이션 고유 내용',
+    ])
   })
 
   it('labels source choices for Korean UI', () => {

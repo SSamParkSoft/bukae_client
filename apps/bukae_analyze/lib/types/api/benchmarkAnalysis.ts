@@ -90,6 +90,7 @@ const SceneCaptureSchema = z.object({
 
 const StructureSceneSchema = z.object({
   scene_number: z.number(),
+  scene_title: z.string().optional(),
   scene_role: z.string(),
   time_range: z.string(),
   scene_point: z.string().optional(),

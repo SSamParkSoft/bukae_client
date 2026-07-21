@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react'
 import { Captions, ChevronDown, MicVocal, RotateCcw } from 'lucide-react'
 import type {
   ReferenceTemplateScriptSourceChoice,
-  SceneTranscriptItem,
-  SceneTranscriptsResult,
+  ScriptTracks,
 } from '@/lib/types/domain'
-import { getSceneScriptSourcePreviewText } from '../lib/scriptSourcePreview'
+import { formatScriptTimestamp } from '@/features/analysisPage/ui/ScriptTrackTab'
+import { getScriptSourcePreview } from '../lib/scriptSourcePreview'
 
 type ExpandedSourceChoices = Record<ReferenceTemplateScriptSourceChoice, boolean>
 
@@ -31,44 +31,17 @@ const SCRIPT_SOURCE_OPTIONS = [
 // TODO(reference_mood): 감성으로 만들기 플로우는 장기 보류 상태다.
 // `CreationMode`의 `reference_mood` 값은 추후 재개 가능성을 위해 삭제하지 않는다.
 
-function getOverlayText(scene: SceneTranscriptItem): string[] {
-  return (scene.overlayText ?? [])
-    .map((overlay) => overlay.trim())
-    .filter(Boolean)
-}
-
-function FixedOverlayBadges({ scene }: { scene: SceneTranscriptItem }) {
-  const overlayText = getOverlayText(scene)
-
-  if (overlayText.length === 0) return null
-
-  return (
-    <div className="mb-3 flex min-w-0 flex-wrap items-center gap-1.5">
-      <span className="shrink-0 font-12-md text-white/45">고정자막:</span>
-      {overlayText.map((overlay) => (
-        <span
-          key={overlay}
-          className="max-w-full truncate rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-12-rg text-white/65"
-          title={overlay}
-        >
-          {overlay}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function ScenePreviewList({
+function TrackPreviewList({
   choice,
   sourceLabel,
-  sceneTranscripts,
+  scriptTracks,
   isLoading,
   isError,
   onRetry,
 }: {
   choice: ReferenceTemplateScriptSourceChoice
   sourceLabel: string
-  sceneTranscripts: SceneTranscriptsResult | null
+  scriptTracks: ScriptTracks | null
   isLoading: boolean
   isError: boolean
   onRetry: () => void
@@ -76,7 +49,7 @@ function ScenePreviewList({
   if (isLoading) {
     return (
       <p className="mt-4 font-14-rg text-white/55">
-        씬별 내용을 불러오는 중입니다.
+        스크립트 내용을 불러오는 중입니다.
       </p>
     )
   }
@@ -89,64 +62,74 @@ function ScenePreviewList({
         className="mt-4 inline-flex items-center gap-2 font-14-md text-highlight"
       >
         <RotateCcw size={14} strokeWidth={2} aria-hidden />
-        씬별 내용 다시 불러오기
+        스크립트 다시 불러오기
       </button>
     )
   }
 
-  if (!sceneTranscripts?.available || sceneTranscripts.scenes.length === 0) {
+  if (!scriptTracks) {
     return (
       <p className="mt-4 font-14-rg text-white/55">
-        Step1 분석에서 확인된 씬별 자막 정보가 없습니다.
+        독립 스크립트 데이터를 사용할 수 없어 선택할 수 없습니다.
       </p>
     )
   }
 
+  const preview = getScriptSourcePreview(scriptTracks, choice)
+
   return (
     <div className="mt-4 space-y-3">
-      {sceneTranscripts.scenes.map((scene) => {
-        const previewText = getSceneScriptSourcePreviewText(scene, choice)
+      {preview.fixedOverlays.length > 0 ? (
+        <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+          <p className="mb-2 font-13-md text-white/45">고정자막</p>
+          <div className="flex min-w-0 flex-wrap gap-1.5">
+            {preview.fixedOverlays.map((overlay) => (
+              <span
+                key={overlay.id}
+                className="max-w-full truncate rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-12-rg text-white/65"
+              >
+                {overlay.text}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
-        return (
-          <article
-            key={`${choice}-${scene.sceneNumber}`}
-            className="rounded-lg border border-white/10 bg-black/20 p-4"
-          >
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="font-14-md text-white">Scene {scene.sceneNumber}</p>
-              {scene.timeRange ? (
-                <p className="font-12-rg text-white/45">{scene.timeRange}</p>
-              ) : null}
-            </div>
-            {scene.sceneRole || scene.visualSummary ? (
-              <p className="mb-3 font-13-rg leading-5 text-white/50">
-                {scene.sceneRole ?? scene.visualSummary}
-              </p>
-            ) : null}
-            <FixedOverlayBadges scene={scene} />
-            <p className="font-15-rg leading-6 text-white/80">
-              {previewText || `${sourceLabel} 내용이 확인되지 않았습니다.`}
-            </p>
-          </article>
-        )
-      })}
+      {preview.segments.length > 0 ? preview.segments.map((segment) => (
+        <article
+          key={`${choice}-${segment.id}`}
+          className="rounded-lg border border-white/10 bg-black/20 p-4"
+        >
+          <div className="mb-2 flex items-center gap-3">
+            <time className="font-12-md tabular-nums text-white/45" dateTime={segment.startTimeSec.toString()}>
+              {formatScriptTimestamp(segment.startTimeSec)}
+            </time>
+            <span className="font-13-md text-white/55">{sourceLabel}</span>
+          </div>
+          <p className="font-15-rg leading-6 text-white/80">{segment.text}</p>
+        </article>
+      )) : (
+        <p className="rounded-lg border border-dashed border-white/10 px-4 py-6 font-14-rg text-white/50">
+          {sourceLabel} 내용이 확인되지 않았습니다.
+        </p>
+      )}
     </div>
   )
 }
 
 export function CreationModeSelection({
   selectedSourceChoice,
-  sceneTranscripts,
-  isSceneTranscriptsLoading,
-  isSceneTranscriptsError,
-  onRetrySceneTranscripts,
+  scriptTracks,
+  isScriptTracksLoading,
+  isScriptTracksError,
+  onRetryScriptTracks,
   onSelectScriptSource,
 }: {
   selectedSourceChoice: ReferenceTemplateScriptSourceChoice | null
-  sceneTranscripts: SceneTranscriptsResult | null
-  isSceneTranscriptsLoading: boolean
-  isSceneTranscriptsError: boolean
-  onRetrySceneTranscripts: () => void
+  scriptTracks: ScriptTracks | null
+  isScriptTracksLoading: boolean
+  isScriptTracksError: boolean
+  onRetryScriptTracks: () => void
   onSelectScriptSource: (choice: ReferenceTemplateScriptSourceChoice) => void
 }) {
   const [isHydrated, setIsHydrated] = useState(false)
@@ -154,7 +137,8 @@ export function CreationModeSelection({
     subtitle: false,
     narration: false,
   })
-  const isSubtitleDominant = sceneTranscripts?.transcriptMode === 'subtitle_dominant'
+  const isSubtitleDominant = scriptTracks?.transcriptMode === 'subtitle_dominant'
+  const isUnavailable = !scriptTracks && !isScriptTracksLoading && !isScriptTracksError
 
   useEffect(() => {
     setIsHydrated(true)
@@ -173,7 +157,8 @@ export function CreationModeSelection({
         {SCRIPT_SOURCE_OPTIONS.map((option) => {
           const Icon = option.icon
           const isNarrationDisabled = isSubtitleDominant && option.choice === 'narration'
-          const isSelected = selectedSourceChoice === option.choice && !isNarrationDisabled
+          const isChoiceDisabled = isUnavailable || isNarrationDisabled
+          const isSelected = selectedSourceChoice === option.choice && !isChoiceDisabled
           const isExpanded = expandedChoices[option.choice]
 
           return (
@@ -189,7 +174,7 @@ export function CreationModeSelection({
             >
               <button
                 type="button"
-                disabled={!isHydrated || isNarrationDisabled}
+                disabled={!isHydrated || isChoiceDisabled}
                 onClick={() => {
                   if (isNarrationDisabled) return
                   onSelectScriptSource(option.choice)
@@ -212,7 +197,9 @@ export function CreationModeSelection({
                   ) : null}
                 </div>
                 <p className="mt-3 font-16-rg leading-6 text-white/65">
-                  {isNarrationDisabled
+                  {isUnavailable
+                    ? '독립 스크립트 데이터를 사용할 수 없어 선택할 수 없습니다.'
+                    : isNarrationDisabled
                     ? '이 레퍼런스는 자막 중심 영상이라 나레이션 기반 제작은 사용할 수 없어요.'
                     : option.description}
                 </p>
@@ -239,13 +226,13 @@ export function CreationModeSelection({
               </button>
 
               {isExpanded ? (
-                <ScenePreviewList
+                <TrackPreviewList
                   choice={option.choice}
                   sourceLabel={option.sourceLabel}
-                  sceneTranscripts={sceneTranscripts}
-                  isLoading={isSceneTranscriptsLoading}
-                  isError={isSceneTranscriptsError}
-                  onRetry={onRetrySceneTranscripts}
+                  scriptTracks={scriptTracks}
+                  isLoading={isScriptTracksLoading}
+                  isError={isScriptTracksError}
+                  onRetry={onRetryScriptTracks}
                 />
               ) : null}
             </article>
