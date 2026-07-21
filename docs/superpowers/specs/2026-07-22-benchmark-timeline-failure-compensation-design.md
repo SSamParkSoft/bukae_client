@@ -27,8 +27,9 @@ The missing boundary is not another extraction stage. It is an authoritative tim
 
 ### Responsibilities
 
-- Gemini owns scene meaning, ordering, role, title, explanation, and transcript-unit grouping.
+- Gemini owns scene meaning, ordering, role, title, explanation, and approximate scene starts.
 - The AI worker owns final numeric scene boundaries and structural integrity.
+- The existing scene-script resolver owns transcript-unit assignment and exact-once coverage validation after boundaries are finalized.
 - Spring Backend and Frontend continue consuming the existing scene response shape.
 
 ### Authoritative inputs
@@ -36,23 +37,17 @@ The missing boundary is not another extraction stage. It is an authoritative tim
 The timeline finalizer consumes:
 
 - original source duration;
-- normalized OCR and narration units;
-- transcript unit IDs and their start/end times;
-- pipeline route (`subtitle_dominant` or `mixed_narration_subtitle`);
-- Gemini scene proposals and their owned transcript-unit IDs.
+- Gemini scene proposals and their proposed start times.
 
-Persistent titles, brands, and other global overlays remain available to every relevant scene but do not control scene boundaries.
+Normalized OCR and narration remain Gemini context and are assigned to finalized scenes by the existing resolver. Persistent titles, brands, and other global overlays remain available to every relevant scene but do not control exact-once primary transcript coverage.
 
 ### Boundary algorithm
 
 1. Reject non-finite source duration or transcript-unit times.
-2. Validate that primary transcript units are ordered and that each owned unit belongs to exactly one scene.
-3. Order scene proposals by their first owned primary unit and then by Gemini's proposed start time.
+2. Validate that Gemini's proposed scene starts are finite, inside the source duration, and strictly increasing.
+3. Preserve Gemini's scene order.
 4. Set the first scene start to `0`.
-5. For each adjacent scene pair, choose one shared boundary:
-   - prefer the next scene's proposed start when it lies between the current scene's last owned primary unit and the next scene's first owned primary unit;
-   - otherwise clamp that proposed start into the valid evidence interval;
-   - when neither scene has usable primary evidence, clamp the proposed start between the previous boundary and the following known boundary.
+5. For each adjacent scene pair, use the next scene's proposed start as their one shared boundary.
 6. Set `current.end_time_sec` and `next.start_time_sec` to that same boundary.
 7. Set the final scene end to the exact source duration.
 8. Recompute `duration_sec`, `time_range`, and sequential scene numbers.
@@ -80,8 +75,9 @@ Fatal conditions:
 - a scene has an invalid or empty time range;
 - the finalized timeline does not start at zero or end at source duration;
 - finalized scenes contain a gap or overlap;
-- a required transcript unit is missing, duplicated, or assigned out of order;
-- an owned transcript ID does not exist.
+- a proposed scene start is outside the source duration or not strictly increasing.
+
+After structural validation, the existing scene-script resolver assigns normalized OCR/narration IDs to finalized scenes. Its existing coverage validator treats a required primary unit that is missing, duplicated, unknown, or out of order as a resolver failure.
 
 Quality-only conditions:
 
@@ -89,7 +85,7 @@ Quality-only conditions:
 - scene count differs from the duration-based recommendation;
 - one scene contains unusually dense transcript evidence.
 
-Gemini may receive one repair request for invalid semantic fields or transcript ownership. Repair must not overwrite the finalized numeric scaffold. If fatal ownership or schema errors remain, the analysis fails explicitly rather than returning a fabricated result.
+Gemini may receive one repair request for invalid semantic fields or unusable proposed starts. Every repaired response is finalized again before structural validation. If fatal timeline, resolver ownership, or schema errors remain, the analysis fails explicitly rather than returning a fabricated result.
 
 ## Problem 2: Failed Analysis Leaves Reserved Credit
 
