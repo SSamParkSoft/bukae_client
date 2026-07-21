@@ -320,6 +320,8 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
   'e2e-planning-active': '77777777-7777-4777-8777-777777777777',
   'e2e-planning-setup-active': '77777777-7777-4777-8777-777777777778',
   'e2e-pt1-active': '88888888-8888-4888-8888-888888888888',
+  'e2e-script-tracks-current': '99999999-9999-4999-8999-999999999991',
+  'e2e-script-tracks-legacy': '99999999-9999-4999-8999-999999999992',
 }
 
 type ProjectState = {
@@ -538,6 +540,7 @@ function projectDetail(state: ProjectState) {
 function benchmarkAnalysis(state: ProjectState) {
   const failed = state.analysisStatus === 'FAILED'
   const completed = state.analysisStatus === 'COMPLETED'
+  const hasRoleSceneFixture = state.projectId === 'e2e-script-tracks-current'
 
   return {
     submissionStatus: state.submissionStatus,
@@ -630,22 +633,41 @@ function benchmarkAnalysis(state: ProjectState) {
           },
         },
         structure: {
-          scenes: [
-            {
-              scene_number: 1,
-              scene_role: 'hook',
-              time_range: '0~3초',
-              scene_point: '완성 결과를 먼저 보여주며 기대감을 만듭니다.',
-              why_it_works: '시청자가 볼 이유를 즉시 이해합니다.',
-            },
-            {
-              scene_number: 2,
-              scene_role: 'proof_or_demo',
-              time_range: '3~22초',
-              scene_point: '핵심 과정을 단계별로 보여줍니다.',
-              why_it_works: '실행 가능성을 증명합니다.',
-            },
-          ],
+          scenes: hasRoleSceneFixture
+            ? [
+              {
+                scene_number: 1,
+                scene_title: '첫 결과를 보여주는 장면',
+                scene_role: '시선을 붙잡는 도입 역할',
+                time_range: '0~3초',
+                scene_point: '완성 결과를 먼저 보여주며 기대감을 만듭니다.',
+                why_it_works: '시청자가 볼 이유를 즉시 이해합니다.',
+              },
+              {
+                scene_number: 2,
+                scene_title: '핵심 과정을 증명하는 장면',
+                scene_role: '따라 할 수 있음을 설명하는 전개 역할',
+                time_range: '3~22초',
+                scene_point: '핵심 과정을 단계별로 보여줍니다.',
+                why_it_works: '실행 가능성을 증명합니다.',
+              },
+            ]
+            : [
+              {
+                scene_number: 1,
+                scene_role: 'hook',
+                time_range: '0~3초',
+                scene_point: '완성 결과를 먼저 보여주며 기대감을 만듭니다.',
+                why_it_works: '시청자가 볼 이유를 즉시 이해합니다.',
+              },
+              {
+                scene_number: 2,
+                scene_role: 'proof_or_demo',
+                time_range: '3~22초',
+                scene_point: '핵심 과정을 단계별로 보여줍니다.',
+                why_it_works: '실행 가능성을 증명합니다.',
+              },
+            ],
           targetAudience: '짧은 시간 안에 실행 가능한 방법을 찾는 초보자',
           targetAudienceKeywords: ['초보자', '짧은 시간', '실행 가능'],
           editingDirections: [
@@ -1104,6 +1126,32 @@ class MockApiController {
   @Get('api/v1/projects/:projectId/benchmark-analysis/scene-transcripts')
   getSceneTranscripts(@Param('projectId') projectId: string) {
     const state = getOrCreateProject(projectId)
+    const isLegacyTrackFixture = projectId === 'e2e-script-tracks-legacy'
+    const isCurrentTrackFixture = !isLegacyTrackFixture
+    const scenes = isLegacyTrackFixture
+      ? [{
+        sceneNumber: 1,
+        sceneRole: 'legacy',
+        timeRange: '0~3초',
+        startTimeSec: 0,
+        endTimeSec: 3,
+        durationSec: 3,
+        spokenTranscript: 'legacy scene transcript should not appear',
+        displayScript: 'legacy scene transcript should not appear',
+        transcriptAvailability: 'available',
+      }]
+      : [{
+        sceneNumber: 1,
+        sceneRole: 'legacy scene role kept outside the track contract',
+        timeRange: '0~3초',
+        startTimeSec: 0,
+        endTimeSec: 3,
+        durationSec: 3,
+        spokenTranscript: 'legacy scene text must not be used as a fallback',
+        displayScript: 'legacy scene text must not be used as a fallback',
+        transcriptAvailability: 'available',
+      }]
+
     return {
       projectId: state.projectId,
       benchmarkSubmissionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -1117,31 +1165,39 @@ class MockApiController {
       language: 'ko',
       available: true,
       unavailableReason: null,
-      sceneCount: 2,
+      sceneCount: scenes.length,
       totalDurationSec: 42,
       transcriptMode: 'mixed_narration_subtitle',
-      scenes: [
-        {
-          sceneNumber: 1,
-          sceneRole: 'hook',
-          timeRange: '0~3초',
-          startTimeSec: 0,
-          endTimeSec: 3,
-          durationSec: 3,
-          visualSummary: '완성 결과를 먼저 보여줍니다.',
-          spokenTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
-          spokenTranscriptInference: true,
-          spokenTranscriptInferenceReason: '음성 흐름과 화면 자막 근거를 함께 사용해 나레이션을 추론했어요.',
-          spokenTranscriptInaccurate: true,
-          spokenTranscriptInaccurateReason: 'AI가 부정확한 답변으로 응답했어요.',
-          speechRecognitionTranscript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
-          onScreenText: ['초보자도 바로 따라하는 방법'],
-          overlayText: ['브랜드 고정자막'],
-          displayScript: '이 방식이면 초보자도 바로 따라할 수 있어요.',
-          transcriptAvailability: 'available',
-          confidence: 'high',
-        },
-      ],
+      ...(isCurrentTrackFixture
+        ? {
+          scriptTracksVersion: 'benchmark_script_tracks.v1',
+          fixedOverlays: [{
+            id: 'e2e-fixed-overlay-1',
+            type: 'brand',
+            text: '공유 고정자막 E2E',
+            firstSeenSec: 0,
+            appearanceStartSecs: [0, 9],
+            sourceUnitIds: ['ocr-fixed-1'],
+          }],
+          narrationSegments: [{
+            id: 'e2e-narration-1',
+            startTimeSec: 17,
+            endTimeSec: 20,
+            text: '나레이션 트랙 E2E 고유 문장',
+            sourceUnitIds: ['speech-e2e-1'],
+            confidence: 'high',
+          }],
+          screenTextEvents: [{
+            id: 'e2e-screen-1',
+            startTimeSec: 3,
+            endTimeSec: 6,
+            text: '화면 자막 트랙 E2E 고유 문장',
+            sourceUnitIds: ['ocr-e2e-1'],
+            confidence: 'medium',
+          }],
+        }
+        : {}),
+      scenes,
     }
   }
 
