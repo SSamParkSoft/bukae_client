@@ -1196,7 +1196,7 @@ class MockApiController {
             confidence: 'medium',
           }],
         }
-        : {}),
+        : { scriptTracksVersion: null }),
       scenes,
     }
   }
