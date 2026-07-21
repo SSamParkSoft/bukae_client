@@ -10,3 +10,10 @@ export function invalidateCreditSummary(queryClient: QueryClient): Promise<void>
 export function invalidateCreditAccount(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: CREDIT_ACCOUNT_QUERY_KEY })
 }
+
+export async function invalidateCreditCaches(queryClient: QueryClient): Promise<void> {
+  await Promise.all([
+    invalidateCreditSummary(queryClient),
+    invalidateCreditAccount(queryClient),
+  ])
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createAppError, resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
@@ -9,6 +10,7 @@ import {
   createOperationalTraceId,
 } from '@/lib/monitoring/operationalError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
+import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 import { getProjectPollingState } from '@/lib/services/projects'
 import { isExpectedUserInputFailureMessage } from '@/lib/utils/failureMessage'
 import { POLLING_MAX_DURATION_MS } from '@/lib/utils/pollingThresholds'
@@ -103,6 +105,7 @@ export function useAnalysisResource(
   initialSnapshot?: AnalysisResourceSnapshotState | null,
   initialError?: ResolvedAppError | null
 ): AnalysisResourceState {
+  const queryClient = useQueryClient()
   const initialSnapshotState = useMemo(() => (
     initialSnapshot ?? {
       ...EMPTY_ANALYSIS_RESOURCE_SNAPSHOT,
@@ -124,6 +127,7 @@ export function useAnalysisResource(
   const latestProgressRef = useRef(snapshot.progress)
   const trackedAnalysisCompletionRef = useRef<Set<string>>(new Set())
   const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
+  const reconciledTerminalCreditRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     latestResultRef.current = snapshot.result
@@ -221,6 +225,14 @@ export function useAnalysisResource(
           previousProgress: latestProgressRef.current,
         })
         latestProgressRef.current = nextSnapshot.progress
+
+        if (
+          isAnalysisTerminalFailure(nextSnapshot) &&
+          !reconciledTerminalCreditRef.current.has(projectId)
+        ) {
+          reconciledTerminalCreditRef.current.add(projectId)
+          await invalidateCreditCaches(queryClient)
+        }
 
         setLocalSnapshot(createLocalAnalysisResourceSnapshot(
           projectId,
@@ -368,7 +380,7 @@ export function useAnalysisResource(
       cancelled = true
       if (timeoutId) clearTimeout(timeoutId)
     }
-  }, [initialSnapshot, initialSnapshotState, projectId])
+  }, [initialSnapshot, initialSnapshotState, projectId, queryClient])
 
   return deriveAnalysisResourceState(snapshot)
 }
