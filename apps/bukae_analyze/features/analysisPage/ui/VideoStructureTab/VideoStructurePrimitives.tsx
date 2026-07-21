@@ -33,11 +33,11 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
 
 export function StoryRow({ timeframe, title, description }: StorySegmentViewModel) {
   return (
-    <div className="grid w-full grid-cols-[clamp(120px,8.33vw,150px)_clamp(80px,5.33vw,100px)_minmax(0,1fr)] items-start gap-4 rounded-lg px-6 py-4">
+    <div className="grid w-full grid-cols-[clamp(120px,8.33vw,150px)_clamp(140px,10vw,180px)_minmax(0,1fr)] items-center gap-4 rounded-lg px-6 py-4">
       <span className="min-w-0 whitespace-nowrap rounded-full bg-white/10 px-4 py-2 text-center font-fluid-16-md text-white">
         {timeframe}
       </span>
-      <span className="min-w-0 whitespace-normal break-words font-fluid-20-md text-center text-white/80">
+      <span className="min-w-0 whitespace-normal break-keep font-fluid-20-md text-center text-white/80">
         {title}
       </span>
       <div className="min-w-0">
