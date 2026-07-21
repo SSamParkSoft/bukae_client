@@ -67,6 +67,9 @@ describe('SettingsDialog', () => {
       onLogout: vi.fn(),
     }))
 
+    const settingsBackdrop = screen.getByTestId('settings-dialog-backdrop')
+    expect(settingsBackdrop.parentElement).toBe(document.body)
+    expect(view.container.contains(settingsBackdrop)).toBe(false)
     expect(screen.getByText('계정 패널')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: '구독 및 크레딧' }))
     expect(screen.getByText('구독 크레딧 패널')).toBeTruthy()

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { CurrentUser } from '@/lib/services/auth'
+import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { AccountSettingsPanel } from './AccountSettingsPanel'
 import { AccountWithdrawalDialog } from './AccountWithdrawalDialog'
 import { BillingSettingsPanel } from './BillingSettingsPanel'
@@ -54,30 +55,34 @@ export function SettingsDialog({
 
   return (
     <>
-      <SettingsDialogFrame
-        open={open}
-        onClose={closeSettingsOrWithdrawal}
-        returnFocusRef={returnFocusRef}
-        panels={{
-          account: (
-            <AccountSettingsPanel
-              currentUser={currentUser}
-              isLoggingOut={isLoggingOut}
-              onLogout={onLogout}
-              onOpenWithdrawal={openWithdrawal}
-              withdrawalTriggerRef={withdrawalTriggerRef}
-            />
-          ),
-          'subscription-credit': <SubscriptionCreditSettingsPanel />,
-          billing: <BillingSettingsPanel />,
-        }}
-      />
-      <AccountWithdrawalDialog
-        open={open && withdrawalOpen}
-        onClose={closeWithdrawal}
-        returnFocusRef={withdrawalTriggerRef}
-        onWithdrawn={closeWithdrawal}
-      />
+      <ModalPortal>
+        <SettingsDialogFrame
+          open={open}
+          onClose={closeSettingsOrWithdrawal}
+          returnFocusRef={returnFocusRef}
+          panels={{
+            account: (
+              <AccountSettingsPanel
+                currentUser={currentUser}
+                isLoggingOut={isLoggingOut}
+                onLogout={onLogout}
+                onOpenWithdrawal={openWithdrawal}
+                withdrawalTriggerRef={withdrawalTriggerRef}
+              />
+            ),
+            'subscription-credit': <SubscriptionCreditSettingsPanel />,
+            billing: <BillingSettingsPanel />,
+          }}
+        />
+      </ModalPortal>
+      <ModalPortal>
+        <AccountWithdrawalDialog
+          open={open && withdrawalOpen}
+          onClose={closeWithdrawal}
+          returnFocusRef={withdrawalTriggerRef}
+          onWithdrawn={closeWithdrawal}
+        />
+      </ModalPortal>
     </>
   )
 }
