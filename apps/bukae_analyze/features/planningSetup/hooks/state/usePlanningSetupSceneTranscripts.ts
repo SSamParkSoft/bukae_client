@@ -7,11 +7,10 @@ import {
   getStoredSceneTranscripts,
   storeSceneTranscripts,
 } from '@/lib/storage/sceneTranscriptsStorage'
-import type { SceneTranscriptsResult, ScriptTracks } from '@/lib/types/domain'
+import type { SceneTranscriptsResult } from '@/lib/types/domain'
 
 export interface PlanningSetupSceneTranscriptsState {
   sceneTranscripts: SceneTranscriptsResult | null
-  scriptTracks: ScriptTracks | null
   isLoading: boolean
   isError: boolean
   refetch: () => void
@@ -36,7 +35,6 @@ export function usePlanningSetupSceneTranscripts(
 
   return {
     sceneTranscripts: query.data ?? null,
-    scriptTracks: query.data?.scriptTracks ?? null,
     isLoading: query.isLoading && !cached,
     isError: query.isError,
     refetch: () => {

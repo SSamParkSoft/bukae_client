@@ -1,14 +1,7 @@
 import type {
-  FixedOverlay,
   ReferenceTemplateScriptSourceChoice,
-  ScriptTrackSegment,
-  ScriptTracks,
+  SceneTranscriptItem,
 } from '@/lib/types/domain'
-
-export interface ScriptSourcePreview {
-  segments: ScriptTrackSegment[]
-  fixedOverlays: FixedOverlay[]
-}
 
 export function getScriptSourceChoiceLabel(
   choice: ReferenceTemplateScriptSourceChoice
@@ -16,18 +9,13 @@ export function getScriptSourceChoiceLabel(
   return choice === 'subtitle' ? '자막' : '나레이션'
 }
 
-export function getScriptSourcePreview(
-  scriptTracks: ScriptTracks,
+export function getSceneScriptSourcePreviewText(
+  scene: SceneTranscriptItem,
   choice: ReferenceTemplateScriptSourceChoice
-): ScriptSourcePreview {
-  const segments = choice === 'subtitle'
-    ? scriptTracks.screenTextEvents
-    : scriptTracks.narrationSegments
+): string {
+  const value = choice === 'subtitle'
+    ? scene.displayScript
+    : scene.spokenTranscript
 
-  return {
-    segments: [...segments].sort((left, right) => (
-      left.startTimeSec - right.startTimeSec || left.id.localeCompare(right.id)
-    )),
-    fixedOverlays: scriptTracks.fixedOverlays,
-  }
+  return value?.trim() ?? ''
 }

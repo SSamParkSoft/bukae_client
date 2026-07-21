@@ -1,23 +1,5 @@
 import { z } from 'zod'
 
-const FixedOverlaySchema = z.object({
-  id: z.string(),
-  type: z.string(),
-  text: z.string(),
-  firstSeenSec: z.number(),
-  appearanceStartSecs: z.array(z.number()),
-  sourceUnitIds: z.array(z.string()),
-})
-
-const ScriptTrackSegmentSchema = z.object({
-  id: z.string(),
-  startTimeSec: z.number(),
-  endTimeSec: z.number(),
-  text: z.string(),
-  sourceUnitIds: z.array(z.string()),
-  confidence: z.string(),
-})
-
 const SceneTranscriptItemSchema = z.object({
   sceneNumber: z.number(),
   sceneRole: z.string().optional(),
@@ -64,10 +46,6 @@ export const SceneTranscriptsResponseSchema = z.object({
   sceneCount: z.number().optional(),
   totalDurationSec: z.number().optional(),
   transcriptMode: z.enum(['subtitle_dominant', 'mixed_narration_subtitle']).nullable().optional(),
-  scriptTracksVersion: z.string().nullable().optional(),
-  fixedOverlays: z.array(FixedOverlaySchema).optional(),
-  narrationSegments: z.array(ScriptTrackSegmentSchema).optional(),
-  screenTextEvents: z.array(ScriptTrackSegmentSchema).optional(),
   scenes: z.array(SceneTranscriptItemSchema).optional(),
 })
 

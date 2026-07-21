@@ -79,7 +79,8 @@ export function AnalysisPageContent() {
             {activeTab === 'transcript' && (
               transcripts.isLoading ? <SceneTranscriptTabLoading /> :
               transcripts.isError ? <SceneTranscriptTabError /> :
-              <SceneTranscriptTab data={transcripts.scriptTracks} />
+              transcripts.viewModel ? <SceneTranscriptTab data={transcripts.viewModel} /> :
+              null
             )}
           </div>
         </div>

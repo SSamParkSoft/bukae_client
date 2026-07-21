@@ -53,14 +53,14 @@ export function PlanningSetupPageClient({
 
       <CreationModeSelection
         selectedSourceChoice={selectedSourceChoice}
-        scriptTracks={sceneTranscriptState.scriptTracks}
-        isScriptTracksLoading={sceneTranscriptState.isLoading}
-        isScriptTracksError={sceneTranscriptState.isError}
-        onRetryScriptTracks={sceneTranscriptState.refetch}
+        sceneTranscripts={sceneTranscriptState.sceneTranscripts}
+        isSceneTranscriptsLoading={sceneTranscriptState.isLoading}
+        isSceneTranscriptsError={sceneTranscriptState.isError}
+        onRetrySceneTranscripts={sceneTranscriptState.refetch}
         onSelectScriptSource={(choice) => {
           if (
             choice === 'narration' &&
-            sceneTranscriptState.scriptTracks?.transcriptMode === 'subtitle_dominant'
+            sceneTranscriptState.sceneTranscripts?.transcriptMode === 'subtitle_dominant'
           ) {
             return
           }
