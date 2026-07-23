@@ -23,6 +23,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     currentPeriodLabel: null,
     subscriptionAction: null,
     topUpAction: null,
+    topUpEnabled: false,
     topUpAvailabilityLabel: 'Pro 전용',
     products: {
       monthly: {

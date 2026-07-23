@@ -5,12 +5,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CreditAccountViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 
-const { useCreditAccount, usePurchaseSubscription } = vi.hoisted(() => ({
+const { useCreditAccount, useTossCheckout } = vi.hoisted(() => ({
   useCreditAccount: vi.fn(),
-  usePurchaseSubscription: vi.fn(),
+  useTossCheckout: vi.fn(),
 }))
 vi.mock('@/features/creditAccount/hooks/state/useCreditAccount', () => ({ useCreditAccount }))
-vi.mock('@/features/billing/hooks/usePurchaseSubscription', () => ({ usePurchaseSubscription }))
+vi.mock('@/features/billing/hooks/useTossCheckout', () => ({ useTossCheckout }))
 
 import { PricingPage } from './PricingPage'
 
@@ -27,6 +27,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     currentPeriodLabel: null,
     subscriptionAction: { href: '/pricing', label: 'Pro 구독하기' },
     topUpAction: null,
+    topUpEnabled: false,
     topUpAvailabilityLabel: 'Pro 전용',
     products: {
       monthly: {
@@ -72,7 +73,7 @@ function purchaseMutation(overrides: Record<string, unknown> = {}) {
 describe('PricingPage', () => {
   it('Beta와 Pro 카드에 반년 가격을 기본 표시하고 월간 가격으로 전환한다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel()))
-    usePurchaseSubscription.mockReturnValue(purchaseMutation())
+    useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect(screen.getByText('Beta')).toBeTruthy()
@@ -104,7 +105,7 @@ describe('PricingPage', () => {
 
   it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({ purchaseEnabled: false })))
-    usePurchaseSubscription.mockReturnValue(purchaseMutation())
+    useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     const purchaseButton = screen.getByRole('button', { name: '결제 준비 중' }) as HTMLButtonElement
@@ -119,7 +120,7 @@ describe('PricingPage', () => {
       topUpAction: null,
       topUpAvailabilityLabel: '충전 준비 중',
     })))
-    usePurchaseSubscription.mockReturnValue(purchaseMutation())
+    useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
@@ -134,7 +135,7 @@ describe('PricingPage', () => {
       planLabel: 'pro',
       topUpAvailabilityLabel: '충전 준비 중',
     })))
-    usePurchaseSubscription.mockReturnValue(purchaseMutation())
+    useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect((screen.getByRole('button', { name: '확인 중' }) as HTMLButtonElement).disabled).toBe(true)
@@ -144,7 +145,7 @@ describe('PricingPage', () => {
   it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {
     const refetch = vi.fn()
     useCreditAccount.mockReturnValue(queryState(null, { isError: true, refetch }))
-    usePurchaseSubscription.mockReturnValue(purchaseMutation())
+    useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
     expect(screen.getByText('요금제 정보를 불러오지 못했습니다.')).toBeTruthy()
@@ -155,11 +156,54 @@ describe('PricingPage', () => {
   it('활성화된 Pro CTA는 선택한 결제 기간의 상품 코드로 구매 mutation을 호출한다', () => {
     const mutation = purchaseMutation()
     useCreditAccount.mockReturnValue(queryState(viewModel()))
-    usePurchaseSubscription.mockReturnValue(mutation)
+    useTossCheckout.mockReturnValue(mutation)
     render(createElement(PricingPage))
 
     fireEvent.click(screen.getByRole('button', { name: 'Pro 구독하기' }))
 
     expect(mutation.mutate).toHaveBeenCalledWith('PRO_SIX_MONTH')
+  })
+
+  it('monthly selection sends the monthly product code', () => {
+    const mutation = purchaseMutation()
+    useCreditAccount.mockReturnValue(queryState(viewModel()))
+    useTossCheckout.mockReturnValue(mutation)
+    render(createElement(PricingPage))
+
+    fireEvent.click(screen.getByRole('radio', { name: /매월/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pro 구독하기' }))
+
+    expect(mutation.mutate).toHaveBeenCalledWith('PRO_MONTHLY')
+  })
+
+  it('active Pro can start a top-up using the one-time product code', () => {
+    const mutation = purchaseMutation()
+    useCreditAccount.mockReturnValue(queryState(viewModel({
+      accountState: 'PRO_ACTIVE',
+      planLabel: 'pro',
+      topUpEnabled: true,
+      topUpAvailabilityLabel: '충전 준비 중',
+    })))
+    useTossCheckout.mockReturnValue(mutation)
+    render(createElement(PricingPage))
+
+    fireEvent.click(screen.getByRole('button', { name: '크레딧 충전하기' }))
+
+    expect(mutation.mutate).toHaveBeenCalledWith('TOP_UP_7000')
+  })
+
+  it('disables both checkout actions while a checkout is pending', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel({
+      accountState: 'PRO_ACTIVE',
+      planLabel: 'pro',
+      topUpEnabled: true,
+    })))
+    useTossCheckout.mockReturnValue(purchaseMutation({ isPending: true }))
+    render(createElement(PricingPage))
+
+    const pendingButtons = screen.getAllByRole('button', { name: '결제 처리 중' })
+    expect(pendingButtons).toHaveLength(1)
+    expect((pendingButtons[0] as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

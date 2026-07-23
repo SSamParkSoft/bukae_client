@@ -102,7 +102,24 @@ describe('createCreditAccountViewModel', () => {
       },
     }))
 
+    expect(eligible.topUpEnabled).toBe(true)
     expect(eligible.topUpAction).toBeNull()
+  })
+
+  it('keeps top-up disabled when the purchase feature flag is off', () => {
+    const accountWithFeatureOff = account({
+      planName: 'pro',
+      purchaseEnabled: false,
+      topUpEligibility: { eligible: true, reason: 'ELIGIBLE' },
+      currentSubscription: {
+        subscriptionId: 'sub', productCode: 'PRO_MONTHLY', status: 'ACTIVE', termMonths: 1,
+        serviceStartAt: '2026-07-14T12:00:00', serviceEndAt: '2026-08-14T12:00:00',
+        currentPeriod: null, cancellationScheduled: false,
+        cancellationRequestedAt: null, cancellationEffectiveAt: null,
+      },
+    })
+
+    expect(createCreditAccountViewModel(accountWithFeatureOff).topUpEnabled).toBe(false)
   })
 
   it('maps only available bucket balances and expiry without timezone conversion', () => {

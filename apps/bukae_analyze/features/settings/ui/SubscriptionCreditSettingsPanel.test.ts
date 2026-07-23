@@ -23,6 +23,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     currentPeriodLabel: '1회차 · 2026.07.14 ~ 2026.08.14',
     subscriptionAction: null,
     topUpAction: null,
+    topUpEnabled: false,
     topUpAvailabilityLabel: '충전 준비 중',
     products: {
       monthly: {

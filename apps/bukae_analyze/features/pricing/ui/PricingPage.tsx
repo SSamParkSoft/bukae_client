@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
-import { usePurchaseSubscription } from '@/features/billing/hooks/usePurchaseSubscription'
+import { useTossCheckout } from '@/features/billing/hooks/useTossCheckout'
 import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 import { TopUpCard } from '@/features/creditAccount/ui/TopUpCard'
 import { PricingPlanCard } from './PricingPlanCard'
@@ -35,7 +35,7 @@ function PricingPageSkeleton() {
 
 export function PricingPage() {
   const accountQuery = useCreditAccount()
-  const purchaseMutation = usePurchaseSubscription()
+  const checkoutMutation = useTossCheckout()
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('sixMonth')
   const account = accountQuery.viewModel
   const isCurrentPro = account?.accountState === 'PRO_ACTIVE'
@@ -44,19 +44,24 @@ export function PricingPage() {
     ? '이용 중'
     : account?.accountState === 'PRO_RESTRICTED'
       ? '확인 중'
-      : purchaseMutation.isPending
+      : checkoutMutation.isPending
         ? '결제 처리 중'
         : account?.purchaseEnabled
           ? 'Pro 구독하기'
           : '결제 준비 중'
 
   function purchasePro() {
-    if (!account || isCurrentPro || !account.purchaseEnabled || purchaseMutation.isPending) return
-    purchaseMutation.mutate(
+    if (!account || isCurrentPro || !account.purchaseEnabled || checkoutMutation.isPending) return
+    checkoutMutation.mutate(
       billingPeriod === 'sixMonth'
         ? account.products.sixMonth.productCode
         : account.products.monthly.productCode,
     )
+  }
+
+  function purchaseTopUp() {
+    if (!account?.topUpEnabled || checkoutMutation.isPending) return
+    checkoutMutation.mutate('TOP_UP_7000')
   }
 
   return (
@@ -140,13 +145,13 @@ export function PricingPage() {
                   disabled: isCurrentPro
                     || account.accountState === 'PRO_RESTRICTED'
                     || !account.purchaseEnabled
-                    || purchaseMutation.isPending,
+                    || checkoutMutation.isPending,
                   onClick: purchasePro,
                 }}
               />
             </div>
 
-            {purchaseMutation.isError ? (
+            {checkoutMutation.isError ? (
               <p role="alert" className="font-13-md text-red-100">
                 결제 처리에 실패했어요. 잠시 후 다시 시도해 주세요.
               </p>
@@ -156,6 +161,9 @@ export function PricingPage() {
               priceLabel={account.topUp.priceLabel}
               creditLabel={account.topUp.creditLabel}
               availabilityLabel={account.topUpAvailabilityLabel}
+              enabled={account.topUpEnabled}
+              isPending={checkoutMutation.isPending}
+              onPurchase={purchaseTopUp}
             />
           </div>
         ) : null}

@@ -41,6 +41,7 @@ export interface CreditAccountViewModel {
   currentPeriodLabel: string | null
   subscriptionAction: AccountActionViewModel | null
   topUpAction: AccountActionViewModel | null
+  topUpEnabled: boolean
   topUpAvailabilityLabel: 'Pro 전용' | '충전 준비 중'
   products: {
     monthly: ProductViewModel
@@ -133,6 +134,9 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
   const discountRate = monthlyPriceForSixMonthTerm > 0
     ? Math.round((1 - account.catalog.proSixMonth.priceKrw / monthlyPriceForSixMonthTerm) * 100)
     : 0
+  const topUpEnabled = (
+    state === 'PRO_ACTIVE' || state === 'PRO_CANCEL_SCHEDULED'
+  ) && account.purchaseEnabled && account.topUpEligibility.eligible
   return {
     accountState: state,
     planLabel: account.planName,
@@ -155,6 +159,7 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
       ? { href: '/pricing', label: 'Pro 구독하기' }
       : null,
     topUpAction: null,
+    topUpEnabled,
     topUpAvailabilityLabel: account.planName === 'pro' ? '충전 준비 중' : 'Pro 전용',
     products: {
       monthly: productViewModel(account.catalog.proMonthly),
