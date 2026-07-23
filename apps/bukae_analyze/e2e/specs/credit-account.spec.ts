@@ -136,7 +136,7 @@ test('projects and settings stay within a 1024px desktop viewport', async ({ pag
   expect(runtimeErrors).toEqual([])
 })
 
-test('projects footer stays at the viewport bottom while history is loading without becoming fixed', async ({ page }) => {
+test('projects footer stays below the viewport while history is loading and appears after main scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 })
   await page.route('**/api/v1/projects/history**', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1_500))
@@ -150,8 +150,11 @@ test('projects footer stays at the viewport bottom while history is loading with
   const footerBox = await footer.boundingBox()
   if (!footerBox) throw new Error('프로젝트 푸터의 bounding box를 확인할 수 없습니다.')
 
-  expect(Math.abs(footerBox.y + footerBox.height - 900)).toBeLessThanOrEqual(2)
+  expect(footerBox.y).toBeGreaterThanOrEqual(900)
   expect(await footer.evaluate((element) => getComputedStyle(element).position)).toBe('relative')
+
+  await page.locator('main').evaluate((element) => element.scrollTo(0, element.scrollHeight))
+  await expect(footer).toBeInViewport()
 })
 
 test('projects footer follows long content instead of following the viewport', async ({ page }) => {
