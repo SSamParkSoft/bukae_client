@@ -46,9 +46,7 @@ export function PricingPage() {
       ? '확인 중'
       : checkoutMutation.isPending
         ? '결제 처리 중'
-        : account?.purchaseEnabled
-          ? 'Pro 구독하기'
-          : '결제 준비 중'
+        : 'Pro 구독하기'
 
   function purchasePro() {
     if (!account || isCurrentPro || !account.purchaseEnabled || checkoutMutation.isPending) return
@@ -147,6 +145,7 @@ export function PricingPage() {
                     || !account.purchaseEnabled
                     || checkoutMutation.isPending,
                   onClick: purchasePro,
+                  helperText: !account.purchaseEnabled ? '결제 기능 연동 중' : undefined,
                 }}
               />
             </div>

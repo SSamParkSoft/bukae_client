@@ -103,13 +103,14 @@ describe('PricingPage', () => {
     expect(screen.getByText('13,800원 / 월')).toBeTruthy()
   })
 
-  it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {
+  it('결제 기능 연동 중에는 Pro 구독하기 CTA가 disabled이고 안내 문구를 표시한다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({ purchaseEnabled: false })))
     useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
-    const purchaseButton = screen.getByRole('button', { name: '결제 준비 중' }) as HTMLButtonElement
+    const purchaseButton = screen.getByRole('button', { name: 'Pro 구독하기' }) as HTMLButtonElement
     expect(purchaseButton.disabled).toBe(true)
+    expect(screen.getByText('결제 기능 연동 중')).toBeTruthy()
   })
 
   it('활성 Pro 계정은 Pro 카드를 이용 중으로 표시하고 충전 안내를 반복하지 않는다', () => {
