@@ -104,7 +104,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <head>
-        {process.env.NODE_ENV === 'development' ? (
+        {process.env.NODE_ENV === 'development' && !process.env.E2E_ANALYZE_PORT ? (
           <Script
             src="//unpkg.com/react-grab/dist/index.global.js"
             crossOrigin="anonymous"
