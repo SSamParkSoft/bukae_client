@@ -112,7 +112,7 @@ export function PricingPage() {
                 price="0원 / 월"
                 description={account.subscriptionDescription}
                 features={[
-                  '기본 3,000 크레딧 제공',
+                  '기본 1,000 크레딧 제공',
                   '계정당 1회 지급',
                   '크레딧 소진 전까지 핵심 기능 이용',
                 ]}

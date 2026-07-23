@@ -82,7 +82,7 @@ describe('PricingPage', () => {
     expect(screen.queryByText(/현재 결제 기능을 준비하고 있어요/)).toBeNull()
     expect(screen.queryByText('현재 플랜: Beta')).toBeNull()
     expect(screen.getByText('0원 / 월')).toBeTruthy()
-    expect(screen.getByText('기본 3,000 크레딧 제공')).toBeTruthy()
+    expect(screen.getByText('기본 1,000 크레딧 제공')).toBeTruthy()
     expect(screen.getByText('계정당 1회 지급')).toBeTruthy()
     expect(screen.getByText('크레딧 소진 전까지 핵심 기능 이용')).toBeTruthy()
     expect(screen.getByText('매월 7,000 크레딧 지급')).toBeTruthy()
