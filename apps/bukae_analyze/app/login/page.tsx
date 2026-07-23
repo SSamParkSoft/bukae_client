@@ -28,7 +28,7 @@ export default async function LoginPage() {
 
   return (
     <LoginPageTransition>
-      <div className="flex flex-1 items-center justify-center">
+      <div className="flex min-h-dvh flex-1 items-center justify-center">
         <div className="flex flex-col items-center gap-[120px]">
           {/* 로고 + 태그라인 */}
           <div className="flex flex-col items-center gap-4">
