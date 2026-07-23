@@ -145,7 +145,11 @@ export function PricingPage() {
                     || !account.purchaseEnabled
                     || checkoutMutation.isPending,
                   onClick: purchasePro,
-                  helperText: !account.purchaseEnabled ? '결제 기능 연동 중' : undefined,
+                  helperText: !account.purchaseEnabled
+                    && !isCurrentPro
+                    && account.accountState !== 'PRO_RESTRICTED'
+                    ? '결제 기능 연동 중'
+                    : undefined,
                 }}
               />
             </div>

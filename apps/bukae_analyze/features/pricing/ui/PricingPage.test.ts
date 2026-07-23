@@ -117,6 +117,7 @@ describe('PricingPage', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'PRO_ACTIVE',
       planLabel: 'pro',
+      purchaseEnabled: false,
       subscriptionTitle: 'Pro 월간',
       topUpAction: null,
       topUpAvailabilityLabel: '충전 준비 중',
@@ -128,12 +129,14 @@ describe('PricingPage', () => {
     expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByText('Pro 구독 후 충전할 수 있어요.')).toBeNull()
     expect(screen.getByText('충전 준비 중')).toBeTruthy()
+    expect(screen.queryByText('결제 기능 연동 중')).toBeNull()
   })
 
   it('restricted Pro account keeps the purchase action read-only', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'PRO_RESTRICTED',
       planLabel: 'pro',
+      purchaseEnabled: false,
       topUpAvailabilityLabel: '충전 준비 중',
     })))
     useTossCheckout.mockReturnValue(purchaseMutation())
@@ -141,6 +144,7 @@ describe('PricingPage', () => {
 
     expect((screen.getByRole('button', { name: '확인 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByText('결제 기능 연동 중')).toBeNull()
   })
 
   it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {
