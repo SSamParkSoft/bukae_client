@@ -4,6 +4,10 @@ import type {
   BillingTransactionDetailDto,
   BillingTransactionPageDto,
   BillingTransactionSummaryDto,
+  BillingPaymentMethodDeleteResponseDto,
+  BillingRefundDto,
+  BillingRefundQuoteDto,
+  BillingSubscriptionDto,
   SubscriptionPurchaseResponseDto,
 } from '@/lib/types/api/billing'
 import type {
@@ -12,6 +16,10 @@ import type {
   BillingTransactionDetail,
   BillingTransactionPage,
   BillingTransactionSummary,
+  BillingPaymentMethodDeletionResult,
+  BillingRefund,
+  BillingRefundQuote,
+  BillingSubscription,
   SubscriptionPurchaseResult,
 } from '@/lib/types/domain/billing'
 import type { ProductCode } from '@/lib/types/domain/credit'
@@ -24,6 +32,28 @@ const PRODUCT_LABELS: Record<ProductCode, string> = {
 export function mapSubscriptionPurchase(
   dto: SubscriptionPurchaseResponseDto,
 ): SubscriptionPurchaseResult {
+  return { ...dto }
+}
+
+export function mapBillingRefund(dto: BillingRefundDto): BillingRefund {
+  return { ...dto }
+}
+
+export function mapBillingRefundQuote(dto: BillingRefundQuoteDto): BillingRefundQuote {
+  return { ...dto }
+}
+
+export function mapBillingSubscription(dto: BillingSubscriptionDto): BillingSubscription {
+  return {
+    ...dto,
+    paymentMethod: dto.paymentMethod ? { ...dto.paymentMethod } : null,
+    refund: mapBillingRefund(dto.refund),
+  }
+}
+
+export function mapBillingPaymentMethodDeletion(
+  dto: BillingPaymentMethodDeleteResponseDto,
+): BillingPaymentMethodDeletionResult {
   return { ...dto }
 }
 

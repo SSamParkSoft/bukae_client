@@ -11,6 +11,9 @@ interface SubscriptionCardProps {
   currentPeriodLabel: string | null
   action: AccountActionViewModel | null
   topUpAction: AccountActionViewModel | null
+  nextBillingLabel?: string | null
+  paymentMethodLabel?: string | null
+  statusLabel?: string
 }
 
 export function SubscriptionCard({
@@ -20,8 +23,11 @@ export function SubscriptionCard({
   currentPeriodLabel,
   action,
   topUpAction,
+  nextBillingLabel = null,
+  paymentMethodLabel = null,
+  statusLabel,
 }: SubscriptionCardProps) {
-  const statusLabel = state === 'PRO_CANCEL_SCHEDULED'
+  const fallbackStatusLabel = state === 'PRO_CANCEL_SCHEDULED'
     ? '해지 예약'
     : state === 'PRO_ACTIVE'
       ? '이용 중'
@@ -37,13 +43,19 @@ export function SubscriptionCard({
           <h3 className="mt-2 font-20-md text-white">{title}</h3>
         </div>
         <span className="rounded-full border border-highlight/30 bg-highlight/10 px-3 py-1 font-12-md text-highlight">
-          {statusLabel}
+          {statusLabel ?? fallbackStatusLabel}
         </span>
       </div>
 
       <p className="mt-4 font-14-rg leading-6 text-white/65">{description}</p>
       {currentPeriodLabel ? (
         <p className="mt-2 font-13-md text-white/45">{currentPeriodLabel}</p>
+      ) : null}
+      {nextBillingLabel ? (
+        <p className="mt-2 font-13-md text-white/45">{nextBillingLabel}</p>
+      ) : null}
+      {paymentMethodLabel ? (
+        <p className="mt-2 font-13-md text-white/45">{paymentMethodLabel}</p>
       ) : null}
 
       {action ? (

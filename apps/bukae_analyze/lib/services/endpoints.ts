@@ -33,6 +33,17 @@ export const API_ENDPOINTS = {
     transactions: `${BASE}/user/billing/transactions`,
     transaction: (paymentTransactionId: string) =>
       `${BASE}/user/billing/transactions/${paymentTransactionId}`,
+    subscription: `${BASE}/user/billing/subscription`,
+    cancelSubscription: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/cancel`,
+    resumeSubscription: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/resume`,
+    refundSubscription: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/refund`,
+    refundQuote: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/refund-quote`,
+    paymentMethod: (paymentMethodId: string) =>
+      `${BASE}/user/billing/payment-methods/${paymentMethodId}`,
   },
   projects: {
     list:   `${BASE}/projects`,

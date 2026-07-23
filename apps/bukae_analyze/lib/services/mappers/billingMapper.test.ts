@@ -4,6 +4,8 @@ import {
   mapBillingCheckoutStatus,
   mapBillingTransactionDetail,
   mapBillingTransactionPage,
+  mapBillingSubscription,
+  mapBillingRefundQuote,
 } from './billingMapper'
 
 const manualDetailDto = {
@@ -26,6 +28,34 @@ const manualDetailDto = {
 }
 
 describe('billingMapper', () => {
+  it('maps a refund quote without deriving eligibility on the client', () => {
+    expect(mapBillingRefundQuote({ eligible: false, amountKrw: 0, reason: '이미 환불됨' })).toEqual({
+      eligible: false,
+      amountKrw: 0,
+      reason: '이미 환불됨',
+    })
+  })
+
+  it('maps the subscription management snapshot without losing null payment methods', () => {
+    expect(mapBillingSubscription({
+      subscriptionId: '11111111-1111-4111-8111-111111111111',
+      productCode: 'PRO_SIX_MONTH',
+      status: 'CANCEL_SCHEDULED',
+      serviceEndAt: '2026-08-14T12:30:00',
+      nextBillingAt: null,
+      cancellationScheduled: true,
+      cancellationRequestedAt: '2026-07-23T12:30:00',
+      cancellationEffectiveAt: '2026-08-14T12:30:00',
+      paymentMethod: null,
+      refund: { amountKrw: 0, status: 'NONE', reviewReason: null },
+      reRegistrationRequired: false,
+    })).toMatchObject({
+      status: 'CANCEL_SCHEDULED',
+      paymentMethod: null,
+      refund: { status: 'NONE' },
+    })
+  })
+
   it('maps a Toss checkout session without changing provider fields', () => {
     const mapped = mapBillingCheckoutSession({
       checkoutSessionId: '11111111-1111-4111-8111-111111111111',

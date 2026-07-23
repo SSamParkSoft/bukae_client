@@ -4,6 +4,13 @@ import {
   confirmBillingPayment,
   createBillingCheckoutSession,
   getBillingCheckoutSession,
+  getBillingSubscription,
+  cancelBillingSubscription,
+  resumeBillingSubscription,
+  requestBillingRefund,
+  getBillingRefundStatus,
+  getBillingRefundQuote,
+  removeBillingPaymentMethod,
   getBillingTransaction,
   getBillingTransactions,
   purchaseSubscription,
@@ -173,5 +180,84 @@ describe('billing service', () => {
     )
     expect(result.productLabel).toBe('Pro 6개월')
     expect(result.receiptUrl).toBeNull()
+  })
+
+  it('treats a 204 current-subscription response as an empty subscription without reading JSON', async () => {
+    const response = new Response(null, { status: 204 })
+    const json = vi.spyOn(response, 'json')
+    apiFetch.mockResolvedValueOnce(response)
+
+    await expect(getBillingSubscription()).resolves.toBeNull()
+    expect(json).not.toHaveBeenCalled()
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/user/billing/subscription')
+  })
+
+  it('uses the management endpoints and maps the subscription snapshot', async () => {
+    const snapshot = {
+      subscriptionId: '22222222-2222-4222-8222-222222222222',
+      productCode: 'PRO_MONTHLY',
+      status: 'ACTIVE',
+      serviceEndAt: '2026-08-14T12:30:00',
+      nextBillingAt: '2026-08-14T12:30:00',
+      cancellationScheduled: false,
+      cancellationRequestedAt: null,
+      cancellationEffectiveAt: null,
+      paymentMethod: null,
+      refund: { amountKrw: 0, status: 'NONE', reviewReason: null },
+      reRegistrationRequired: false,
+    }
+    apiFetch.mockImplementation(() => new Response(JSON.stringify(snapshot), { status: 200 }))
+
+    await cancelBillingSubscription(snapshot.subscriptionId)
+    await resumeBillingSubscription(snapshot.subscriptionId)
+    await requestBillingRefund(snapshot.subscriptionId, 6_900)
+    await getBillingRefundStatus(snapshot.subscriptionId)
+
+    expect(apiFetch.mock.calls.slice(0, 4)).toEqual([
+      ['/api/v1/user/billing/subscriptions/22222222-2222-4222-8222-222222222222/cancel', { method: 'POST' }],
+      ['/api/v1/user/billing/subscriptions/22222222-2222-4222-8222-222222222222/resume', { method: 'POST' }],
+      ['/api/v1/user/billing/subscriptions/22222222-2222-4222-8222-222222222222/refund', {
+        method: 'POST',
+        body: JSON.stringify({ expectedAmountKrw: 6_900 }),
+      }],
+      ['/api/v1/user/billing/subscriptions/22222222-2222-4222-8222-222222222222/refund'],
+    ])
+  })
+
+  it('removes a payment method with the backend response contract', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      paymentMethodId: '33333333-3333-4333-8333-333333333333',
+      status: 'DELETED',
+      reRegistrationRequired: true,
+      reviewReason: null,
+    }), { status: 200 }))
+
+    await expect(removeBillingPaymentMethod('33333333-3333-4333-8333-333333333333')).resolves.toEqual({
+      paymentMethodId: '33333333-3333-4333-8333-333333333333',
+      status: 'DELETED',
+      reRegistrationRequired: true,
+      reviewReason: null,
+    })
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/api/v1/user/billing/payment-methods/33333333-3333-4333-8333-333333333333',
+      { method: 'DELETE' },
+    )
+  })
+
+  it('fetches the server-authoritative refund quote', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      eligible: true,
+      amountKrw: 6_900,
+      reason: null,
+    }), { status: 200 }))
+
+    await expect(getBillingRefundQuote('22222222-2222-4222-8222-222222222222')).resolves.toEqual({
+      eligible: true,
+      amountKrw: 6_900,
+      reason: null,
+    })
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/api/v1/user/billing/subscriptions/22222222-2222-4222-8222-222222222222/refund-quote',
+    )
   })
 })

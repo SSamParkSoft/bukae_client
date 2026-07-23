@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SubscriptionStatusSchema } from './credit'
 
 export const PaymentTransactionStatusSchema = z.enum([
   'CREATED',
@@ -37,6 +38,48 @@ export const BillingRefundStatusSchema = z.enum([
   'COMPLETED',
   'REVIEW_REQUIRED',
 ])
+
+export const BillingRefundSchema = z.object({
+  amountKrw: z.number().int().nonnegative(),
+  status: BillingRefundStatusSchema,
+  reviewReason: z.string().nullable(),
+})
+
+export const BillingRefundQuoteSchema = z.object({
+  eligible: z.boolean(),
+  amountKrw: z.number().int().nonnegative(),
+  reason: z.string().nullable(),
+})
+
+export const BillingPaymentMethodSchema = z.object({
+  paymentMethodId: z.string().uuid(),
+  provider: z.string().min(1),
+  status: z.string().min(1),
+  cardCompany: z.string().min(1).nullable(),
+  cardNumberMasked: z.string().min(1).nullable(),
+  reRegistrationRequired: z.boolean(),
+})
+
+export const BillingSubscriptionSchema = z.object({
+  subscriptionId: z.string().uuid(),
+  productCode: z.enum(['PRO_MONTHLY', 'PRO_SIX_MONTH']),
+  status: SubscriptionStatusSchema,
+  serviceEndAt: BillingDateTimeSchema,
+  nextBillingAt: BillingDateTimeSchema.nullable(),
+  cancellationScheduled: z.boolean(),
+  cancellationRequestedAt: BillingDateTimeSchema.nullable(),
+  cancellationEffectiveAt: BillingDateTimeSchema.nullable(),
+  paymentMethod: BillingPaymentMethodSchema.nullable(),
+  refund: BillingRefundSchema,
+  reRegistrationRequired: z.boolean(),
+})
+
+export const BillingPaymentMethodDeleteResponseSchema = z.object({
+  paymentMethodId: z.string().uuid(),
+  status: z.string().min(1),
+  reRegistrationRequired: z.boolean(),
+  reviewReason: z.string().nullable(),
+})
 
 export const SubscriptionPurchaseResponseSchema = z.object({
   paymentTransactionId: z.string().uuid(),
@@ -104,6 +147,11 @@ export const BillingTransactionPageSchema = z.object({
 })
 
 export type SubscriptionPurchaseResponseDto = z.infer<typeof SubscriptionPurchaseResponseSchema>
+export type BillingRefundDto = z.infer<typeof BillingRefundSchema>
+export type BillingRefundQuoteDto = z.infer<typeof BillingRefundQuoteSchema>
+export type BillingPaymentMethodDto = z.infer<typeof BillingPaymentMethodSchema>
+export type BillingSubscriptionDto = z.infer<typeof BillingSubscriptionSchema>
+export type BillingPaymentMethodDeleteResponseDto = z.infer<typeof BillingPaymentMethodDeleteResponseSchema>
 export type BillingCheckoutSessionDto = z.infer<typeof BillingCheckoutSessionSchema>
 export type BillingCheckoutStatusResponseDto = z.infer<typeof BillingCheckoutStatusResponseSchema>
 export type BillingTransactionSummaryDto = z.infer<typeof BillingTransactionSummarySchema>

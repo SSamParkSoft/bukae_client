@@ -1,4 +1,4 @@
-import type { ProductCode } from './credit'
+import type { ProductCode, SubscriptionStatus } from './credit'
 
 export type BillingProductCode = ProductCode | 'TOP_UP_7000'
 export type BillingProvider = 'TOSS_PAYMENTS'
@@ -52,6 +52,48 @@ export interface SubscriptionPurchaseResult {
 }
 
 export type BillingRefundStatus = 'NONE' | 'PROCESSING' | 'COMPLETED' | 'REVIEW_REQUIRED'
+
+export interface BillingRefund {
+  amountKrw: number
+  status: BillingRefundStatus
+  reviewReason: string | null
+}
+
+export interface BillingRefundQuote {
+  eligible: boolean
+  amountKrw: number
+  reason: string | null
+}
+
+export interface BillingPaymentMethod {
+  paymentMethodId: string
+  provider: string
+  status: string
+  cardCompany: string | null
+  cardNumberMasked: string | null
+  reRegistrationRequired: boolean
+}
+
+export interface BillingSubscription {
+  subscriptionId: string
+  productCode: Exclude<BillingProductCode, 'TOP_UP_7000'>
+  status: SubscriptionStatus
+  serviceEndAt: string
+  nextBillingAt: string | null
+  cancellationScheduled: boolean
+  cancellationRequestedAt: string | null
+  cancellationEffectiveAt: string | null
+  paymentMethod: BillingPaymentMethod | null
+  refund: BillingRefund
+  reRegistrationRequired: boolean
+}
+
+export interface BillingPaymentMethodDeletionResult {
+  paymentMethodId: string
+  status: string
+  reRegistrationRequired: boolean
+  reviewReason: string | null
+}
 
 export interface BillingTransactionSummary {
   paymentTransactionId: string
