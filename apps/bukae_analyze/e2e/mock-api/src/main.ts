@@ -15,6 +15,7 @@ import {
   Post,
   Query,
   Redirect,
+  Res,
 } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
@@ -32,6 +33,96 @@ const TEST_USER = {
 
 const MANUAL_TRANSACTION_ID = '11111111-1111-4111-8111-111111111141'
 const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
+
+type SubscriptionScenario = 'beta' | 'active-monthly' | 'six-eligible' | 'six-ineligible' | 'ended'
+type SubscriptionStatus = 'ACTIVE' | 'CANCEL_SCHEDULED' | 'REFUND_PENDING' | 'REVIEW_REQUIRED' | 'ENDED' | 'REFUNDED'
+
+type MockSubscription = {
+  subscriptionId: string
+  productCode: 'PRO_MONTHLY' | 'PRO_SIX_MONTH'
+  status: SubscriptionStatus
+  serviceEndAt: string
+  nextBillingAt: string | null
+  cancellationScheduled: boolean
+  cancellationRequestedAt: string | null
+  cancellationEffectiveAt: string | null
+  paymentMethod: {
+    paymentMethodId: string
+    provider: string
+    status: string
+    cardCompany: string | null
+    cardNumberMasked: string | null
+    reRegistrationRequired: boolean
+  } | null
+  refund: {
+    amountKrw: number
+    status: 'NONE' | 'PROCESSING' | 'COMPLETED' | 'REVIEW_REQUIRED'
+    reviewReason: string | null
+  }
+  reRegistrationRequired: boolean
+}
+
+const subscriptionStates = new Map<SubscriptionScenario, MockSubscription>()
+
+function subscriptionScenario(value?: string): SubscriptionScenario {
+  if (value === 'active-monthly' || value === 'six-eligible' || value === 'six-ineligible' || value === 'ended') {
+    return value
+  }
+  return 'beta'
+}
+
+function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
+  const productCode = scenario === 'active-monthly' ? 'PRO_MONTHLY' : 'PRO_SIX_MONTH'
+  const subscriptionId = scenario === 'active-monthly'
+    ? '11111111-1111-4111-8111-111111111161'
+    : scenario === 'ended'
+      ? '11111111-1111-4111-8111-111111111165'
+      : '11111111-1111-4111-8111-111111111162'
+  const ended = scenario === 'ended'
+  return {
+    subscriptionId,
+    productCode,
+    status: ended ? 'ENDED' : 'ACTIVE',
+    serviceEndAt: ended ? '2026-07-14T12:30:00' : '2026-08-14T12:30:00',
+    nextBillingAt: ended ? null : '2026-08-14T12:30:00',
+    cancellationScheduled: false,
+    cancellationRequestedAt: null,
+    cancellationEffectiveAt: null,
+    paymentMethod: {
+      paymentMethodId: ended
+        ? '22222222-2222-4222-8222-222222222265'
+        : '22222222-2222-4222-8222-222222222261',
+      provider: 'TOSS_PAYMENTS',
+      status: ended ? 'DISABLED' : 'ACTIVE',
+      cardCompany: '테스트카드',
+      cardNumberMasked: ended ? '**** 0000' : '**** 1234',
+      reRegistrationRequired: ended,
+    },
+    refund: { amountKrw: 0, status: 'NONE', reviewReason: null },
+    reRegistrationRequired: ended,
+  }
+}
+
+function currentSubscriptionFixture(value?: string): MockSubscription | null {
+  const scenario = subscriptionScenario(value)
+  if (scenario === 'beta') return null
+  const existing = subscriptionStates.get(scenario)
+  if (existing) return existing
+  const fixture = subscriptionFixture(scenario)
+  subscriptionStates.set(scenario, fixture)
+  return fixture
+}
+
+function refundQuoteFixture(subscription: MockSubscription | null) {
+  if (!subscription || subscription.productCode !== 'PRO_SIX_MONTH'
+    || (subscription.status !== 'ACTIVE' && subscription.status !== 'CANCEL_SCHEDULED')) {
+    return { eligible: false, amountKrw: 0, reason: 'SUBSCRIPTION_REFUND_NOT_ALLOWED' }
+  }
+  if (subscriptionStates.get('six-ineligible') === subscription) {
+    return { eligible: false, amountKrw: 0, reason: 'RENEWAL_IN_PROGRESS' }
+  }
+  return { eligible: true, amountKrw: 6_900, reason: null }
+}
 
 type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
 
@@ -131,6 +222,12 @@ function billingTransactionSummaries() {
     } = transaction
     return summary
   })
+}
+
+type MockResponse = {
+  status: (statusCode: number) => MockResponse
+  json: (body: unknown) => MockResponse
+  send: (body?: unknown) => MockResponse
 }
 
 type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH' | 'TOP_UP_7000'
@@ -1221,6 +1318,115 @@ class MockApiController {
     return transaction
   }
 
+  @Get('api/v1/user/billing/subscription')
+  currentSubscription(
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+    @Res() response: MockResponse,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription) return response.status(HttpStatus.NO_CONTENT).send()
+    return response.status(HttpStatus.OK).json(subscription)
+  }
+
+  @Post('api/v1/user/billing/subscriptions/:subscriptionId/cancel')
+  cancelSubscription(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId || subscription.status !== 'ACTIVE') {
+      throw new HttpException('Subscription cancellation is not available', HttpStatus.CONFLICT)
+    }
+    subscription.status = 'CANCEL_SCHEDULED'
+    subscription.cancellationScheduled = true
+    subscription.cancellationRequestedAt = '2026-07-23T12:00:00'
+    subscription.cancellationEffectiveAt = subscription.serviceEndAt
+    subscription.nextBillingAt = null
+    return subscription
+  }
+
+  @Post('api/v1/user/billing/subscriptions/:subscriptionId/resume')
+  resumeSubscription(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId || subscription.status !== 'CANCEL_SCHEDULED') {
+      throw new HttpException('Subscription resume is not available', HttpStatus.CONFLICT)
+    }
+    subscription.status = 'ACTIVE'
+    subscription.cancellationScheduled = false
+    subscription.cancellationRequestedAt = null
+    subscription.cancellationEffectiveAt = null
+    subscription.nextBillingAt = '2026-08-14T12:30:00'
+    return subscription
+  }
+
+  @Get('api/v1/user/billing/subscriptions/:subscriptionId/refund-quote')
+  refundQuote(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId) {
+      throw new HttpException('Subscription not found', HttpStatus.NOT_FOUND)
+    }
+    return refundQuoteFixture(subscription)
+  }
+
+  @Post('api/v1/user/billing/subscriptions/:subscriptionId/refund')
+  requestSubscriptionRefund(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+    @Body() body?: { expectedAmountKrw?: unknown },
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    const quote = refundQuoteFixture(subscription)
+    if (!subscription || subscription.subscriptionId !== subscriptionId
+      || !quote.eligible || body?.expectedAmountKrw !== quote.amountKrw) {
+      throw new HttpException('Refund quote is stale or unavailable', HttpStatus.CONFLICT)
+    }
+    subscription.status = 'REFUND_PENDING'
+    subscription.nextBillingAt = null
+    subscription.refund = { amountKrw: quote.amountKrw, status: 'PROCESSING', reviewReason: null }
+    return subscription
+  }
+
+  @Get('api/v1/user/billing/subscriptions/:subscriptionId/refund')
+  subscriptionRefundStatus(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId) {
+      throw new HttpException('Subscription not found', HttpStatus.NOT_FOUND)
+    }
+    return subscription
+  }
+
+  @Delete('api/v1/user/billing/payment-methods/:paymentMethodId')
+  removePaymentMethod(
+    @Param('paymentMethodId') paymentMethodId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || !subscription.paymentMethod
+      || subscription.paymentMethod.paymentMethodId !== paymentMethodId
+      || (subscription.status !== 'ENDED' && subscription.status !== 'REFUNDED')
+      || subscription.paymentMethod.status === 'DELETED') {
+      throw new HttpException('Payment method removal is not available', HttpStatus.CONFLICT)
+    }
+    subscription.paymentMethod.status = 'DELETED'
+    subscription.paymentMethod.reRegistrationRequired = true
+    subscription.reRegistrationRequired = true
+    return {
+      paymentMethodId,
+      status: 'DELETED',
+      reRegistrationRequired: true,
+      reviewReason: null,
+    }
+  }
+
   @Post('api/v1/projects')
   createProject(@Body() body?: { title?: string }) {
     const projectId = randomUUID()
@@ -1261,10 +1467,10 @@ class MockApiController {
       }],
       page,
       size,
-      totalElements: 1,
-      totalPages: 1,
-      hasPrevious: false,
-      hasNext: false,
+      totalElements: 6,
+      totalPages: 2,
+      hasPrevious: page > 0,
+      hasNext: page < 1,
     }
   }
 

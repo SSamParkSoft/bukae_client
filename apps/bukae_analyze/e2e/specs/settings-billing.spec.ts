@@ -1,6 +1,61 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 
 type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
+type SettingsSubscriptionScenario = 'beta' | 'active-monthly' | 'six-eligible' | 'six-ineligible' | 'ended'
+
+async function routeSettingsScenario(
+  page: Page,
+  subscriptionScenario: SettingsSubscriptionScenario,
+  creditScenario: string,
+) {
+  await page.route('**/api/v1/user/credit/account**', async (route) => {
+    const request = route.request()
+    await route.continue({
+      headers: {
+        ...request.headers(),
+        'x-e2e-credit-scenario': creditScenario,
+      },
+    })
+  })
+  await page.route('**/api/v1/user/billing/subscription', async (route) => {
+    const request = route.request()
+    await route.continue({
+      headers: {
+        ...request.headers(),
+        'x-e2e-subscription-scenario': subscriptionScenario,
+      },
+    })
+  })
+  await page.route('**/api/v1/user/billing/subscriptions/**', async (route) => {
+    const request = route.request()
+    await route.continue({
+      headers: {
+        ...request.headers(),
+        'x-e2e-subscription-scenario': subscriptionScenario,
+      },
+    })
+  })
+  await page.route('**/api/v1/user/billing/payment-methods/**', async (route) => {
+    const request = route.request()
+    await route.continue({
+      headers: {
+        ...request.headers(),
+        'x-e2e-subscription-scenario': subscriptionScenario,
+      },
+    })
+  })
+}
+
+async function openSubscriptionSettings(page: Page) {
+  await page.goto('/projects')
+  await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
+  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await page.getByRole('button', { name: '설정' }).click()
+  const dialog = page.getByRole('dialog', { name: '설정' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('tab', { name: '구독 및 크레딧' }).click()
+  return dialog
+}
 
 async function routeWithdrawalScenario(
   page: Page,
@@ -100,6 +155,78 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
 test('my-page preserves page query when redirecting to projects', async ({ page }) => {
   await page.goto('/my-page?page=2')
   await expect(page).toHaveURL(/\/projects\?page=2$/)
+})
+
+test('Beta 204 keeps the pricing CTA and hides refund controls', async ({ page }) => {
+  await routeSettingsScenario(page, 'beta', 'checkout-beta')
+  const dialog = await openSubscriptionSettings(page)
+
+  await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveAttribute('href', '/pricing')
+  await expect(dialog.getByRole('button', { name: /환불/ })).toHaveCount(0)
+})
+
+test('active monthly subscription shows next billing and cancel/resume without refund CTA', async ({ page }) => {
+  await routeSettingsScenario(page, 'active-monthly', 'active')
+  const dialog = await openSubscriptionSettings(page)
+
+  await expect(dialog.getByText('다음 결제일 2026.08.14')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /환불/ })).toHaveCount(0)
+  const cancelRequest = page.waitForRequest((request) => (
+    request.method() === 'POST' && request.url().includes('/subscriptions/11111111-1111-4111-8111-111111111161/cancel')
+  ))
+  await dialog.getByRole('button', { name: '구독 해지 예약' }).click()
+  await cancelRequest
+  await expect(dialog.getByRole('button', { name: '해지 철회' })).toBeVisible()
+
+  const resumeRequest = page.waitForRequest((request) => (
+    request.method() === 'POST' && request.url().includes('/subscriptions/11111111-1111-4111-8111-111111111161/resume')
+  ))
+  await dialog.getByRole('button', { name: '해지 철회' }).click()
+  await resumeRequest
+  await expect(dialog.getByRole('button', { name: '구독 해지 예약' })).toBeVisible()
+})
+
+test('six-month eligible quote confirms the exact amount and sends it to refund', async ({ page }) => {
+  await routeSettingsScenario(page, 'six-eligible', 'cancel-scheduled')
+  const dialog = await openSubscriptionSettings(page)
+  await expect(dialog.getByRole('button', { name: '6,900원 환불 요청' })).toBeVisible()
+
+  const refundRequest = page.waitForRequest((request) => (
+    request.method() === 'POST' && request.url().includes('/subscriptions/11111111-1111-4111-8111-111111111162/refund')
+  ))
+  page.once('dialog', async (dialogEvent) => {
+    expect(dialogEvent.message()).toBe('6,900원 환불을 요청할까요? 환불 요청 후에는 되돌릴 수 없습니다.')
+    await dialogEvent.accept()
+  })
+  await dialog.getByRole('button', { name: '6,900원 환불 요청' }).click()
+  const request = await refundRequest
+  expect(JSON.parse(request.postData() ?? '{}')).toEqual({ expectedAmountKrw: 6_900 })
+  await expect(dialog.getByText(/환불 6,900원 · 환불 처리 중/)).toBeVisible()
+})
+
+test('six-month ineligible quote hides CTA and translates the reason', async ({ page }) => {
+  await routeSettingsScenario(page, 'six-ineligible', 'cancel-scheduled')
+  const dialog = await openSubscriptionSettings(page)
+
+  await expect(dialog.getByText('자동 갱신 처리 중에는 환불할 수 없습니다.')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /환불 요청/ })).toHaveCount(0)
+  await expect(dialog.getByText('RENEWAL_IN_PROGRESS')).toHaveCount(0)
+})
+
+test('ended subscription allows confirmed payment-method deletion', async ({ page }) => {
+  await routeSettingsScenario(page, 'ended', 'no-current')
+  const dialog = await openSubscriptionSettings(page)
+  await expect(dialog.getByText('Pro 6개월')).toBeVisible()
+  const deleteRequest = page.waitForRequest((request) => (
+    request.method() === 'DELETE' && request.url().includes('/payment-methods/22222222-2222-4222-8222-222222222265')
+  ))
+  page.once('dialog', async (dialogEvent) => {
+    expect(dialogEvent.message()).toBe('결제수단을 삭제할까요?')
+    await dialogEvent.accept()
+  })
+  await dialog.getByRole('button', { name: '결제수단 삭제' }).click()
+  await deleteRequest
+  await expect(dialog.getByRole('button', { name: '결제수단 삭제' })).toHaveCount(0)
 })
 
 test('allowed withdrawal returns home and rejects the old JWT', async ({ page, request }) => {
