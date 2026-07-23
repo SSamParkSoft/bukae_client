@@ -12,7 +12,7 @@ export default function AnalyzeHomePage() {
       <AnalyzeHomeStorageReset />
       <AnalyzeHomeNoticePopup />
       <div
-        className="flex flex-1 flex-col items-center"
+        className="flex min-h-dvh flex-1 flex-col items-center"
         style={{ paddingTop: 'clamp(80px, 6.67vw, 128px)', gap: 'clamp(32px, 2.5vw, 48px)' }}
       >
         <AnalyzeHomeHeroCopy />
