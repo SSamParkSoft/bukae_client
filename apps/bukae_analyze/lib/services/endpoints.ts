@@ -25,6 +25,11 @@ export const API_ENDPOINTS = {
   },
   billing: {
     subscriptionPurchase: `${BASE}/user/billing/subscriptions/purchase`,
+    checkoutSessions: `${BASE}/user/billing/checkout-sessions`,
+    billingAuthorizationConfirm: `${BASE}/user/billing/toss/billing-authorizations/confirm`,
+    paymentConfirm: `${BASE}/user/billing/toss/payments/confirm`,
+    checkoutSession: (checkoutSessionId: string) =>
+      `${BASE}/user/billing/checkout-sessions/${checkoutSessionId}`,
     transactions: `${BASE}/user/billing/transactions`,
     transaction: (paymentTransactionId: string) =>
       `${BASE}/user/billing/transactions/${paymentTransactionId}`,

@@ -1,11 +1,15 @@
 import {
+  BillingCheckoutSessionSchema,
+  BillingCheckoutStatusResponseSchema,
   BillingTransactionDetailSchema,
   BillingTransactionPageSchema,
   SubscriptionPurchaseResponseSchema,
   type BillingTransactionPageDto,
 } from '@/lib/types/api/billing'
-import type { ProductCode } from '@/lib/types/domain/credit'
 import type {
+  BillingCheckoutSession,
+  BillingCheckoutStatusResult,
+  BillingProductCode,
   BillingTransactionDetail,
   BillingTransactionPage,
   SubscriptionPurchaseResult,
@@ -13,6 +17,8 @@ import type {
 import {
   mapBillingTransactionDetail,
   mapBillingTransactionPage,
+  mapBillingCheckoutSession,
+  mapBillingCheckoutStatus,
   mapSubscriptionPurchase,
 } from '@/lib/services/mappers/billingMapper'
 import { apiFetch } from './apiClient'
@@ -26,8 +32,63 @@ function createIdempotencyKey(): string {
   return `purchase-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+export interface BillingAuthorizationConfirmInput {
+  checkoutSessionId: string
+  authKey: string
+  customerKey: string
+}
+
+export interface BillingPaymentConfirmInput {
+  checkoutSessionId: string
+  paymentKey: string
+  orderId: string
+  amount: number
+}
+
+export async function createBillingCheckoutSession(
+  productCode: BillingProductCode,
+): Promise<BillingCheckoutSession> {
+  const res = await apiFetch(API_ENDPOINTS.billing.checkoutSessions, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': createIdempotencyKey() },
+    body: JSON.stringify({ productCode }),
+  })
+  await throwServiceResponseError(res, '결제 준비 실패')
+  return mapBillingCheckoutSession(BillingCheckoutSessionSchema.parse(await res.json()))
+}
+
+export async function confirmBillingAuthorization(
+  input: BillingAuthorizationConfirmInput,
+): Promise<BillingCheckoutStatusResult> {
+  const res = await apiFetch(API_ENDPOINTS.billing.billingAuthorizationConfirm, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  await throwServiceResponseError(res, '자동결제 인증 확인 실패')
+  return mapBillingCheckoutStatus(BillingCheckoutStatusResponseSchema.parse(await res.json()))
+}
+
+export async function confirmBillingPayment(
+  input: BillingPaymentConfirmInput,
+): Promise<BillingCheckoutStatusResult> {
+  const res = await apiFetch(API_ENDPOINTS.billing.paymentConfirm, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  await throwServiceResponseError(res, '결제 승인 확인 실패')
+  return mapBillingCheckoutStatus(BillingCheckoutStatusResponseSchema.parse(await res.json()))
+}
+
+export async function getBillingCheckoutSession(
+  checkoutSessionId: string,
+): Promise<BillingCheckoutStatusResult> {
+  const res = await apiFetch(API_ENDPOINTS.billing.checkoutSession(checkoutSessionId))
+  await throwServiceResponseError(res, '결제 상태 조회 실패')
+  return mapBillingCheckoutStatus(BillingCheckoutStatusResponseSchema.parse(await res.json()))
+}
+
 export async function purchaseSubscription(
-  productCode: ProductCode,
+  productCode: Exclude<BillingProductCode, 'TOP_UP_7000'>,
 ): Promise<SubscriptionPurchaseResult> {
   const res = await apiFetch(API_ENDPOINTS.billing.subscriptionPurchase, {
     method: 'POST',

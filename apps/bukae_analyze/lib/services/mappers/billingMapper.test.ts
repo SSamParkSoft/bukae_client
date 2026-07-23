@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  mapBillingCheckoutSession,
+  mapBillingCheckoutStatus,
   mapBillingTransactionDetail,
   mapBillingTransactionPage,
 } from './billingMapper'
@@ -24,6 +26,52 @@ const manualDetailDto = {
 }
 
 describe('billingMapper', () => {
+  it('maps a Toss checkout session without changing provider fields', () => {
+    const mapped = mapBillingCheckoutSession({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      provider: 'TOSS_PAYMENTS',
+      flow: 'ONE_TIME_PAYMENT',
+      clientKey: 'test_client_key_only',
+      customerKey: 'bukae_test_customer_01',
+      orderId: 'bukae_test_order_01',
+      orderName: 'Bukae 충전',
+      amount: 10_000,
+      currency: 'KRW',
+      successUrl: 'https://sandbox.bukae.test/billing/toss/success',
+      failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
+      expiresAt: '2026-07-23T05:00:00Z',
+    })
+
+    expect(mapped).toEqual({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      provider: 'TOSS_PAYMENTS',
+      flow: 'ONE_TIME_PAYMENT',
+      clientKey: 'test_client_key_only',
+      orderId: 'bukae_test_order_01',
+      customerKey: 'bukae_test_customer_01',
+      orderName: 'Bukae 충전',
+      amount: 10_000,
+      currency: 'KRW',
+      successUrl: 'https://sandbox.bukae.test/billing/toss/success',
+      failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
+      expiresAt: '2026-07-23T05:00:00Z',
+    })
+  })
+
+  it('maps checkout terminal status', () => {
+    expect(mapBillingCheckoutStatus({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      status: 'REVIEW_REQUIRED',
+      paymentTransactionId: null,
+      subscriptionId: null,
+    })).toEqual({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      status: 'REVIEW_REQUIRED',
+      paymentTransactionId: null,
+      subscriptionId: null,
+    })
+  })
+
   it('keeps manual transactions receipt-free and labels their product', () => {
     const mapped = mapBillingTransactionDetail(manualDetailDto)
 

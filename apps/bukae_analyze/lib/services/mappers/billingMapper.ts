@@ -1,10 +1,14 @@
 import type {
+  BillingCheckoutSessionDto,
+  BillingCheckoutStatusResponseDto,
   BillingTransactionDetailDto,
   BillingTransactionPageDto,
   BillingTransactionSummaryDto,
   SubscriptionPurchaseResponseDto,
 } from '@/lib/types/api/billing'
 import type {
+  BillingCheckoutSession,
+  BillingCheckoutStatusResult,
   BillingTransactionDetail,
   BillingTransactionPage,
   BillingTransactionSummary,
@@ -20,6 +24,18 @@ const PRODUCT_LABELS: Record<ProductCode, string> = {
 export function mapSubscriptionPurchase(
   dto: SubscriptionPurchaseResponseDto,
 ): SubscriptionPurchaseResult {
+  return { ...dto }
+}
+
+export function mapBillingCheckoutSession(
+  dto: BillingCheckoutSessionDto,
+): BillingCheckoutSession {
+  return { ...dto }
+}
+
+export function mapBillingCheckoutStatus(
+  dto: BillingCheckoutStatusResponseDto,
+): BillingCheckoutStatusResult {
   return { ...dto }
 }
 

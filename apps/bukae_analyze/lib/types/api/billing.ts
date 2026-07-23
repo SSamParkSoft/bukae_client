@@ -9,6 +9,23 @@ export const PaymentTransactionStatusSchema = z.enum([
   'REVIEW_REQUIRED',
 ])
 
+export const BillingProductCodeSchema = z.enum([
+  'PRO_MONTHLY',
+  'PRO_SIX_MONTH',
+  'TOP_UP_7000',
+])
+
+export const BillingCheckoutFlowSchema = z.enum(['BILLING_AUTH', 'ONE_TIME_PAYMENT'])
+export const BillingCheckoutStatusSchema = z.enum([
+  'CREATED',
+  'AUTHENTICATED',
+  'CONFIRMING',
+  'PAID',
+  'FAILED',
+  'REVIEW_REQUIRED',
+  'EXPIRED',
+])
+
 const BillingDateTimeSchema = z.string().regex(
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/,
   'Expected an offset-free ISO local date-time'
@@ -28,6 +45,30 @@ export const SubscriptionPurchaseResponseSchema = z.object({
   status: PaymentTransactionStatusSchema,
   amountKrw: z.number().int().positive(),
   grantedCredits: z.number().int().positive(),
+})
+
+const BillingCheckoutExpirySchema = z.string().datetime({ offset: true })
+
+export const BillingCheckoutSessionSchema = z.object({
+  checkoutSessionId: z.string().uuid(),
+  provider: z.literal('TOSS_PAYMENTS'),
+  flow: BillingCheckoutFlowSchema,
+  clientKey: z.string().min(1),
+  customerKey: z.string().min(1),
+  orderId: z.string().min(1).nullable(),
+  orderName: z.string().min(1),
+  amount: z.number().int().positive(),
+  currency: z.literal('KRW'),
+  successUrl: z.string().url(),
+  failUrl: z.string().url(),
+  expiresAt: BillingCheckoutExpirySchema,
+})
+
+export const BillingCheckoutStatusResponseSchema = z.object({
+  checkoutSessionId: z.string().uuid(),
+  status: BillingCheckoutStatusSchema,
+  paymentTransactionId: z.string().uuid().nullable().optional(),
+  subscriptionId: z.string().uuid().nullable().optional(),
 })
 
 export const BillingTransactionSummarySchema = z.object({
@@ -63,6 +104,8 @@ export const BillingTransactionPageSchema = z.object({
 })
 
 export type SubscriptionPurchaseResponseDto = z.infer<typeof SubscriptionPurchaseResponseSchema>
+export type BillingCheckoutSessionDto = z.infer<typeof BillingCheckoutSessionSchema>
+export type BillingCheckoutStatusResponseDto = z.infer<typeof BillingCheckoutStatusResponseSchema>
 export type BillingTransactionSummaryDto = z.infer<typeof BillingTransactionSummarySchema>
 export type BillingTransactionDetailDto = z.infer<typeof BillingTransactionDetailSchema>
 export type BillingTransactionPageDto = z.infer<typeof BillingTransactionPageSchema>

@@ -1,5 +1,39 @@
 import type { ProductCode } from './credit'
 
+export type BillingProductCode = ProductCode | 'TOP_UP_7000'
+export type BillingProvider = 'TOSS_PAYMENTS'
+export type BillingCheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
+export type BillingCheckoutStatus =
+  | 'CREATED'
+  | 'AUTHENTICATED'
+  | 'CONFIRMING'
+  | 'PAID'
+  | 'FAILED'
+  | 'REVIEW_REQUIRED'
+  | 'EXPIRED'
+
+export interface BillingCheckoutSession {
+  checkoutSessionId: string
+  provider: BillingProvider
+  flow: BillingCheckoutFlow
+  clientKey: string
+  customerKey: string
+  orderId: string | null
+  orderName: string
+  amount: number
+  currency: 'KRW'
+  successUrl: string
+  failUrl: string
+  expiresAt: string
+}
+
+export interface BillingCheckoutStatusResult {
+  checkoutSessionId: string
+  status: BillingCheckoutStatus
+  paymentTransactionId?: string | null
+  subscriptionId?: string | null
+}
+
 export type PaymentTransactionStatus =
   | 'CREATED'
   | 'PAID'

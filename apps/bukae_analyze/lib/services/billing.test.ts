@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getBillingTransaction, getBillingTransactions, purchaseSubscription } from './billing'
+import {
+  confirmBillingAuthorization,
+  confirmBillingPayment,
+  createBillingCheckoutSession,
+  getBillingCheckoutSession,
+  getBillingTransaction,
+  getBillingTransactions,
+  purchaseSubscription,
+} from './billing'
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('./apiClient', () => ({ apiFetch }))
@@ -26,6 +34,98 @@ describe('billing service', () => {
     expect(JSON.parse(options.body)).toEqual({ productCode: 'PRO_SIX_MONTH' })
     expect(result.status).toBe('PAID')
     expect(result.grantedCredits).toBe(7_000)
+  })
+
+  it('creates a Toss checkout session with an idempotency key', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      provider: 'TOSS_PAYMENTS',
+      flow: 'BILLING_AUTH',
+      clientKey: 'test_client_key_only',
+      customerKey: 'bukae_test_customer_01',
+      orderId: null,
+      orderName: 'Bukae Pro 월간',
+      amount: 13_800,
+      currency: 'KRW',
+      successUrl: 'https://sandbox.bukae.test/billing/toss/success',
+      failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
+      expiresAt: '2026-07-23T05:00:00Z',
+    }), { status: 200 }))
+
+    const result = await createBillingCheckoutSession('PRO_MONTHLY')
+    const [url, options] = apiFetch.mock.calls[0]
+    const headers = new Headers(options.headers)
+
+    expect(url).toBe('/api/v1/user/billing/checkout-sessions')
+    expect(headers.get('Idempotency-Key')).toBeTruthy()
+    expect(JSON.parse(options.body)).toEqual({ productCode: 'PRO_MONTHLY' })
+    expect(result.flow).toBe('BILLING_AUTH')
+  })
+
+  it('confirms billing auth and one-time payment using callback values', async () => {
+      apiFetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+        status: 'PAID',
+        paymentTransactionId: '33333333-3333-4333-8333-333333333333',
+        subscriptionId: '44444444-4444-4444-8444-444444444444',
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        checkoutSessionId: '22222222-2222-4222-8222-222222222222',
+        status: 'PAID',
+        paymentTransactionId: null,
+        subscriptionId: null,
+      }), { status: 200 }))
+
+    await confirmBillingAuthorization({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      authKey: 'test_auth_key',
+      customerKey: 'bukae_test_customer_01',
+    })
+    await confirmBillingPayment({
+      checkoutSessionId: '22222222-2222-4222-8222-222222222222',
+      paymentKey: 'test_payment_key',
+      orderId: 'bukae_test_order_02',
+      amount: 10_000,
+    })
+
+    expect(apiFetch.mock.calls[0]).toMatchObject([
+      '/api/v1/user/billing/toss/billing-authorizations/confirm',
+      { method: 'POST', body: JSON.stringify({
+        checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+        authKey: 'test_auth_key',
+        customerKey: 'bukae_test_customer_01',
+      }) },
+    ])
+    expect(apiFetch.mock.calls[1]).toMatchObject([
+      '/api/v1/user/billing/toss/payments/confirm',
+      { method: 'POST', body: JSON.stringify({
+        checkoutSessionId: '22222222-2222-4222-8222-222222222222',
+        paymentKey: 'test_payment_key',
+        orderId: 'bukae_test_order_02',
+        amount: 10_000,
+      }) },
+    ])
+  })
+
+  it('fetches checkout status by session id', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      status: 'REVIEW_REQUIRED',
+      paymentTransactionId: null,
+      subscriptionId: null,
+    }), { status: 200 }))
+
+    await expect(getBillingCheckoutSession('11111111-1111-4111-8111-111111111111'))
+      .resolves.toEqual({
+        checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+        status: 'REVIEW_REQUIRED',
+        paymentTransactionId: null,
+        subscriptionId: null,
+      })
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/api/v1/user/billing/checkout-sessions/11111111-1111-4111-8111-111111111111',
+    )
   })
 
   it('serializes a billing transaction page request', async () => {
