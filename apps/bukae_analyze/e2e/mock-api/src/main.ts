@@ -133,7 +133,145 @@ function billingTransactionSummaries() {
   })
 }
 
-type CreditScenario = 'beta' | 'active' | 'cancel-scheduled' | 'no-current' | 'restricted' | 'error' | 'delayed'
+type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH' | 'TOP_UP_7000'
+type CheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
+type CheckoutStatus = 'CREATED' | 'AUTHENTICATED' | 'CONFIRMING' | 'PAID' | 'FAILED' | 'REVIEW_REQUIRED' | 'EXPIRED'
+type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
+
+type MockCheckoutSession = {
+  checkoutSessionId: string
+  productCode: CheckoutProductCode
+  flow: CheckoutFlow
+  clientKey: string
+  customerKey: string
+  orderId: string | null
+  orderName: string
+  amount: number
+  outcome: CheckoutOutcome
+  status: CheckoutStatus
+  paymentTransactionId: string
+  subscriptionId: string | null
+  confirmCount: number
+}
+
+const checkoutSessions = new Map<string, MockCheckoutSession>()
+const checkoutIdempotencyKeys = new Map<string, string>()
+
+function checkoutProductCode(value: unknown): CheckoutProductCode | null {
+  if (value === 'PRO_MONTHLY' || value === 'PRO_SIX_MONTH' || value === 'TOP_UP_7000') {
+    return value
+  }
+  return null
+}
+
+function checkoutOutcome(value?: string): CheckoutOutcome {
+  if (value === 'fail' || value === 'pending' || value === 'review') return value
+  return 'success'
+}
+
+function checkoutSessionResponse(session: MockCheckoutSession) {
+  return {
+    checkoutSessionId: session.checkoutSessionId,
+    provider: 'TOSS_PAYMENTS',
+    flow: session.flow,
+    clientKey: session.clientKey,
+    customerKey: session.customerKey,
+    orderId: session.orderId,
+    orderName: session.orderName,
+    amount: session.amount,
+    currency: 'KRW',
+    successUrl: `${ANALYZE_ORIGIN}/billing/toss/success?checkoutSessionId=${session.checkoutSessionId}`,
+    failUrl: `${ANALYZE_ORIGIN}/billing/toss/fail?checkoutSessionId=${session.checkoutSessionId}`,
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  }
+}
+
+function checkoutStatusResponse(session: MockCheckoutSession) {
+  return {
+    checkoutSessionId: session.checkoutSessionId,
+    status: session.status,
+    paymentTransactionId: session.status === 'PAID' ? session.paymentTransactionId : null,
+    subscriptionId: session.status === 'PAID' ? session.subscriptionId : null,
+  }
+}
+
+function createCheckoutSession(
+  productCode: CheckoutProductCode,
+  outcome: CheckoutOutcome,
+  idempotencyKey?: string,
+) {
+  if (idempotencyKey) {
+    const existingId = checkoutIdempotencyKeys.get(idempotencyKey)
+    if (existingId) {
+      const existing = checkoutSessions.get(existingId)
+      if (existing) return existing
+    }
+  }
+
+  const checkoutSessionId = randomUUID()
+  const isTopUp = productCode === 'TOP_UP_7000'
+  const session: MockCheckoutSession = {
+    checkoutSessionId,
+    productCode,
+    flow: isTopUp ? 'ONE_TIME_PAYMENT' : 'BILLING_AUTH',
+    clientKey: 'test_client_key_only',
+    customerKey: 'bukae_test_customer_01',
+    orderId: isTopUp ? `bukae_order_${checkoutSessionId.replaceAll('-', '').slice(0, 20)}` : null,
+    orderName: productCode === 'PRO_MONTHLY'
+      ? 'Bukae Pro 월간'
+      : productCode === 'PRO_SIX_MONTH'
+        ? 'Bukae Pro 6개월'
+        : 'Bukae 크레딧 충전',
+    amount: productCode === 'PRO_MONTHLY'
+      ? CREDIT_CATALOG.proMonthly.priceKrw
+      : productCode === 'PRO_SIX_MONTH'
+        ? CREDIT_CATALOG.proSixMonth.priceKrw
+        : CREDIT_CATALOG.topUp.priceKrw,
+    outcome,
+    status: 'CREATED',
+    paymentTransactionId: randomUUID(),
+    subscriptionId: isTopUp ? null : randomUUID(),
+    confirmCount: 0,
+  }
+
+  checkoutSessions.set(checkoutSessionId, session)
+  if (idempotencyKey) checkoutIdempotencyKeys.set(idempotencyKey, checkoutSessionId)
+  return session
+}
+
+function findCheckoutSession(checkoutSessionId: string) {
+  const session = checkoutSessions.get(checkoutSessionId)
+  if (!session) {
+    throw new HttpException('Checkout session not found', HttpStatus.NOT_FOUND)
+  }
+  return session
+}
+
+function settleCheckoutSession(session: MockCheckoutSession) {
+  session.confirmCount += 1
+  if (session.status !== 'CREATED' && session.status !== 'AUTHENTICATED' && session.status !== 'CONFIRMING') {
+    return
+  }
+
+  session.status = session.outcome === 'pending'
+    ? 'CONFIRMING'
+    : session.outcome === 'review'
+      ? 'REVIEW_REQUIRED'
+      : session.outcome === 'fail'
+        ? 'FAILED'
+        : 'PAID'
+}
+
+type CreditScenario =
+  | 'beta'
+  | 'active'
+  | 'cancel-scheduled'
+  | 'no-current'
+  | 'restricted'
+  | 'error'
+  | 'delayed'
+  | 'checkout-beta'
+  | 'checkout-active'
 
 const CREDIT_CATALOG = {
   policyVersion: 'v1',
@@ -169,6 +307,8 @@ function creditScenario(value?: string): CreditScenario {
     case 'restricted':
     case 'error':
     case 'delayed':
+    case 'checkout-beta':
+    case 'checkout-active':
       return value
     default:
       return 'beta'
@@ -176,13 +316,17 @@ function creditScenario(value?: string): CreditScenario {
 }
 
 function creditAccountFixture(scenario: CreditScenario) {
+  const checkoutEnabled = scenario === 'checkout-beta' || scenario === 'checkout-active'
   const base = {
-    purchaseEnabled: false,
-    topUpEligibility: { eligible: false, reason: 'PURCHASE_DISABLED' },
+    purchaseEnabled: checkoutEnabled,
+    topUpEligibility: {
+      eligible: scenario === 'checkout-active',
+      reason: scenario === 'checkout-active' ? 'ELIGIBLE' : 'PURCHASE_DISABLED',
+    },
     catalog: CREDIT_CATALOG,
   }
 
-  if (scenario === 'active') {
+  if (scenario === 'active' || scenario === 'checkout-active') {
     return {
       ...base,
       balance: 9_000,
@@ -986,6 +1130,64 @@ class MockApiController {
       : { ONE_MINUTE: 400, TWO_MINUTE: 500, THREE_MINUTE: 600 }[tier]
 
     return { operation, durationSec, tier, requiredCredits }
+  }
+
+  @Post('api/v1/user/billing/checkout-sessions')
+  @HttpCode(HttpStatus.CREATED)
+  createBillingCheckoutSession(
+    @Body() body?: { productCode?: unknown },
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-e2e-checkout-outcome') checkoutOutcomeHeader?: string,
+  ) {
+    const productCode = checkoutProductCode(body?.productCode)
+    if (!productCode) {
+      throw new HttpException('Unsupported checkout product', HttpStatus.BAD_REQUEST)
+    }
+    const session = createCheckoutSession(
+      productCode,
+      checkoutOutcome(checkoutOutcomeHeader),
+      idempotencyKey,
+    )
+    return checkoutSessionResponse(session)
+  }
+
+  @Post('api/v1/user/billing/toss/billing-authorizations/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmBillingAuthorization(
+    @Body() body?: { checkoutSessionId?: unknown; authKey?: unknown; customerKey?: unknown },
+  ) {
+    const checkoutSessionId = typeof body?.checkoutSessionId === 'string' ? body.checkoutSessionId : null
+    const session = checkoutSessionId ? findCheckoutSession(checkoutSessionId) : null
+    if (!session || session.flow !== 'BILLING_AUTH' || typeof body?.authKey !== 'string' || typeof body?.customerKey !== 'string') {
+      throw new HttpException('Invalid billing authorization confirmation', HttpStatus.BAD_REQUEST)
+    }
+    settleCheckoutSession(session)
+    return checkoutStatusResponse(session)
+  }
+
+  @Post('api/v1/user/billing/toss/payments/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmBillingPayment(
+    @Body() body?: { checkoutSessionId?: unknown; paymentKey?: unknown; orderId?: unknown; amount?: unknown },
+  ) {
+    const checkoutSessionId = typeof body?.checkoutSessionId === 'string' ? body.checkoutSessionId : null
+    const session = checkoutSessionId ? findCheckoutSession(checkoutSessionId) : null
+    if (
+      !session
+      || session.flow !== 'ONE_TIME_PAYMENT'
+      || typeof body?.paymentKey !== 'string'
+      || body?.orderId !== session.orderId
+      || body?.amount !== session.amount
+    ) {
+      throw new HttpException('Invalid one-time payment confirmation', HttpStatus.BAD_REQUEST)
+    }
+    settleCheckoutSession(session)
+    return checkoutStatusResponse(session)
+  }
+
+  @Get('api/v1/user/billing/checkout-sessions/:checkoutSessionId')
+  getBillingCheckoutSession(@Param('checkoutSessionId') checkoutSessionId: string) {
+    return checkoutStatusResponse(findCheckoutSession(checkoutSessionId))
   }
 
   @Get('api/v1/user/billing/transactions')
