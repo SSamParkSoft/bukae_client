@@ -61,15 +61,30 @@ describe('SceneCard reference capture carousel', () => {
     expect(screen.queryByRole('img', { name: '레퍼런스 이미지를 불러오지 못했습니다' })).toBeNull()
   })
 
-  it('clears stale local failures when the captures prop identity changes', () => {
+  it('keeps the active capture and failure state when same URLs are cloned', () => {
     const view = render(createElement(SceneCard, { scene: createScene() }))
 
-    fireEvent.error(screen.getByRole('img', { name: 'SCENE 1 : hook 레퍼런스 캡쳐 1' }))
+    fireEvent.click(screen.getByRole('button', { name: '다음 레퍼런스 캡쳐' }))
+    fireEvent.error(screen.getByRole('img', { name: 'SCENE 1 : hook 레퍼런스 캡쳐 2' }))
     expect(screen.getByRole('img', { name: '레퍼런스 이미지를 불러오지 못했습니다' })).toBeTruthy()
 
     view.rerender(createElement(SceneCard, {
       scene: createScene(captures.map((capture) => ({ ...capture }))),
     }))
+
+    expect(screen.getByText('00:02')).toBeTruthy()
+    expect(screen.getByRole('img', { name: '레퍼런스 이미지를 불러오지 못했습니다' })).toBeTruthy()
+  })
+
+  it('resets the active capture and failure state when the URL list changes', () => {
+    const view = render(createElement(SceneCard, { scene: createScene() }))
+
+    fireEvent.click(screen.getByRole('button', { name: '다음 레퍼런스 캡쳐' }))
+    fireEvent.error(screen.getByRole('img', { name: 'SCENE 1 : hook 레퍼런스 캡쳐 2' }))
+
+    const changedCaptures = captures.map((capture) => ({ ...capture }))
+    changedCaptures[1] = { ...changedCaptures[1]!, imageUrl: 'https://storage.test/scene-1b.webp' }
+    view.rerender(createElement(SceneCard, { scene: createScene(changedCaptures) }))
 
     expect(screen.getByRole('img', { name: 'SCENE 1 : hook 레퍼런스 캡쳐 1' })).toBeTruthy()
     expect(screen.queryByRole('img', { name: '레퍼런스 이미지를 불러오지 못했습니다' })).toBeNull()

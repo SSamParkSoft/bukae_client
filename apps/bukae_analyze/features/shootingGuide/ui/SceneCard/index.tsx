@@ -58,11 +58,12 @@ function ReferenceCaptureCarousel({
   const [failedCaptureUrls, setFailedCaptureUrls] = useState<Set<string>>(() => new Set())
   const activeCapture = captures[activeIndex]
   const hasMultipleCaptures = captures.length > 1
+  const captureContentKey = JSON.stringify(captures.map((capture) => capture.imageUrl))
 
   useEffect(() => {
     setActiveIndex(0)
     setFailedCaptureUrls(new Set())
-  }, [captures])
+  }, [captureContentKey])
 
   if (!activeCapture) return null
 
