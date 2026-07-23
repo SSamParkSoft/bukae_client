@@ -21,18 +21,19 @@ describe('ProjectsPage', () => {
     expect(screen.queryByText('크레딧 계정 영역')).toBeNull()
   })
 
-  it('keeps the footer after a flexible full-height content region', () => {
+  it('keeps the footer after a viewport-sized flexible content region', () => {
     render(createElement(ProjectsPage))
 
     const footer = screen.getByRole('contentinfo')
     const page = footer.parentElement
-    const content = page?.firstElementChild
+    const content = page?.firstElementChild as HTMLElement
 
     expect(page?.className).toContain('flex')
     expect(page?.className).toContain('min-h-full')
     expect(page?.className).toContain('flex-col')
-    expect(page?.className).not.toContain('fixed')
-    expect(page?.className).not.toContain('sticky')
-    expect(content?.className).toContain('flex-1')
+    expect(content.className).toContain('min-h-dvh')
+    expect(content.className).toContain('flex-1')
+    expect(footer.previousElementSibling).toBe(content)
+    expect(page?.className).not.toMatch(/fixed|sticky|absolute/)
   })
 })
