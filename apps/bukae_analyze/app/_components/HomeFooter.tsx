@@ -4,6 +4,8 @@ const TERMS_URL =
 const PRIVACY_POLICY_URL =
   'https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d7567805ca152d081a9561699?source=copy_link'
 
+const EMAIL_ADDRESS = 'ssamso8282@gmail.com'
+
 const BUSINESS_INFO = [
   { label: '상호', value: '주식회사 콘텐트럭' },
   { label: '대표자', value: '박종인' },
@@ -13,40 +15,60 @@ const BUSINESS_INFO = [
 
 export function HomeFooter() {
   return (
-    <footer className="relative z-10 w-full shrink-0 px-5 pb-8 pt-6 sm:px-8">
-      <div className="mx-auto w-full max-w-[1296px] rounded-2xl border border-white/10 bg-white/5 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.24)] backdrop-glass-soft sm:p-8">
-        <div className="flex flex-col gap-6">
-          <div>
-            <p className="font-14-md text-white/80">© 2026 contentruck(콘텐트럭). All rights reserved.</p>
-            <p className="mt-2 font-12-rg text-white/45">사업자 정보</p>
-          </div>
-          <dl className="grid gap-x-8 gap-y-3 text-left sm:grid-cols-2">
-            {BUSINESS_INFO.map(({ label, value }) => (
-              <div key={label} className={label === '주소' ? 'sm:col-span-2' : undefined}>
+    <footer className="relative z-10 mt-32 w-full shrink-0 px-5 pb-8 pt-6 sm:mt-48 sm:px-8">
+      <div className="mx-auto w-full max-w-[1296px]">
+        <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+          <dl className="space-y-3 text-left">
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+              {BUSINESS_INFO.slice(0, 2).map(({ label, value }) => (
+                <div key={label} className="flex items-baseline gap-2">
+                  <dt className="font-12-md text-white/45">{label}</dt>
+                  <dd className="break-keep font-14-rg text-white/75">{value}</dd>
+                </div>
+              ))}
+            </div>
+            {BUSINESS_INFO.slice(2).map(({ label, value }) => (
+              <div key={label}>
                 <dt className="font-12-md text-white/45">{label}</dt>
                 <dd className="mt-1 break-keep font-14-rg text-white/75">{value}</dd>
               </div>
             ))}
+            <div>
+              <dt className="font-12-md text-white/45">이메일</dt>
+              <dd className="mt-1 font-14-rg text-white/75">
+                <a
+                  className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
+                  href={`mailto:${EMAIL_ADDRESS}`}
+                >
+                  {EMAIL_ADDRESS}
+                </a>
+              </dd>
+            </div>
           </dl>
-          <nav aria-label="법적 문서" className="flex flex-wrap gap-x-5 gap-y-2">
-          <a
-            href={TERMS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-14-rg text-white/70 transition-colors hover:text-white"
-          >
-            이용약관
-          </a>
-          <a
-            href={PRIVACY_POLICY_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-14-rg text-white/70 transition-colors hover:text-white"
-          >
-            개인정보처리방침
-          </a>
+          <nav aria-label="법적 문서" className="flex flex-wrap gap-x-5 gap-y-2 sm:justify-end">
+            <a
+              href={TERMS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-14-rg text-white/70 transition-colors hover:text-white"
+            >
+              이용약관
+            </a>
+            <a
+              href={PRIVACY_POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-14-rg text-white/70 transition-colors hover:text-white"
+            >
+              개인정보처리방침
+            </a>
+            <span className="font-14-rg text-white/45" title="환불정책 링크 준비 중">
+              환불정책
+            </span>
           </nav>
         </div>
+        <hr className="my-6 border-0 border-t border-white/15" />
+        <p className="font-14-md text-white/80">© 2026 contentruck(콘텐트럭). All rights reserved.</p>
       </div>
     </footer>
   )
