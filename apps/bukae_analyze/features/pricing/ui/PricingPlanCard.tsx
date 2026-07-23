@@ -4,7 +4,6 @@ interface PricingPlanAction {
   label: string
   disabled?: boolean
   onClick?: () => void
-  helperText?: string
 }
 
 export interface PricingPlanCardProps {
@@ -78,9 +77,6 @@ export function PricingPlanCard({
       >
         {actionViewModel.label}
       </button>
-      {actionViewModel.helperText ? (
-        <p className="mt-3 text-center font-12-rg text-white/55">{actionViewModel.helperText}</p>
-      ) : null}
     </article>
   )
 }

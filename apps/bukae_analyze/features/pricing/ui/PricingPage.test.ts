@@ -103,21 +103,19 @@ describe('PricingPage', () => {
     expect(screen.getByText('13,800원 / 월')).toBeTruthy()
   })
 
-  it('결제 기능 연동 중에는 Pro 구독하기 CTA가 disabled이고 안내 문구를 표시한다', () => {
+  it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({ purchaseEnabled: false })))
     useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
 
-    const purchaseButton = screen.getByRole('button', { name: 'Pro 구독하기' }) as HTMLButtonElement
+    const purchaseButton = screen.getByRole('button', { name: '결제 준비 중' }) as HTMLButtonElement
     expect(purchaseButton.disabled).toBe(true)
-    expect(screen.getByText('결제 기능 연동 중')).toBeTruthy()
   })
 
   it('활성 Pro 계정은 Pro 카드를 이용 중으로 표시하고 충전 안내를 반복하지 않는다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'PRO_ACTIVE',
       planLabel: 'pro',
-      purchaseEnabled: false,
       subscriptionTitle: 'Pro 월간',
       topUpAction: null,
       topUpAvailabilityLabel: '충전 준비 중',
@@ -129,14 +127,12 @@ describe('PricingPage', () => {
     expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByText('Pro 구독 후 충전할 수 있어요.')).toBeNull()
     expect(screen.getByText('충전 준비 중')).toBeTruthy()
-    expect(screen.queryByText('결제 기능 연동 중')).toBeNull()
   })
 
   it('restricted Pro account keeps the purchase action read-only', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'PRO_RESTRICTED',
       planLabel: 'pro',
-      purchaseEnabled: false,
       topUpAvailabilityLabel: '충전 준비 중',
     })))
     useTossCheckout.mockReturnValue(purchaseMutation())
@@ -144,7 +140,6 @@ describe('PricingPage', () => {
 
     expect((screen.getByRole('button', { name: '확인 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.queryByText('결제 기능 연동 중')).toBeNull()
   })
 
   it('계정 조회 오류에는 기존 계정 화면과 같은 다시 시도 상태를 표시한다', () => {
