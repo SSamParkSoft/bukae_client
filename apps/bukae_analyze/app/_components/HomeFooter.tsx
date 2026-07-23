@@ -4,7 +4,7 @@ const TERMS_URL =
 const PRIVACY_POLICY_URL =
   'https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d7567805ca152d081a9561699?source=copy_link'
 
-const EMAIL_ADDRESS = 'ssamso8282@gmail.com'
+const EMAIL_ADDRESS = 'ceo@contentruck.co.kr'
 
 const BUSINESS_INFO = [
   { label: '상호', value: '주식회사 콘텐트럭' },

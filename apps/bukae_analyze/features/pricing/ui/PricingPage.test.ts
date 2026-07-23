@@ -90,7 +90,7 @@ describe('PricingPage', () => {
     expect(screen.getByText('구독 중 추가 크레딧 충전 가능')).toBeTruthy()
     expect(screen.getByText('신규 기능 및 AI 모델 얼리 액세스')).toBeTruthy()
     expect(screen.getByText('분석 결과 2배 장기 보관')).toBeTruthy()
-    expect(screen.getByText('작업 우선 처리')).toBeTruthy()
+    expect(screen.queryByText('작업 우선 처리')).toBeNull()
     expect(screen.getByText('Pro 전용')).toBeTruthy()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('6,900원 / 월')).toBeTruthy()

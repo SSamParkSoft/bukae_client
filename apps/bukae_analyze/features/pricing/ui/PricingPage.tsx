@@ -137,7 +137,6 @@ export function PricingPage() {
                   '구독 중 추가 크레딧 충전 가능',
                   '신규 기능 및 AI 모델 얼리 액세스',
                   '분석 결과 2배 장기 보관',
-                  '작업 우선 처리',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 action={{
