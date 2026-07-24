@@ -32,6 +32,7 @@ export async function refreshToken(): Promise<ApiTokenResponse> {
 }
 
 const CurrentUserSchema = z.object({
+  id: z.string().uuid(),
   email: z.string().email().nullable().optional(),
   name: z.string().optional().default(''),
   nickname: z.string().optional(),
@@ -39,6 +40,7 @@ const CurrentUserSchema = z.object({
 })
 
 export interface CurrentUser {
+  id: string
   email: string | null
   name: string
   profileImageUrl: string | null
@@ -56,6 +58,7 @@ export class ApiResponseError extends Error {
 
 function mapCurrentUser(data: z.infer<typeof CurrentUserSchema>): CurrentUser {
   return {
+    id: data.id,
     email: data.email ?? null,
     name: data.nickname ?? data.name,
     profileImageUrl: data.profileImageUrl ?? null,

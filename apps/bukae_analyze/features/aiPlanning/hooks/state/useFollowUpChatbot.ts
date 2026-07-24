@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { PlanningSession } from '@/lib/types/domain'
+import type { ResolvedAppError } from '@/lib/errors/appError'
 import {
   FOLLOW_UP_STAGE_MESSAGES,
   type FollowUpStageMessage,
@@ -79,6 +80,7 @@ export function useFollowUpChatbot({
   const [readyBrief, setReadyBrief] = useState<ReadyBriefViewModel | null>(null)
   const [stageMessage, setStageMessage] = useState<FollowUpStageMessage>(FOLLOW_UP_STAGE_MESSAGES.waitingQuestion)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [finalizeError, setFinalizeError] = useState<ResolvedAppError | null>(null)
 
   const isPollingRef = useRef(false)
   const isFinalizingRef = useRef(false)
@@ -138,11 +140,17 @@ export function useFollowUpChatbot({
     const nextReadyBrief = createFinalizedReadyBriefViewModel(finalizedProject)
     setQuestionQueue([])
     setErrorMessage(null)
+    setFinalizeError(null)
     setReadyBrief(nextReadyBrief)
     setStageMessage(FOLLOW_UP_STAGE_MESSAGES.readyBrief)
     setIsComplete(true)
     appendReadyBriefMessage(nextReadyBrief)
   }, [appendReadyBriefMessage, isMountedRef])
+
+  const dismissFinalizeError = useCallback(() => {
+    setFinalizeError(null)
+    setErrorMessage(null)
+  }, [])
 
   const submitCurrentAnswer = useSubmitFollowUpAnswer({
     projectId,
@@ -214,6 +222,7 @@ export function useFollowUpChatbot({
     setIsSubmitting,
     setStageMessage,
     setErrorMessage,
+    setFinalizeError,
   })
 
   return useMemo((): FollowUpChatbotViewModel => ({
@@ -221,19 +230,23 @@ export function useFollowUpChatbot({
     currentQuestions,
     readyBrief,
     errorMessage,
+    finalizeError,
     answer,
     isSubmitting,
     isComplete,
     onAnswerChange: (value: string) => setAnswer(value),
     onSubmit: submitCurrentAnswer,
+    dismissFinalizeError,
   }), [
     answer,
     currentQuestions,
     errorMessage,
+    finalizeError,
     isComplete,
     isSubmitting,
     readyBrief,
     submitCurrentAnswer,
     chatHistory,
+    dismissFinalizeError,
   ])
 }

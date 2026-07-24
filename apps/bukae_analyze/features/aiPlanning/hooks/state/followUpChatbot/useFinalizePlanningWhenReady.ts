@@ -3,12 +3,14 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
+import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
+  FOLLOW_UP_ERROR_MESSAGES,
   FOLLOW_UP_STAGE_MESSAGES,
   type FollowUpStageMessage,
 } from '../../../lib/followUpChatbot/messages'
@@ -72,6 +74,7 @@ export function useFinalizePlanningWhenReady(params: {
   setIsSubmitting: StateSetter<boolean>
   setStageMessage: StateSetter<FollowUpStageMessage>
   setErrorMessage: StateSetter<string | null>
+  setFinalizeError: StateSetter<ResolvedAppError | null>
 }) {
   const {
     enabled,
@@ -87,6 +90,7 @@ export function useFinalizePlanningWhenReady(params: {
     setIsSubmitting,
     setStageMessage,
     setErrorMessage,
+    setFinalizeError,
   } = params
   const queryClient = useQueryClient()
 
@@ -97,6 +101,7 @@ export function useFinalizePlanningWhenReady(params: {
     if (!canFinalizeCurrentPlanning && !isReadyForApproval) return
 
     isFinalizingRef.current = true
+    setFinalizeError(null)
 
     async function finalizeAndGenerate() {
       const activeSession = session
@@ -121,7 +126,7 @@ export function useFinalizePlanningWhenReady(params: {
             if (recovery.finalizedProject) {
               await ensureGenerationStarted({
                 projectId,
-                finalizedProject: recovery.finalizedProject,
+                briefVersionId: recovery.finalizedProject.briefVersionId,
                 traceId,
                 onGenerationStarted: () => {
                   void invalidateCreditSummary(queryClient)
@@ -145,7 +150,7 @@ export function useFinalizePlanningWhenReady(params: {
         trackPlanningFinalized(projectId, traceId)
         await ensureGenerationStarted({
           projectId,
-          finalizedProject,
+          briefVersionId: finalizedProject.briefVersionId,
           traceId,
           onGenerationStarted: () => {
             void invalidateCreditSummary(queryClient)
@@ -154,8 +159,13 @@ export function useFinalizePlanningWhenReady(params: {
         applyFinalizedProject(finalizedProject)
       } catch (error) {
         if (!isMountedRef.current) return
-        const errorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
-        const isPollingTimeout = errorMessage.includes('polling 8분 초과')
+        const finalizeError = resolveAppError(error, 'generation_start')
+        const rawErrorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
+        const errorMessage =
+          finalizeError.kind === 'insufficient_credit'
+            ? FOLLOW_UP_ERROR_MESSAGES.insufficientCredit
+            : rawErrorMessage
+        const isPollingTimeout = rawErrorMessage.includes('polling 8분 초과')
         const diagnostic = reportOperationalError(error, {
           eventName: 'ai_planning_answer_failed',
           appErrorContext: 'planning_finalize_wait',
@@ -166,11 +176,12 @@ export function useFinalizePlanningWhenReady(params: {
           opsProperties: {
             source: 'planning_finalize_wait',
             phase: isPollingTimeout ? 'polling_timeout' : 'finalize',
-            errorMessage,
+            errorMessage: rawErrorMessage,
             planningSessionId: activeSession.planningSessionId ?? null,
           },
         })
 
+        setFinalizeError(finalizeError)
         setErrorMessage(errorMessage || diagnostic.userMessage)
       } finally {
         if (isMountedRef.current) {
@@ -194,6 +205,7 @@ export function useFinalizePlanningWhenReady(params: {
     queryClient,
     session,
     setErrorMessage,
+    setFinalizeError,
     setIsSubmitting,
     setStageMessage,
   ])

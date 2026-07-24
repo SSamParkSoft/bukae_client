@@ -2,20 +2,23 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CurrentUser } from '@/lib/services/auth'
 import { useAuthStore } from '@/store/useAuthStore'
 import { logout } from '@/lib/services/auth'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
 import { getCreditSummary } from '@/lib/services/credits'
 import { CREDIT_SUMMARY_QUERY_KEY } from '@/lib/services/creditQuery'
-import type { CreditSummaryDto } from '@/lib/types/api/credit'
+import {
+  createHeaderCreditViewModel,
+  type HeaderCreditViewModel,
+} from '@/features/auth/lib/createHeaderCreditViewModel'
 
 export interface HeaderProfileState {
   name: string
+  email: string | null
   profileImageUrl: string | null
-  creditSummary: CreditSummaryDto | null
-  isCreditLoading: boolean
+  creditViewModel: HeaderCreditViewModel
   isLoggingOut: boolean
   handleLogout: () => Promise<void>
 }
@@ -24,11 +27,13 @@ export function useHeaderProfile(
   initialUser: CurrentUser | null = null
 ): HeaderProfileState {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
+  const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const resolvedUser = user ?? initialUser
+  const resolvedUser = sessionInvalidated ? null : user ?? initialUser
   const creditSummaryQuery = useQuery({
-    queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.email ?? 'anonymous'],
+    queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.id ?? 'anonymous'],
     queryFn: getCreditSummary,
     enabled: Boolean(resolvedUser),
     staleTime: 30_000,
@@ -42,6 +47,7 @@ export function useHeaderProfile(
     const { clearUser } = useAuthStore.getState()
 
     clearAnalyzeWorkflowStorage()
+    queryClient.clear()
     clearUser()
     await logout().catch(() => {})
     router.replace('/login')
@@ -49,9 +55,12 @@ export function useHeaderProfile(
 
   return {
     name: resolvedUser?.name ?? '',
+    email: resolvedUser?.email ?? null,
     profileImageUrl: resolvedUser?.profileImageUrl ?? null,
-    creditSummary: creditSummaryQuery.data ?? null,
-    isCreditLoading: creditSummaryQuery.isLoading,
+    creditViewModel: createHeaderCreditViewModel(
+      creditSummaryQuery.data ?? null,
+      creditSummaryQuery.isLoading
+    ),
     isLoggingOut,
     handleLogout,
   }

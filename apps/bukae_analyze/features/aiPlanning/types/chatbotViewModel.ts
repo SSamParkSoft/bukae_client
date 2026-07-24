@@ -1,4 +1,5 @@
 import type { PlanningQuestionOption } from '@/lib/types/domain'
+import type { ResolvedAppError } from '@/lib/errors/appError'
 
 export interface FollowUpQuestion {
   questionId: string
@@ -30,9 +31,11 @@ export interface FollowUpChatbotViewModel {
   currentQuestions: FollowUpQuestion[]  // AI가 보낸 질문/메시지 목록 (표시용)
   readyBrief: ReadyBriefViewModel | null
   errorMessage: string | null
+  finalizeError: ResolvedAppError | null
   answer: string                         // 유저 단일 입력값
   isSubmitting: boolean
   isComplete: boolean
   onAnswerChange: (value: string) => void
   onSubmit: () => void
+  dismissFinalizeError: () => void
 }

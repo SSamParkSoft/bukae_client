@@ -2,23 +2,35 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useHeaderProfile } from '@/features/auth/hooks/state/useHeaderProfile'
+import {
+  useHeaderProfile,
+  type HeaderProfileState,
+} from '@/features/auth/hooks/state/useHeaderProfile'
 import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
+import { SettingsDialog } from '@/features/settings/ui/SettingsDialog'
 
-function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
+function UserProfileMenu({
+  profile,
+  onOpenSettings,
+  settingsButtonRef,
+}: {
+  profile: HeaderProfileState
+  onOpenSettings: () => void
+  settingsButtonRef: RefObject<HTMLButtonElement | null>
+}) {
   const {
     name,
     profileImageUrl,
-    creditSummary,
-    isCreditLoading,
+    creditViewModel,
     isLoggingOut,
     handleLogout,
-  } = useHeaderProfile(initialUser)
+  } = profile
 
   return (
     <div className="group relative z-50">
@@ -47,26 +59,36 @@ function UserProfileMenu({ initialUser }: { initialUser: CurrentUser | null }) {
             <div className="flex items-center justify-between gap-3">
               <span className="font-12-md text-white/50">plan</span>
               <span className="font-13-md text-highlight">
-                {creditSummary?.planName ?? 'beta'}
+                {creditViewModel.planLabel}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-12-md text-white/50">credits</span>
               <span className="font-13-md text-white/85">
-                {isCreditLoading
-                  ? '불러오는 중'
-                  : creditSummary
-                    ? `${creditSummary.balance.toLocaleString()} / ${creditSummary.planTotal.toLocaleString()}`
-                    : '-'}
+                {creditViewModel.creditsLabel}
               </span>
             </div>
           </div>
           <Link
-            href="/my-page"
+            href="/projects"
             className="block w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
           >
-            마이페이지
+            내 프로젝트
           </Link>
+          <Link
+            href="/pricing"
+            className="block w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
+          >
+            업그레이드
+          </Link>
+          <button
+            ref={settingsButtonRef}
+            type="button"
+            onClick={onOpenSettings}
+            className="w-full px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
+          >
+            설정
+          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -89,7 +111,13 @@ export function Header({
   initialUser?: CurrentUser | null
 }) {
   const user = useAuthStore((s) => s.user)
-  const resolvedUser = user ?? initialUser
+  const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
+  const resolvedUser = sessionInvalidated ? null : user ?? initialUser
+  const profile = useHeaderProfile(resolvedUser)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
   return (
     <header
@@ -102,7 +130,11 @@ export function Header({
         <OpenChatButton />
         <FeedbackButton user={resolvedUser} />
         {resolvedUser ? (
-          <UserProfileMenu initialUser={resolvedUser} />
+          <UserProfileMenu
+            profile={profile}
+            onOpenSettings={openSettings}
+            settingsButtonRef={settingsButtonRef}
+          />
         ) : !isAuthenticated ? (
           <Link
             href="/login"
@@ -114,6 +146,16 @@ export function Header({
           <div className="h-8 w-[120px]" />
         )}
       </div>
+      {resolvedUser ? (
+        <SettingsDialog
+          open={settingsOpen}
+          onClose={closeSettings}
+          returnFocusRef={settingsButtonRef}
+          currentUser={resolvedUser}
+          isLoggingOut={profile.isLoggingOut}
+          onLogout={profile.handleLogout}
+        />
+      ) : null}
     </header>
   )
 }

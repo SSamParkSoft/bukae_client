@@ -1,17 +1,554 @@
 import 'reflect-metadata'
 
-import { Body, Controller, Get, Logger, Module, Param, Post, Query, Redirect } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  HttpException,
+  HttpStatus,
+  Logger,
+  Module,
+  Param,
+  Post,
+  Query,
+  Redirect,
+  Res,
+} from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
 
-const PORT = Number(process.env.MOCK_API_PORT ?? 4010)
-const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3002'
+const PORT = Number(process.env.MOCK_API_PORT ?? 4410)
+const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3302'
 
 const TEST_USER = {
+  id: '99999999-9999-4999-8999-999999999999',
   email: 'e2e@bukae.test',
   name: 'E2E Tester',
   nickname: 'E2E Tester',
   profileImageUrl: null,
+}
+
+const MANUAL_TRANSACTION_ID = '11111111-1111-4111-8111-111111111141'
+const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
+
+type SubscriptionScenario = 'beta' | 'active-monthly' | 'six-eligible' | 'six-ineligible' | 'ended'
+type SubscriptionStatus = 'ACTIVE' | 'CANCEL_SCHEDULED' | 'REFUND_PENDING' | 'REVIEW_REQUIRED' | 'ENDED' | 'REFUNDED'
+
+type MockSubscription = {
+  subscriptionId: string
+  productCode: 'PRO_MONTHLY' | 'PRO_SIX_MONTH'
+  status: SubscriptionStatus
+  serviceEndAt: string
+  nextBillingAt: string | null
+  cancellationScheduled: boolean
+  cancellationRequestedAt: string | null
+  cancellationEffectiveAt: string | null
+  paymentMethod: {
+    paymentMethodId: string
+    provider: string
+    status: string
+    cardCompany: string | null
+    cardNumberMasked: string | null
+    reRegistrationRequired: boolean
+  } | null
+  refund: {
+    amountKrw: number
+    status: 'NONE' | 'PROCESSING' | 'COMPLETED' | 'REVIEW_REQUIRED'
+    reviewReason: string | null
+  }
+  reRegistrationRequired: boolean
+}
+
+const subscriptionStates = new Map<SubscriptionScenario, MockSubscription>()
+
+function subscriptionScenario(value?: string): SubscriptionScenario {
+  if (value === 'active-monthly' || value === 'six-eligible' || value === 'six-ineligible' || value === 'ended') {
+    return value
+  }
+  return 'beta'
+}
+
+function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
+  const productCode = scenario === 'active-monthly' ? 'PRO_MONTHLY' : 'PRO_SIX_MONTH'
+  const subscriptionId = scenario === 'active-monthly'
+    ? '11111111-1111-4111-8111-111111111161'
+    : scenario === 'ended'
+      ? '11111111-1111-4111-8111-111111111165'
+      : '11111111-1111-4111-8111-111111111162'
+  const ended = scenario === 'ended'
+  return {
+    subscriptionId,
+    productCode,
+    status: ended ? 'ENDED' : 'ACTIVE',
+    serviceEndAt: ended ? '2026-07-14T12:30:00' : '2026-08-14T12:30:00',
+    nextBillingAt: ended ? null : '2026-08-14T12:30:00',
+    cancellationScheduled: false,
+    cancellationRequestedAt: null,
+    cancellationEffectiveAt: null,
+    paymentMethod: {
+      paymentMethodId: ended
+        ? '22222222-2222-4222-8222-222222222265'
+        : '22222222-2222-4222-8222-222222222261',
+      provider: 'TOSS',
+      status: ended ? 'DISABLED' : 'ACTIVE',
+      cardCompany: '테스트카드',
+      cardNumberMasked: ended ? '**** 0000' : '**** 1234',
+      reRegistrationRequired: ended,
+    },
+    refund: { amountKrw: 0, status: 'NONE', reviewReason: null },
+    reRegistrationRequired: ended,
+  }
+}
+
+function currentSubscriptionFixture(value?: string): MockSubscription | null {
+  const scenario = subscriptionScenario(value)
+  if (scenario === 'beta') return null
+  const existing = subscriptionStates.get(scenario)
+  if (existing) return existing
+  const fixture = subscriptionFixture(scenario)
+  subscriptionStates.set(scenario, fixture)
+  return fixture
+}
+
+function refundQuoteFixture(subscription: MockSubscription | null) {
+  if (!subscription || subscription.productCode !== 'PRO_SIX_MONTH'
+    || (subscription.status !== 'ACTIVE' && subscription.status !== 'CANCEL_SCHEDULED')) {
+    return { eligible: false, amountKrw: 0, reason: 'SUBSCRIPTION_REFUND_NOT_ALLOWED' }
+  }
+  if (subscriptionStates.get('six-ineligible') === subscription) {
+    return { eligible: false, amountKrw: 0, reason: 'RENEWAL_IN_PROGRESS' }
+  }
+  return { eligible: true, amountKrw: 6_900, reason: null }
+}
+
+type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
+
+const revokedWithdrawalTokens = new Set<string>()
+
+function withdrawalToken(value?: string) {
+  const token = value?.trim()
+  return token ? token : null
+}
+
+function withdrawalScenario(value?: string): WithdrawalScenario {
+  if (value === 'blocked' || value === 'stale') return value
+  return 'allowed'
+}
+
+function withdrawalCheckFixture(scenario: WithdrawalScenario) {
+  if (scenario === 'allowed') {
+    return {
+      allowed: true,
+      code: 'ACCOUNT_WITHDRAWAL_ALLOWED',
+      blockers: [],
+    }
+  }
+
+  return {
+    allowed: false,
+    code: 'ACCOUNT_WITHDRAWAL_BLOCKED',
+    blockers: [{
+      code: scenario === 'stale' ? 'PAYMENT_IN_PROGRESS' : 'ACTIVE_SUBSCRIPTION',
+      message: scenario === 'stale' ? '결제 상태가 변경되어 탈퇴 가능 여부를 다시 확인해 주세요.' : '활성 구독이 있어요.',
+    }],
+  }
+}
+
+function billingTransactionDetail(paymentTransactionId: string) {
+  if (paymentTransactionId === MANUAL_TRANSACTION_ID) {
+    return {
+      paymentTransactionId,
+      displayReference: 'BKA-11111141',
+      productCode: 'PRO_SIX_MONTH',
+      status: 'PAID',
+      amountKrw: 41_400,
+      currency: 'KRW',
+      paidAt: '2026-07-15T12:30:00',
+      createdAt: '2026-07-15T12:29:00',
+      statusChangedAt: '2026-07-15T12:30:00',
+      serviceStartAt: '2026-07-15T12:30:00',
+      serviceEndAt: '2027-01-15T12:30:00',
+      refundedAmountKrw: 0,
+      remainingAmountKrw: 41_400,
+      refundStatus: 'NONE',
+      testPayment: true,
+      receiptUrl: null,
+    }
+  }
+
+  if (paymentTransactionId === PG_TRANSACTION_ID) {
+    return {
+      paymentTransactionId,
+      displayReference: 'BKA-11111142',
+      productCode: 'PRO_MONTHLY',
+      status: 'PAID',
+      amountKrw: 13_800,
+      currency: 'KRW',
+      paidAt: '2026-07-14T12:30:00',
+      createdAt: '2026-07-14T12:29:00',
+      statusChangedAt: '2026-07-14T12:30:00',
+      serviceStartAt: '2026-07-14T12:30:00',
+      serviceEndAt: '2026-08-14T12:30:00',
+      refundedAmountKrw: 0,
+      remainingAmountKrw: 13_800,
+      refundStatus: 'PROCESSING',
+      testPayment: false,
+      receiptUrl: 'https://receipt.example.test/pg-transaction',
+    }
+  }
+
+  return null
+}
+
+function billingTransactionSummaries() {
+  return [
+    billingTransactionDetail(MANUAL_TRANSACTION_ID),
+    billingTransactionDetail(PG_TRANSACTION_ID),
+  ].map((transaction) => {
+    if (!transaction) return transaction
+    const {
+      displayReference: _displayReference,
+      statusChangedAt: _statusChangedAt,
+      serviceStartAt: _serviceStartAt,
+      serviceEndAt: _serviceEndAt,
+      refundedAmountKrw: _refundedAmountKrw,
+      remainingAmountKrw: _remainingAmountKrw,
+      refundStatus: _refundStatus,
+      receiptUrl: _receiptUrl,
+      ...summary
+    } = transaction
+    return summary
+  })
+}
+
+type MockResponse = {
+  status: (statusCode: number) => MockResponse
+  json: (body: unknown) => MockResponse
+  send: (body?: unknown) => MockResponse
+}
+
+type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH' | 'TOP_UP_7000'
+type CheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
+type CheckoutStatus = 'CREATED' | 'AUTHENTICATED' | 'CONFIRMING' | 'PAID' | 'FAILED' | 'REVIEW_REQUIRED' | 'EXPIRED'
+type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
+
+type MockCheckoutSession = {
+  checkoutSessionId: string
+  productCode: CheckoutProductCode
+  flow: CheckoutFlow
+  clientKey: string
+  customerKey: string
+  orderId: string | null
+  orderName: string
+  amount: number
+  outcome: CheckoutOutcome
+  status: CheckoutStatus
+  paymentTransactionId: string
+  subscriptionId: string | null
+  confirmCount: number
+}
+
+const checkoutSessions = new Map<string, MockCheckoutSession>()
+const checkoutIdempotencyKeys = new Map<string, string>()
+
+function checkoutProductCode(value: unknown): CheckoutProductCode | null {
+  if (value === 'PRO_MONTHLY' || value === 'PRO_SIX_MONTH' || value === 'TOP_UP_7000') {
+    return value
+  }
+  return null
+}
+
+function checkoutOutcome(value?: string): CheckoutOutcome {
+  if (value === 'fail' || value === 'pending' || value === 'review') return value
+  return 'success'
+}
+
+function checkoutSessionResponse(session: MockCheckoutSession) {
+  return {
+    checkoutSessionId: session.checkoutSessionId,
+    provider: 'TOSS',
+    flow: session.flow,
+    clientKey: session.clientKey,
+    customerKey: session.customerKey,
+    orderId: session.orderId,
+    orderName: session.orderName,
+    amount: session.amount,
+    currency: 'KRW',
+    successUrl: `${ANALYZE_ORIGIN}/billing/toss/success?checkoutSessionId=${session.checkoutSessionId}`,
+    failUrl: `${ANALYZE_ORIGIN}/billing/toss/fail?checkoutSessionId=${session.checkoutSessionId}`,
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  }
+}
+
+function checkoutStatusResponse(session: MockCheckoutSession) {
+  return {
+    checkoutSessionId: session.checkoutSessionId,
+    status: session.status,
+    paymentTransactionId: session.status === 'PAID' ? session.paymentTransactionId : null,
+    subscriptionId: session.status === 'PAID' ? session.subscriptionId : null,
+  }
+}
+
+function createCheckoutSession(
+  productCode: CheckoutProductCode,
+  outcome: CheckoutOutcome,
+  idempotencyKey?: string,
+) {
+  if (idempotencyKey) {
+    const existingId = checkoutIdempotencyKeys.get(idempotencyKey)
+    if (existingId) {
+      const existing = checkoutSessions.get(existingId)
+      if (existing) return existing
+    }
+  }
+
+  const checkoutSessionId = randomUUID()
+  const isTopUp = productCode === 'TOP_UP_7000'
+  const session: MockCheckoutSession = {
+    checkoutSessionId,
+    productCode,
+    flow: isTopUp ? 'ONE_TIME_PAYMENT' : 'BILLING_AUTH',
+    clientKey: 'test_client_key_only',
+    customerKey: 'bukae_test_customer_01',
+    orderId: isTopUp ? `bukae_order_${checkoutSessionId.replaceAll('-', '').slice(0, 20)}` : null,
+    orderName: productCode === 'PRO_MONTHLY'
+      ? 'Bukae Pro 월간'
+      : productCode === 'PRO_SIX_MONTH'
+        ? 'Bukae Pro 6개월'
+        : 'Bukae 크레딧 충전',
+    amount: productCode === 'PRO_MONTHLY'
+      ? CREDIT_CATALOG.proMonthly.priceKrw
+      : productCode === 'PRO_SIX_MONTH'
+        ? CREDIT_CATALOG.proSixMonth.priceKrw
+        : CREDIT_CATALOG.topUp.priceKrw,
+    outcome,
+    status: 'CREATED',
+    paymentTransactionId: randomUUID(),
+    subscriptionId: isTopUp ? null : randomUUID(),
+    confirmCount: 0,
+  }
+
+  checkoutSessions.set(checkoutSessionId, session)
+  if (idempotencyKey) checkoutIdempotencyKeys.set(idempotencyKey, checkoutSessionId)
+  return session
+}
+
+function findCheckoutSession(checkoutSessionId: string) {
+  const session = checkoutSessions.get(checkoutSessionId)
+  if (!session) {
+    throw new HttpException('Checkout session not found', HttpStatus.NOT_FOUND)
+  }
+  return session
+}
+
+function settleCheckoutSession(session: MockCheckoutSession) {
+  session.confirmCount += 1
+  if (session.status !== 'CREATED' && session.status !== 'AUTHENTICATED' && session.status !== 'CONFIRMING') {
+    return
+  }
+
+  session.status = session.outcome === 'pending'
+    ? 'CONFIRMING'
+    : session.outcome === 'review'
+      ? 'REVIEW_REQUIRED'
+      : session.outcome === 'fail'
+        ? 'FAILED'
+        : 'PAID'
+}
+
+type CreditScenario =
+  | 'beta'
+  | 'active'
+  | 'cancel-scheduled'
+  | 'no-current'
+  | 'restricted'
+  | 'error'
+  | 'delayed'
+  | 'checkout-beta'
+  | 'checkout-active'
+
+const CREDIT_CATALOG = {
+  policyVersion: 'v1',
+  beta: { initialCredits: 3_000 },
+  proMonthly: {
+    productCode: 'PRO_MONTHLY',
+    priceKrw: 13_800,
+    monthlyCredits: 7_000,
+    termMonths: 1,
+    periodCount: 1,
+    refundPerPeriodKrw: 0,
+    creditValidity: 'P3M',
+  },
+  proSixMonth: {
+    productCode: 'PRO_SIX_MONTH',
+    priceKrw: 41_400,
+    monthlyCredits: 7_000,
+    termMonths: 6,
+    periodCount: 6,
+    refundPerPeriodKrw: 6_900,
+    creditValidity: 'P3M',
+  },
+  topUp: { priceKrw: 10_000, credits: 7_000 },
+} as const
+
+const EMPTY_BUCKET = { available: 0, reserved: 0, refundHeld: 0 } as const
+
+function creditScenario(value?: string): CreditScenario {
+  switch (value) {
+    case 'active':
+    case 'cancel-scheduled':
+    case 'no-current':
+    case 'restricted':
+    case 'error':
+    case 'delayed':
+    case 'checkout-beta':
+    case 'checkout-active':
+      return value
+    default:
+      return 'beta'
+  }
+}
+
+function creditAccountFixture(scenario: CreditScenario) {
+  const checkoutEnabled = scenario === 'checkout-beta' || scenario === 'checkout-active'
+  const base = {
+    purchaseEnabled: checkoutEnabled,
+    topUpEligibility: {
+      eligible: scenario === 'checkout-active',
+      reason: scenario === 'checkout-active' ? 'ELIGIBLE' : 'PURCHASE_DISABLED',
+    },
+    catalog: CREDIT_CATALOG,
+  }
+
+  if (scenario === 'active' || scenario === 'checkout-active') {
+    return {
+      ...base,
+      balance: 9_000,
+      planName: 'pro',
+      currentSubscription: {
+        subscriptionId: '11111111-1111-4111-8111-111111111121',
+        productCode: 'PRO_MONTHLY',
+        status: 'ACTIVE',
+        termMonths: 1,
+        serviceStartAt: '2026-07-14T12:00:00',
+        serviceEndAt: '2026-08-14T12:00:00',
+        currentPeriod: {
+          periodId: '22222222-2222-4222-8222-222222222221',
+          periodIndex: 1,
+          status: 'GRANTED',
+          periodStartAt: '2026-07-14T12:00:00',
+          periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        },
+        cancellationScheduled: false,
+        cancellationRequestedAt: null,
+        cancellationEffectiveAt: null,
+      },
+      bucketTotals: {
+        beta: { available: 2_000, reserved: 0, refundHeld: 0 },
+        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
+        topUp: EMPTY_BUCKET,
+      },
+      nearestExpiry: '2026-10-14T12:00:00',
+    }
+  }
+
+  if (scenario === 'cancel-scheduled') {
+    return {
+      ...base,
+      balance: 10_000,
+      planName: 'pro',
+      currentSubscription: {
+        subscriptionId: '11111111-1111-4111-8111-111111111122',
+        productCode: 'PRO_SIX_MONTH',
+        status: 'CANCEL_SCHEDULED',
+        termMonths: 6,
+        serviceStartAt: '2026-07-14T12:00:00',
+        serviceEndAt: '2027-01-14T12:00:00',
+        currentPeriod: {
+          periodId: '22222222-2222-4222-8222-222222222222',
+          periodIndex: 1,
+          status: 'USED',
+          periodStartAt: '2026-07-14T12:00:00',
+          periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        },
+        cancellationScheduled: true,
+        cancellationRequestedAt: '2026-07-20T12:00:00',
+        cancellationEffectiveAt: '2027-01-14T12:00:00',
+      },
+      bucketTotals: {
+        beta: { available: 2_000, reserved: 0, refundHeld: 0 },
+        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
+        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
+      },
+      nearestExpiry: '2026-10-14T12:00:00',
+    }
+  }
+
+  if (scenario === 'restricted') {
+    return {
+      ...base,
+      balance: 7_000,
+      planName: 'pro',
+      currentSubscription: {
+        subscriptionId: '11111111-1111-4111-8111-111111111123',
+        productCode: 'PRO_SIX_MONTH',
+        status: 'REVIEW_REQUIRED',
+        termMonths: 6,
+        serviceStartAt: '2026-07-14T12:00:00',
+        serviceEndAt: '2027-01-14T12:00:00',
+        currentPeriod: {
+          periodId: '22222222-2222-4222-8222-222222222223',
+          periodIndex: 1,
+          status: 'REVIEW_REQUIRED',
+          periodStartAt: '2026-07-14T12:00:00',
+          periodEndAt: '2026-08-14T12:00:00',
+          creditAmount: 7_000,
+        },
+        cancellationScheduled: false,
+        cancellationRequestedAt: null,
+        cancellationEffectiveAt: null,
+      },
+      bucketTotals: {
+        beta: EMPTY_BUCKET,
+        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
+        topUp: EMPTY_BUCKET,
+      },
+      nearestExpiry: '2026-10-14T12:00:00',
+    }
+  }
+
+  if (scenario === 'no-current') {
+    return {
+      ...base,
+      balance: 1_000,
+      planName: 'beta',
+      currentSubscription: null,
+      bucketTotals: {
+        beta: EMPTY_BUCKET,
+        proPlan: EMPTY_BUCKET,
+        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
+      },
+      nearestExpiry: null,
+    }
+  }
+
+  return {
+    ...base,
+    balance: 3_000,
+    planName: 'beta',
+    currentSubscription: null,
+    bucketTotals: {
+      beta: { available: 3_000, reserved: 0, refundHeld: 0 },
+      proPlan: EMPTY_BUCKET,
+      topUp: EMPTY_BUCKET,
+    },
+    nearestExpiry: null,
+  }
 }
 
 const FIXTURE_PROJECT_IDS: Record<string, string> = {
@@ -90,8 +627,10 @@ function referenceCaptures(scene: 1 | 2) {
       ['Demo D', '00:11', '#164e63', '#0d9488'],
     ]
 
-  return palette.map(([title, label, from, to]) => ({
-    image_url: referenceCaptureDataUrl(title, label, from, to),
+  return palette.map(([title, label, from, to], index) => ({
+    image_url: scene === 1 && index === 1
+      ? `${ANALYZE_ORIGIN}/e2e-reference-missing.webp`
+      : referenceCaptureDataUrl(title, label, from, to),
     timestamp_sec: Number(label.split(':')[1] ?? 0),
     label,
   }))
@@ -608,16 +1147,283 @@ class MockApiController {
   }
 
   @Get('api/v1/users/me')
-  currentUser() {
+  currentUser(
+    @Headers('x-e2e-withdrawal-token') withdrawalTokenHeader?: string,
+  ) {
+    const token = withdrawalToken(withdrawalTokenHeader)
+    if (token && revokedWithdrawalTokens.has(token)) {
+      throw new HttpException('E2E access token revoked', HttpStatus.UNAUTHORIZED)
+    }
     return TEST_USER
   }
 
+  @Get('api/v1/users/me/withdrawal-check')
+  withdrawalCheck(@Headers('x-e2e-withdrawal-scenario') value?: string) {
+    return withdrawalCheckFixture(withdrawalScenario(value))
+  }
+
+  @Delete('api/v1/users/me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  withdrawal(
+    @Headers('x-e2e-withdrawal-scenario') value?: string,
+    @Headers('x-e2e-withdrawal-token') withdrawalTokenHeader?: string,
+  ) {
+    const scenario = withdrawalScenario(value)
+    if (scenario !== 'allowed') {
+      throw new HttpException(withdrawalCheckFixture(scenario), HttpStatus.CONFLICT)
+    }
+    const token = withdrawalToken(withdrawalTokenHeader)
+    if (token) revokedWithdrawalTokens.add(token)
+    return undefined
+  }
+
   @Get('api/v1/user/credit/balance')
-  creditBalance() {
+  creditBalance(@Headers('x-e2e-credit-scenario') value?: string) {
+    const account = creditAccountFixture(creditScenario(value))
     return {
-      balance: 10000,
-      planName: 'beta',
-      planTotal: 10000,
+      balance: account.balance,
+      planName: account.planName,
+    }
+  }
+
+  @Get('api/v1/user/credit/account')
+  async creditAccount(@Headers('x-e2e-credit-scenario') value?: string) {
+    const scenario = creditScenario(value)
+    if (scenario === 'error') {
+      throw new HttpException('E2E credit account failure', HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+    if (scenario === 'delayed') {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    return creditAccountFixture(scenario)
+  }
+
+  @Get('api/v1/user/credit/quote')
+  creditQuote(
+    @Query('operation') operation: 'ANALYSIS' | 'GENERATION',
+    @Query('durationSec') durationSecValue?: string
+  ) {
+    const durationSec = durationSecValue === undefined ? null : Number(durationSecValue)
+    if (operation === 'ANALYSIS' && durationSec === null) {
+      return {
+        operation,
+        durationSec: null,
+        tier: 'THREE_MINUTE',
+        requiredCredits: 400,
+      }
+    }
+
+    if (durationSec === null) {
+      throw new Error('GENERATION quote requires durationSec')
+    }
+
+    const tier = durationSec <= 60
+      ? 'ONE_MINUTE'
+      : durationSec <= 120
+        ? 'TWO_MINUTE'
+        : 'THREE_MINUTE'
+    const requiredCredits = operation === 'ANALYSIS'
+      ? { ONE_MINUTE: 300, TWO_MINUTE: 350, THREE_MINUTE: 400 }[tier]
+      : { ONE_MINUTE: 400, TWO_MINUTE: 500, THREE_MINUTE: 600 }[tier]
+
+    return { operation, durationSec, tier, requiredCredits }
+  }
+
+  @Post('api/v1/user/billing/checkout-sessions')
+  @HttpCode(HttpStatus.CREATED)
+  createBillingCheckoutSession(
+    @Body() body?: { productCode?: unknown },
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-e2e-checkout-outcome') checkoutOutcomeHeader?: string,
+  ) {
+    const productCode = checkoutProductCode(body?.productCode)
+    if (!productCode) {
+      throw new HttpException('Unsupported checkout product', HttpStatus.BAD_REQUEST)
+    }
+    const session = createCheckoutSession(
+      productCode,
+      checkoutOutcome(checkoutOutcomeHeader),
+      idempotencyKey,
+    )
+    return checkoutSessionResponse(session)
+  }
+
+  @Post('api/v1/user/billing/toss/billing-authorizations/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmBillingAuthorization(
+    @Body() body?: { checkoutSessionId?: unknown; authKey?: unknown; customerKey?: unknown },
+  ) {
+    const checkoutSessionId = typeof body?.checkoutSessionId === 'string' ? body.checkoutSessionId : null
+    const session = checkoutSessionId ? findCheckoutSession(checkoutSessionId) : null
+    if (!session || session.flow !== 'BILLING_AUTH' || typeof body?.authKey !== 'string' || typeof body?.customerKey !== 'string') {
+      throw new HttpException('Invalid billing authorization confirmation', HttpStatus.BAD_REQUEST)
+    }
+    settleCheckoutSession(session)
+    return checkoutStatusResponse(session)
+  }
+
+  @Post('api/v1/user/billing/toss/payments/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmBillingPayment(
+    @Body() body?: { checkoutSessionId?: unknown; paymentKey?: unknown; orderId?: unknown; amount?: unknown },
+  ) {
+    const checkoutSessionId = typeof body?.checkoutSessionId === 'string' ? body.checkoutSessionId : null
+    const session = checkoutSessionId ? findCheckoutSession(checkoutSessionId) : null
+    if (
+      !session
+      || session.flow !== 'ONE_TIME_PAYMENT'
+      || typeof body?.paymentKey !== 'string'
+      || body?.orderId !== session.orderId
+      || body?.amount !== session.amount
+    ) {
+      throw new HttpException('Invalid one-time payment confirmation', HttpStatus.BAD_REQUEST)
+    }
+    settleCheckoutSession(session)
+    return checkoutStatusResponse(session)
+  }
+
+  @Get('api/v1/user/billing/checkout-sessions/:checkoutSessionId')
+  getBillingCheckoutSession(@Param('checkoutSessionId') checkoutSessionId: string) {
+    return checkoutStatusResponse(findCheckoutSession(checkoutSessionId))
+  }
+
+  @Get('api/v1/user/billing/transactions')
+  billingTransactions(
+    @Query('page') pageValue = '0',
+    @Query('size') sizeValue = '20'
+  ) {
+    const page = Math.max(0, Number(pageValue) || 0)
+    const size = Math.max(1, Number(sizeValue) || 20)
+    const transactions = billingTransactionSummaries()
+    const start = page * size
+    const items = transactions.slice(start, start + size)
+    const totalPages = Math.ceil(transactions.length / size)
+    return {
+      items,
+      page,
+      size,
+      totalElements: transactions.length,
+      totalPages,
+      hasPrevious: page > 0,
+      hasNext: start + size < transactions.length,
+    }
+  }
+
+  @Get('api/v1/user/billing/transactions/:paymentTransactionId')
+  billingTransaction(@Param('paymentTransactionId') paymentTransactionId: string) {
+    const transaction = billingTransactionDetail(paymentTransactionId)
+    if (!transaction) {
+      throw new HttpException('Billing transaction not found', HttpStatus.NOT_FOUND)
+    }
+    return transaction
+  }
+
+  @Get('api/v1/user/billing/subscription')
+  currentSubscription(
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+    @Res() response: MockResponse,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription) return response.status(HttpStatus.NO_CONTENT).send()
+    return response.status(HttpStatus.OK).json(subscription)
+  }
+
+  @Post('api/v1/user/billing/subscriptions/:subscriptionId/cancel')
+  cancelSubscription(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId || subscription.status !== 'ACTIVE') {
+      throw new HttpException('Subscription cancellation is not available', HttpStatus.CONFLICT)
+    }
+    subscription.status = 'CANCEL_SCHEDULED'
+    subscription.cancellationScheduled = true
+    subscription.cancellationRequestedAt = '2026-07-23T12:00:00'
+    subscription.cancellationEffectiveAt = subscription.serviceEndAt
+    subscription.nextBillingAt = null
+    return subscription
+  }
+
+  @Post('api/v1/user/billing/subscriptions/:subscriptionId/resume')
+  resumeSubscription(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId || subscription.status !== 'CANCEL_SCHEDULED') {
+      throw new HttpException('Subscription resume is not available', HttpStatus.CONFLICT)
+    }
+    subscription.status = 'ACTIVE'
+    subscription.cancellationScheduled = false
+    subscription.cancellationRequestedAt = null
+    subscription.cancellationEffectiveAt = null
+    subscription.nextBillingAt = '2026-08-14T12:30:00'
+    return subscription
+  }
+
+  @Get('api/v1/user/billing/subscriptions/:subscriptionId/refund-quote')
+  refundQuote(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId) {
+      throw new HttpException('Subscription not found', HttpStatus.NOT_FOUND)
+    }
+    return refundQuoteFixture(subscription)
+  }
+
+  @Post('api/v1/user/billing/subscriptions/:subscriptionId/refund')
+  requestSubscriptionRefund(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+    @Body() body?: { expectedAmountKrw?: unknown },
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    const quote = refundQuoteFixture(subscription)
+    if (!subscription || subscription.subscriptionId !== subscriptionId
+      || !quote.eligible || body?.expectedAmountKrw !== quote.amountKrw) {
+      throw new HttpException('Refund quote is stale or unavailable', HttpStatus.CONFLICT)
+    }
+    subscription.status = 'REFUND_PENDING'
+    subscription.nextBillingAt = null
+    subscription.refund = { amountKrw: quote.amountKrw, status: 'PROCESSING', reviewReason: null }
+    return subscription
+  }
+
+  @Get('api/v1/user/billing/subscriptions/:subscriptionId/refund')
+  subscriptionRefundStatus(
+    @Param('subscriptionId') subscriptionId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || subscription.subscriptionId !== subscriptionId) {
+      throw new HttpException('Subscription not found', HttpStatus.NOT_FOUND)
+    }
+    return subscription
+  }
+
+  @Delete('api/v1/user/billing/payment-methods/:paymentMethodId')
+  removePaymentMethod(
+    @Param('paymentMethodId') paymentMethodId: string,
+    @Headers('x-e2e-subscription-scenario') scenarioHeader: string | undefined,
+  ) {
+    const subscription = currentSubscriptionFixture(scenarioHeader)
+    if (!subscription || !subscription.paymentMethod
+      || subscription.paymentMethod.paymentMethodId !== paymentMethodId
+      || (subscription.status !== 'ENDED' && subscription.status !== 'REFUNDED')
+      || subscription.paymentMethod.status === 'DELETED') {
+      throw new HttpException('Payment method removal is not available', HttpStatus.CONFLICT)
+    }
+    subscription.paymentMethod.status = 'DELETED'
+    subscription.paymentMethod.reRegistrationRequired = true
+    subscription.reRegistrationRequired = true
+    return {
+      paymentMethodId,
+      status: 'DELETED',
+      reRegistrationRequired: true,
+      reviewReason: null,
     }
   }
 
@@ -640,6 +1446,32 @@ class MockApiController {
     }
     projects.set(projectId, state)
     return projectDetail(state)
+  }
+
+  @Get('api/v1/projects/history')
+  projectHistory(@Query('page') pageValue = '0', @Query('size') sizeValue = '5') {
+    const page = Math.max(0, Number(pageValue) || 0)
+    const size = Math.max(1, Number(sizeValue) || 5)
+    return {
+      items: [{
+        projectId: '11111111-1111-4111-8111-111111111131',
+        title: '완료 E2E 프로젝트',
+        benchmarkUrl: 'https://www.youtube.com/shorts/e2e-history',
+        thumbnailUrl: null,
+        mainText: '완료 E2E 프로젝트',
+        durationSeconds: 67,
+        generationRequestId: '22222222-2222-4222-8222-222222222231',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-07-14T12:00:00',
+        updatedAt: '2026-07-14T12:30:00',
+      }],
+      page,
+      size,
+      totalElements: 6,
+      totalPages: 2,
+      hasPrevious: page > 0,
+      hasNext: page < 1,
+    }
   }
 
   @Get('api/v1/projects/:projectId')
@@ -814,7 +1646,7 @@ class MockApiController {
 class MockApiModule {}
 
 async function bootstrap() {
-  const app = await NestFactory.create(MockApiModule, { cors: true })
+  const app = await NestFactory.create(MockApiModule, { cors: { origin: ANALYZE_ORIGIN } })
   await app.listen(PORT, '127.0.0.1')
   Logger.log(`listening on http://127.0.0.1:${PORT}`, 'BukaeMockApi')
 }

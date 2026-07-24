@@ -16,9 +16,34 @@ export const API_ENDPOINTS = {
   },
   users: {
     me: `${BASE}/users/me`,
+    withdrawalCheck: `${BASE}/users/me/withdrawal-check`,
   },
   credits: {
     summary: `${BASE}/user/credit/balance`,
+    account: `${BASE}/user/credit/account`,
+    quote: `${BASE}/user/credit/quote`,
+  },
+  billing: {
+    subscriptionPurchase: `${BASE}/user/billing/subscriptions/purchase`,
+    checkoutSessions: `${BASE}/user/billing/checkout-sessions`,
+    billingAuthorizationConfirm: `${BASE}/user/billing/toss/billing-authorizations/confirm`,
+    paymentConfirm: `${BASE}/user/billing/toss/payments/confirm`,
+    checkoutSession: (checkoutSessionId: string) =>
+      `${BASE}/user/billing/checkout-sessions/${checkoutSessionId}`,
+    transactions: `${BASE}/user/billing/transactions`,
+    transaction: (paymentTransactionId: string) =>
+      `${BASE}/user/billing/transactions/${paymentTransactionId}`,
+    subscription: `${BASE}/user/billing/subscription`,
+    cancelSubscription: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/cancel`,
+    resumeSubscription: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/resume`,
+    refundSubscription: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/refund`,
+    refundQuote: (subscriptionId: string) =>
+      `${BASE}/user/billing/subscriptions/${subscriptionId}/refund-quote`,
+    paymentMethod: (paymentMethodId: string) =>
+      `${BASE}/user/billing/payment-methods/${paymentMethodId}`,
   },
   projects: {
     list:   `${BASE}/projects`,

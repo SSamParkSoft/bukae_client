@@ -4,20 +4,39 @@ import { syncServerAccessToken, clearServerAccessToken } from './authSession'
 import { apiFetchViaProxy } from './apiFetchCore'
 import type { ApiFetcher } from './apiFetchCore'
 
-let _refreshingPromise: Promise<void> | null = null
+interface RefreshAttempt {
+  generation: number
+  promise: Promise<void>
+}
 
-async function refreshAndSync(): Promise<void> {
-  if (_refreshingPromise) return _refreshingPromise
-  _refreshingPromise = (async () => {
-    try {
-      const refreshed = await refreshToken()
-      const user = await syncServerAccessToken(refreshed.accessToken)
-      useAuthStore.getState().setUser(user)
-    } finally {
-      _refreshingPromise = null
-    }
+let _refreshingAttempt: RefreshAttempt | null = null
+
+function refreshAndSync(): RefreshAttempt {
+  const capturedGeneration = useAuthStore.getState().sessionGeneration
+  if (_refreshingAttempt?.generation === capturedGeneration) return _refreshingAttempt
+
+  const promise = (async () => {
+    const refreshed = await refreshToken()
+    const user = await syncServerAccessToken(refreshed.accessToken, {
+      generation: capturedGeneration,
+      canRun: () => {
+        const state = useAuthStore.getState()
+        return !state.sessionInvalidated && state.sessionGeneration === capturedGeneration
+      },
+    })
+    if (user) useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
   })()
-  return _refreshingPromise
+  const attempt = { generation: capturedGeneration, promise }
+  _refreshingAttempt = attempt
+  void promise.then(
+    () => {
+      if (_refreshingAttempt === attempt) _refreshingAttempt = null
+    },
+    () => {
+      if (_refreshingAttempt === attempt) _refreshingAttempt = null
+    },
+  )
+  return attempt
 }
 
 function isAuthError(error: unknown): boolean {
@@ -42,8 +61,9 @@ export const apiFetch: ApiFetcher = async (
 
   if (res.status !== 401) return res
 
+  const refreshAttempt = refreshAndSync()
   try {
-    await refreshAndSync()
+    await refreshAttempt.promise
     const retryRes = await apiFetchViaProxy(url, options)
     if (retryRes.status === 401) {
       throw new ApiResponseError(
@@ -54,9 +74,26 @@ export const apiFetch: ApiFetcher = async (
     return retryRes
   } catch (err) {
     if (isAuthError(err)) {
-      await clearServerAccessToken().catch(() => {})
-      useAuthStore.getState().clearUser()
-      redirectToLoginAfterAuthFailure()
+      const state = useAuthStore.getState()
+      if (!state.sessionInvalidated && state.sessionGeneration === refreshAttempt.generation) {
+        let clearResult: boolean | undefined
+        try {
+          clearResult = await clearServerAccessToken({
+            generation: refreshAttempt.generation,
+            canRun: () => {
+              const currentState = useAuthStore.getState()
+              return !currentState.sessionInvalidated &&
+                currentState.sessionGeneration === refreshAttempt.generation
+            },
+          })
+        } catch {
+          clearResult = undefined
+        }
+        if (clearResult !== false) {
+          const invalidated = state.clearUserIfCurrent(refreshAttempt.generation)
+          if (invalidated) redirectToLoginAfterAuthFailure()
+        }
+      }
     }
     throw err
   }

@@ -1,7 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { getAnalysisCreditPreflight } from '@/features/analysisPage/lib/getAnalysisCreditPreflight'
+import { createAppError, resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { createAnalysisHandoff } from '@/lib/storage/analysisHandoffStorage'
@@ -11,10 +13,17 @@ export function useBenchmarkUrlSubmission() {
   const [benchmarkUrl, setBenchmarkUrl] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submissionError, setSubmissionError] = useState<ResolvedAppError | null>(null)
+
+  const dismissSubmissionError = useCallback(() => {
+    setSubmissionError(null)
+    setSubmitError(null)
+  }, [])
 
   const changeBenchmarkUrl = (e: React.ChangeEvent<HTMLInputElement>) => {
     setBenchmarkUrl(e.target.value)
     setSubmitError(null)
+    setSubmissionError(null)
   }
 
   const submitBenchmarkUrl = async (e: React.FormEvent) => {
@@ -23,9 +32,19 @@ export function useBenchmarkUrlSubmission() {
 
     setIsSubmitting(true)
     setSubmitError(null)
+    setSubmissionError(null)
     const traceId = createOperationalTraceId('benchmark-url-submit')
+    let phase: 'credit_preflight' | 'handoff' = 'credit_preflight'
 
     try {
+      const creditPreflight = await getAnalysisCreditPreflight()
+      if (!creditPreflight.canStart) {
+        setSubmissionError(createAppError('insufficient_credit', 'benchmark_url_submit'))
+        setIsSubmitting(false)
+        return
+      }
+
+      phase = 'handoff'
       const handoffId = createAnalysisHandoff(benchmarkUrl.trim())
 
       if (!handoffId) {
@@ -34,6 +53,7 @@ export function useBenchmarkUrlSubmission() {
 
       router.push(`/analysis?handoff=${encodeURIComponent(handoffId)}`)
     } catch (err) {
+      const appError = resolveAppError(err, 'benchmark_url_submit')
       const diagnostic = reportOperationalError(err, {
         eventName: 'analysis_failed',
         appErrorContext: 'benchmark_url_submit',
@@ -43,10 +63,11 @@ export function useBenchmarkUrlSubmission() {
         traceId,
         opsProperties: {
           source: 'benchmark_url_submission',
-          phase: 'handoff',
+          phase,
           hasBenchmarkUrl: Boolean(benchmarkUrl.trim()),
         },
       })
+      setSubmissionError(appError)
       setSubmitError(diagnostic.userMessage)
       setIsSubmitting(false)
     }
@@ -58,5 +79,7 @@ export function useBenchmarkUrlSubmission() {
     submitBenchmarkUrl,
     isSubmitting,
     submitError,
+    submissionError,
+    dismissSubmissionError,
   }
 }

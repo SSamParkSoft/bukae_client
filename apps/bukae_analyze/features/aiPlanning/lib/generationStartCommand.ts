@@ -6,30 +6,29 @@ import {
   getStoredReferenceTemplateDraft,
 } from '@/lib/storage/referenceTemplateStorage'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
-import type { FinalizedProject } from './planningWorkflow'
 
 export async function ensureGenerationStarted(params: {
   projectId: string
-  finalizedProject: FinalizedProject
+  briefVersionId: string
   traceId: string
   onGenerationStarted?: () => void
 }): Promise<string> {
   const {
     projectId,
-    finalizedProject,
+    briefVersionId,
     traceId,
     onGenerationStarted,
   } = params
   const storedGenerationRequestId = getStoredGenerationRequestId(
     projectId,
-    finalizedProject.briefVersionId
+    briefVersionId
   )
   if (storedGenerationRequestId) return storedGenerationRequestId
   const referenceTemplateDraft = getStoredReferenceTemplateDraft(projectId)
   const referenceTemplate = buildReferenceTemplateGenerationPayload(referenceTemplateDraft)
 
   const generation = await startGenerationFromCommand(projectId, {
-    briefVersionId: finalizedProject.briefVersionId,
+    briefVersionId,
     generationMode: 'single',
     variantCount: 1,
     ...(referenceTemplate
@@ -44,7 +43,7 @@ export async function ensureGenerationStarted(params: {
   storeGenerationRequestId(
     projectId,
     generation.generationRequestId,
-    finalizedProject.briefVersionId
+    briefVersionId
   )
   markWorkflowStepCompleted(projectId, 'generation')
   trackVercelEvent('generation_started', {

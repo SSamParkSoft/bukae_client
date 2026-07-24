@@ -1,15 +1,20 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
-import { createAppError, resolveAppError } from '@/lib/errors/appError'
+import { resolveAppError } from '@/lib/errors/appError'
+import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { createChatbotEntryHandoff } from '@/features/aiPlanning/lib/chatbotEntryHandoffStorage'
 import { useAiPlanningStore } from '@/store/useAiPlanningStore'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { postPlanningMessage } from '@/lib/services/planning'
+import { waitFinalizedProject } from '@/features/aiPlanning/lib/planningWorkflow'
+import { ensureGenerationStarted } from '@/features/aiPlanning/lib/generationStartCommand'
 import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
@@ -21,13 +26,6 @@ export interface AiPlanningStepAdvanceState {
   canProceedAiPlanning: boolean
   isAdvancingAiPlanning: boolean
   advanceAiPlanningToNextWorkflowStep: (nextPath: string) => Promise<void>
-}
-
-function shouldOpenStoredGenerationRoute(params: {
-  isChatbotMode: boolean
-  nextTarget: AiPlanningNextTarget
-}): boolean {
-  return params.isChatbotMode && params.nextTarget === 'shooting-guide'
 }
 
 function getAdvanceErrorContext(nextTarget: AiPlanningNextTarget) {
@@ -82,16 +80,17 @@ export function useAiPlanningStepAdvance(
   routeState: AnalyzeWorkflowRouteState
 ): AiPlanningStepAdvanceState {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const {
     projectId,
     generationRequestId,
-    isChatbotMode,
   } = routeState
   const canProceedAiPlanning = useAiPlanningStore((state) => state.canProceed)
   const isAdvancingAiPlanning = useAiPlanningStore((state) => state.isAdvancing)
   const aiPlanningNextTarget = useAiPlanningStore((state) => state.nextTarget)
   const planningSessionId = useAiPlanningStore((state) => state.planningSessionId)
   const answeredQuestionIds = useAiPlanningStore((state) => state.answeredQuestionIds)
+  const briefVersionId = useAiPlanningStore((state) => state.briefVersionId)
   const setAdvancingAiPlanning = useAiPlanningStore((state) => state.setAdvancing)
   const setAdvanceError = useAiPlanningStore((state) => state.setAdvanceError)
   const setChatbotInitialSession = useAiPlanningStore((state) => state.setChatbotInitialSession)
@@ -99,14 +98,6 @@ export function useAiPlanningStepAdvance(
   async function advanceAiPlanningToNextWorkflowStep(nextPath: string) {
     if (!projectId || isAdvancingAiPlanning) return
     if (!canProceedAiPlanning && !generationRequestId) return
-
-    if (shouldOpenStoredGenerationRoute({
-      isChatbotMode,
-      nextTarget: aiPlanningNextTarget,
-    })) {
-      openStoredGenerationShootingGuide(nextPath)
-      return
-    }
 
     setAdvancingAiPlanning(true)
     setAdvanceError(null)
@@ -189,34 +180,12 @@ export function useAiPlanningStepAdvance(
     setChatbotInitialSession(nextSession)
   }
 
-  function openStoredGenerationShootingGuide(nextPath: string) {
-    setAdvanceError(null)
-    if (!projectId) return
-    if (getStoredReferenceTemplateDraft(projectId)?.selectedCreationMode === 'reference_template') {
-      router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId }))
-      return
-    }
-
-    const storedGenerationRequestId = getStoredGenerationRequestId(projectId)
-    if (!storedGenerationRequestId) {
-      setAdvanceError(createAppError('invalid_project_state', 'generation_start'))
-      return
-    }
-
-    router.push(buildShootingGuideGenerationPath(
-      nextPath,
-      projectId,
-      storedGenerationRequestId
-    ))
-  }
-
   async function startGenerationOnceAndOpenShootingGuide(nextPath: string) {
-    const shouldStartReferenceTemplateGeneration = (
-      getStoredReferenceTemplateDraft(projectId!)?.selectedCreationMode === 'reference_template'
-    )
+    const storedGenerationRequestId = getStoredGenerationRequestId(projectId!, briefVersionId)
+    const reusableGenerationRequestId = generationRequestId ?? storedGenerationRequestId
 
-    if (generationRequestId && !shouldStartReferenceTemplateGeneration) {
-      storeGenerationRequestId(projectId!, generationRequestId)
+    if (reusableGenerationRequestId) {
+      storeGenerationRequestId(projectId!, reusableGenerationRequestId, briefVersionId)
       trackAiPlanningCompletion({
         projectId: projectId!,
         reusedGenerationRequest: true,
@@ -225,18 +194,30 @@ export function useAiPlanningStepAdvance(
       router.push(buildShootingGuideGenerationPath(
         nextPath,
         projectId!,
-        generationRequestId
+        reusableGenerationRequestId
       ))
       return
     }
 
-    if (isChatbotMode) {
-      openStoredGenerationShootingGuide(nextPath)
-      return
-    }
+    const generationBriefVersionId = briefVersionId ?? (
+      await waitFinalizedProject(projectId!)
+    ).briefVersionId
+    const traceId = createOperationalTraceId('generation-start')
+    const nextGenerationRequestId = await ensureGenerationStarted({
+      projectId: projectId!,
+      briefVersionId: generationBriefVersionId,
+      traceId,
+      onGenerationStarted: () => {
+        void invalidateCreditSummary(queryClient)
+      },
+    })
 
     trackAiPlanningCompletion({ projectId: projectId! })
-    router.push(buildAnalyzeWorkflowStepPath(nextPath, { projectId }))
+    router.push(buildShootingGuideGenerationPath(
+      nextPath,
+      projectId!,
+      nextGenerationRequestId
+    ))
   }
 
   return {

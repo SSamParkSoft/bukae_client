@@ -38,7 +38,7 @@ export function LoginPageTransition({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {isLeaving ? (
           <motion.div
-            className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}

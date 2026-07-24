@@ -9,6 +9,7 @@ type Props = {
   percent?: number | null
   stageLabel?: string | null
   visual?: 'loading' | 'logo'
+  contentClassName?: string
   fadeDuration?: number
   messageFadeDuration?: number
 }
@@ -19,6 +20,7 @@ export function AnalysisLoadingOverlay({
   percent,
   stageLabel,
   visual = 'loading',
+  contentClassName,
   fadeDuration = 0.18,
   messageFadeDuration = 0.16,
 }: Props) {
@@ -38,7 +40,7 @@ export function AnalysisLoadingOverlay({
           {/* 배경 딤 */}
           <div className="absolute inset-0 bg-black/5" />
 
-          <div className="relative z-10 flex shrink-0 flex-col items-center gap-6">
+          <div className={`relative z-10 flex shrink-0 flex-col items-center gap-6 ${contentClassName ?? ''}`}>
             {visual === 'logo' ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

@@ -1,7 +1,9 @@
 'use client'
 
 import { AnimatePresence } from 'framer-motion'
+import { useCallback } from 'react'
 import { LAYOUT } from '@/lib/config/layout'
+import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
 import { ShootingGuideDocumentDownloadButton } from '@/features/shootingGuide/ui/ShootingGuideDocumentDownloadButton'
 import { useAnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { useAnalyzeWorkflowNextStep } from '@/features/analyzeWorkflow/useAnalyzeWorkflowNextStep'
@@ -86,6 +88,10 @@ export function AnalyzeWorkflowNextStepSidebar() {
   const isAdvancingAiPlanning = useAiPlanningStore((state) => state.isAdvancing)
   const aiPlanningNextTarget = useAiPlanningStore((state) => state.nextTarget)
   const advanceError = useAiPlanningStore((state) => state.advanceError)
+  const setAdvanceError = useAiPlanningStore((state) => state.setAdvanceError)
+  const dismissAdvanceError = useCallback(() => {
+    setAdvanceError(null)
+  }, [setAdvanceError])
   const advanceErrorStatusCard: WorkflowStepStatusCard | null = advanceError
     ? {
       title: advanceError.title,
@@ -119,60 +125,53 @@ export function AnalyzeWorkflowNextStepSidebar() {
       }
       : null
 
-  if (routeState.pathname === '/my-page') {
-    return (
-      <aside
-        className="relative shrink-0"
-        style={{ width: LAYOUT.SIDEBAR_WIDTH }}
-        aria-hidden
-      />
-    )
-  }
-
-  if (routeState.pathname.startsWith('/shooting-guide')) {
-    return (
-      <aside
-        className="relative shrink-0"
-        style={{ width: LAYOUT.SIDEBAR_WIDTH }}
-      >
-        <div
-          className="absolute left-0 right-0 flex flex-col items-center gap-3"
-          style={{ bottom: LAYOUT.NAV_BUTTON_BOTTOM }}
-        >
-          <ShootingGuideDocumentDownloadButton
-            projectId={routeState.projectId}
-            generationRequestId={routeState.generationRequestId}
-            viewModel={documentViewModel}
-            className="w-[clamp(160px,6.25vw+112px,232px)] h-[clamp(44px,1.39vw+33px,60px)]"
-          />
-        </div>
-      </aside>
-    )
-  }
-
-  if (!shouldRenderNextStepButton) return null
-
   return (
-    <aside
-      className="relative shrink-0"
-      style={{ width: LAYOUT.SIDEBAR_WIDTH }}
+    <InsufficientCreditErrorGate
+      error={advanceError}
+      onDismiss={dismissAdvanceError}
     >
-      <div
-        className="absolute left-0 right-0 flex flex-col items-center gap-3"
-        style={{ bottom: LAYOUT.NAV_BUTTON_BOTTOM }}
-      >
-        <AnimatePresence>
-          {renderWorkflowStepStatusCards(statusContent)}
-        </AnimatePresence>
+      {routeState.pathname === '/my-page' || routeState.pathname === '/projects' ? null : (
+        routeState.pathname.startsWith('/shooting-guide') ? (
+          <aside
+            className="relative shrink-0"
+            style={{ width: LAYOUT.SIDEBAR_WIDTH }}
+          >
+            <div
+              className="absolute left-0 right-0 flex flex-col items-center gap-3"
+              style={{ bottom: LAYOUT.NAV_BUTTON_BOTTOM }}
+            >
+              <ShootingGuideDocumentDownloadButton
+                projectId={routeState.projectId}
+                generationRequestId={routeState.generationRequestId}
+                viewModel={documentViewModel}
+                className="w-[clamp(160px,6.25vw+112px,232px)] h-[clamp(44px,1.39vw+33px,60px)]"
+              />
+            </div>
+          </aside>
+        ) : !shouldRenderNextStepButton ? null : (
+          <aside
+            className="relative shrink-0"
+            style={{ width: LAYOUT.SIDEBAR_WIDTH }}
+          >
+            <div
+              className="absolute left-0 right-0 flex flex-col items-center gap-3"
+              style={{ bottom: LAYOUT.NAV_BUTTON_BOTTOM }}
+            >
+              <AnimatePresence>
+                {renderWorkflowStepStatusCards(statusContent)}
+              </AnimatePresence>
 
-        <WorkflowStepArrowButton
-          direction="next"
-          onClick={() => {
-            void advanceToNextWorkflowStep()
-          }}
-          disabled={isNextStepButtonDisabled}
-        />
-      </div>
-    </aside>
+              <WorkflowStepArrowButton
+                direction="next"
+                onClick={() => {
+                  void advanceToNextWorkflowStep()
+                }}
+                disabled={isNextStepButtonDisabled}
+              />
+            </div>
+          </aside>
+        )
+      )}
+    </InsufficientCreditErrorGate>
   )
 }

@@ -4,6 +4,7 @@ import {
   AnalyzeWorkflowNextStepSidebar,
   AnalyzeWorkflowProgressSidebar,
 } from '@/features/analyzeWorkflow'
+import { MainBottomFade } from './MainBottomFade'
 
 export function AppShell({
   children,
@@ -23,7 +24,7 @@ export function AppShell({
           <main className="flex h-full flex-col overflow-x-hidden overflow-y-auto scrollbar-hide">
             {children}
           </main>
-          <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 bg-linear-to-t from-brand to-transparent" />
+          <MainBottomFade />
         </div>
         <AnalyzeWorkflowNextStepSidebar />
       </div>

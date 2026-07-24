@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
+import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
@@ -145,13 +146,15 @@ export function ShootingGuidePageClient({
   ]
   if (pageError) {
     return (
-      <PageErrorState
-        title={pageError.title}
-        description={pageError.message}
-        icon={FileWarning}
-        className="min-h-[520px]"
-        actions={getShootingGuideErrorActions(pageError, () => router.refresh())}
-      />
+      <InsufficientCreditErrorGate error={pageError}>
+        <PageErrorState
+          title={pageError.title}
+          description={pageError.message}
+          icon={FileWarning}
+          className="min-h-[520px]"
+          actions={getShootingGuideErrorActions(pageError, () => router.refresh())}
+        />
+      </InsufficientCreditErrorGate>
     )
   }
 

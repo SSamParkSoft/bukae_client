@@ -2,7 +2,7 @@ export function CinematicBackground() {
   return (
     <div className="pointer-events-none fixed inset-0 z-[-2] overflow-hidden" aria-hidden>
       <video
-        className="h-full w-full object-cover opacity-30 brightness-[0.87]"
+        className="h-full w-full object-cover opacity-40 brightness-[0.6]"
         autoPlay
         muted
         loop
@@ -11,8 +11,7 @@ export function CinematicBackground() {
         disablePictureInPicture
         disableRemotePlayback
       >
-        <source src="/cinematic_background.webm" type="video/webm" />
-        <source src="/cinematic_background.mp4" type="video/mp4; codecs=hvc1" />
+        <source src="/cinematic_background_v2.webm" type="video/webm" />
       </video>
     </div>
   )

@@ -1,0 +1,159 @@
+// @vitest-environment jsdom
+
+import { createElement, type RefObject } from 'react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { CurrentUser } from '@/lib/services/auth'
+
+const accountPanelCallbacks = vi.hoisted(() => ({ onOpenWithdrawal: vi.fn() }))
+
+vi.mock('./AccountSettingsPanel', () => ({
+  AccountSettingsPanel: (props: {
+    onOpenWithdrawal: () => void
+    withdrawalTriggerRef?: RefObject<HTMLButtonElement | null>
+  }) => {
+    accountPanelCallbacks.onOpenWithdrawal.mockImplementation(props.onOpenWithdrawal)
+    return createElement(
+      'div',
+      null,
+      createElement('span', null, '계정 패널'),
+      createElement(
+        'button',
+        { ref: props.withdrawalTriggerRef, type: 'button', onClick: props.onOpenWithdrawal },
+        '회원탈퇴 확인 열기',
+      ),
+    )
+  },
+}))
+vi.mock('./SubscriptionCreditSettingsPanel', () => ({
+  SubscriptionCreditSettingsPanel: () => createElement('div', null, '구독 크레딧 패널'),
+}))
+vi.mock('./BillingSettingsPanel', () => ({
+  BillingSettingsPanel: () => createElement('div', null, '결제 청구 패널'),
+}))
+vi.mock('@/features/settings/hooks/useAccountWithdrawal', () => ({
+  useAccountWithdrawal: () => ({
+    check: { allowed: true, code: 'ACCOUNT_WITHDRAWAL_ALLOWED', blockers: [] },
+    latestCheck: { allowed: true, code: 'ACCOUNT_WITHDRAWAL_ALLOWED', blockers: [] },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+    isSubmitting: false,
+    submit: vi.fn(),
+    submitError: null,
+    resetSubmit: vi.fn(),
+  }),
+}))
+
+import { SettingsDialog } from './SettingsDialog'
+
+const currentUser: CurrentUser = {
+  id: '99999999-9999-4999-8999-999999999998',
+  email: 'settings@test.com',
+  name: '설정 사용자',
+  profileImageUrl: null,
+}
+
+afterEach(() => cleanup())
+
+describe('SettingsDialog', () => {
+  it('composes all three real panel slots and resets to account on reopen', () => {
+    const view = render(createElement(SettingsDialog, {
+      open: true,
+      onClose: vi.fn(),
+      returnFocusRef: { current: null },
+      currentUser,
+      isLoggingOut: false,
+      onLogout: vi.fn(),
+    }))
+
+    const settingsBackdrop = screen.getByTestId('settings-dialog-backdrop')
+    expect(settingsBackdrop.parentElement).toBe(document.body)
+    expect(view.container.contains(settingsBackdrop)).toBe(false)
+    expect(screen.getByText('계정 패널')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: '구독 및 크레딧' }))
+    expect(screen.getByText('구독 크레딧 패널')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: '결제 및 청구' }))
+    expect(screen.getByText('결제 청구 패널')).toBeTruthy()
+
+    view.rerender(createElement(SettingsDialog, {
+      open: false,
+      onClose: vi.fn(),
+      returnFocusRef: { current: null },
+      currentUser,
+      isLoggingOut: false,
+      onLogout: vi.fn(),
+    }))
+    view.rerender(createElement(SettingsDialog, {
+      open: true,
+      onClose: vi.fn(),
+      returnFocusRef: { current: null },
+      currentUser,
+      isLoggingOut: false,
+      onLogout: vi.fn(),
+    }))
+    expect(screen.getByText('계정 패널')).toBeTruthy()
+  })
+
+  it('connects the account danger action to the nested withdrawal dialog', () => {
+    render(createElement(SettingsDialog, {
+      open: true,
+      onClose: vi.fn(),
+      returnFocusRef: { current: null },
+      currentUser,
+      isLoggingOut: false,
+      onLogout: vi.fn(),
+    }))
+
+    act(() => accountPanelCallbacks.onOpenWithdrawal())
+    expect(screen.getByRole('dialog', { name: '회원탈퇴' })).toBeTruthy()
+  })
+
+  it('keeps the parent open while trapping child focus and returning focus after Escape', async () => {
+    const onClose = vi.fn()
+    const settingsTrigger = document.createElement('button')
+    settingsTrigger.textContent = '설정 열기'
+    document.body.append(settingsTrigger)
+    settingsTrigger.focus()
+
+    const view = render(createElement(SettingsDialog, {
+      open: true,
+      onClose,
+      returnFocusRef: { current: settingsTrigger },
+      currentUser,
+      isLoggingOut: false,
+      onLogout: vi.fn(),
+    }))
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '설정 닫기' })))
+    fireEvent.click(screen.getByRole('button', { name: '회원탈퇴 확인 열기' }))
+    const parentDialog = screen.getByRole('dialog', { name: '설정' })
+    const childDialog = screen.getByRole('dialog', { name: '회원탈퇴' })
+    expect(parentDialog).toBeTruthy()
+
+    const childButtons = within(childDialog).getAllByRole('button')
+    childButtons.at(-1)?.focus()
+    fireEvent.keyDown(childButtons.at(-1)!, { key: 'Tab' })
+    expect(document.activeElement).toBe(childButtons[0])
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '회원탈퇴' })).toBeNull())
+    expect(screen.getByRole('dialog', { name: '설정' })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '회원탈퇴 확인 열기' }))
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+    view.rerender(createElement(SettingsDialog, {
+      open: false,
+      onClose,
+      returnFocusRef: { current: settingsTrigger },
+      currentUser,
+      isLoggingOut: false,
+      onLogout: vi.fn(),
+    }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '설정' })).toBeNull())
+    expect(document.activeElement).toBe(settingsTrigger)
+    settingsTrigger.remove()
+  })
+})

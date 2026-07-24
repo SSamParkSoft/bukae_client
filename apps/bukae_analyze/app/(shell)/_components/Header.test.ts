@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+
+import { createElement } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const { useAuthStore, useHeaderProfile } = vi.hoisted(() => ({
+  useAuthStore: vi.fn(),
+  useHeaderProfile: vi.fn(),
+}))
+
+const authState = {
+  user: null,
+  sessionInvalidated: false,
+}
+
+vi.mock('@/store/useAuthStore', () => ({ useAuthStore }))
+vi.mock('@/features/auth/hooks/state/useHeaderProfile', () => ({ useHeaderProfile }))
+vi.mock('@/features/settings/ui/SettingsDialog', () => ({
+  SettingsDialog: ({ open }: { open: boolean }) => open
+    ? createElement('div', null, 'settings-open')
+    : null,
+}))
+vi.mock('./HomeNavigationGuardLink', () => ({ HomeNavigationGuardLink: () => createElement('div', null, 'home') }))
+vi.mock('./OpenChatButton', () => ({ OpenChatButton: () => createElement('button', { type: 'button' }, 'chat') }))
+vi.mock('./FeedbackButton', () => ({
+  FeedbackButton: ({ user }: { user: unknown }) => createElement(
+    'button',
+    { type: 'button' },
+    user ? 'feedback-authenticated' : 'feedback-anonymous',
+  ),
+}))
+
+import { Header } from './Header'
+
+afterEach(() => cleanup())
+
+describe('Header', () => {
+  afterEach(() => {
+    authState.user = null
+    authState.sessionInvalidated = false
+  })
+
+  it('keeps project, upgrade, settings, logout order in the profile menu', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({
+      name: 'E2E Tester',
+      email: 'e2e@bukae.test',
+      profileImageUrl: null,
+      creditViewModel: { planLabel: 'beta', creditsLabel: '3,000' },
+      isLoggingOut: false,
+      handleLogout: vi.fn(),
+    })
+
+    render(createElement(Header, {
+      isAuthenticated: true,
+      initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
+    }))
+
+    const projectsLink = screen.getByRole('link', { name: '내 프로젝트' })
+    const upgradeLink = screen.getByRole('link', { name: '업그레이드' })
+    expect(projectsLink.getAttribute('href')).toBe('/projects')
+    expect(upgradeLink.getAttribute('href')).toBe('/pricing')
+
+    const menu = projectsLink.parentElement
+    expect(menu).toBeTruthy()
+    expect([...menu!.querySelectorAll('a,button')].map((element) => element.textContent?.trim())).toEqual([
+      '내 프로젝트',
+      '업그레이드',
+      '설정',
+      '로그아웃',
+    ])
+  })
+
+  it('removes identity, feedback, settings, and fallback user after session invalidation', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({
+      name: 'E2E Tester',
+      email: 'e2e@bukae.test',
+      profileImageUrl: null,
+      creditViewModel: { planLabel: 'beta', creditsLabel: '3,000' },
+      isLoggingOut: false,
+      handleLogout: vi.fn(),
+    })
+
+    const view = render(createElement(Header, {
+      isAuthenticated: true,
+      initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
+    }))
+
+    fireEvent.click(screen.getByRole('button', { name: '설정' }))
+    expect(screen.getByText('settings-open')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'feedback-authenticated' })).toBeTruthy()
+
+    authState.sessionInvalidated = true
+    view.rerender(createElement(Header, {
+      isAuthenticated: true,
+      initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
+    }))
+
+    expect(screen.queryByText('E2E Tester')).toBeNull()
+    expect(screen.queryByRole('link', { name: '내 프로젝트' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '설정' })).toBeNull()
+    expect(screen.queryByText('settings-open')).toBeNull()
+    expect(screen.getByRole('button', { name: 'feedback-anonymous' })).toBeTruthy()
+  })
+})

@@ -26,13 +26,6 @@ vi.mock('@/lib/storage/workflowStepCompletionStorage', () => ({
   markWorkflowStepCompleted: mocks.markWorkflowStepCompleted,
 }))
 
-const finalizedProject = {
-  briefVersionId: 'brief-version-id',
-  title: '최종 기획안',
-  planningSummary: '요약',
-  status: 'READY',
-}
-
 describe('ensureGenerationStarted call timing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -43,7 +36,7 @@ describe('ensureGenerationStarted call timing', () => {
 
     await expect(ensureGenerationStarted({
       projectId: 'project-a',
-      finalizedProject,
+      briefVersionId: 'brief-version-id',
       traceId: 'trace-id',
     })).resolves.toBe('stored-generation-id')
 
@@ -65,7 +58,7 @@ describe('ensureGenerationStarted call timing', () => {
 
     await expect(ensureGenerationStarted({
       projectId: 'project-a',
-      finalizedProject,
+      briefVersionId: 'brief-version-id',
       traceId: 'trace-id',
     })).resolves.toBe('new-generation-id')
 
