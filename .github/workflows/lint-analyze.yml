@@ -39,8 +39,11 @@ jobs:
       - name: Tests (analyze)
         run: pnpm --filter bukae_analyze test
 
-      - name: Build (analyze)
-        run: pnpm --filter bukae_analyze exec next build --webpack
+      - name: Build (analyze E2E)
+        env:
+          E2E_ANALYZE_PORT: '3302'
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4410
+        run: pnpm --filter bukae_analyze build:e2e
 
       - name: Resolve Playwright CI mode
         id: playwright

@@ -21,11 +21,15 @@ if (analyzePort === mockApiPort) {
 
 const analyzeOrigin = `http://localhost:${analyzePort}`
 const mockApiOrigin = `http://127.0.0.1:${mockApiPort}`
+const isCi = process.env.CI === 'true' || process.env.CI === '1'
 const childEnv = {
   E2E_ANALYZE_PORT: String(analyzePort),
   E2E_ANALYZE_ORIGIN: analyzeOrigin,
   MOCK_API_PORT: String(mockApiPort),
 }
+const analyzeEnv = isCi
+  ? { ...childEnv, NEXT_PUBLIC_API_BASE_URL: mockApiOrigin }
+  : childEnv
 
 export default defineConfig({
   testDir: './e2e/specs',
@@ -48,11 +52,11 @@ export default defineConfig({
       env: childEnv,
     },
     {
-      command: 'pnpm dev:e2e',
+      command: isCi ? 'pnpm start:e2e' : 'pnpm dev:e2e',
       url: analyzeOrigin,
       reuseExistingServer: false,
       timeout: 120_000,
-      env: childEnv,
+      env: analyzeEnv,
     },
   ],
   projects: [

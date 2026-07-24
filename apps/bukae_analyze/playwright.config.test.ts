@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const envKeys = ['E2E_ANALYZE_PORT', 'E2E_ANALYZE_ORIGIN', 'MOCK_API_PORT'] as const
+const envKeys = ['CI', 'E2E_ANALYZE_PORT', 'E2E_ANALYZE_ORIGIN', 'MOCK_API_PORT'] as const
 const originalEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]))
 
 async function loadConfig(overrides: Partial<Record<(typeof envKeys)[number], string>> = {}) {
@@ -63,6 +63,25 @@ describe('Playwright E2E server isolation', () => {
       MOCK_API_PORT: '4444',
     })
     expect(servers[1].env).toMatchObject(servers[0].env ?? {})
+  })
+
+  it('keeps local E2E on the dev server', async () => {
+    const config = await loadConfig()
+    const servers = serversFor(config)
+
+    expect(servers[1].command).toBe('pnpm dev:e2e')
+    expect(servers[1].env).not.toHaveProperty('NEXT_PUBLIC_API_BASE_URL')
+  })
+
+  it('uses the prebuilt production server with the mock API in CI', async () => {
+    const config = await loadConfig({ CI: 'true' })
+    const servers = serversFor(config)
+
+    expect(servers[1].command).toBe('pnpm start:e2e')
+    expect(servers[1].env).toMatchObject({
+      E2E_ANALYZE_PORT: '3302',
+      NEXT_PUBLIC_API_BASE_URL: 'http://127.0.0.1:4410',
+    })
   })
 
   it.each([
