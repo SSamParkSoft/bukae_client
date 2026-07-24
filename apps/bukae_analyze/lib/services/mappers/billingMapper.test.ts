@@ -59,7 +59,7 @@ describe('billingMapper', () => {
   it('maps a Toss checkout session without changing provider fields', () => {
     const mapped = mapBillingCheckoutSession({
       checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-      provider: 'TOSS_PAYMENTS',
+      provider: 'TOSS',
       flow: 'ONE_TIME_PAYMENT',
       clientKey: 'test_client_key_only',
       customerKey: 'bukae_test_customer_01',
@@ -74,7 +74,7 @@ describe('billingMapper', () => {
 
     expect(mapped).toEqual({
       checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-      provider: 'TOSS_PAYMENTS',
+      provider: 'TOSS',
       flow: 'ONE_TIME_PAYMENT',
       clientKey: 'test_client_key_only',
       orderId: 'bukae_test_order_01',

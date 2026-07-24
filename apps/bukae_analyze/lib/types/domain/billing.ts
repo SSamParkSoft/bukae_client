@@ -1,7 +1,7 @@
 import type { ProductCode, SubscriptionStatus } from './credit'
 
 export type BillingProductCode = ProductCode | 'TOP_UP_7000'
-export type BillingProvider = 'TOSS_PAYMENTS'
+export type BillingProvider = 'TOSS'
 export type BillingCheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
 export type BillingCheckoutStatus =
   | 'CREATED'

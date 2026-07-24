@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import { useTossCheckout } from '@/features/billing/hooks/useTossCheckout'
+import { formatTossCheckoutError } from '@/features/billing/lib/formatTossCheckoutError'
 import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 import { TopUpCard } from '@/features/creditAccount/ui/TopUpCard'
 import { PricingPlanCard } from './PricingPlanCard'
@@ -152,7 +153,7 @@ export function PricingPage() {
 
             {checkoutMutation.isError ? (
               <p role="alert" className="font-13-md text-red-100">
-                결제 처리에 실패했어요. 잠시 후 다시 시도해 주세요.
+                {formatTossCheckoutError(checkoutMutation.error)}
               </p>
             ) : null}
 

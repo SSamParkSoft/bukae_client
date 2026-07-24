@@ -112,6 +112,23 @@ describe('PricingPage', () => {
     expect(purchaseButton.disabled).toBe(true)
   })
 
+  it('결제 취소는 코드 없이 친화적인 안내를 표시한다', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel()))
+    useTossCheckout.mockReturnValue(purchaseMutation({
+      isError: true,
+      error: {
+        code: 'USER_CANCEL',
+        message: '취소되었습니다.',
+        checkoutSessionId: 'secret-session-id',
+      },
+    }))
+    render(createElement(PricingPage))
+
+    expect(screen.getByRole('alert').textContent).toBe('결제를 취소했어요. 원하시면 다시 시도해 주세요.')
+    expect(screen.queryByText('USER_CANCEL')).toBeNull()
+    expect(screen.queryByText('secret-session-id')).toBeNull()
+  })
+
   it('활성 Pro 계정은 Pro 카드를 이용 중으로 표시하고 충전 안내를 반복하지 않는다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'PRO_ACTIVE',

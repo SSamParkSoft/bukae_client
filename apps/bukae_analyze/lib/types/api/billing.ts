@@ -94,7 +94,7 @@ const BillingCheckoutExpirySchema = z.string().datetime({ offset: true })
 
 export const BillingCheckoutSessionSchema = z.object({
   checkoutSessionId: z.string().uuid(),
-  provider: z.literal('TOSS_PAYMENTS'),
+  provider: z.literal('TOSS'),
   flow: BillingCheckoutFlowSchema,
   clientKey: z.string().min(1),
   customerKey: z.string().min(1),

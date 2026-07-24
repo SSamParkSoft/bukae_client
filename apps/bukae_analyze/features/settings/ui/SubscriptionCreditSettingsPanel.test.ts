@@ -103,7 +103,7 @@ const activeSubscription = {
   cancellationEffectiveAt: null,
   paymentMethod: {
     paymentMethodId: '22222222-2222-4222-8222-222222222222',
-    provider: 'TOSS_PAYMENTS',
+    provider: 'TOSS',
     status: 'ACTIVE',
     cardCompany: '테스트카드',
     cardNumberMasked: '**** 1234',

@@ -5,7 +5,7 @@ import { createTossPaymentsGateway } from './tossPaymentsGateway'
 
 const session = (flow: BillingCheckoutSession['flow']): BillingCheckoutSession => ({
   checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-  provider: 'TOSS_PAYMENTS',
+  provider: 'TOSS',
   flow,
   clientKey: 'test_client_key_only',
   customerKey: 'bukae_test_customer_01',

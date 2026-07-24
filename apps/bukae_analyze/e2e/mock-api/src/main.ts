@@ -92,7 +92,7 @@ function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
       paymentMethodId: ended
         ? '22222222-2222-4222-8222-222222222265'
         : '22222222-2222-4222-8222-222222222261',
-      provider: 'TOSS_PAYMENTS',
+      provider: 'TOSS',
       status: ended ? 'DISABLED' : 'ACTIVE',
       cardCompany: '테스트카드',
       cardNumberMasked: ended ? '**** 0000' : '**** 1234',
@@ -269,7 +269,7 @@ function checkoutOutcome(value?: string): CheckoutOutcome {
 function checkoutSessionResponse(session: MockCheckoutSession) {
   return {
     checkoutSessionId: session.checkoutSessionId,
-    provider: 'TOSS_PAYMENTS',
+    provider: 'TOSS',
     flow: session.flow,
     clientKey: session.clientKey,
     customerKey: session.customerKey,

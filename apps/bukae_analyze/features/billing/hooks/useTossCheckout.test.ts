@@ -21,7 +21,7 @@ import { useTossCheckout } from './useTossCheckout'
 
 const session = {
   checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-  provider: 'TOSS_PAYMENTS' as const,
+  provider: 'TOSS' as const,
   flow: 'ONE_TIME_PAYMENT' as const,
   clientKey: 'test_client_key_only',
   customerKey: 'customer-key',

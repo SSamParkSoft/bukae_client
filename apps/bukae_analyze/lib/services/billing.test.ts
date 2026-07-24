@@ -46,7 +46,7 @@ describe('billing service', () => {
   it('creates a Toss checkout session with an idempotency key', async () => {
     apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
       checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-      provider: 'TOSS_PAYMENTS',
+      provider: 'TOSS',
       flow: 'BILLING_AUTH',
       clientKey: 'test_client_key_only',
       customerKey: 'bukae_test_customer_01',
