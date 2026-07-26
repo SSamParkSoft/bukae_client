@@ -391,7 +391,7 @@ const CREDIT_CATALOG = {
     refundPerPeriodKrw: 9_900,
     creditValidity: 'P3M',
   },
-  topUp: { priceKrw: 10_000, credits: 7_000 },
+  topUp: { priceKrw: 9_900, credits: 7_000 },
 } as const
 
 const EMPTY_BUCKET = { available: 0, reserved: 0, refundHeld: 0 } as const

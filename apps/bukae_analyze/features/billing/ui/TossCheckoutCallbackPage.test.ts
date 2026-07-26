@@ -105,7 +105,7 @@ describe('TossCheckoutCallbackPage', () => {
           checkoutSessionId: sessionId,
           paymentKey: 'payment-key',
           orderId: 'order-id',
-          amount: '10000',
+          amount: '9900',
         },
       }),
       { wrapper: strictWrapper },

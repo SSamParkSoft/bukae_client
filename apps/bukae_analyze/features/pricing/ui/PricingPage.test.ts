@@ -49,7 +49,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
         creditValidityLabel: '지급 후 3개월',
       },
     },
-    topUp: { priceLabel: '10,000원', creditLabel: '7,000 크레딧' },
+    topUp: { priceLabel: '9,900원', creditLabel: '7,000 크레딧' },
     ...overrides,
   }
 }

@@ -93,7 +93,7 @@ describe('billing service', () => {
       checkoutSessionId: '22222222-2222-4222-8222-222222222222',
       paymentKey: 'test_payment_key',
       orderId: 'bukae_test_order_02',
-      amount: 10_000,
+      amount: 9_900,
     })
 
     expect(apiFetch.mock.calls[0]).toMatchObject([
@@ -110,7 +110,7 @@ describe('billing service', () => {
         checkoutSessionId: '22222222-2222-4222-8222-222222222222',
         paymentKey: 'test_payment_key',
         orderId: 'bukae_test_order_02',
-        amount: 10_000,
+        amount: 9_900,
       }) },
     ])
   })

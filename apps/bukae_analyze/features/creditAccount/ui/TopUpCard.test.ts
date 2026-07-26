@@ -13,12 +13,12 @@ describe('TopUpCard', () => {
     ['충전 준비 중', 'Pro account'],
   ] as const)('shows the read-only %s state for %s', (availabilityLabel, _accountLabel) => {
     render(createElement(TopUpCard, {
-      priceLabel: '10,000원',
+      priceLabel: '9,900원',
       creditLabel: '7,000 크레딧',
       availabilityLabel,
     }))
 
-    expect(screen.getByText('10,000원')).toBeTruthy()
+    expect(screen.getByText('9,900원')).toBeTruthy()
     expect(screen.getByText('7,000 크레딧')).toBeTruthy()
     expect(screen.getByText(availabilityLabel)).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
@@ -28,7 +28,7 @@ describe('TopUpCard', () => {
   it('shows an actionable top-up button only when eligibility is enabled', () => {
     const onPurchase = vi.fn()
     render(createElement(TopUpCard, {
-      priceLabel: '10,000원',
+      priceLabel: '9,900원',
       creditLabel: '7,000 크레딧',
       availabilityLabel: '충전 준비 중',
       enabled: true,
@@ -43,7 +43,7 @@ describe('TopUpCard', () => {
 
   it('disables the top-up button while checkout is pending', () => {
     render(createElement(TopUpCard, {
-      priceLabel: '10,000원',
+      priceLabel: '9,900원',
       creditLabel: '7,000 크레딧',
       availabilityLabel: '충전 준비 중',
       enabled: true,

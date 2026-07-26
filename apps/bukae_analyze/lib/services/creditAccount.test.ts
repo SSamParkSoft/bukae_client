@@ -28,7 +28,7 @@ describe('getCreditAccount', () => {
           productCode: 'PRO_SIX_MONTH', priceKrw: 41_400, monthlyCredits: 7_000,
           termMonths: 6, periodCount: 6, refundPerPeriodKrw: 6_900, creditValidity: 'P3M',
         },
-        topUp: { priceKrw: 10_000, credits: 7_000 },
+        topUp: { priceKrw: 9_900, credits: 7_000 },
       },
       bucketTotals: {
         beta: { available: 3_000, reserved: 0, refundHeld: 0 },

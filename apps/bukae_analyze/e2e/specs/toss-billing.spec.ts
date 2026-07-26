@@ -209,14 +209,14 @@ test.describe('Toss checkout boundary', () => {
     const tossCall = await readFakeTossCall(page)
     expect(tossCall.method).toBe('ONE_TIME_PAYMENT')
     expect(tossCall.orderId).toBeTruthy()
-    expect(tossCall.amount).toEqual({ currency: 'KRW', value: 10_000 })
+    expect(tossCall.amount).toEqual({ currency: 'KRW', value: 9_900 })
     const paymentBody = confirmed.request().postDataJSON()
     expect(confirmed.url()).toContain('/payments/confirm')
     expect(paymentBody).toMatchObject({
       checkoutSessionId: new URL(page.url()).searchParams.get('checkoutSessionId'),
       paymentKey: 'e2e-payment-key',
       orderId: tossCall.orderId,
-      amount: 10_000,
+      amount: 9_900,
     })
     expect(page.url()).toContain('checkoutSessionId=')
   })
