@@ -13,9 +13,9 @@ import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/ana
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import {
   getStoredGenerationRequestId,
-  getStoredProjectPlatformType,
   storeGenerationRequestId,
 } from '@/lib/storage/generationRequestStorage'
+import { resolveProjectPlatformType } from '@/lib/services/projectPlatform'
 import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
@@ -104,9 +104,8 @@ export function useShootingGuideGenerationBootstrap(params: {
     const referenceTemplate = buildReferenceTemplateGenerationPayload(
       getStoredReferenceTemplateDraft(projectId)
     )
-    const platformType = getStoredProjectPlatformType(projectId)
-    const generationRequest = platformType
-      ? startGenerationFromCommand(projectId, {
+    const generationRequest = resolveProjectPlatformType(projectId)
+      .then((platformType) => startGenerationFromCommand(projectId, {
         briefVersionId,
         platformType,
         generationMode: 'single',
@@ -117,8 +116,7 @@ export function useShootingGuideGenerationBootstrap(params: {
             referenceTemplate,
           }
           : {}),
-      })
-      : Promise.reject(new Error('생성 플랫폼 정보가 없습니다.'))
+      }))
 
     void generationRequest
       .then((generation) => {

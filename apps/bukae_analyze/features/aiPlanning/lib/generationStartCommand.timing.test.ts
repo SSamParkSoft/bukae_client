@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   trackVercelEvent: vi.fn(),
   startGenerationFromCommand: vi.fn(),
   getStoredGenerationRequestId: vi.fn(),
-  getStoredProjectPlatformType: vi.fn(),
+  resolveProjectPlatformType: vi.fn(),
   storeGenerationRequestId: vi.fn(),
   markWorkflowStepCompleted: vi.fn(),
 }))
@@ -18,9 +18,12 @@ vi.mock('@/lib/services/generations', () => ({
   startGenerationFromCommand: mocks.startGenerationFromCommand,
 }))
 
+vi.mock('@/lib/services/projectPlatform', () => ({
+  resolveProjectPlatformType: mocks.resolveProjectPlatformType,
+}))
+
 vi.mock('@/lib/storage/generationRequestStorage', () => ({
   getStoredGenerationRequestId: mocks.getStoredGenerationRequestId,
-  getStoredProjectPlatformType: mocks.getStoredProjectPlatformType,
   storeGenerationRequestId: mocks.storeGenerationRequestId,
 }))
 
@@ -31,7 +34,7 @@ vi.mock('@/lib/storage/workflowStepCompletionStorage', () => ({
 describe('ensureGenerationStarted call timing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.getStoredProjectPlatformType.mockReturnValue('YOUTUBE')
+    mocks.resolveProjectPlatformType.mockResolvedValue('YOUTUBE')
   })
 
   it('reuses stored generation before starting a new generation', async () => {
@@ -100,7 +103,7 @@ describe('ensureGenerationStarted call timing', () => {
 
   it('stops when the authoritative project platform snapshot is missing', async () => {
     mocks.getStoredGenerationRequestId.mockReturnValue(null)
-    mocks.getStoredProjectPlatformType.mockReturnValue(null)
+    mocks.resolveProjectPlatformType.mockRejectedValue(new Error('생성 플랫폼 정보가 없습니다.'))
 
     await expect(ensureGenerationStarted({
       projectId: 'project-a',
