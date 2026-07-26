@@ -45,6 +45,7 @@ describe('projectHistoryMapper', () => {
     expect(mapped.items[0]).toMatchObject({
       projectId: '11111111-1111-4111-8111-111111111111',
       mainText: '대표 문구',
+      thumbnailUrl: 'https://storage.test/thumb.jpg',
       platformType: 'YOUTUBE',
       platformLabel: 'YouTube Shorts',
       generationCompletedAt: '2026-07-26T12:00:00',
@@ -117,5 +118,36 @@ describe('projectHistoryMapper', () => {
       remainingDays: null,
       retentionStatus: 'LEGACY_EXEMPT',
     })
+  })
+
+  it('preserves a null main text without falling back to the project title', () => {
+    const mapped = mapCompletedProjectHistoryPage({
+      items: [{
+        projectId: '11111111-1111-4111-8111-111111111111',
+        title: '새 프로젝트',
+        benchmarkUrl: 'https://example.com/video',
+        thumbnailUrl: null,
+        mainText: null,
+        durationSeconds: null,
+        generationRequestId: '22222222-2222-4222-8222-222222222222',
+        generationStatus: 'COMPLETED',
+        platformType: 'YOUTUBE',
+        generationCompletedAt: '2026-07-26T12:00:00',
+        retentionPlan: 'PRO',
+        expiresAt: '2026-09-24T12:00:00',
+        remainingDays: 60,
+        retentionStatus: 'ACTIVE',
+        createdAt: '2026-07-03T00:00:00',
+        updatedAt: '2026-07-03T01:00:00',
+      }],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })
+
+    expect(mapped.items[0].mainText).toBeNull()
   })
 })

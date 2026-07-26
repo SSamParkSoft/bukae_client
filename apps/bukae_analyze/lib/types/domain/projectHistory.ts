@@ -8,7 +8,7 @@ export interface CompletedProjectHistoryItem {
   title: string
   benchmarkUrl: string | null
   thumbnailUrl: string | null
-  mainText: string
+  mainText: string | null
   durationSeconds: number | null
   generationRequestId: string
   generationStatus: string | null

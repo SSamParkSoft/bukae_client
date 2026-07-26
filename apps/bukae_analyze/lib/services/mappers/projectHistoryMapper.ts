@@ -18,7 +18,7 @@ export function mapCompletedProjectHistoryItem(
     title: dto.title?.trim() || '제목 없는 프로젝트',
     benchmarkUrl: dto.benchmarkUrl ?? null,
     thumbnailUrl: dto.thumbnailUrl ?? null,
-    mainText: dto.mainText?.trim() || dto.title?.trim() || '제목 없는 프로젝트',
+    mainText: dto.mainText?.trim() || null,
     durationSeconds: dto.durationSeconds ?? null,
     generationRequestId: dto.generationRequestId,
     generationStatus: dto.generationStatus ?? null,

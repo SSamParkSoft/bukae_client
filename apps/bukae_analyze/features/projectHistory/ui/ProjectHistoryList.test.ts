@@ -142,7 +142,7 @@ describe('ProjectHistoryList', () => {
         title: '기존 프로젝트',
         benchmarkUrl: null,
         thumbnailUrl: null,
-        mainText: '기존 프로젝트 본문',
+        mainText: null,
         durationSeconds: null,
         generationRequestId: 'legacy-generation',
         generationStatus: 'COMPLETED',
@@ -169,6 +169,8 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByText('플랫폼 정보 없음')).toBeTruthy()
     expect(screen.getByText('보관기간 적용 제외')).toBeTruthy()
+    expect(screen.getByText('썸네일 없음')).toBeTruthy()
+    expect(screen.getByText('메인 텍스트 없음')).toBeTruthy()
     expect(screen.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')).toBe('true')
   })
 })

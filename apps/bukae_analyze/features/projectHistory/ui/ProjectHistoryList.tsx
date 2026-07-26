@@ -271,14 +271,7 @@ export function ProjectHistoryList() {
                     decoding="async"
                   />
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src="/logo.svg"
-                    alt="bukae"
-                    className="h-auto w-24 opacity-70"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <div className="font-13-md text-white/45">썸네일 없음</div>
                 )}
               </div>
             </div>
@@ -300,7 +293,9 @@ export function ProjectHistoryList() {
                   {formatExpiration(item.expiresAt, item.remainingDays)}
                 </div>
               </div>
-              <div className="mt-3 line-clamp-2 font-20-md leading-7 text-white">{item.mainText}</div>
+              <div className="mt-3 line-clamp-2 font-20-md leading-7 text-white">
+                {item.mainText ?? '메인 텍스트 없음'}
+              </div>
               {formatDuration(item.durationSeconds) ? (
                 <div className="mt-2 font-13-md text-white/45">
                   {formatDuration(item.durationSeconds)}
