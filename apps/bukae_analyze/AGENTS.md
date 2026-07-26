@@ -21,7 +21,14 @@
 
 현재 `pnpm build:analyze`는 Turbopack 빌드가 멈출 수 있으므로 검증용 빌드 명령으로 사용하지 않습니다.
 
-기능 변경 시 최소한 `lint`, `typecheck`, `next build --webpack`까지 통과시키고, 순수 mapper·ViewModel·상태 로직은 기존 Vitest 패턴으로 회귀 테스트를 추가하세요. 사용자 노출 흐름은 `e2e/specs`의 Playwright 패턴으로 실제 렌더링과 상호작용도 확인하세요.
+기능 변경 시 기본 검증은 관련 unit test, `lint`, `typecheck`, `next build --webpack` 순서로 진행하고, 순수 mapper·ViewModel·상태 로직은 기존 Vitest 패턴으로 회귀 테스트를 추가하세요. E2E가 필요한 경우 기본 경로는 headless CI 실행입니다.
+
+```sh
+CI=true pnpm build:e2e
+CI=true pnpm e2e:ci
+```
+
+관련 변경의 전체 E2E는 최종 검증 시점에 한 번만 실행하세요. 화면이 뜨는 headed E2E는 시각·상호작용 상태를 직접 관찰해야 하거나 headless 실패를 재현해야 하거나 사용자가 명시적으로 요청한 경우에만 최소 범위로 실행하세요.
 
 Mock E2E는 Analyze `3302`와 mock API `4410`만 사용하며 `3002`에는 bind, reuse, kill을 하지 않습니다. E2E cleanup은 해당 포트에서 직접 캡처한 owned PID만 종료하고, 전역 `next-server`/`mock-api` 프로세스 검색 후 kill하지 않습니다. 시작 전 `git status`를 기록하고 검증 후 `.next-e2e`와 Next가 자동 추가한 `tsconfig.json` entries를 제거해 시작 상태로 복원하세요.
 
