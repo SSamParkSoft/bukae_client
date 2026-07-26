@@ -286,14 +286,14 @@ export function ProjectHistoryList() {
             <div className="flex min-w-0 flex-col">
               <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                 <div className="flex min-w-0 items-center gap-2">
-                  <div className="min-w-0 truncate font-13-md text-white/45">
-                    {item.benchmarkUrl || 'URL 없음'}
-                  </div>
                   <div className="inline-flex shrink-0 items-center gap-1.5 font-12-md text-white/70">
                     {item.platformType === 'YOUTUBE' ? <YouTubeShortsIcon /> : null}
                     {item.platformType === 'INSTAGRAM' ? <InstagramIcon /> : null}
                     {item.platformType === 'TIKTOK' ? <TikTokIcon /> : null}
                     {item.platformLabel ?? '플랫폼 정보 없음'}
+                  </div>
+                  <div className="min-w-0 flex-1 truncate font-13-md text-white/45">
+                    {item.benchmarkUrl || 'URL 없음'}
                   </div>
                 </div>
                 <div className={item.retentionStatus === 'ACTIVE' && item.remainingDays !== null && item.remainingDays > 0 && item.remainingDays <= 7 ? 'justify-self-end font-13-md text-red-300' : 'justify-self-end font-13-md text-white/45'}>

@@ -112,8 +112,9 @@ describe('ProjectHistoryList', () => {
     const expiration = screen.getByText('2026.08.02 만료 · D-7')
     expect(expiration.className).toContain('text-red-300')
     expect(expiration.className).toContain('justify-self-end')
-    expect(screen.getByText('https://youtube.com/shorts/project-1')).toBeTruthy()
-    expect(screen.getAllByText('YouTube Shorts')).toHaveLength(2)
+    const platformBadge = screen.getAllByText('YouTube Shorts')[1]
+    const url = screen.getByText('https://youtube.com/shorts/project-1')
+    expect(platformBadge.compareDocumentPosition(url) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Instagram' }))
     expect(router.push).toHaveBeenLastCalledWith('/projects?platform=INSTAGRAM&sort=OLDEST&page=1')
