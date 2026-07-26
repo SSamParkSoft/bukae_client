@@ -3,6 +3,7 @@ export type AppErrorKind =
   | 'forbidden'
   | 'insufficient_credit'
   | 'invalid_project_state'
+  | 'project_expired'
   | 'missing_result'
   | 'server_error'
   | 'network_error'
@@ -51,6 +52,10 @@ const DEFAULT_ERROR_COPY_BY_KIND: Record<AppErrorKind, Omit<AppErrorCopy, 'kind'
   invalid_project_state: {
     title: '현재 프로젝트 상태로는 진행할 수 없습니다',
     message: '분석이 만료되었거나 이전 단계 정보가 부족합니다. 새로운 프로젝트로 다시 시작해주세요.',
+  },
+  project_expired: {
+    title: '프로젝트가 만료되었습니다',
+    message: '보관기간이 만료되어 삭제된 프로젝트입니다.',
   },
   missing_result: {
     title: '결과를 불러오지 못했습니다',
@@ -143,6 +148,10 @@ function isInsufficientCreditError(error: unknown, status: number | null): boole
   return status === 402 || body.includes('U003') || body.includes('INSUFFICIENT_CREDIT')
 }
 
+function isProjectExpiredError(error: unknown, status: number | null): boolean {
+  return status === 410 || getErrorBody(error).includes('PROJECT_EXPIRED')
+}
+
 function isNetworkError(error: unknown): boolean {
   const message = getErrorMessage(error).toLowerCase()
 
@@ -199,6 +208,10 @@ export function resolveAppError(
 
   if (status === 403) {
     return createResolvedAppError('forbidden', context, status)
+  }
+
+  if (isProjectExpiredError(error, status)) {
+    return createResolvedAppError('project_expired', context, status)
   }
 
   if (isInsufficientCreditError(error, status)) {

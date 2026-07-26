@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { noIndexMetadata } from '@/lib/seo'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
 import { getServerAccessToken } from '@/lib/server/authSession'
 import { fetchGenerationBootstrap } from '@/lib/server/generationBootstrap'
 import { fetchGenerationArtifactBootstrap } from '@/lib/server/generationArtifactBootstrap'
+import { resolveAppError } from '@/lib/errors/appError'
 import { ShootingGuideDocumentClient } from '@/features/shootingGuide/ui/ShootingGuideDocumentClient'
 import type { Generation } from '@/lib/types/domain'
 import type { GenerationArtifactContent } from '@/lib/services/generationArtifacts'
@@ -30,18 +32,30 @@ export default async function ShootingGuideDocumentPage({
   let artifact: GenerationArtifactContent | null = null
 
   if (accessToken && resolvedProjectId && resolvedGenerationRequestId) {
-    generation = await fetchGenerationBootstrap({
-      accessToken,
-      projectId: resolvedProjectId,
-      generationRequestId: resolvedGenerationRequestId,
-    }).catch(() => null)
+    try {
+      generation = await fetchGenerationBootstrap({
+        accessToken,
+        projectId: resolvedProjectId,
+        generationRequestId: resolvedGenerationRequestId,
+      })
+    } catch (error) {
+      if (resolveAppError(error, 'generation_bootstrap').kind === 'project_expired') {
+        redirect('/projects?notice=project-expired')
+      }
+    }
 
-    artifact = await fetchGenerationArtifactBootstrap({
-      accessToken,
-      projectId: resolvedProjectId,
-      generationRequestId: resolvedGenerationRequestId,
-      artifactType: 'SCRIPT_MD',
-    }).catch(() => null)
+    try {
+      artifact = await fetchGenerationArtifactBootstrap({
+        accessToken,
+        projectId: resolvedProjectId,
+        generationRequestId: resolvedGenerationRequestId,
+        artifactType: 'SCRIPT_MD',
+      })
+    } catch (error) {
+      if (resolveAppError(error, 'generation_bootstrap').kind === 'project_expired') {
+        redirect('/projects?notice=project-expired')
+      }
+    }
   }
 
   return (

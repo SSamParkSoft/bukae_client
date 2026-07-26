@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ProjectHistoryItemSchema } from '@/lib/types/api/project'
 import { mapCompletedProjectHistoryPage } from './projectHistoryMapper'
 
 describe('projectHistoryMapper', () => {
@@ -54,5 +55,28 @@ describe('projectHistoryMapper', () => {
       href: '/shooting-guide?projectId=11111111-1111-4111-8111-111111111111&generationRequestId=22222222-2222-4222-8222-222222222222&mode=history',
       readOnly: true,
     })
+  })
+
+  it('rejects zero remaining days in the frozen history contract', () => {
+    const result = ProjectHistoryItemSchema.safeParse({
+      projectId: '11111111-1111-4111-8111-111111111111',
+      title: '만료 직전 프로젝트',
+      benchmarkUrl: 'https://example.com/video',
+      thumbnailUrl: null,
+      mainText: '만료 직전 프로젝트',
+      durationSeconds: 67,
+      generationRequestId: '22222222-2222-4222-8222-222222222222',
+      generationStatus: 'COMPLETED',
+      platformType: 'YOUTUBE',
+      analysisCompletedAt: '2026-07-26T12:00:00',
+      retentionPlan: 'PRO',
+      expiresAt: '2026-07-26T12:00:00',
+      remainingDays: 0,
+      retentionStatus: 'ACTIVE',
+      createdAt: '2026-07-03T00:00:00',
+      updatedAt: '2026-07-03T01:00:00',
+    })
+
+    expect(result.success).toBe(false)
   })
 })

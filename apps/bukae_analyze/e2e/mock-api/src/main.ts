@@ -1449,11 +1449,16 @@ class MockApiController {
   }
 
   @Get('api/v1/projects/history')
-  projectHistory(@Query('page') pageValue = '0', @Query('size') sizeValue = '5') {
+  projectHistory(
+    @Query('page') pageValue = '0',
+    @Query('size') sizeValue = '5',
+    @Query('platform') platformValue?: string,
+    @Query('sort') sortValue = 'NEWEST'
+  ) {
     const page = Math.max(0, Number(pageValue) || 0)
     const size = Math.max(1, Number(sizeValue) || 5)
-    return {
-      items: [{
+    const fixtures = [
+      {
         projectId: '11111111-1111-4111-8111-111111111131',
         title: '완료 E2E 프로젝트',
         benchmarkUrl: 'https://www.youtube.com/shorts/e2e-history',
@@ -1462,15 +1467,86 @@ class MockApiController {
         durationSeconds: 67,
         generationRequestId: '22222222-2222-4222-8222-222222222231',
         generationStatus: 'COMPLETED',
-        createdAt: '2026-07-14T12:00:00',
-        updatedAt: '2026-07-14T12:30:00',
-      }],
+        createdAt: '2026-07-14T12:00:00.000Z',
+        updatedAt: '2026-07-14T12:30:00.000Z',
+        platformType: 'YOUTUBE',
+        analysisCompletedAt: '2026-07-14T12:30:00.000Z',
+        retentionPlan: 'PRO',
+        expiresAt: '2026-08-02T12:30:00.000Z',
+        remainingDays: 7,
+        retentionStatus: 'ACTIVE',
+      },
+      {
+        projectId: '11111111-1111-4111-8111-111111111132',
+        title: 'Instagram E2E 프로젝트',
+        benchmarkUrl: 'https://www.instagram.com/reel/e2e-history',
+        thumbnailUrl: null,
+        mainText: 'Instagram E2E 프로젝트',
+        durationSeconds: 42,
+        generationRequestId: '22222222-2222-4222-8222-222222222232',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-07-20T12:00:00.000Z',
+        updatedAt: '2026-07-20T12:30:00.000Z',
+        platformType: 'INSTAGRAM',
+        analysisCompletedAt: '2026-07-20T12:30:00.000Z',
+        retentionPlan: 'BETA',
+        expiresAt: '2026-08-19T12:30:00.000Z',
+        remainingDays: 24,
+        retentionStatus: 'ACTIVE',
+      },
+      {
+        projectId: '11111111-1111-4111-8111-111111111133',
+        title: 'TikTok E2E 프로젝트',
+        benchmarkUrl: 'https://www.tiktok.com/@e2e/video/1',
+        thumbnailUrl: null,
+        mainText: 'TikTok E2E 프로젝트',
+        durationSeconds: 35,
+        generationRequestId: '22222222-2222-4222-8222-222222222233',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-07-22T12:00:00.000Z',
+        updatedAt: '2026-07-22T12:30:00.000Z',
+        platformType: 'TIKTOK',
+        analysisCompletedAt: '2026-07-22T12:30:00.000Z',
+        retentionPlan: 'PRO',
+        expiresAt: '2026-09-05T12:30:00.000Z',
+        remainingDays: 41,
+        retentionStatus: 'ACTIVE',
+      },
+      {
+        projectId: '11111111-1111-4111-8111-111111111134',
+        title: '만료된 E2E 프로젝트',
+        benchmarkUrl: 'https://www.youtube.com/shorts/e2e-expired',
+        thumbnailUrl: null,
+        mainText: '만료된 E2E 프로젝트',
+        durationSeconds: 30,
+        generationRequestId: '22222222-2222-4222-8222-222222222234',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-06-01T12:00:00.000Z',
+        updatedAt: '2026-06-01T12:30:00.000Z',
+        platformType: 'YOUTUBE',
+        analysisCompletedAt: '2026-06-01T12:30:00.000Z',
+        retentionPlan: 'BETA',
+        expiresAt: '2026-07-01T12:30:00.000Z',
+        remainingDays: 0,
+        retentionStatus: 'EXPIRED',
+      },
+    ]
+    const activeFixtures = fixtures
+      .filter((fixture) => fixture.retentionStatus === 'ACTIVE' && (!platformValue || fixture.platformType === platformValue))
+      .sort((left, right) => {
+        const comparison = left.analysisCompletedAt.localeCompare(right.analysisCompletedAt)
+        return sortValue === 'OLDEST' ? comparison : -comparison
+      })
+    const items = activeFixtures.slice(page * size, (page + 1) * size)
+    const totalPages = Math.ceil(activeFixtures.length / size)
+    return {
+      items,
       page,
       size,
-      totalElements: 6,
-      totalPages: 2,
+      totalElements: activeFixtures.length,
+      totalPages,
       hasPrevious: page > 0,
-      hasNext: page < 1,
+      hasNext: page + 1 < totalPages,
     }
   }
 
@@ -1634,6 +1710,9 @@ class MockApiController {
     @Param('projectId') projectId: string,
     @Param('generationRequestId') generationRequestId: string
   ) {
+    if (projectId === 'e2e-generation-expired' || generationRequestId === 'e2e-generation-request-expired') {
+      throw new HttpException({ code: 'PROJECT_EXPIRED' }, HttpStatus.GONE)
+    }
     const state = getOrCreateProject(projectId)
     state.generationRequestId = generationRequestId
     return generationResponse(state, generationRequestId)

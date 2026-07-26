@@ -71,7 +71,7 @@ export const ProjectHistoryItemSchema = z.object({
   analysisCompletedAt: z.string(),
   retentionPlan: RetentionPlanSchema,
   expiresAt: z.string(),
-  remainingDays: z.number().int().nonnegative(),
+  remainingDays: z.number().int().positive(),
   retentionStatus: RetentionStatusSchema,
   createdAt: z.string(),
   updatedAt: z.string(),

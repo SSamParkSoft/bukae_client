@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { PageTitle } from '@/components/page/PageTitle'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -69,6 +70,9 @@ async function ShootingGuideContent({
       })
     } catch (error) {
       initialError = resolveAppError(error, 'generation_bootstrap')
+      if (initialError.kind === 'project_expired') {
+        redirect('/projects?notice=project-expired')
+      }
     }
   }
 
