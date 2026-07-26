@@ -558,6 +558,7 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
   'e2e-generation-completed': '44444444-4444-4444-8444-444444444444',
   'e2e-generation-loading': '55555555-5555-4555-8555-555555555555',
   'e2e-generation-failed': '66666666-6666-4666-8666-666666666666',
+  'e2e-generation-low-credit': '77777777-7777-4777-8777-777777777779',
   'e2e-planning-active': '77777777-7777-4777-8777-777777777777',
   'e2e-planning-setup-active': '77777777-7777-4777-8777-777777777778',
   'e2e-pt1-active': '88888888-8888-4888-8888-888888888888',
