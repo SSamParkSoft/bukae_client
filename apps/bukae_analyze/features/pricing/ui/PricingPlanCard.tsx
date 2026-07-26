@@ -14,6 +14,7 @@ export interface PricingPlanCardProps {
   featureIcon?: ReactNode
   action: PricingPlanAction | string
   actionNotice?: string
+  actionNoticeIcon?: ReactNode
   description?: string
   badge?: string
   highlighted?: boolean
@@ -27,6 +28,7 @@ export function PricingPlanCard({
   featureIcon,
   action,
   actionNotice,
+  actionNoticeIcon,
   description,
   badge,
   highlighted = false,
@@ -68,7 +70,10 @@ export function PricingPlanCard({
       </ul>
 
       {actionNotice ? (
-        <p className="mt-6 font-14-md leading-5 text-white">{actionNotice}</p>
+        <p className="mt-6 flex items-center gap-1.5 font-14-md leading-5 text-white">
+          {actionNoticeIcon}
+          {actionNoticeIcon ? <span>{actionNotice}</span> : actionNotice}
+        </p>
       ) : null}
 
       <button

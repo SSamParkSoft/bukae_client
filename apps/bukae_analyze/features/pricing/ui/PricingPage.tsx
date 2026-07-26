@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
 import { useTossCheckout } from '@/features/billing/hooks/useTossCheckout'
 import { formatTossCheckoutError } from '@/features/billing/lib/formatTossCheckoutError'
@@ -57,6 +57,9 @@ export function PricingPage() {
   const proActionNotice = billingPeriod === 'sixMonth'
     ? '월간 결제보다 6개월 동안 36,000원 아낄 수 있어요'
     : '6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요'
+  const proActionNoticeIcon = billingPeriod === 'sixMonth'
+    ? <Sparkles aria-hidden size={15} strokeWidth={2.2} className="shrink-0 text-highlight" />
+    : undefined
 
   function purchasePro() {
     if (!account || isCurrentPro || !account.purchaseEnabled || checkoutMutation.isPending) return
@@ -152,6 +155,7 @@ export function PricingPage() {
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 actionNotice={proActionNotice}
+                actionNoticeIcon={proActionNoticeIcon}
                 action={{
                   label: proActionLabel,
                   disabled: isCurrentPro
