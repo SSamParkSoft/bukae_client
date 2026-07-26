@@ -70,7 +70,7 @@ export function PricingPlanCard({
       </ul>
 
       {actionNotice ? (
-        <p className="mt-6 flex items-center gap-1.5 font-14-md leading-5 text-white">
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-center font-14-md leading-5 text-white">
           {actionNoticeIcon}
           {actionNoticeIcon ? <span>{actionNotice}</span> : actionNotice}
         </p>
