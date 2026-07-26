@@ -1,4 +1,7 @@
+import type { ProjectPlatform } from '@/lib/types/domain/projectHistory'
+
 const GENERATION_REQUEST_STORAGE_PREFIX = 'bukae_analyze:generation-request:'
+const PROJECT_PLATFORM_STORAGE_PREFIX = 'bukae_analyze:project-platform:'
 
 interface StoredGenerationRequest {
   generationRequestId: string
@@ -7,6 +10,10 @@ interface StoredGenerationRequest {
 
 function getStorageKey(projectId: string): string {
   return `${GENERATION_REQUEST_STORAGE_PREFIX}${projectId}`
+}
+
+function getProjectPlatformStorageKey(projectId: string): string {
+  return `${PROJECT_PLATFORM_STORAGE_PREFIX}${projectId}`
 }
 
 function parseStoredGenerationRequest(
@@ -74,6 +81,30 @@ export function clearStoredGenerationRequestId(projectId: string | null): void {
 
   try {
     window.localStorage.removeItem(getStorageKey(projectId))
+  } catch {
+    return
+  }
+}
+
+export function getStoredProjectPlatformType(projectId: string | null): ProjectPlatform | null {
+  if (!projectId || typeof window === 'undefined') return null
+
+  try {
+    const value = window.localStorage.getItem(getProjectPlatformStorageKey(projectId))
+    return value === 'INSTAGRAM' || value === 'YOUTUBE' || value === 'TIKTOK' ? value : null
+  } catch {
+    return null
+  }
+}
+
+export function storeProjectPlatformType(
+  projectId: string | null,
+  platformType: ProjectPlatform | null
+): void {
+  if (!projectId || !platformType || typeof window === 'undefined') return
+
+  try {
+    window.localStorage.setItem(getProjectPlatformStorageKey(projectId), platformType)
   } catch {
     return
   }

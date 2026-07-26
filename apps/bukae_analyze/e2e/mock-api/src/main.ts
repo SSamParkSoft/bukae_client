@@ -1470,7 +1470,7 @@ class MockApiController {
         createdAt: '2026-07-14T12:00:00.000Z',
         updatedAt: '2026-07-14T12:30:00.000Z',
         platformType: 'YOUTUBE',
-        analysisCompletedAt: '2026-07-14T12:30:00.000Z',
+        generationCompletedAt: '2026-07-14T12:30:00.000Z',
         retentionPlan: 'PRO',
         expiresAt: '2026-08-02T12:30:00.000Z',
         remainingDays: 7,
@@ -1488,7 +1488,7 @@ class MockApiController {
         createdAt: '2026-07-20T12:00:00.000Z',
         updatedAt: '2026-07-20T12:30:00.000Z',
         platformType: 'INSTAGRAM',
-        analysisCompletedAt: '2026-07-20T12:30:00.000Z',
+        generationCompletedAt: '2026-07-20T12:30:00.000Z',
         retentionPlan: 'BETA',
         expiresAt: '2026-08-19T12:30:00.000Z',
         remainingDays: 24,
@@ -1506,7 +1506,7 @@ class MockApiController {
         createdAt: '2026-07-22T12:00:00.000Z',
         updatedAt: '2026-07-22T12:30:00.000Z',
         platformType: 'TIKTOK',
-        analysisCompletedAt: '2026-07-22T12:30:00.000Z',
+        generationCompletedAt: '2026-07-22T12:30:00.000Z',
         retentionPlan: 'PRO',
         expiresAt: '2026-09-05T12:30:00.000Z',
         remainingDays: 41,
@@ -1514,8 +1514,8 @@ class MockApiController {
       },
       {
         projectId: '11111111-1111-4111-8111-111111111134',
-        title: '만료된 E2E 프로젝트',
-        benchmarkUrl: 'https://www.youtube.com/shorts/e2e-expired',
+        title: '기존 E2E 프로젝트',
+        benchmarkUrl: null,
         thumbnailUrl: null,
         mainText: '만료된 E2E 프로젝트',
         durationSeconds: 30,
@@ -1524,17 +1524,17 @@ class MockApiController {
         createdAt: '2026-06-01T12:00:00.000Z',
         updatedAt: '2026-06-01T12:30:00.000Z',
         platformType: 'YOUTUBE',
-        analysisCompletedAt: '2026-06-01T12:30:00.000Z',
-        retentionPlan: 'BETA',
-        expiresAt: '2026-07-01T12:30:00.000Z',
-        remainingDays: 0,
-        retentionStatus: 'EXPIRED',
+        generationCompletedAt: '2026-06-01T12:30:00.000Z',
+        retentionPlan: null,
+        expiresAt: null,
+        remainingDays: null,
+        retentionStatus: 'LEGACY_EXEMPT',
       },
     ]
     const activeFixtures = fixtures
-      .filter((fixture) => fixture.retentionStatus === 'ACTIVE' && (!platformValue || fixture.platformType === platformValue))
+      .filter((fixture) => !platformValue || fixture.platformType === platformValue)
       .sort((left, right) => {
-        const comparison = left.analysisCompletedAt.localeCompare(right.analysisCompletedAt)
+        const comparison = left.generationCompletedAt.localeCompare(right.generationCompletedAt)
         return sortValue === 'OLDEST' ? comparison : -comparison
       })
     const items = activeFixtures.slice(page * size, (page + 1) * size)
@@ -1695,7 +1695,13 @@ class MockApiController {
   }
 
   @Post('api/v1/projects/:projectId/generations')
-  startGeneration(@Param('projectId') projectId: string) {
+  startGeneration(
+    @Param('projectId') projectId: string,
+    @Body() body?: { platformType?: string }
+  ) {
+    if (body?.platformType !== 'INSTAGRAM' && body?.platformType !== 'YOUTUBE' && body?.platformType !== 'TIKTOK') {
+      throw new HttpException({ code: 'C001', message: 'platformType is required' }, HttpStatus.BAD_REQUEST)
+    }
     const state = getOrCreateProject(projectId)
     state.status = 'GENERATION_COMPLETED'
     state.currentStep = 'GENERATION'

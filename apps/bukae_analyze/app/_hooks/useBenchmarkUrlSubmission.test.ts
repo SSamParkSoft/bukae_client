@@ -77,7 +77,7 @@ describe('useBenchmarkUrlSubmission', () => {
 
     await submitBenchmarkUrl(result)
 
-    expect(mocks.createHandoff).toHaveBeenCalledWith('https://www.youtube.com/shorts/test')
+    expect(mocks.createHandoff).toHaveBeenCalledWith('https://www.youtube.com/shorts/test', 'YOUTUBE')
     expect(mocks.push).toHaveBeenCalledWith('/analysis?handoff=handoff-test')
     expect(mocks.preflight.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.createHandoff.mock.invocationCallOrder[0]

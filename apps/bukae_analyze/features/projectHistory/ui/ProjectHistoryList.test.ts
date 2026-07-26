@@ -88,7 +88,7 @@ describe('ProjectHistoryList', () => {
         generationStatus: 'COMPLETED',
         platformType: 'YOUTUBE',
         platformLabel: 'YouTube Shorts',
-        analysisCompletedAt: '2026-07-26T12:00:00.000Z',
+        generationCompletedAt: '2026-07-26T12:00:00.000Z',
         retentionPlan: 'PRO',
         expiresAt: '2026-08-02T12:00:00.000Z',
         remainingDays: 7,
@@ -128,5 +128,42 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('보관기간이 만료되어 삭제된 프로젝트입니다')
     expect(router.replace).toHaveBeenCalledWith('/projects?platform=TIKTOK&sort=OLDEST&page=3')
+  })
+
+  it('renders legacy projects without platform filters or retention countdowns', () => {
+    historyData = {
+      items: [{
+        projectId: 'legacy-project',
+        title: '기존 프로젝트',
+        benchmarkUrl: null,
+        thumbnailUrl: null,
+        mainText: '기존 프로젝트 본문',
+        durationSeconds: null,
+        generationRequestId: 'legacy-generation',
+        generationStatus: 'COMPLETED',
+        platformType: null,
+        platformLabel: null,
+        generationCompletedAt: '2026-06-01T12:00:00.000Z',
+        retentionPlan: null,
+        expiresAt: null,
+        remainingDays: null,
+        retentionStatus: 'LEGACY_EXEMPT',
+        href: '/shooting-guide?projectId=legacy-project&generationRequestId=legacy-generation',
+        readOnly: true,
+        updatedAt: '2026-06-01T12:00:00.000Z',
+      }],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+
+    expect(screen.getByText('플랫폼 정보 없음')).toBeTruthy()
+    expect(screen.getByText('보관기간 적용 제외')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')).toBe('true')
   })
 })

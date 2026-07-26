@@ -5,7 +5,7 @@ test('filters project history by platform and sorts without losing the URL contr
 
   await expect(page.getByRole('button', { name: '전체' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('2026.08.02 만료 · D-7')).toHaveClass(/text-red-300/)
-  await expect(page.getByText('만료된 E2E 프로젝트')).toHaveCount(0)
+  await expect(page.getByText('기존 E2E 프로젝트')).toBeVisible()
 
   await page.getByRole('button', { name: 'YouTube Shorts' }).click()
   await expect.poll(() => new URL(page.url()).searchParams.get('platform')).toBe('YOUTUBE')
@@ -14,6 +14,7 @@ test('filters project history by platform and sorts without losing the URL contr
   await expect(page.getByRole('button', { name: 'YouTube Shorts' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
   await expect(page.getByText('Instagram E2E 프로젝트')).toHaveCount(0)
+  await expect(page.getByText('기존 E2E 프로젝트')).toHaveCount(0)
 
   await page.getByRole('combobox', { name: '프로젝트 정렬' }).selectOption('OLDEST')
   await expect.poll(() => new URL(page.url()).searchParams.get('platform')).toBe('YOUTUBE')

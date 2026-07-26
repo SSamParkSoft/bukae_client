@@ -1,7 +1,10 @@
+import type { ProjectPlatform } from '@/lib/types/domain/projectHistory'
+
 const ANALYSIS_HANDOFF_STORAGE_PREFIX = 'bukae_analyze:analysis-handoff:'
 
 export interface AnalysisHandoffPayload {
   sourceUrl: string
+  platformType: ProjectPlatform
   createdAt: number
 }
 
@@ -17,13 +20,14 @@ function createHandoffId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-export function createAnalysisHandoff(sourceUrl: string): string | null {
+export function createAnalysisHandoff(sourceUrl: string, platformType: ProjectPlatform): string | null {
   if (typeof window === 'undefined') return null
 
   try {
     const handoffId = createHandoffId()
     const payload: AnalysisHandoffPayload = {
       sourceUrl,
+      platformType,
       createdAt: Date.now(),
     }
     window.sessionStorage.setItem(getStorageKey(handoffId), JSON.stringify(payload))
@@ -41,12 +45,17 @@ export function getAnalysisHandoff(handoffId: string | null): AnalysisHandoffPay
     if (!raw) return null
 
     const parsed = JSON.parse(raw) as Partial<AnalysisHandoffPayload>
-    if (typeof parsed.sourceUrl !== 'string' || typeof parsed.createdAt !== 'number') {
+    if (
+      typeof parsed.sourceUrl !== 'string' ||
+      (parsed.platformType !== 'INSTAGRAM' && parsed.platformType !== 'YOUTUBE' && parsed.platformType !== 'TIKTOK') ||
+      typeof parsed.createdAt !== 'number'
+    ) {
       return null
     }
 
     return {
       sourceUrl: parsed.sourceUrl,
+      platformType: parsed.platformType,
       createdAt: parsed.createdAt,
     }
   } catch {

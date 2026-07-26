@@ -13,7 +13,7 @@ import type { Generation, GenerationStartCommand } from '@/lib/types/domain'
 export async function startGenerationWithFetcher(
   fetcher: ApiFetcher,
   projectId: string,
-  request: GenerationRequestDto = {}
+  request: GenerationRequestDto
 ): Promise<Generation> {
   try {
     const res = await fetcher(API_ENDPOINTS.projects.generations(projectId), {
@@ -45,7 +45,7 @@ export async function startGenerationWithFetcher(
 /** @deprecated startGenerationFromCommand 사용 */
 export async function startGeneration(
   projectId: string,
-  request: GenerationRequestDto = {}
+  request: GenerationRequestDto
 ): Promise<Generation> {
   return startGenerationWithFetcher(apiFetch, projectId, request)
 }

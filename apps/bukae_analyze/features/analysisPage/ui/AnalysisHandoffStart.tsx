@@ -21,6 +21,7 @@ import {
 import { AnalysisPageProvider } from '../context/AnalysisPageContext'
 import { getAnalysisCreditPreflight } from '../lib/getAnalysisCreditPreflight'
 import { AnalysisPageContent } from './AnalysisPageContent'
+import { storeProjectPlatformType } from '@/lib/storage/generationRequestStorage'
 
 type SubmissionPhase = 'read_handoff' | 'credit_preflight' | 'create_project' | 'submit_benchmark'
 
@@ -98,6 +99,7 @@ async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
 
     phase = 'submit_benchmark'
     await submitBenchmark(project.projectId, handoff.sourceUrl)
+    storeProjectPlatformType(project.projectId, handoff.platformType)
 
     trackVercelEvent('analysis_started', {
       projectId: project.projectId,

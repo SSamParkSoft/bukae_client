@@ -36,7 +36,8 @@ function formatUpdatedAt(value: string): string {
   })
 }
 
-function formatExpiration(value: string, remainingDays: number): string {
+function formatExpiration(value: string | null, remainingDays: number | null): string {
+  if (value === null || remainingDays === null) return '보관기간 적용 제외'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return `만료 · D-${remainingDays}`
 
@@ -264,10 +265,10 @@ export function ProjectHistoryList() {
                   {item.platformType === 'YOUTUBE' ? <YouTubeShortsIcon /> : null}
                   {item.platformType === 'INSTAGRAM' ? <InstagramIcon /> : null}
                   {item.platformType === 'TIKTOK' ? <TikTokIcon /> : null}
-                  {item.platformLabel}
+                  {item.platformLabel ?? '플랫폼 정보 없음'}
                 </div>
               </div>
-              <div className={item.remainingDays > 0 && item.remainingDays <= 7 ? 'font-13-md text-red-300' : 'font-13-md text-white/45'}>
+              <div className={item.retentionStatus === 'ACTIVE' && item.remainingDays !== null && item.remainingDays > 0 && item.remainingDays <= 7 ? 'font-13-md text-red-300' : 'font-13-md text-white/45'}>
                 {formatExpiration(item.expiresAt, item.remainingDays)}
               </div>
               <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-highlight/25 via-white/[0.06] to-black/20">

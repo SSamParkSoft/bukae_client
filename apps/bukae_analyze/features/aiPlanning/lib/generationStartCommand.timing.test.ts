@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   trackVercelEvent: vi.fn(),
   startGenerationFromCommand: vi.fn(),
   getStoredGenerationRequestId: vi.fn(),
+  getStoredProjectPlatformType: vi.fn(),
   storeGenerationRequestId: vi.fn(),
   markWorkflowStepCompleted: vi.fn(),
 }))
@@ -19,6 +20,7 @@ vi.mock('@/lib/services/generations', () => ({
 
 vi.mock('@/lib/storage/generationRequestStorage', () => ({
   getStoredGenerationRequestId: mocks.getStoredGenerationRequestId,
+  getStoredProjectPlatformType: mocks.getStoredProjectPlatformType,
   storeGenerationRequestId: mocks.storeGenerationRequestId,
 }))
 
@@ -29,6 +31,7 @@ vi.mock('@/lib/storage/workflowStepCompletionStorage', () => ({
 describe('ensureGenerationStarted call timing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.getStoredProjectPlatformType.mockReturnValue('YOUTUBE')
   })
 
   it('reuses stored generation before starting a new generation', async () => {
@@ -64,6 +67,7 @@ describe('ensureGenerationStarted call timing', () => {
 
     expect(mocks.startGenerationFromCommand).toHaveBeenCalledWith('project-a', {
       briefVersionId: 'brief-version-id',
+      platformType: 'YOUTUBE',
       generationMode: 'single',
       variantCount: 1,
     })

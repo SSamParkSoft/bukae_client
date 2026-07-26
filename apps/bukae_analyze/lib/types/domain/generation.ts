@@ -2,10 +2,12 @@
 
 import type { ProjectWorkflow } from './workflow'
 import type { CreationMode, ReferenceTemplateGenerationPayload } from './referenceTemplate'
+import type { ProjectPlatform } from './projectHistory'
 import { isProjectGenerationCompleted } from './workflow'
 
 export interface GenerationStartCommand {
   briefVersionId: string
+  platformType: ProjectPlatform
   generationMode: 'single'
   variantCount: number
   selectedCreationMode?: CreationMode

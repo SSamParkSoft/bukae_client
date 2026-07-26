@@ -1,7 +1,7 @@
 export type ProjectPlatform = 'INSTAGRAM' | 'YOUTUBE' | 'TIKTOK'
 export type ProjectHistorySort = 'NEWEST' | 'OLDEST'
 export type RetentionPlan = 'BETA' | 'PRO'
-export type RetentionStatus = 'ACTIVE'
+export type RetentionStatus = 'ACTIVE' | 'LEGACY_EXEMPT'
 
 export interface CompletedProjectHistoryItem {
   projectId: string
@@ -12,12 +12,12 @@ export interface CompletedProjectHistoryItem {
   durationSeconds: number | null
   generationRequestId: string
   generationStatus: string | null
-  platformType: ProjectPlatform
-  platformLabel: string
-  analysisCompletedAt: string
-  retentionPlan: RetentionPlan
-  expiresAt: string
-  remainingDays: number
+  platformType: ProjectPlatform | null
+  platformLabel: string | null
+  generationCompletedAt: string
+  retentionPlan: RetentionPlan | null
+  expiresAt: string | null
+  remainingDays: number | null
   retentionStatus: RetentionStatus
   href: string
   readOnly: true

@@ -589,6 +589,7 @@ export function mapGenerationStartToDto(command: GenerationStartCommand): Genera
 
   return {
     briefVersionId: command.briefVersionId,
+    platformType: command.platformType,
     generationMode: command.generationMode,
     variantCount: command.variantCount,
     ...(command.selectedCreationMode ? { selectedCreationMode: command.selectedCreationMode } : {}),

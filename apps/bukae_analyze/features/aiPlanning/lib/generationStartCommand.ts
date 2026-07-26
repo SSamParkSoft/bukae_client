@@ -1,6 +1,10 @@
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { startGenerationFromCommand } from '@/lib/services/generations'
-import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import {
+  getStoredGenerationRequestId,
+  getStoredProjectPlatformType,
+  storeGenerationRequestId,
+} from '@/lib/storage/generationRequestStorage'
 import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
@@ -26,9 +30,14 @@ export async function ensureGenerationStarted(params: {
   if (storedGenerationRequestId) return storedGenerationRequestId
   const referenceTemplateDraft = getStoredReferenceTemplateDraft(projectId)
   const referenceTemplate = buildReferenceTemplateGenerationPayload(referenceTemplateDraft)
+  const platformType = getStoredProjectPlatformType(projectId)
+  if (!platformType) {
+    throw new Error('생성 플랫폼 정보가 없습니다.')
+  }
 
   const generation = await startGenerationFromCommand(projectId, {
     briefVersionId,
+    platformType,
     generationMode: 'single',
     variantCount: 1,
     ...(referenceTemplate

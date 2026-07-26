@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ProjectPlatform } from '@/lib/types/domain/projectHistory'
 
 export const SUPPORTED_VIDEO_URL_ERROR_MESSAGE =
   '채널 주소가 아니라 개별 영상 URL을 입력해주세요.'
@@ -51,6 +52,20 @@ export function isSupportedVideoUrl(value: string): boolean {
   } catch {
     return false
   }
+}
+
+export function getSupportedVideoPlatform(value: string): ProjectPlatform | null {
+  try {
+    const url = new URL(value)
+
+    if (isYoutubeVideoUrl(url)) return 'YOUTUBE'
+    if (isInstagramVideoUrl(url)) return 'INSTAGRAM'
+    if (isTiktokVideoUrl(url)) return 'TIKTOK'
+  } catch {
+    return null
+  }
+
+  return null
 }
 
 export const SupportedVideoUrlSchema = z

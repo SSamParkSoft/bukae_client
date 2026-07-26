@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ProjectPlatform } from '@/lib/types/api/project'
 
 const GenerationArtifactSchema = z
   .object({
@@ -56,6 +57,7 @@ export type GenerationResponseDto = z.infer<typeof GenerationResponseSchema>
 
 export interface GenerationRequestDto {
   briefVersionId?: string
+  platformType: ProjectPlatform
   generationMode?: 'single'
   variantCount?: number
   selectedCreationMode?: 'reference_template' | 'reference_mood'

@@ -16,7 +16,7 @@ describe('projectHistoryMapper', () => {
           generationRequestId: '22222222-2222-4222-8222-222222222222',
           generationStatus: 'COMPLETED',
           platformType: 'YOUTUBE',
-          analysisCompletedAt: '2026-07-26T12:00:00',
+          generationCompletedAt: '2026-07-26T12:00:00',
           retentionPlan: 'PRO',
           expiresAt: '2026-09-24T12:00:00',
           remainingDays: 60,
@@ -47,7 +47,7 @@ describe('projectHistoryMapper', () => {
       mainText: '대표 문구',
       platformType: 'YOUTUBE',
       platformLabel: 'YouTube Shorts',
-      analysisCompletedAt: '2026-07-26T12:00:00',
+      generationCompletedAt: '2026-07-26T12:00:00',
       retentionPlan: 'PRO',
       expiresAt: '2026-09-24T12:00:00',
       remainingDays: 60,
@@ -68,7 +68,7 @@ describe('projectHistoryMapper', () => {
       generationRequestId: '22222222-2222-4222-8222-222222222222',
       generationStatus: 'COMPLETED',
       platformType: 'YOUTUBE',
-      analysisCompletedAt: '2026-07-26T12:00:00',
+      generationCompletedAt: '2026-07-26T12:00:00',
       retentionPlan: 'PRO',
       expiresAt: '2026-07-26T12:00:00',
       remainingDays: 0,
@@ -78,5 +78,44 @@ describe('projectHistoryMapper', () => {
     })
 
     expect(result.success).toBe(false)
+  })
+
+  it('maps legacy exempt rows with nullable retention fields', () => {
+    const mapped = mapCompletedProjectHistoryPage({
+      items: [{
+        projectId: '11111111-1111-4111-8111-111111111111',
+        title: '기존 프로젝트',
+        benchmarkUrl: null,
+        thumbnailUrl: null,
+        mainText: '기존 프로젝트',
+        durationSeconds: null,
+        generationRequestId: '22222222-2222-4222-8222-222222222222',
+        generationStatus: 'COMPLETED',
+        platformType: null,
+        generationCompletedAt: '2026-06-01T12:00:00',
+        retentionPlan: null,
+        expiresAt: null,
+        remainingDays: null,
+        retentionStatus: 'LEGACY_EXEMPT',
+        createdAt: '2026-06-01T00:00:00',
+        updatedAt: '2026-06-01T01:00:00',
+      }],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })
+
+    expect(mapped.items[0]).toMatchObject({
+      platformType: null,
+      platformLabel: null,
+      generationCompletedAt: '2026-06-01T12:00:00',
+      retentionPlan: null,
+      expiresAt: null,
+      remainingDays: null,
+      retentionStatus: 'LEGACY_EXEMPT',
+    })
   })
 })
