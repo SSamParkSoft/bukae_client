@@ -11,7 +11,11 @@ import { invalidateCreditSummary } from '@/lib/services/creditQuery'
 import { startGenerationFromCommand } from '@/lib/services/generations'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
-import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import {
+  getStoredGenerationRequestId,
+  storeGenerationRequestId,
+} from '@/lib/storage/generationRequestStorage'
+import { resolveProjectPlatformType } from '@/lib/services/projectPlatform'
 import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
@@ -100,18 +104,21 @@ export function useShootingGuideGenerationBootstrap(params: {
     const referenceTemplate = buildReferenceTemplateGenerationPayload(
       getStoredReferenceTemplateDraft(projectId)
     )
+    const generationRequest = resolveProjectPlatformType(projectId)
+      .then((platformType) => startGenerationFromCommand(projectId, {
+        briefVersionId,
+        platformType,
+        generationMode: 'single',
+        variantCount: 1,
+        ...(referenceTemplate
+          ? {
+            selectedCreationMode: 'reference_template',
+            referenceTemplate,
+          }
+          : {}),
+      }))
 
-    void startGenerationFromCommand(projectId, {
-      briefVersionId,
-      generationMode: 'single',
-      variantCount: 1,
-      ...(referenceTemplate
-        ? {
-          selectedCreationMode: 'reference_template',
-          referenceTemplate,
-        }
-        : {}),
-    })
+    void generationRequest
       .then((generation) => {
         void invalidateCreditSummary(queryClient)
         storeGenerationRequestId(

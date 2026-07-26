@@ -558,6 +558,7 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
   'e2e-generation-completed': '44444444-4444-4444-8444-444444444444',
   'e2e-generation-loading': '55555555-5555-4555-8555-555555555555',
   'e2e-generation-failed': '66666666-6666-4666-8666-666666666666',
+  'e2e-generation-low-credit': '77777777-7777-4777-8777-777777777779',
   'e2e-planning-active': '77777777-7777-4777-8777-777777777777',
   'e2e-planning-setup-active': '77777777-7777-4777-8777-777777777778',
   'e2e-pt1-active': '88888888-8888-4888-8888-888888888888',
@@ -566,6 +567,7 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
 type ProjectState = {
   projectId: string
   sourceUrl: string | null
+  platformType?: 'INSTAGRAM' | 'YOUTUBE' | 'TIKTOK'
   status: string
   currentStep: string | null
   activeBriefVersionId: string | null
@@ -654,6 +656,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_failed',
+      platformType: 'YOUTUBE',
       status: 'FAILED',
       currentStep: 'CATEGORY_SELECTION',
       activeBriefVersionId: null,
@@ -671,6 +674,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_loading',
+      platformType: 'YOUTUBE',
       status: 'PLANNING_IN_PROGRESS',
       currentStep: 'PLANNING',
       activeBriefVersionId: null,
@@ -691,6 +695,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_generation',
+      platformType: 'YOUTUBE',
       status: failed ? 'FAILED' : loading ? 'BRIEF_APPROVED' : 'GENERATION_COMPLETED',
       currentStep: 'GENERATION',
       activeBriefVersionId: 'e2e-brief-version-1',
@@ -712,6 +717,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_planning',
+      platformType: 'YOUTUBE',
       status: 'PLANNING_IN_PROGRESS',
       currentStep: 'PLANNING',
       activeBriefVersionId: null,
@@ -728,6 +734,7 @@ function createFixtureProject(projectId: string): ProjectState {
   return {
     projectId,
     sourceUrl: 'https://www.youtube.com/watch?v=e2e_completed',
+    platformType: 'YOUTUBE',
     status: 'INTAKE_READY',
     currentStep: 'CATEGORY_SELECTION',
     activeBriefVersionId: null,
@@ -747,6 +754,7 @@ function projectDetail(state: ProjectState) {
     userId: '99999999-9999-4999-8999-999999999999',
     status: state.status,
     currentStep: state.currentStep,
+    platformType: state.platformType ?? null,
     category: 'education',
     title: 'E2E 분석 프로젝트',
     benchmarkUrl: state.sourceUrl,
@@ -1449,11 +1457,16 @@ class MockApiController {
   }
 
   @Get('api/v1/projects/history')
-  projectHistory(@Query('page') pageValue = '0', @Query('size') sizeValue = '5') {
+  projectHistory(
+    @Query('page') pageValue = '0',
+    @Query('size') sizeValue = '5',
+    @Query('platform') platformValue?: string,
+    @Query('sort') sortValue = 'NEWEST'
+  ) {
     const page = Math.max(0, Number(pageValue) || 0)
     const size = Math.max(1, Number(sizeValue) || 5)
-    return {
-      items: [{
+    const fixtures = [
+      {
         projectId: '11111111-1111-4111-8111-111111111131',
         title: '완료 E2E 프로젝트',
         benchmarkUrl: 'https://www.youtube.com/shorts/e2e-history',
@@ -1462,15 +1475,88 @@ class MockApiController {
         durationSeconds: 67,
         generationRequestId: '22222222-2222-4222-8222-222222222231',
         generationStatus: 'COMPLETED',
-        createdAt: '2026-07-14T12:00:00',
-        updatedAt: '2026-07-14T12:30:00',
-      }],
+        createdAt: '2026-07-14T12:00:00.000Z',
+        updatedAt: '2026-07-14T12:30:00.000Z',
+        platformType: 'YOUTUBE',
+        generationCompletedAt: '2026-07-14T12:30:00.000Z',
+        retentionPlan: 'PRO',
+        expiresAt: '2026-08-02T12:30:00.000Z',
+        remainingDays: 7,
+        retentionStatus: 'ACTIVE',
+      },
+      {
+        projectId: '11111111-1111-4111-8111-111111111132',
+        title: 'Instagram E2E 프로젝트',
+        benchmarkUrl: 'https://www.instagram.com/reel/e2e-history',
+        thumbnailUrl: null,
+        mainText: 'Instagram E2E 프로젝트',
+        durationSeconds: 42,
+        generationRequestId: '22222222-2222-4222-8222-222222222232',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-07-20T12:00:00.000Z',
+        updatedAt: '2026-07-20T12:30:00.000Z',
+        platformType: 'INSTAGRAM',
+        generationCompletedAt: '2026-07-20T12:30:00.000Z',
+        retentionPlan: 'BETA',
+        expiresAt: '2026-08-19T12:30:00.000Z',
+        remainingDays: 24,
+        retentionStatus: 'ACTIVE',
+      },
+      {
+        projectId: '11111111-1111-4111-8111-111111111133',
+        title: 'TikTok E2E 프로젝트',
+        benchmarkUrl: 'https://www.tiktok.com/@e2e/video/1',
+        thumbnailUrl: null,
+        mainText: 'TikTok E2E 프로젝트',
+        durationSeconds: 35,
+        generationRequestId: '22222222-2222-4222-8222-222222222233',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-07-22T12:00:00.000Z',
+        updatedAt: '2026-07-22T12:30:00.000Z',
+        platformType: 'TIKTOK',
+        generationCompletedAt: '2026-07-22T12:30:00.000Z',
+        retentionPlan: 'PRO',
+        expiresAt: '2026-09-05T12:30:00.000Z',
+        remainingDays: 41,
+        retentionStatus: 'ACTIVE',
+      },
+      {
+        projectId: '11111111-1111-4111-8111-111111111134',
+        title: '기존 E2E 프로젝트',
+        benchmarkUrl: null,
+        thumbnailUrl: null,
+        mainText: null,
+        durationSeconds: 30,
+        generationRequestId: '22222222-2222-4222-8222-222222222234',
+        generationStatus: 'COMPLETED',
+        createdAt: '2026-06-01T12:00:00.000Z',
+        updatedAt: '2026-06-01T12:30:00.000Z',
+        platformType: 'YOUTUBE',
+        generationCompletedAt: '2026-06-01T12:30:00.000Z',
+        retentionPlan: null,
+        expiresAt: null,
+        remainingDays: null,
+        retentionStatus: 'LEGACY_EXEMPT',
+      },
+    ]
+    const activeFixtures = fixtures
+      .filter((fixture) => !platformValue || (
+        fixture.retentionStatus !== 'LEGACY_EXEMPT' && fixture.platformType === platformValue
+      ))
+      .sort((left, right) => {
+        const comparison = left.generationCompletedAt.localeCompare(right.generationCompletedAt)
+        return sortValue === 'OLDEST' ? comparison : -comparison
+      })
+    const items = activeFixtures.slice(page * size, (page + 1) * size)
+    const totalPages = Math.ceil(activeFixtures.length / size)
+    return {
+      items,
       page,
       size,
-      totalElements: 6,
-      totalPages: 2,
+      totalElements: activeFixtures.length,
+      totalPages,
       hasPrevious: page > 0,
-      hasNext: page < 1,
+      hasNext: page + 1 < totalPages,
     }
   }
 
@@ -1486,6 +1572,12 @@ class MockApiController {
   ) {
     const state = getOrCreateProject(projectId)
     state.sourceUrl = body?.sourceUrl ?? state.sourceUrl ?? 'https://www.youtube.com/watch?v=e2e'
+    const hostname = new URL(state.sourceUrl).hostname.toLowerCase().replace(/^www\./, '')
+    state.platformType = hostname.includes('instagram')
+      ? 'INSTAGRAM'
+      : hostname.includes('tiktok')
+        ? 'TIKTOK'
+        : 'YOUTUBE'
     state.status = 'INTAKE_READY'
     state.currentStep = 'CATEGORY_SELECTION'
     state.submissionStatus = 'COMPLETED'
@@ -1496,7 +1588,7 @@ class MockApiController {
       benchmarkSubmissionId: randomUUID(),
       sourceUrl: state.sourceUrl,
       normalizedSourceUrl: state.sourceUrl,
-      platformType: 'youtube',
+      platformType: state.platformType,
       submissionStatus: state.submissionStatus,
       projectStatus: state.status,
       currentStep: state.currentStep,
@@ -1619,8 +1711,17 @@ class MockApiController {
   }
 
   @Post('api/v1/projects/:projectId/generations')
-  startGeneration(@Param('projectId') projectId: string) {
+  startGeneration(
+    @Param('projectId') projectId: string,
+    @Body() body?: { platformType?: string }
+  ) {
+    if (body?.platformType !== 'INSTAGRAM' && body?.platformType !== 'YOUTUBE' && body?.platformType !== 'TIKTOK') {
+      throw new HttpException({ code: 'C001', message: 'platformType is required' }, HttpStatus.BAD_REQUEST)
+    }
     const state = getOrCreateProject(projectId)
+    if (!state.platformType || state.platformType !== body.platformType) {
+      throw new HttpException({ code: 'C001', message: 'platformType does not match the project snapshot' }, HttpStatus.BAD_REQUEST)
+    }
     state.status = 'GENERATION_COMPLETED'
     state.currentStep = 'GENERATION'
     state.activeBriefVersionId = state.activeBriefVersionId ?? 'e2e-brief-version-1'
@@ -1634,6 +1735,9 @@ class MockApiController {
     @Param('projectId') projectId: string,
     @Param('generationRequestId') generationRequestId: string
   ) {
+    if (projectId === 'e2e-generation-expired' || generationRequestId === 'e2e-generation-request-expired') {
+      throw new HttpException({ code: 'PROJECT_EXPIRED' }, HttpStatus.GONE)
+    }
     const state = getOrCreateProject(projectId)
     state.generationRequestId = generationRequestId
     return generationResponse(state, generationRequestId)

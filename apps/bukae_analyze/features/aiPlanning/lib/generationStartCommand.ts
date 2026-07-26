@@ -1,6 +1,10 @@
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { startGenerationFromCommand } from '@/lib/services/generations'
-import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
+import {
+  getStoredGenerationRequestId,
+  storeGenerationRequestId,
+} from '@/lib/storage/generationRequestStorage'
+import { resolveProjectPlatformType } from '@/lib/services/projectPlatform'
 import {
   buildReferenceTemplateGenerationPayload,
   getStoredReferenceTemplateDraft,
@@ -26,9 +30,11 @@ export async function ensureGenerationStarted(params: {
   if (storedGenerationRequestId) return storedGenerationRequestId
   const referenceTemplateDraft = getStoredReferenceTemplateDraft(projectId)
   const referenceTemplate = buildReferenceTemplateGenerationPayload(referenceTemplateDraft)
+  const platformType = await resolveProjectPlatformType(projectId)
 
   const generation = await startGenerationFromCommand(projectId, {
     briefVersionId,
+    platformType,
     generationMode: 'single',
     variantCount: 1,
     ...(referenceTemplate

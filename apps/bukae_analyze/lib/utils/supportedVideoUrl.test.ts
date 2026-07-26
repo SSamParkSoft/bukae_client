@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SupportedVideoUrlSchema, isSupportedVideoUrl } from './supportedVideoUrl'
+import { getSupportedVideoPlatform, SupportedVideoUrlSchema, isSupportedVideoUrl } from './supportedVideoUrl'
 
 describe('supported video url validation', () => {
   it('accepts individual short-form video URLs', () => {
@@ -17,6 +17,13 @@ describe('supported video url validation', () => {
     expect(isSupportedVideoUrl('https://www.instagram.com/edmmer/')).toBe(false)
     expect(isSupportedVideoUrl('https://www.instagram.com/brivvy_ai/reels/')).toBe(false)
     expect(isSupportedVideoUrl('https://www.tiktok.com/@bunnyv1n')).toBe(false)
+  })
+
+  it('returns the explicit platform for supported video URLs', () => {
+    expect(getSupportedVideoPlatform('https://www.youtube.com/shorts/28E6oSJV-20')).toBe('YOUTUBE')
+    expect(getSupportedVideoPlatform('https://www.instagram.com/reel/DYRlOgSTf01/')).toBe('INSTAGRAM')
+    expect(getSupportedVideoPlatform('https://www.tiktok.com/@bunnyv1n/video/7618931092099206418')).toBe('TIKTOK')
+    expect(getSupportedVideoPlatform('https://www.instagram.com/profile/')).toBeNull()
   })
 
   it('returns a channel-specific zod error for profile URLs', () => {

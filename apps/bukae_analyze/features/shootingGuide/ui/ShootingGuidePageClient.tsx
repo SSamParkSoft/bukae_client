@@ -108,6 +108,10 @@ export function ShootingGuidePageClient({
   const [scriptOverrides, setScriptOverrides] = useState<Record<string, string>>({})
   const [fixedOverlayOverrides, setFixedOverlayOverrides] = useState<Record<string, string[]>>({})
   const generationFailureDetail = getGenerationFailureDetail(generation)
+  useEffect(() => {
+    if (pageError?.kind !== 'project_expired') return
+    router.replace('/projects?notice=project-expired')
+  }, [pageError, router])
   const editableViewModel = useMemo<ShootingGuideViewModel | null>(() => {
     if (!viewModel) return null
 

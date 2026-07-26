@@ -5,6 +5,7 @@ describe('mapGenerationStartToDto', () => {
   it('preserves reference template generation payload when present', () => {
     const dto = mapGenerationStartToDto({
       briefVersionId: 'brief-a',
+      platformType: 'YOUTUBE',
       generationMode: 'single',
       variantCount: 1,
       selectedCreationMode: 'reference_template',
@@ -34,6 +35,7 @@ describe('mapGenerationStartToDto', () => {
     })
 
     expect(dto.selectedCreationMode).toBe('reference_template')
+    expect(dto.platformType).toBe('YOUTUBE')
     expect(dto.referenceTemplatePreparationId).toBe('prep-a')
     expect(dto.referenceTemplatePayload?.finalScriptScenes).toEqual([
       { sceneId: 'block-a', title: 'Hook', script: '새 문장' },

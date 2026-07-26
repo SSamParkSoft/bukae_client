@@ -7,6 +7,7 @@ import { createAppError, resolveAppError, type ResolvedAppError } from '@/lib/er
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { createAnalysisHandoff } from '@/lib/storage/analysisHandoffStorage'
+import { getSupportedVideoPlatform } from '@/lib/utils/supportedVideoUrl'
 
 export function useBenchmarkUrlSubmission() {
   const router = useRouter()
@@ -45,7 +46,11 @@ export function useBenchmarkUrlSubmission() {
       }
 
       phase = 'handoff'
-      const handoffId = createAnalysisHandoff(benchmarkUrl.trim())
+      const platformType = getSupportedVideoPlatform(benchmarkUrl.trim())
+      if (!platformType) {
+        throw new Error('지원 플랫폼을 확인하지 못했습니다.')
+      }
+      const handoffId = createAnalysisHandoff(benchmarkUrl.trim(), platformType)
 
       if (!handoffId) {
         throw new Error('분석 요청 정보를 저장하지 못했습니다.')

@@ -53,6 +53,7 @@ export function mapProjectPollingState(dto: ProjectDetailDto): ProjectPollingSta
   return {
     projectStatus: dto.status,
     currentStep,
+    platformType: dto.platformType ?? null,
     workflow: createProjectWorkflow({
       status: dto.status,
       currentStep,

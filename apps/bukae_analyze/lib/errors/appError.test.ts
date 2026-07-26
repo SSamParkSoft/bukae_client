@@ -16,6 +16,16 @@ describe('resolveAppError', () => {
     expect(error.kind).toBe('forbidden')
   })
 
+  it('maps expired project responses to project_expired', () => {
+    const error = resolveAppError(
+      new ServiceResponseError('프로젝트 조회 실패', 410, '{"code":"PROJECT_EXPIRED"}'),
+      'generation_bootstrap'
+    )
+
+    expect(error.kind).toBe('project_expired')
+    expect(error.status).toBe(410)
+  })
+
   it('uses context copy for planning setup bad requests', () => {
     const error = resolveAppError(
       new ServiceResponseError('기획 프리세팅 제출 실패', 400),

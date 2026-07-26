@@ -4,6 +4,9 @@ const TERMS_URL =
 const PRIVACY_POLICY_URL =
   'https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d7567805ca152d081a9561699?source=copy_link'
 
+const REFUND_POLICY_URL =
+  'https://jasper-chiller-0f4.notion.site/contentruck-3a9e1d5d756780e0816fd5d0e2598a5c?source=copy_link'
+
 const EMAIL_ADDRESS = 'ceo@contentruck.co.kr'
 
 const BUSINESS_INFO = [
@@ -62,9 +65,14 @@ export function HomeFooter() {
             >
               개인정보처리방침
             </a>
-            <span className="font-14-rg text-white/45" title="환불정책 링크 준비 중">
+            <a
+              href={REFUND_POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-14-rg text-white/70 transition-colors hover:text-white"
+            >
               환불정책
-            </span>
+            </a>
           </nav>
         </div>
         <hr className="my-6 border-0 border-t border-white/15" />

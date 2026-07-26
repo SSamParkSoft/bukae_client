@@ -4,6 +4,7 @@ import type {
   AnalysisSnapshot,
   VideoAnalysisResult,
 } from '@/lib/types/domain'
+import type { ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import type { ResolvedAppError } from '@/lib/errors/appError'
 import {
   isProjectCategorySelectionWorkflow,
@@ -28,6 +29,7 @@ export interface AnalysisResourceState {
 
 export interface AnalysisResourceSnapshotState {
   projectStatus: string | null
+  platformType: ProjectPlatform | null
   submissionStatus: string | null
   analysisStatus: string | null
   result: VideoAnalysisResult | null
@@ -40,6 +42,7 @@ export interface AnalysisResourceSnapshotState {
 
 export const EMPTY_ANALYSIS_RESOURCE_SNAPSHOT: AnalysisResourceSnapshotState = {
   projectStatus: null,
+  platformType: null,
   submissionStatus: null,
   analysisStatus: null,
   result: null,
@@ -99,6 +102,7 @@ export function createAnalysisResourceSnapshot(params: {
 
   return {
     projectStatus: project.projectStatus,
+    platformType: project.platformType,
     submissionStatus: snapshot.polling.submissionStatus,
     analysisStatus: snapshot.polling.analysisStatus,
     result: snapshot.result ?? previousResult,

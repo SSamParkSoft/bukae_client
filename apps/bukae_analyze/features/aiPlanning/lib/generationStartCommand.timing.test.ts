@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   trackVercelEvent: vi.fn(),
   startGenerationFromCommand: vi.fn(),
   getStoredGenerationRequestId: vi.fn(),
+  resolveProjectPlatformType: vi.fn(),
   storeGenerationRequestId: vi.fn(),
   markWorkflowStepCompleted: vi.fn(),
 }))
@@ -15,6 +16,10 @@ vi.mock('@/lib/analytics/vercelEvents', () => ({
 
 vi.mock('@/lib/services/generations', () => ({
   startGenerationFromCommand: mocks.startGenerationFromCommand,
+}))
+
+vi.mock('@/lib/services/projectPlatform', () => ({
+  resolveProjectPlatformType: mocks.resolveProjectPlatformType,
 }))
 
 vi.mock('@/lib/storage/generationRequestStorage', () => ({
@@ -29,6 +34,7 @@ vi.mock('@/lib/storage/workflowStepCompletionStorage', () => ({
 describe('ensureGenerationStarted call timing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.resolveProjectPlatformType.mockResolvedValue('YOUTUBE')
   })
 
   it('reuses stored generation before starting a new generation', async () => {
@@ -64,6 +70,7 @@ describe('ensureGenerationStarted call timing', () => {
 
     expect(mocks.startGenerationFromCommand).toHaveBeenCalledWith('project-a', {
       briefVersionId: 'brief-version-id',
+      platformType: 'YOUTUBE',
       generationMode: 'single',
       variantCount: 1,
     })
@@ -92,5 +99,18 @@ describe('ensureGenerationStarted call timing', () => {
       .toBeLessThan(mocks.markWorkflowStepCompleted.mock.invocationCallOrder[0])
     expect(mocks.markWorkflowStepCompleted.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.trackVercelEvent.mock.invocationCallOrder[0])
+  })
+
+  it('stops when the authoritative project platform snapshot is missing', async () => {
+    mocks.getStoredGenerationRequestId.mockReturnValue(null)
+    mocks.resolveProjectPlatformType.mockRejectedValue(new Error('생성 플랫폼 정보가 없습니다.'))
+
+    await expect(ensureGenerationStarted({
+      projectId: 'project-a',
+      briefVersionId: 'brief-version-id',
+      traceId: 'trace-id',
+    })).rejects.toThrow('생성 플랫폼 정보가 없습니다.')
+
+    expect(mocks.startGenerationFromCommand).not.toHaveBeenCalled()
   })
 })

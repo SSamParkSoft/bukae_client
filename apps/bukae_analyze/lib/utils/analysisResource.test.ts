@@ -14,6 +14,7 @@ function createProjectPollingState(
   return {
     projectStatus: 'FAILED',
     currentStep: 'CATEGORY_SELECTION',
+    platformType: null,
     workflow: createProjectWorkflow({
       status: 'FAILED',
       currentStep: 'CATEGORY_SELECTION',
