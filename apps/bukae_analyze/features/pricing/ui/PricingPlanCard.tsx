@@ -68,7 +68,7 @@ export function PricingPlanCard({
       </ul>
 
       {actionNotice ? (
-        <p className="mt-6 font-14-rg leading-5 text-white/80">{actionNotice}</p>
+        <p className="mt-6 font-14-md leading-5 text-white">{actionNotice}</p>
       ) : null}
 
       <button
