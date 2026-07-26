@@ -21,15 +21,18 @@ describe('HomeFooter', () => {
 
     const terms = screen.getByRole('link', { name: '이용약관' })
     const privacy = screen.getByRole('link', { name: '개인정보처리방침' })
+    const refund = screen.getByRole('link', { name: '환불정책' })
     const email = screen.getByRole('link', { name: 'ceo@contentruck.co.kr' })
     expect(terms.getAttribute('href')).toBe('https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d75678028bd59fb0f236574a1?source=copy_link')
     expect(privacy.getAttribute('href')).toBe('https://jasper-chiller-0f4.notion.site/contentruck-368e1d5d7567805ca152d081a9561699?source=copy_link')
+    expect(refund.getAttribute('href')).toBe('https://jasper-chiller-0f4.notion.site/contentruck-3a9e1d5d756780e0816fd5d0e2598a5c?source=copy_link')
     expect(terms.getAttribute('target')).toBe('_blank')
     expect(terms.getAttribute('rel')).toBe('noopener noreferrer')
     expect(privacy.getAttribute('target')).toBe('_blank')
     expect(privacy.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(refund.getAttribute('target')).toBe('_blank')
+    expect(refund.getAttribute('rel')).toBe('noopener noreferrer')
     expect(email.getAttribute('href')).toBe('mailto:ceo@contentruck.co.kr')
-    expect(screen.getByText('환불정책').getAttribute('href')).toBeNull()
   })
 
   it('does not expose a phone, PG CTA, or positioned footer contract', () => {
