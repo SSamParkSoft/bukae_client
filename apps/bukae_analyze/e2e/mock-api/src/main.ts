@@ -1524,7 +1524,7 @@ class MockApiController {
         title: '기존 E2E 프로젝트',
         benchmarkUrl: null,
         thumbnailUrl: null,
-        mainText: '만료된 E2E 프로젝트',
+        mainText: null,
         durationSeconds: 30,
         generationRequestId: '22222222-2222-4222-8222-222222222234',
         generationStatus: 'COMPLETED',
@@ -1539,7 +1539,9 @@ class MockApiController {
       },
     ]
     const activeFixtures = fixtures
-      .filter((fixture) => !platformValue || fixture.platformType === platformValue)
+      .filter((fixture) => !platformValue || (
+        fixture.retentionStatus !== 'LEGACY_EXEMPT' && fixture.platformType === platformValue
+      ))
       .sort((left, right) => {
         const comparison = left.generationCompletedAt.localeCompare(right.generationCompletedAt)
         return sortValue === 'OLDEST' ? comparison : -comparison

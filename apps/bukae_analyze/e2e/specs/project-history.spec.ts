@@ -5,7 +5,7 @@ test('filters project history by platform and sorts without losing the URL contr
 
   await expect(page.getByRole('button', { name: '전체' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('2026.08.02 만료 · D-7')).toHaveClass(/text-red-300/)
-  await expect(page.getByText('기존 E2E 프로젝트')).toBeVisible()
+  await expect(page.getByText('메인 텍스트 없음')).toBeVisible()
 
   await page.getByRole('button', { name: 'YouTube Shorts' }).click()
   await expect.poll(() => new URL(page.url()).searchParams.get('platform')).toBe('YOUTUBE')
