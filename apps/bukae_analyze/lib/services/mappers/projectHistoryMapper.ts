@@ -1,28 +1,14 @@
 import type { ProjectHistoryItemDto, ProjectHistoryPageResponseDto } from '@/lib/types/api/project'
+import type {
+  CompletedProjectHistoryItem,
+  CompletedProjectHistoryPage,
+} from '@/lib/types/domain/projectHistory'
 
-export interface CompletedProjectHistoryItem {
-  projectId: string
-  title: string
-  benchmarkUrl: string | null
-  thumbnailUrl: string | null
-  mainText: string
-  durationSeconds: number | null
-  generationRequestId: string
-  generationStatus: string | null
-  href: string
-  readOnly: true
-  updatedAt: string
-}
-
-export interface CompletedProjectHistoryPage {
-  items: CompletedProjectHistoryItem[]
-  page: number
-  size: number
-  totalElements: number
-  totalPages: number
-  hasPrevious: boolean
-  hasNext: boolean
-}
+const PLATFORM_LABELS = {
+  INSTAGRAM: 'Instagram',
+  YOUTUBE: 'YouTube Shorts',
+  TIKTOK: 'TikTok',
+} as const
 
 export function mapCompletedProjectHistoryItem(
   dto: ProjectHistoryItemDto
@@ -36,6 +22,13 @@ export function mapCompletedProjectHistoryItem(
     durationSeconds: dto.durationSeconds ?? null,
     generationRequestId: dto.generationRequestId,
     generationStatus: dto.generationStatus ?? null,
+    platformType: dto.platformType,
+    platformLabel: PLATFORM_LABELS[dto.platformType],
+    analysisCompletedAt: dto.analysisCompletedAt,
+    retentionPlan: dto.retentionPlan,
+    expiresAt: dto.expiresAt,
+    remainingDays: dto.remainingDays,
+    retentionStatus: dto.retentionStatus,
     href: `/shooting-guide?projectId=${dto.projectId}&generationRequestId=${dto.generationRequestId}&mode=history`,
     readOnly: true,
     updatedAt: dto.updatedAt,

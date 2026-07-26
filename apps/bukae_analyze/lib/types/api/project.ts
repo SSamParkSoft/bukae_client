@@ -50,6 +50,14 @@ export const BenchmarkSubmissionSchema = z.object({
 
 export type BenchmarkSubmissionDto = z.infer<typeof BenchmarkSubmissionSchema>
 
+export const ProjectPlatformSchema = z.enum(['INSTAGRAM', 'YOUTUBE', 'TIKTOK'])
+export const ProjectHistorySortSchema = z.enum(['NEWEST', 'OLDEST'])
+export const RetentionPlanSchema = z.enum(['BETA', 'PRO'])
+export const RetentionStatusSchema = z.enum(['ACTIVE'])
+
+export type ProjectPlatform = z.infer<typeof ProjectPlatformSchema>
+export type ProjectHistorySort = z.infer<typeof ProjectHistorySortSchema>
+
 export const ProjectHistoryItemSchema = z.object({
   projectId: z.string().uuid(),
   title: z.string().nullable().optional(),
@@ -59,6 +67,12 @@ export const ProjectHistoryItemSchema = z.object({
   durationSeconds: z.number().nullable().optional(),
   generationRequestId: z.string().uuid(),
   generationStatus: z.string().nullable().optional(),
+  platformType: ProjectPlatformSchema,
+  analysisCompletedAt: z.string(),
+  retentionPlan: RetentionPlanSchema,
+  expiresAt: z.string(),
+  remainingDays: z.number().int().nonnegative(),
+  retentionStatus: RetentionStatusSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
 })
