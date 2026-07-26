@@ -53,6 +53,7 @@ vi.mock('@/lib/utils/analysisResource', async () => {
 
 const terminalSnapshot: AnalysisResourceSnapshotState = {
   projectStatus: 'FAILED',
+  platformType: null,
   submissionStatus: 'FAILED',
   analysisStatus: 'FAILED',
   result: null,
@@ -66,6 +67,7 @@ const terminalSnapshot: AnalysisResourceSnapshotState = {
 const projectPollingState = {
   projectStatus: 'FAILED',
   currentStep: null,
+  platformType: null,
   workflow: {
     step: 'unknown',
     status: 'failed',
@@ -116,6 +118,7 @@ describe('useAnalysisResource terminal credit reconciliation', () => {
 
   afterEach(() => {
     cleanup()
+    window.localStorage.clear()
     vi.useRealTimers()
   })
 
@@ -138,5 +141,28 @@ describe('useAnalysisResource terminal credit reconciliation', () => {
 
     expect(mocks.createAnalysisResourceSnapshot).toHaveBeenCalledTimes(2)
     expect(mocks.invalidateCreditCaches).toHaveBeenCalledTimes(1)
+  })
+
+  it('hydrates the authoritative project platform snapshot over stale local storage', async () => {
+    window.localStorage.setItem('bukae_analyze:project-platform:project-a', 'TIKTOK')
+    mocks.getProjectPollingState.mockResolvedValue({
+      ...projectPollingState,
+      platformType: 'YOUTUBE',
+    })
+    mocks.createAnalysisResourceSnapshot.mockReturnValue({
+      ...terminalSnapshot,
+      platformType: 'YOUTUBE',
+    })
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    renderHook(() => useAnalysisResource('project-a'), {
+      wrapper: wrapper(queryClient),
+    })
+
+    await flushPromises()
+    expect(window.localStorage.getItem('bukae_analyze:project-platform:project-a')).toBe('YOUTUBE')
   })
 })

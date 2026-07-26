@@ -9,6 +9,7 @@ function createProjectDetailDto(
     projectId: '00000000-0000-0000-0000-000000000001',
     status: 'FAILED',
     currentStep: 'CATEGORY_SELECTION',
+    platformType: null,
     category: null,
     title: null,
     benchmarkUrl: null,
@@ -46,5 +47,14 @@ describe('mapProjectPollingState', () => {
     expect(project.errorMessage).toBe(
       '영상이 3분을 초과했습니다. 3분 이하 영상만 분석할 수 있습니다.'
     )
+  })
+
+  it('maps the immutable project platform snapshot without inference', () => {
+    const project = mapProjectPollingState(createProjectDetailDto({
+      platformType: 'INSTAGRAM',
+      benchmarkUrl: 'https://www.youtube.com/shorts/not-a-source',
+    }))
+
+    expect(project.platformType).toBe('INSTAGRAM')
   })
 })

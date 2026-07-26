@@ -1,5 +1,6 @@
 import type { VideoAnalysisResult } from './videoAnalysis'
 import type { ProjectWorkflow } from './workflow'
+import type { ProjectPlatform } from './projectHistory'
 
 export interface ProjectSession {
   projectId: string
@@ -11,6 +12,7 @@ export interface ProjectSession {
 export interface ProjectPollingState {
   projectStatus: string
   currentStep: string | null
+  platformType: ProjectPlatform | null
   workflow: ProjectWorkflow
   activeBriefVersionId: string | null
   lastSummary: string | null

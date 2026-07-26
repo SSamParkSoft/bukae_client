@@ -566,6 +566,7 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
 type ProjectState = {
   projectId: string
   sourceUrl: string | null
+  platformType?: 'INSTAGRAM' | 'YOUTUBE' | 'TIKTOK'
   status: string
   currentStep: string | null
   activeBriefVersionId: string | null
@@ -654,6 +655,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_failed',
+      platformType: 'YOUTUBE',
       status: 'FAILED',
       currentStep: 'CATEGORY_SELECTION',
       activeBriefVersionId: null,
@@ -671,6 +673,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_loading',
+      platformType: 'YOUTUBE',
       status: 'PLANNING_IN_PROGRESS',
       currentStep: 'PLANNING',
       activeBriefVersionId: null,
@@ -691,6 +694,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_generation',
+      platformType: 'YOUTUBE',
       status: failed ? 'FAILED' : loading ? 'BRIEF_APPROVED' : 'GENERATION_COMPLETED',
       currentStep: 'GENERATION',
       activeBriefVersionId: 'e2e-brief-version-1',
@@ -712,6 +716,7 @@ function createFixtureProject(projectId: string): ProjectState {
     return {
       projectId,
       sourceUrl: 'https://www.youtube.com/watch?v=e2e_planning',
+      platformType: 'YOUTUBE',
       status: 'PLANNING_IN_PROGRESS',
       currentStep: 'PLANNING',
       activeBriefVersionId: null,
@@ -728,6 +733,7 @@ function createFixtureProject(projectId: string): ProjectState {
   return {
     projectId,
     sourceUrl: 'https://www.youtube.com/watch?v=e2e_completed',
+    platformType: 'YOUTUBE',
     status: 'INTAKE_READY',
     currentStep: 'CATEGORY_SELECTION',
     activeBriefVersionId: null,
@@ -747,6 +753,7 @@ function projectDetail(state: ProjectState) {
     userId: '99999999-9999-4999-8999-999999999999',
     status: state.status,
     currentStep: state.currentStep,
+    platformType: state.platformType ?? null,
     category: 'education',
     title: 'E2E 분석 프로젝트',
     benchmarkUrl: state.sourceUrl,
@@ -1562,6 +1569,12 @@ class MockApiController {
   ) {
     const state = getOrCreateProject(projectId)
     state.sourceUrl = body?.sourceUrl ?? state.sourceUrl ?? 'https://www.youtube.com/watch?v=e2e'
+    const hostname = new URL(state.sourceUrl).hostname.toLowerCase().replace(/^www\./, '')
+    state.platformType = hostname.includes('instagram')
+      ? 'INSTAGRAM'
+      : hostname.includes('tiktok')
+        ? 'TIKTOK'
+        : 'YOUTUBE'
     state.status = 'INTAKE_READY'
     state.currentStep = 'CATEGORY_SELECTION'
     state.submissionStatus = 'COMPLETED'
@@ -1572,7 +1585,7 @@ class MockApiController {
       benchmarkSubmissionId: randomUUID(),
       sourceUrl: state.sourceUrl,
       normalizedSourceUrl: state.sourceUrl,
-      platformType: 'youtube',
+      platformType: state.platformType,
       submissionStatus: state.submissionStatus,
       projectStatus: state.status,
       currentStep: state.currentStep,
@@ -1703,6 +1716,9 @@ class MockApiController {
       throw new HttpException({ code: 'C001', message: 'platformType is required' }, HttpStatus.BAD_REQUEST)
     }
     const state = getOrCreateProject(projectId)
+    if (!state.platformType || state.platformType !== body.platformType) {
+      throw new HttpException({ code: 'C001', message: 'platformType does not match the project snapshot' }, HttpStatus.BAD_REQUEST)
+    }
     state.status = 'GENERATION_COMPLETED'
     state.currentStep = 'GENERATION'
     state.activeBriefVersionId = state.activeBriefVersionId ?? 'e2e-brief-version-1'

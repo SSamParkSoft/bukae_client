@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const ProjectPlatformSchema = z.enum(['INSTAGRAM', 'YOUTUBE', 'TIKTOK'])
+export type ProjectPlatform = z.infer<typeof ProjectPlatformSchema>
+
 const ProjectFailureSchema = z.object({
   stage: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
@@ -17,6 +20,7 @@ export const ProjectDetailSchema = z.object({
   userId: z.string().uuid().optional(),
   status: z.string(),
   currentStep: z.string().nullable().optional(),
+  platformType: ProjectPlatformSchema.nullable().optional(),
   category: z.string().nullable().optional(),
   title: z.string().nullable().optional(),
   benchmarkUrl: z.string().nullable().optional(),
@@ -50,12 +54,10 @@ export const BenchmarkSubmissionSchema = z.object({
 
 export type BenchmarkSubmissionDto = z.infer<typeof BenchmarkSubmissionSchema>
 
-export const ProjectPlatformSchema = z.enum(['INSTAGRAM', 'YOUTUBE', 'TIKTOK'])
 export const ProjectHistorySortSchema = z.enum(['NEWEST', 'OLDEST'])
 export const RetentionPlanSchema = z.enum(['BETA', 'PRO'])
 export const RetentionStatusSchema = z.enum(['ACTIVE', 'LEGACY_EXEMPT'])
 
-export type ProjectPlatform = z.infer<typeof ProjectPlatformSchema>
 export type ProjectHistorySort = z.infer<typeof ProjectHistorySortSchema>
 
 export const ProjectHistoryItemSchema = z.object({

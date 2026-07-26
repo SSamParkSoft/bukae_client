@@ -97,4 +97,17 @@ describe('ensureGenerationStarted call timing', () => {
     expect(mocks.markWorkflowStepCompleted.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.trackVercelEvent.mock.invocationCallOrder[0])
   })
+
+  it('stops when the authoritative project platform snapshot is missing', async () => {
+    mocks.getStoredGenerationRequestId.mockReturnValue(null)
+    mocks.getStoredProjectPlatformType.mockReturnValue(null)
+
+    await expect(ensureGenerationStarted({
+      projectId: 'project-a',
+      briefVersionId: 'brief-version-id',
+      traceId: 'trace-id',
+    })).rejects.toThrow('생성 플랫폼 정보가 없습니다.')
+
+    expect(mocks.startGenerationFromCommand).not.toHaveBeenCalled()
+  })
 })

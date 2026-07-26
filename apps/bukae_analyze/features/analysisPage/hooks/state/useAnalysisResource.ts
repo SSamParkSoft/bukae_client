@@ -12,6 +12,7 @@ import {
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 import { getProjectPollingState } from '@/lib/services/projects'
+import { storeProjectPlatformType } from '@/lib/storage/generationRequestStorage'
 import { isExpectedUserInputFailureMessage } from '@/lib/utils/failureMessage'
 import { POLLING_MAX_DURATION_MS } from '@/lib/utils/pollingThresholds'
 import {
@@ -128,6 +129,10 @@ export function useAnalysisResource(
   const trackedAnalysisCompletionRef = useRef<Set<string>>(new Set())
   const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
   const reconciledTerminalCreditRef = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    storeProjectPlatformType(projectId, snapshot.platformType)
+  }, [projectId, snapshot.platformType])
 
   useEffect(() => {
     latestResultRef.current = snapshot.result

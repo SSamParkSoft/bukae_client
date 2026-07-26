@@ -101,10 +101,15 @@ export function storeProjectPlatformType(
   projectId: string | null,
   platformType: ProjectPlatform | null
 ): void {
-  if (!projectId || !platformType || typeof window === 'undefined') return
+  if (!projectId || typeof window === 'undefined') return
 
   try {
-    window.localStorage.setItem(getProjectPlatformStorageKey(projectId), platformType)
+    const key = getProjectPlatformStorageKey(projectId)
+    if (platformType) {
+      window.localStorage.setItem(key, platformType)
+    } else {
+      window.localStorage.removeItem(key)
+    }
   } catch {
     return
   }
