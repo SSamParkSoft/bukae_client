@@ -57,7 +57,9 @@ export function PricingPage() {
   const proActionNotice = billingPeriod === 'sixMonth'
     ? '월간 결제보다 6개월 동안 36,000원 아낄 수 있어요'
     : '6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요'
-  const proActionNoticeIcon = <Sparkles aria-hidden size={15} strokeWidth={2.2} className="shrink-0 text-yellow-200" />
+  const proActionNoticeIcon = billingPeriod === 'sixMonth'
+    ? <Sparkles aria-hidden size={15} strokeWidth={2.2} className="shrink-0 text-yellow-200" />
+    : undefined
 
   function purchasePro() {
     if (!account || isCurrentPro || !account.purchaseEnabled || checkoutMutation.isPending) return

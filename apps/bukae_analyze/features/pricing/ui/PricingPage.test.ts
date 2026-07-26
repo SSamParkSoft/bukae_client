@@ -107,9 +107,9 @@ describe('PricingPage', () => {
     expect(screen.getByText('15,900원 / 월')).toBeTruthy()
     expect(screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')).toBeTruthy()
     expect(screen.queryByText('월간 결제보다 6개월 동안 36,000원 아낄 수 있어요')).toBeNull()
-    const monthlyNotice = screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요').closest('p')
-    expect(monthlyNotice).toBeTruthy()
-    expect(monthlyNotice?.querySelector('svg')).toBeTruthy()
+    const monthlyNotice = screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')
+    expect(monthlyNotice.tagName).toBe('P')
+    expect(monthlyNotice.querySelector('svg')).toBeNull()
   })
 
   it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {
