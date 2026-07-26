@@ -156,6 +156,7 @@ test.describe('Toss checkout boundary', () => {
       customerKey: 'bukae_test_customer_01',
     })
     expect(checkout.request().postDataJSON()).toEqual({ productCode: 'PRO_MONTHLY' })
+    expect((await checkout.json()).amount).toBe(15_900)
     expect(checkout.request().headers()['idempotency-key']).toBeTruthy()
     const tossCall = await readFakeTossCall(page)
     expect(tossCall.method).toBe('BILLING_AUTH')
@@ -182,6 +183,7 @@ test.describe('Toss checkout boundary', () => {
       customerKey: 'bukae_test_customer_01',
     })
     expect(checkout.request().postDataJSON()).toEqual({ productCode: 'PRO_SIX_MONTH' })
+    expect((await checkout.json()).amount).toBe(59_400)
     expect(checkout.request().headers()['idempotency-key']).toBeTruthy()
     expect((await readFakeTossCall(page)).method).toBe('BILLING_AUTH')
     expect(page.url()).toContain('checkoutSessionId=')

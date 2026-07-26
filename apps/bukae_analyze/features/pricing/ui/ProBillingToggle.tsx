@@ -7,15 +7,19 @@ export type BillingPeriod = 'sixMonth' | 'monthly'
 interface ProBillingToggleProps {
   value: BillingPeriod
   onChange: (nextValue: BillingPeriod) => void
+  sixMonthDiscountLabel?: string
 }
 
-const options: Array<{ value: BillingPeriod; label: string; discountLabel?: string }> = [
-  { value: 'sixMonth', label: '반년 구독', discountLabel: '50% 할인' },
-  { value: 'monthly', label: '매월' },
-]
-
-export function ProBillingToggle({ value, onChange }: ProBillingToggleProps) {
+export function ProBillingToggle({
+  value,
+  onChange,
+  sixMonthDiscountLabel,
+}: ProBillingToggleProps) {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
+  const options: Array<{ value: BillingPeriod; label: string; discountLabel?: string }> = [
+    { value: 'sixMonth', label: '반년 구독', discountLabel: sixMonthDiscountLabel },
+    { value: 'monthly', label: '매월' },
+  ]
 
   const selectByKeyboard = (current: BillingPeriod, key: string) => {
     const currentIndex = options.findIndex((option) => option.value === current)

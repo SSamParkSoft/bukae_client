@@ -25,6 +25,10 @@ function sixMonthTotalLabel(product: ProductViewModel): string {
   return amount ? `${product.termLabel} ${amount}` : product.priceLabel
 }
 
+function discountBadgeLabel(product: ProductViewModel): string | undefined {
+  return product.discountLabel?.replace(/^월간 대비 /, '')
+}
+
 function PricingPageSkeleton() {
   return (
     <div className="grid animate-pulse gap-4 md:grid-cols-2" aria-label="요금제 정보를 불러오는 중">
@@ -50,6 +54,9 @@ export function PricingPage() {
         : account?.purchaseEnabled
           ? 'Pro 구독하기'
           : '결제 준비 중'
+  const proActionNotice = billingPeriod === 'sixMonth'
+    ? '월간 결제보다 6개월 동안 36,000원 아낄 수 있어요'
+    : '6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요'
 
   function purchasePro() {
     if (!account || isCurrentPro || !account.purchaseEnabled || checkoutMutation.isPending) return
@@ -104,7 +111,11 @@ export function PricingPage() {
                 <p className="font-13-md text-white/55">Pro 구독 기간</p>
                 <p className="mt-1 font-16-md text-white">원하는 결제 기간을 선택하세요</p>
               </div>
-              <ProBillingToggle value={billingPeriod} onChange={setBillingPeriod} />
+              <ProBillingToggle
+                value={billingPeriod}
+                onChange={setBillingPeriod}
+                sixMonthDiscountLabel={discountBadgeLabel(account.products.sixMonth)}
+              />
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -140,6 +151,7 @@ export function PricingPage() {
                   '분석 결과 2배 장기 보관',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
+                actionNotice={proActionNotice}
                 action={{
                   label: proActionLabel,
                   disabled: isCurrentPro

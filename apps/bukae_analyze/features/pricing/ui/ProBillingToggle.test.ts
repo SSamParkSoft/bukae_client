@@ -7,7 +7,7 @@ import { ProBillingToggle, type BillingPeriod } from './ProBillingToggle'
 
 function Harness() {
   const [value, setValue] = useState<BillingPeriod>('sixMonth')
-  return createElement(ProBillingToggle, { value, onChange: setValue })
+  return createElement(ProBillingToggle, { value, onChange: setValue, sixMonthDiscountLabel: '38% 할인' })
 }
 
 afterEach(() => cleanup())
@@ -16,9 +16,9 @@ describe('ProBillingToggle', () => {
   it('반년 구독을 기본 선택하고 월간 선택으로 변경할 수 있다', () => {
     render(createElement(Harness))
 
-    const sixMonth = screen.getByRole('radio', { name: /반년 구독.*50% 할인/ }) as HTMLInputElement
+    const sixMonth = screen.getByRole('radio', { name: /반년 구독.*38% 할인/ }) as HTMLInputElement
     const monthly = screen.getByRole('radio', { name: /매월/ }) as HTMLInputElement
-    const discountBadge = screen.getByText('50% 할인')
+    const discountBadge = screen.getByText('38% 할인')
 
     expect(sixMonth.checked).toBe(true)
     expect(monthly.checked).toBe(false)
