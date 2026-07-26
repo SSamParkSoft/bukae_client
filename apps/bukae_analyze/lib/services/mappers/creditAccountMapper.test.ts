@@ -47,7 +47,7 @@ const accountFixture = {
       refundPerPeriodKrw: 6_900,
       creditValidity: 'P3M',
     },
-    topUp: { priceKrw: 10_000, credits: 7_000 },
+    topUp: { priceKrw: 9_900, credits: 7_000 },
   },
   bucketTotals: {
     beta: { available: 2_000, reserved: 0, refundHeld: 0 },

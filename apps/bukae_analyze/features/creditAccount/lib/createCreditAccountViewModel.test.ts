@@ -13,12 +13,12 @@ function account(overrides: Partial<CreditAccount> = {}): CreditAccount {
       policyVersion: 'v1',
       beta: { initialCredits: 3_000 },
       proMonthly: {
-        productCode: 'PRO_MONTHLY', priceKrw: 15_000, monthlyCredits: 8_000,
-        termMonths: 1, periodCount: 1, refundPerPeriodKrw: 0, creditValidity: 'P3M',
+        productCode: 'PRO_MONTHLY', priceKrw: 15_900, monthlyCredits: 8_000,
+        termMonths: 1, periodCount: 1, refundPerPeriodKrw: 15_900, creditValidity: 'P3M',
       },
       proSixMonth: {
-        productCode: 'PRO_SIX_MONTH', priceKrw: 45_000, monthlyCredits: 8_000,
-        termMonths: 6, periodCount: 6, refundPerPeriodKrw: 7_500, creditValidity: 'P3M',
+        productCode: 'PRO_SIX_MONTH', priceKrw: 59_400, monthlyCredits: 8_000,
+        termMonths: 6, periodCount: 6, refundPerPeriodKrw: 9_900, creditValidity: 'P3M',
       },
       topUp: { priceKrw: 11_000, credits: 8_000 },
     },
@@ -80,11 +80,11 @@ describe('createCreditAccountViewModel', () => {
   it('uses only server catalog values for product labels', () => {
     const viewModel = createCreditAccountViewModel(account())
 
-    expect(viewModel.products.monthly.priceLabel).toBe('15,000원')
+    expect(viewModel.products.monthly.priceLabel).toBe('15,900원')
     expect(viewModel.products.monthly.creditLabel).toBe('매월 8,000 크레딧')
-    expect(viewModel.products.sixMonth.priceLabel).toBe('45,000원 일시 결제')
-    expect(viewModel.products.sixMonth.monthlyEquivalentLabel).toBe('월 환산 7,500원')
-    expect(viewModel.products.sixMonth.discountLabel).toBe('월간 대비 50% 할인')
+    expect(viewModel.products.sixMonth.priceLabel).toBe('59,400원 일시 결제')
+    expect(viewModel.products.sixMonth.monthlyEquivalentLabel).toBe('월 환산 9,900원')
+    expect(viewModel.products.sixMonth.discountLabel).toBe('월간 대비 38% 할인')
     expect(viewModel.topUp.priceLabel).toBe('11,000원')
     expect(viewModel.topUp.creditLabel).toBe('8,000 크레딧')
   })

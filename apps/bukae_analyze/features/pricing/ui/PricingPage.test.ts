@@ -32,7 +32,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     products: {
       monthly: {
         productCode: 'PRO_MONTHLY',
-        priceLabel: '13,800원',
+        priceLabel: '15,900원',
         creditLabel: '매월 7,000 크레딧',
         termLabel: '1개월',
         monthlyEquivalentLabel: null,
@@ -41,15 +41,15 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
       },
       sixMonth: {
         productCode: 'PRO_SIX_MONTH',
-        priceLabel: '41,400원 일시 결제',
+        priceLabel: '59,400원 일시 결제',
         creditLabel: '매월 7,000 크레딧',
         termLabel: '6개월',
-        monthlyEquivalentLabel: '월 환산 6,900원',
-        discountLabel: '월간 대비 50% 할인',
+        monthlyEquivalentLabel: '월 환산 9,900원',
+        discountLabel: '월간 대비 38% 할인',
         creditValidityLabel: '지급 후 3개월',
       },
     },
-    topUp: { priceLabel: '10,000원', creditLabel: '7,000 크레딧' },
+    topUp: { priceLabel: '9,900원', creditLabel: '7,000 크레딧' },
     ...overrides,
   }
 }
@@ -93,14 +93,23 @@ describe('PricingPage', () => {
     expect(screen.queryByText('작업 우선 처리')).toBeNull()
     expect(screen.getByText('Pro 전용')).toBeTruthy()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('6,900원 / 월')).toBeTruthy()
-    expect(screen.getByText('6개월 41,400원')).toBeTruthy()
+    expect(screen.getByText('9,900원 / 월')).toBeTruthy()
+    expect(screen.getByText('6개월 59,400원')).toBeTruthy()
+    const sixMonthNotice = screen.getByText('월간 결제보다 6개월 동안 36,000원 아낄 수 있어요').closest('p')
+    expect(sixMonthNotice).toBeTruthy()
+    expect(sixMonthNotice?.querySelector('svg')).toBeTruthy()
+    expect(screen.queryByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')).toBeNull()
     expect(screen.queryByText('지급 후 3개월')).toBeNull()
     expect(screen.queryByText('1개월 단위 결제')).toBeNull()
 
     fireEvent.click(screen.getByRole('radio', { name: /매월/ }))
 
-    expect(screen.getByText('13,800원 / 월')).toBeTruthy()
+    expect(screen.getByText('15,900원 / 월')).toBeTruthy()
+    expect(screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')).toBeTruthy()
+    expect(screen.queryByText('월간 결제보다 6개월 동안 36,000원 아낄 수 있어요')).toBeNull()
+    const monthlyNotice = screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')
+    expect(monthlyNotice.tagName).toBe('P')
+    expect(monthlyNotice.querySelector('svg')).toBeNull()
   })
 
   it('결제 준비 중 CTA는 disabled이고 결제 mutation을 호출하지 않는다', () => {

@@ -375,23 +375,23 @@ const CREDIT_CATALOG = {
   beta: { initialCredits: 3_000 },
   proMonthly: {
     productCode: 'PRO_MONTHLY',
-    priceKrw: 13_800,
+    priceKrw: 15_900,
     monthlyCredits: 7_000,
     termMonths: 1,
     periodCount: 1,
-    refundPerPeriodKrw: 0,
+    refundPerPeriodKrw: 15_900,
     creditValidity: 'P3M',
   },
   proSixMonth: {
     productCode: 'PRO_SIX_MONTH',
-    priceKrw: 41_400,
+    priceKrw: 59_400,
     monthlyCredits: 7_000,
     termMonths: 6,
     periodCount: 6,
-    refundPerPeriodKrw: 6_900,
+    refundPerPeriodKrw: 9_900,
     creditValidity: 'P3M',
   },
-  topUp: { priceKrw: 10_000, credits: 7_000 },
+  topUp: { priceKrw: 9_900, credits: 7_000 },
 } as const
 
 const EMPTY_BUCKET = { available: 0, reserved: 0, refundHeld: 0 } as const

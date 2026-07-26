@@ -11,7 +11,7 @@ const session = (flow: BillingCheckoutSession['flow']): BillingCheckoutSession =
   customerKey: 'bukae_test_customer_01',
   orderId: flow === 'ONE_TIME_PAYMENT' ? 'bukae_test_order_01' : null,
   orderName: flow === 'ONE_TIME_PAYMENT' ? 'Bukae 충전' : 'Bukae Pro 월간',
-  amount: flow === 'ONE_TIME_PAYMENT' ? 10_000 : 13_800,
+  amount: flow === 'ONE_TIME_PAYMENT' ? 9_900 : 13_800,
   currency: 'KRW',
   successUrl: 'https://sandbox.bukae.test/billing/toss/success',
   failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
@@ -76,7 +76,7 @@ describe('tossPaymentsGateway', () => {
 
     expect(fake.payment.requestPayment).toHaveBeenCalledWith({
       method: 'CARD',
-      amount: { currency: 'KRW', value: 10_000 },
+      amount: { currency: 'KRW', value: 9_900 },
       orderId: 'bukae_test_order_01',
       orderName: 'Bukae 충전',
       successUrl: 'https://sandbox.bukae.test/billing/toss/success',

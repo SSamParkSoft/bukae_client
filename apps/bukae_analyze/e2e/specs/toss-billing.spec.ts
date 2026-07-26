@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 type CreditScenario = 'checkout-beta' | 'checkout-active'
 type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
+type CheckoutPayload = { amount: number }
 
 async function routeCreditScenario(page: Page, scenario: CreditScenario) {
   await page.route('**/api/v1/user/credit/**', async (route) => {
@@ -99,15 +100,19 @@ async function clickProCheckout(page: Page, period: 'monthly' | 'six-month') {
     response.url().includes('/api/v1/user/billing/checkout-sessions')
     && response.request().method() === 'POST'
   ))
+  const checkoutPayload = createResponse.then(async (response) => ({
+    response,
+    payload: await response.json() as CheckoutPayload,
+  }))
   const redirect = page.waitForURL(/\/billing\/toss\/(success|fail)\?checkoutSessionId=/)
   await Promise.all([
-    createResponse,
+    checkoutPayload,
     redirect,
     proCard(page).getByRole('button', { name: 'Pro 구독하기' }).click(),
   ])
-  const response = await createResponse
+  const { response, payload } = await checkoutPayload
   expect(response.status()).toBe(201)
-  return response
+  return { response, payload }
 }
 
 async function clickTopUpCheckout(page: Page) {
@@ -144,7 +149,7 @@ test.describe('Toss checkout boundary', () => {
     await installFakeTossGateway(page, 'success')
     await openPricing(page, 'checkout-beta')
     const response = confirmResponse(page)
-    const checkout = await clickProCheckout(page, 'monthly')
+    const { response: checkout, payload: checkoutPayload } = await clickProCheckout(page, 'monthly')
 
     const confirmed = await response
     await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toBeVisible()
@@ -156,6 +161,7 @@ test.describe('Toss checkout boundary', () => {
       customerKey: 'bukae_test_customer_01',
     })
     expect(checkout.request().postDataJSON()).toEqual({ productCode: 'PRO_MONTHLY' })
+    expect(checkoutPayload.amount).toBe(15_900)
     expect(checkout.request().headers()['idempotency-key']).toBeTruthy()
     const tossCall = await readFakeTossCall(page)
     expect(tossCall.method).toBe('BILLING_AUTH')
@@ -169,7 +175,7 @@ test.describe('Toss checkout boundary', () => {
     await installFakeTossGateway(page, 'success')
     await openPricing(page, 'checkout-beta')
     const response = confirmResponse(page)
-    const checkout = await clickProCheckout(page, 'six-month')
+    const { response: checkout, payload: checkoutPayload } = await clickProCheckout(page, 'six-month')
 
     const confirmed = await response
     await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toBeVisible()
@@ -182,6 +188,7 @@ test.describe('Toss checkout boundary', () => {
       customerKey: 'bukae_test_customer_01',
     })
     expect(checkout.request().postDataJSON()).toEqual({ productCode: 'PRO_SIX_MONTH' })
+    expect(checkoutPayload.amount).toBe(59_400)
     expect(checkout.request().headers()['idempotency-key']).toBeTruthy()
     expect((await readFakeTossCall(page)).method).toBe('BILLING_AUTH')
     expect(page.url()).toContain('checkoutSessionId=')
@@ -202,14 +209,14 @@ test.describe('Toss checkout boundary', () => {
     const tossCall = await readFakeTossCall(page)
     expect(tossCall.method).toBe('ONE_TIME_PAYMENT')
     expect(tossCall.orderId).toBeTruthy()
-    expect(tossCall.amount).toEqual({ currency: 'KRW', value: 10_000 })
+    expect(tossCall.amount).toEqual({ currency: 'KRW', value: 9_900 })
     const paymentBody = confirmed.request().postDataJSON()
     expect(confirmed.url()).toContain('/payments/confirm')
     expect(paymentBody).toMatchObject({
       checkoutSessionId: new URL(page.url()).searchParams.get('checkoutSessionId'),
       paymentKey: 'e2e-payment-key',
       orderId: tossCall.orderId,
-      amount: 10_000,
+      amount: 9_900,
     })
     expect(page.url()).toContain('checkoutSessionId=')
   })

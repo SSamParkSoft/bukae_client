@@ -20,13 +20,13 @@ describe('tossCheckoutCallback', () => {
       checkoutSessionId: '22222222-2222-4222-8222-222222222222',
       paymentKey: 'test_payment_key',
       orderId: 'bukae_test_order_02',
-      amount: '10000',
+      amount: '9900',
     })).toEqual({
       kind: 'ONE_TIME_PAYMENT',
       checkoutSessionId: '22222222-2222-4222-8222-222222222222',
       paymentKey: 'test_payment_key',
       orderId: 'bukae_test_order_02',
-      amount: 10_000,
+      amount: 9_900,
     })
   })
 

@@ -13,6 +13,8 @@ export interface PricingPlanCardProps {
   features: string[]
   featureIcon?: ReactNode
   action: PricingPlanAction | string
+  actionNotice?: string
+  actionNoticeIcon?: ReactNode
   description?: string
   badge?: string
   highlighted?: boolean
@@ -25,6 +27,8 @@ export function PricingPlanCard({
   features,
   featureIcon,
   action,
+  actionNotice,
+  actionNoticeIcon,
   description,
   badge,
   highlighted = false,
@@ -65,11 +69,18 @@ export function PricingPlanCard({
         ))}
       </ul>
 
+      {actionNotice ? (
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-center font-14-md leading-5 text-white">
+          {actionNoticeIcon}
+          {actionNoticeIcon ? <span>{actionNotice}</span> : actionNotice}
+        </p>
+      ) : null}
+
       <button
         type="button"
         disabled={actionViewModel.disabled}
         onClick={actionViewModel.onClick}
-        className={`mt-8 inline-flex h-11 w-full items-center justify-center rounded-full px-5 font-14-md transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`${actionNotice ? 'mt-3' : 'mt-8'} inline-flex h-11 w-full items-center justify-center rounded-full px-5 font-14-md transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           highlighted
             ? 'bg-highlight text-brand shadow-[var(--shadow-feedback-button)] hover:bg-white hover:shadow-[var(--shadow-feedback-button-hover)]'
             : 'border border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/10'

@@ -27,7 +27,7 @@ const session = {
   customerKey: 'customer-key',
   orderId: 'order-id',
   orderName: 'Bukae 충전',
-  amount: 10_000,
+  amount: 9_900,
   currency: 'KRW' as const,
   successUrl: 'https://sandbox.bukae.test/billing/toss/success',
   failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
