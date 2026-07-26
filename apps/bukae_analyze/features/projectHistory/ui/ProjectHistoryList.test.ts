@@ -109,7 +109,11 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByRole('button', { name: 'YouTube Shorts' }).getAttribute('aria-pressed')).toBe('true')
     expect((screen.getByRole('combobox', { name: '프로젝트 정렬' }) as HTMLSelectElement).value).toBe('OLDEST')
-    expect(screen.getByText('2026.08.02 만료 · D-7').className).toContain('text-red-300')
+    const expiration = screen.getByText('2026.08.02 만료 · D-7')
+    expect(expiration.className).toContain('text-red-300')
+    expect(expiration.className).toContain('justify-self-end')
+    expect(screen.getByText('https://youtube.com/shorts/project-1')).toBeTruthy()
+    expect(screen.getAllByText('YouTube Shorts')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Instagram' }))
     expect(router.push).toHaveBeenLastCalledWith('/projects?platform=INSTAGRAM&sort=OLDEST&page=1')

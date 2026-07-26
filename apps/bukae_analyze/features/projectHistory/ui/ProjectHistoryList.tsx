@@ -259,18 +259,7 @@ export function ProjectHistoryList() {
             className="group grid gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-colors hover:border-highlight/50 hover:bg-white/[0.07] sm:grid-cols-[168px_minmax(0,1fr)]"
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-13-md text-white/45">{formatUpdatedAt(item.updatedAt)}</div>
-                <div className="inline-flex items-center gap-1.5 font-12-md text-white/70">
-                  {item.platformType === 'YOUTUBE' ? <YouTubeShortsIcon /> : null}
-                  {item.platformType === 'INSTAGRAM' ? <InstagramIcon /> : null}
-                  {item.platformType === 'TIKTOK' ? <TikTokIcon /> : null}
-                  {item.platformLabel ?? '플랫폼 정보 없음'}
-                </div>
-              </div>
-              <div className={item.retentionStatus === 'ACTIVE' && item.remainingDays !== null && item.remainingDays > 0 && item.remainingDays <= 7 ? 'font-13-md text-red-300' : 'font-13-md text-white/45'}>
-                {formatExpiration(item.expiresAt, item.remainingDays)}
-              </div>
+              <div className="font-13-md text-white/45">{formatUpdatedAt(item.updatedAt)}</div>
               <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-highlight/25 via-white/[0.06] to-black/20">
                 {item.thumbnailUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -295,8 +284,21 @@ export function ProjectHistoryList() {
             </div>
 
             <div className="flex min-w-0 flex-col">
-              <div className="truncate font-13-md text-white/45">
-                {item.benchmarkUrl || 'URL 없음'}
+              <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="min-w-0 truncate font-13-md text-white/45">
+                    {item.benchmarkUrl || 'URL 없음'}
+                  </div>
+                  <div className="inline-flex shrink-0 items-center gap-1.5 font-12-md text-white/70">
+                    {item.platformType === 'YOUTUBE' ? <YouTubeShortsIcon /> : null}
+                    {item.platformType === 'INSTAGRAM' ? <InstagramIcon /> : null}
+                    {item.platformType === 'TIKTOK' ? <TikTokIcon /> : null}
+                    {item.platformLabel ?? '플랫폼 정보 없음'}
+                  </div>
+                </div>
+                <div className={item.retentionStatus === 'ACTIVE' && item.remainingDays !== null && item.remainingDays > 0 && item.remainingDays <= 7 ? 'justify-self-end font-13-md text-red-300' : 'justify-self-end font-13-md text-white/45'}>
+                  {formatExpiration(item.expiresAt, item.remainingDays)}
+                </div>
               </div>
               <div className="mt-3 line-clamp-2 font-20-md leading-7 text-white">{item.mainText}</div>
               {formatDuration(item.durationSeconds) ? (
