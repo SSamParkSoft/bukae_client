@@ -19,6 +19,7 @@ import { isGenerationCompleted } from '../../lib/generationState'
 export function useGenerationOperationalTracking(params: {
   projectId: string | null
   activeGenerationRequestId: string | null
+  isHistoryReviewMode: boolean
   generation: Generation | null
   generationFailureMessage: string | null
   error: ResolvedAppError | null
@@ -27,6 +28,7 @@ export function useGenerationOperationalTracking(params: {
   const {
     projectId,
     activeGenerationRequestId,
+    isHistoryReviewMode,
     generation,
     generationFailureMessage,
     error,
@@ -55,7 +57,7 @@ export function useGenerationOperationalTracking(params: {
   }, [generation, projectId])
 
   useEffect(() => {
-    if (!initialError || !projectId) return
+    if (!initialError || !projectId || isHistoryReviewMode) return
 
     const failureKey = `${projectId}:generation_bootstrap:${initialError.kind}:${initialError.message}`
     if (trackedGenerationFailureRef.current.has(failureKey)) return
@@ -74,10 +76,10 @@ export function useGenerationOperationalTracking(params: {
       generationRequestId: activeGenerationRequestId,
       ...toOpsEventProperties(diagnostic),
     })
-  }, [activeGenerationRequestId, initialError, projectId])
+  }, [activeGenerationRequestId, initialError, isHistoryReviewMode, projectId])
 
   useEffect(() => {
-    if (!activeGenerationRequestId || !projectId) return
+    if (isHistoryReviewMode || !activeGenerationRequestId || !projectId) return
     if (generationPollingTimeoutError?.key === activeGenerationRequestId) return
     if (generationFailureMessage || error || isGenerationPollingCompleted) return
 
@@ -141,12 +143,13 @@ export function useGenerationOperationalTracking(params: {
     error,
     generationFailureMessage,
     generationPollingTimeoutError,
+    isHistoryReviewMode,
     isGenerationPollingCompleted,
     projectId,
   ])
 
   useEffect(() => {
-    if (!generation || !activeGenerationRequestId || !isGenerationCompleted(generation)) return
+    if (isHistoryReviewMode || !generation || !activeGenerationRequestId || !isGenerationCompleted(generation)) return
     if (trackedGenerationCompletionRef.current.has(activeGenerationRequestId)) return
 
     trackedGenerationCompletionRef.current.add(activeGenerationRequestId)
@@ -161,10 +164,10 @@ export function useGenerationOperationalTracking(params: {
       generationRequestId: activeGenerationRequestId,
       mode: generation.generationMode ?? undefined,
     })
-  }, [activeGenerationRequestId, generation, projectId])
+  }, [activeGenerationRequestId, generation, isHistoryReviewMode, projectId])
 
   useEffect(() => {
-    if (!activeGenerationRequestId) return
+    if (isHistoryReviewMode || !activeGenerationRequestId) return
 
     const failureReason = generationFailureMessage ?? error?.message ?? null
     if (!failureReason) return
@@ -194,7 +197,7 @@ export function useGenerationOperationalTracking(params: {
       ...toOpsEventProperties(diagnostic),
       error_kind: error?.kind,
     })
-  }, [activeGenerationRequestId, error, generationFailureMessage, projectId])
+  }, [activeGenerationRequestId, error, generationFailureMessage, isHistoryReviewMode, projectId])
 
   return activeGenerationPollingTimeoutError
 }

@@ -20,12 +20,14 @@ export const metadata: Metadata = {
 type ShootingGuideSearchParams = Promise<{
   briefVersionId?: string | string[]
   generationRequestId?: string | string[]
+  mode?: string | string[]
   projectId?: string | string[]
 }>
 
 interface ResolvedShootingGuideSearchParams {
   briefVersionId: string | null
   generationRequestId: string | null
+  isHistoryReviewMode: boolean
   projectId: string | null
 }
 
@@ -55,6 +57,7 @@ async function ShootingGuideContent({
     briefVersionId: resolvedBriefVersionId,
     projectId: resolvedProjectId,
     generationRequestId: resolvedGenerationRequestId,
+    isHistoryReviewMode,
   } = resolvedSearchParams
   const accessToken = await getServerAccessToken()
 
@@ -81,6 +84,7 @@ async function ShootingGuideContent({
       projectId={resolvedProjectId}
       briefVersionId={resolvedBriefVersionId}
       generationRequestId={resolvedGenerationRequestId}
+      isHistoryReviewMode={isHistoryReviewMode}
       initialGeneration={generation}
       initialError={initialError}
       feedbackPrompt={SHOOTING_GUIDE_FEEDBACK_PROMPT}
@@ -93,11 +97,12 @@ export default async function ShootingGuidePage({
 }: {
   searchParams: ShootingGuideSearchParams
 }) {
-  const { briefVersionId, generationRequestId, projectId } = await searchParams
+  const { briefVersionId, generationRequestId, mode, projectId } = await searchParams
   const resolvedSearchParams = {
     briefVersionId: resolveSingleSearchParam(briefVersionId),
     projectId: resolveSingleSearchParam(projectId),
     generationRequestId: resolveSingleSearchParam(generationRequestId),
+    isHistoryReviewMode: resolveSingleSearchParam(mode) === 'history',
   }
 
   return (
