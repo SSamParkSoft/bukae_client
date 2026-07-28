@@ -29,6 +29,7 @@ export function ShootingGuidePageClient({
   projectId,
   briefVersionId,
   generationRequestId,
+  isHistoryReviewMode,
   initialGeneration,
   initialError,
   feedbackPrompt,
@@ -36,6 +37,7 @@ export function ShootingGuidePageClient({
   projectId: string | null
   briefVersionId: string | null
   generationRequestId: string | null
+  isHistoryReviewMode: boolean
   initialGeneration: Generation | null
   initialError: ResolvedAppError | null
   feedbackPrompt: FeedbackPromptContent
@@ -63,6 +65,7 @@ export function ShootingGuidePageClient({
   const activeGenerationPollingTimeoutError = useGenerationOperationalTracking({
     projectId,
     activeGenerationRequestId,
+    isHistoryReviewMode,
     generation,
     generationFailureMessage,
     error,
