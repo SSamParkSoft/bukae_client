@@ -68,4 +68,15 @@ export const API_ENDPOINTS = {
     timeline:          (projectId: string) => `${BASE}/projects/${projectId}/timeline`,
     sceneTranscripts:  (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis/scene-transcripts`,
   },
+  referenceIntelligence: {
+    analyses: `${BASE}/reference-analyses`,
+    analysis: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}`,
+    result: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/result`,
+    history: `${BASE}/reference-analyses`,
+    common: `${BASE}/reference-analyses/common`,
+    commonAnalysis: (commonAnalysisId: string) => `${BASE}/reference-analyses/common/${commonAnalysisId}`,
+    prompts: `${BASE}/reference-analyses/prompts`,
+    prompt: (promptId: string) => `${BASE}/reference-analyses/prompts/${promptId}`,
+    categories: `${BASE}/reference-categories`,
+  },
 } as const
