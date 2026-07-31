@@ -3,8 +3,10 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { PageTitle } from '@/components/page/PageTitle'
-import { useReferenceHistory, useReferenceIntelligence, useReferenceSubmission } from '../hooks/useReferenceIntelligence'
+import { useReferenceCategories, useReferenceHistory, useReferenceIntelligence, useReferenceSubmission } from '../hooks/useReferenceIntelligence'
+import { parseReferenceSubmission } from '../lib/referenceSubmission'
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
+import { ReferenceCategorySelector } from './ReferenceCategorySelector'
 import { ReferenceHistorySelector } from './ReferenceHistorySelector'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
@@ -14,11 +16,13 @@ export function ReferenceIntelligencePage() {
   const requestedId = searchParams.get('analysisId')
   const [sourceUrl, setSourceUrl] = useState('')
   const [title, setTitle] = useState('')
-  const [categoryIds, setCategoryIds] = useState('')
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
   const [memo, setMemo] = useState('')
+  const [validationError, setValidationError] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>(requestedId ? [requestedId] : [])
   const [plan] = useState<'BETA' | 'PRO'>('PRO')
   const { isSubmitting, submitted, error: submitError, submit } = useReferenceSubmission()
+  const { categories, isLoading: isCategoriesLoading, error: categoriesError, createCategory } = useReferenceCategories()
   const analysisId = submitted?.referenceAnalysisId ?? requestedId
   const { status, result, error } = useReferenceIntelligence(analysisId)
   const { history, isLoading: isHistoryLoading } = useReferenceHistory()
@@ -26,13 +30,13 @@ export function ReferenceIntelligencePage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!sourceUrl.trim()) return
-    await submit({
-      sourceUrl: sourceUrl.trim(),
-      title: title.trim(),
-      categoryIds: categoryIds.split(',').map((id) => id.trim()).filter(Boolean),
-      memo: memo.trim() || null,
-    })
+    const parsed = parseReferenceSubmission({ sourceUrl, title, categoryIds: selectedCategoryIds, memo })
+    if (parsed.error || !parsed.data) {
+      setValidationError(parsed.error)
+      return
+    }
+    setValidationError(null)
+    await submit(parsed.data)
   }
 
   return (
@@ -42,9 +46,17 @@ export function ReferenceIntelligencePage() {
         <form onSubmit={handleSubmit} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-6">
           <label className="font-13-md text-white/70">레퍼런스 URL<input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none" placeholder="YouTube Shorts, Instagram Reels, TikTok URL" required /></label>
           <label className="font-13-md text-white/70">제목<input value={title} onChange={(event) => setTitle(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none" placeholder="레퍼런스 이름" /></label>
-          <label className="font-13-md text-white/70">카테고리 ID<input value={categoryIds} onChange={(event) => setCategoryIds(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none" placeholder="여러 개는 쉼표로 구분" /></label>
+          <ReferenceCategorySelector
+            categories={categories}
+            isLoading={isCategoriesLoading}
+            error={categoriesError}
+            selectedCategoryIds={selectedCategoryIds}
+            onToggleCategory={(categoryId) => setSelectedCategoryIds((current) => current.includes(categoryId) ? current.filter((id) => id !== categoryId) : [...current, categoryId])}
+            onCreateCategory={createCategory}
+          />
           <label className="font-13-md text-white/70">메모<textarea value={memo} onChange={(event) => setMemo(event.target.value)} className="mt-2 min-h-20 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-white outline-none" /></label>
-          <button type="submit" disabled={isSubmitting} className="mt-2 rounded-xl bg-highlight px-4 py-3 font-14-bd text-black disabled:opacity-50">{isSubmitting ? '분석 요청 중…' : '레퍼런스 분석 시작'}</button>
+          <button type="submit" disabled={isSubmitting || isCategoriesLoading || Boolean(categoriesError) || categories.length === 0} className="mt-2 rounded-xl bg-highlight px-4 py-3 font-14-bd text-black disabled:opacity-50">{isSubmitting ? '분석 요청 중…' : '레퍼런스 분석 시작'}</button>
+          {validationError && <p role="alert" className="font-13-rg text-red-200">{validationError}</p>}
           {submitError && <p role="alert" className="font-13-rg text-red-200">{submitError}</p>}
         </form>
       )}

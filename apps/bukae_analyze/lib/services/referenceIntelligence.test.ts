@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
+
+vi.mock('./apiClient', () => ({ apiFetch }))
+
+import { createReferenceAnalysis, createReferenceCategory, getReferenceCategories } from './referenceIntelligence'
+
+const category = {
+  categoryId: '00000000-0000-4000-8000-000000000001',
+  name: '제품 소개',
+  createdAt: '2026-08-01T00:00:00',
+}
+
+const statusResponse = {
+  schemaVersion: 'reference-individual.v1',
+  referenceAnalysisId: '00000000-0000-4000-8000-000000000010',
+  sourceId: '00000000-0000-4000-8000-000000000011',
+  status: 'QUEUED',
+  failure: null,
+  createdAt: '2026-08-01T00:00:00',
+  updatedAt: '2026-08-01T00:00:00',
+  result: null,
+}
+
+describe('reference intelligence category and analysis services', () => {
+  beforeEach(() => apiFetch.mockReset())
+
+  it('reads the authenticated category list as a raw array', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify([category])))
+
+    await expect(getReferenceCategories()).resolves.toEqual([category])
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/reference-categories')
+  })
+
+  it('preserves an empty category list', async () => {
+    apiFetch.mockResolvedValue(new Response('[]'))
+
+    await expect(getReferenceCategories()).resolves.toEqual([])
+  })
+
+  it('creates exactly one category name object and parses the 201 response', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(category), { status: 201 }))
+
+    await expect(createReferenceCategory(' 제품 소개 ')).resolves.toEqual(category)
+    const [url, options] = apiFetch.mock.calls[0] as [string, RequestInit]
+    const headers = options.headers as Record<string, string>
+    expect(url).toBe('/api/v1/reference-categories')
+    expect(options.method).toBe('POST')
+    expect(headers['Content-Type']).toBe('application/json')
+    if (headers['Idempotency-Key']) expect(headers['Idempotency-Key']).toBeTruthy()
+    expect(JSON.parse(String(options.body))).toEqual({ name: '제품 소개' })
+  })
+
+  it('sends selected category UUIDs in the unchanged flat analysis body', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(statusResponse)))
+    const request = {
+      sourceUrl: 'https://example.com/video',
+      title: '제품 소개 레퍼런스',
+      categoryIds: [category.categoryId],
+      memo: null,
+    }
+
+    await expect(createReferenceAnalysis(request, 'reference-test-key')).resolves.toEqual(statusResponse)
+    const [url, options] = apiFetch.mock.calls[0] as [string, RequestInit]
+    const headers = options.headers as Record<string, string>
+    expect(url).toBe('/api/v1/reference-analyses')
+    expect(options.method).toBe('POST')
+    expect(headers['Content-Type']).toBe('application/json')
+    expect(headers['Idempotency-Key']).toBe('reference-test-key')
+    expect(JSON.parse(String(options.body))).toEqual(request)
+  })
+})

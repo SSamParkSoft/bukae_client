@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   createCommonReferenceAnalysis,
   createReferenceAnalysis,
+  createReferenceCategory,
   createReferencePrompt,
   getCommonReferenceAnalysis,
   getReferenceAnalysis,
+  getReferenceCategories,
   getReferenceHistory,
 } from '@/lib/services/referenceIntelligence'
 import { mapCommonReferenceResult, mapIndividualReferenceResult } from '@/lib/services/mappers/referenceIntelligenceMapper'
@@ -17,6 +19,7 @@ import type {
   ReferenceAnalysisStatusResponseDto,
   PromptPhase,
 } from '@/lib/types/api/referenceIntelligence'
+import type { ReferenceCategory } from '@/lib/types/domain/referenceIntelligence'
 
 const POLL_INTERVAL_MS = 2500
 
@@ -86,6 +89,37 @@ export function useReferenceSubmission() {
   }, [])
 
   return { isSubmitting, submitted, error, submit }
+}
+
+export function useReferenceCategories() {
+  const [categories, setCategories] = useState<ReferenceCategory[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<unknown>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void getReferenceCategories()
+      .then((next) => {
+        if (!cancelled) setCategories(next)
+      })
+      .catch((nextError) => {
+        if (!cancelled) setError(nextError)
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [])
+
+  const createCategory = useCallback(async (name: string) => {
+    const created = await createReferenceCategory(name)
+    setCategories((current) => current.some((category) => category.categoryId === created.categoryId)
+      ? current
+      : [...current, created].sort((left, right) => left.name.localeCompare(right.name)))
+    return created
+  }, [])
+
+  return { categories, isLoading, error, createCategory }
 }
 
 export function useReferenceHistory() {
