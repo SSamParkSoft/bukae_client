@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement, type RefObject } from 'react'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useDialogFocus } from './useDialogFocus'
 
@@ -9,17 +9,20 @@ function FocusHarness({
   open,
   onClose,
   returnFocusRef,
+  initialFocusRef,
 }: {
   open: boolean
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
+  initialFocusRef?: RefObject<HTMLElement | null>
 }) {
-  const dialogRef = useDialogFocus({ open, onClose, returnFocusRef })
+  const dialogRef = useDialogFocus({ open, onClose, returnFocusRef, initialFocusRef })
 
   return createElement(
     'div',
     { ref: dialogRef, role: 'dialog', 'aria-modal': 'true' },
     createElement('button', { type: 'button' }, 'first'),
+    createElement('input', { 'aria-label': 'initial focus target', ref: initialFocusRef }),
     createElement('button', { type: 'button' }, 'last'),
   )
 }
@@ -30,6 +33,18 @@ afterEach(() => {
 })
 
 describe('useDialogFocus', () => {
+  it('focuses the supplied initial target instead of the first dialog control', async () => {
+    const initialFocusRef = { current: null }
+    render(createElement(FocusHarness, {
+      open: true,
+      onClose: vi.fn(),
+      returnFocusRef: { current: null },
+      initialFocusRef,
+    }))
+
+    await waitFor(() => expect(document.activeElement).toBe(initialFocusRef.current))
+  })
+
   it('locks body scroll, closes on Escape, and restores focus and overflow', () => {
     const trigger = document.createElement('button')
     document.body.append(trigger)

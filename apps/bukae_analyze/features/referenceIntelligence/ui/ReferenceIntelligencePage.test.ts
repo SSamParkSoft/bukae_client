@@ -3,10 +3,12 @@
 import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ReferenceCategory } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
+  searchParams: new URLSearchParams(),
+  historyItems: [] as ReferenceHistoryItem[],
   createCategory: vi.fn(async (name: string) => ({
     categoryId: '00000000-0000-4000-8000-000000000003',
     name,
@@ -14,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => mocks.searchParams }))
 vi.mock('@/components/page/PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => createElement('h1', null, title) }))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
   useReferenceCategories: () => ({
@@ -23,7 +25,7 @@ vi.mock('../hooks/useReferenceIntelligence', () => ({
     error: null,
     createCategory: mocks.createCategory,
   }),
-  useReferenceHistory: () => ({ history: { items: [] }, isLoading: false }),
+  useReferenceHistory: () => ({ history: { items: mocks.historyItems }, isLoading: false }),
   useReferenceIntelligence: () => ({ status: null, result: null, error: null }),
   useReferenceSubmission: () => ({ isSubmitting: false, submitted: null, error: null, submit: mocks.submit }),
 }))
@@ -34,6 +36,8 @@ afterEach(() => {
   cleanup()
   mocks.submit.mockClear()
   mocks.createCategory.mockClear()
+  mocks.searchParams = new URLSearchParams()
+  mocks.historyItems = []
 })
 
 describe('ReferenceIntelligencePage submission', () => {
@@ -90,5 +94,34 @@ describe('ReferenceIntelligencePage submission', () => {
 
     await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledWith('키보드 카테고리'))
     expect(mocks.submit).not.toHaveBeenCalled()
+  })
+
+  it('keeps direct query entry on the existing status route without rendering a new form', () => {
+    mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
+    render(createElement(ReferenceIntelligencePage))
+
+    expect(screen.queryByRole('form')).toBeNull()
+  })
+
+  it('restores the existing retry draft through the shared form', () => {
+    mocks.historyItems = [{
+      referenceAnalysisId: '00000000-0000-4000-8000-000000000011',
+      sourceId: '00000000-0000-4000-8000-000000000012',
+      title: '실패한 레퍼런스',
+      sourceUrl: 'https://example.com/failed-video',
+      platform: 'YOUTUBE',
+      status: 'FAILED',
+      failure: 'ANALYSIS_FAILED',
+      summary3Lines: null,
+      createdAt: '2026-08-01T00:00:00',
+      updatedAt: '2026-08-01T00:01:00',
+    }]
+    render(createElement(ReferenceIntelligencePage))
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 분석하기' }))
+
+    expect(screen.getByDisplayValue('https://example.com/failed-video')).toBeTruthy()
+    expect(screen.getByDisplayValue('실패한 레퍼런스')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
   })
 })
