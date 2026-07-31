@@ -24,6 +24,7 @@ export function AnalyzeWorkflowProgressSidebar() {
   if (
     routeState.pathname === '/my-page' ||
     routeState.pathname === '/projects' ||
+    routeState.pathname === '/reference' ||
     isHomePage ||
     routeState.isAnalysisStep ||
     routeState.isDirectGenerationMode

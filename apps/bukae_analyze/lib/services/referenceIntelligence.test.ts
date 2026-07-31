@@ -4,7 +4,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { createReferenceAnalysis, createReferenceCategory, getReferenceCategories } from './referenceIntelligence'
+import { createReferenceAnalysis, createReferenceCategory, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
 
 const category = {
   categoryId: '00000000-0000-4000-8000-000000000001',
@@ -69,5 +69,21 @@ describe('reference intelligence category and analysis services', () => {
     expect(headers['Content-Type']).toBe('application/json')
     expect(headers['Idempotency-Key']).toBe('reference-test-key')
     expect(JSON.parse(String(options.body))).toEqual(request)
+  })
+
+  it('requests all reference history statuses when status is omitted', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify({
+      items: [],
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+      hasPrevious: false,
+      hasNext: false,
+    })))
+
+    await getReferenceHistory()
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?page=0&size=20&sort=CREATED_AT_DESC')
   })
 })

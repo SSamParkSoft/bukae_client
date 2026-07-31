@@ -16,8 +16,14 @@ const storeState = {
   isSavingPt1Answers: false,
   isAdvancing: false,
   nextTarget: 'shooting-guide' as const,
-  advanceError: createAppError('insufficient_credit', 'generation_start'),
+  advanceError: createAppError('insufficient_credit', 'generation_start') as ReturnType<typeof createAppError> | null,
   setAdvanceError: mocks.setAdvanceError,
+}
+
+const routeState = {
+  pathname: '/ai-planning',
+  projectId: 'project-a',
+  generationRequestId: null,
 }
 
 vi.mock('next/navigation', () => ({
@@ -30,11 +36,7 @@ vi.mock('framer-motion', () => ({
 }))
 
 vi.mock('@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState', () => ({
-  useAnalyzeWorkflowRouteState: () => ({
-    pathname: '/ai-planning',
-    projectId: 'project-a',
-    generationRequestId: null,
-  }),
+  useAnalyzeWorkflowRouteState: () => routeState,
 }))
 
 vi.mock('@/features/analyzeWorkflow/useAnalyzeWorkflowNextStep', () => ({
@@ -83,5 +85,14 @@ describe('AnalyzeWorkflowNextStepSidebar', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('연결 상태를 확인해주세요')).toBeTruthy()
     expect(screen.getByText('네트워크 문제이거나 일시적인 오류일 수 있습니다. 잠시 후 화면을 새로고침해 주세요.')).toBeTruthy()
+  })
+
+  it('hides the next-step control on the reference route', () => {
+    routeState.pathname = '/reference'
+    storeState.advanceError = null
+
+    render(createElement(AnalyzeWorkflowNextStepSidebar))
+
+    expect(screen.queryByRole('button', { name: '다음 단계' })).toBeNull()
   })
 })

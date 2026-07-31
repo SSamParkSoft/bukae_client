@@ -130,7 +130,7 @@ export function AnalyzeWorkflowNextStepSidebar() {
       error={advanceError}
       onDismiss={dismissAdvanceError}
     >
-      {routeState.pathname === '/my-page' || routeState.pathname === '/projects' || routeState.isAnalysisStep ? null : (
+      {routeState.pathname === '/my-page' || routeState.pathname === '/projects' || routeState.pathname === '/reference' || routeState.isAnalysisStep ? null : (
         routeState.pathname.startsWith('/shooting-guide') ? (
           <aside
             className="relative shrink-0"

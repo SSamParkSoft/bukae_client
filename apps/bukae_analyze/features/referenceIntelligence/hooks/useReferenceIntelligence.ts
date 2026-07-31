@@ -22,6 +22,22 @@ import type {
 import type { ReferenceCategory } from '@/lib/types/domain/referenceIntelligence'
 
 const POLL_INTERVAL_MS = 2500
+const REFERENCE_IN_PROGRESS_STATUSES = new Set([
+  'QUEUED',
+  'METADATA_PENDING',
+  'ANALYZING',
+  'PERSISTING',
+])
+
+function sortReferenceHistory<T extends { status: string; createdAt: string }>(items: T[]): T[] {
+  return [...items].sort((left, right) => {
+    const leftInProgress = REFERENCE_IN_PROGRESS_STATUSES.has(left.status)
+    const rightInProgress = REFERENCE_IN_PROGRESS_STATUSES.has(right.status)
+    if (leftInProgress !== rightInProgress) return leftInProgress ? -1 : 1
+
+    return Date.parse(right.createdAt) - Date.parse(left.createdAt)
+  })
+}
 
 export function useReferenceIntelligence(referenceAnalysisId: string | null) {
   const [status, setStatus] = useState<ReferenceAnalysisStatusResponseDto | null>(null)
@@ -131,7 +147,7 @@ export function useReferenceHistory() {
     let cancelled = false
     void getReferenceHistory()
       .then((next) => {
-        if (!cancelled) setHistory(next)
+        if (!cancelled) setHistory({ ...next, items: sortReferenceHistory(next.items) })
       })
       .catch((nextError) => {
         if (!cancelled) setError(nextError)

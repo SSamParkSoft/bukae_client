@@ -19,6 +19,7 @@ import {
   type CommonReferenceResultDto,
   type IndividualReferenceResultDto,
   type ReferenceCategoryDto,
+  type ReferenceAnalysisStatus,
 } from '@/lib/types/api/referenceIntelligence'
 
 function jsonHeaders(idempotencyKey?: string): HeadersInit {
@@ -65,22 +66,22 @@ export async function getReferenceAnalysisResult(
 export async function getReferenceHistory({
   page = 0,
   size = 20,
-  status = 'COMPLETED',
+  status,
   sort = 'CREATED_AT_DESC',
   categoryId,
 }: {
   page?: number
   size?: number
-  status?: string
+  status?: ReferenceAnalysisStatus
   sort?: 'CREATED_AT_ASC' | 'CREATED_AT_DESC'
   categoryId?: string
 } = {}): Promise<ReferenceHistoryResponseDto> {
   const params = new URLSearchParams({
     page: String(Math.max(0, page)),
     size: String(Math.min(20, Math.max(1, size))),
-    status,
     sort,
   })
+  if (status) params.set('status', status)
   if (categoryId) params.set('categoryId', categoryId)
   const response = await apiFetch(`${API_ENDPOINTS.referenceIntelligence.history}?${params}`)
   await throwServiceResponseError(response, '레퍼런스 기록 조회 실패')
