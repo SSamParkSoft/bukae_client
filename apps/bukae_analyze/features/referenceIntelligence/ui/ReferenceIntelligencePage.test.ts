@@ -33,6 +33,7 @@ import { ReferenceIntelligencePage } from './ReferenceIntelligencePage'
 afterEach(() => {
   cleanup()
   mocks.submit.mockClear()
+  mocks.createCategory.mockClear()
 })
 
 describe('ReferenceIntelligencePage submission', () => {
@@ -61,6 +62,33 @@ describe('ReferenceIntelligencePage submission', () => {
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
 
     expect((await screen.findByRole('alert')).textContent).toContain('카테고리를 1개 이상 선택해주세요')
+    expect(mocks.submit).not.toHaveBeenCalled()
+  })
+
+  it('keeps click-based category creation outside the analysis form submit path', async () => {
+    const { container } = render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
+    expect(container.querySelector('form form')).toBeNull()
+
+    const input = screen.getByRole('textbox', { name: '카테고리 이름' })
+    fireEvent.change(input, { target: { value: '새 카테고리' } })
+    fireEvent.click(screen.getByRole('button', { name: '생성' }))
+
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledWith('새 카테고리'))
+    expect(mocks.submit).not.toHaveBeenCalled()
+  })
+
+  it('keeps Enter-based category creation outside the analysis form submit path', async () => {
+    render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
+
+    const input = screen.getByRole('textbox', { name: '카테고리 이름' })
+    fireEvent.change(input, { target: { value: '키보드 카테고리' } })
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 })
+
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledWith('키보드 카테고리'))
     expect(mocks.submit).not.toHaveBeenCalled()
   })
 })

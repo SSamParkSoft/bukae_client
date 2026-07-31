@@ -52,8 +52,7 @@ export function ReferenceCategorySelector({
     onToggleCategory(categoryId)
   }
 
-  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleCreate = async () => {
     const trimmedName = createName.trim()
     const normalizedName = trimmedName.toLocaleLowerCase()
     if (!trimmedName) {
@@ -136,12 +135,19 @@ export function ReferenceCategorySelector({
                   + 카테고리 추가하기
                 </button>
               ) : (
-                <form onSubmit={handleCreate} className="space-y-2" aria-label="카테고리 추가">
+                <div role="group" aria-label="카테고리 추가" className="space-y-2">
                   <label htmlFor={`${inputId}-create`} className="sr-only">카테고리 이름</label>
                   <input
                     id={`${inputId}-create`}
                     value={createName}
                     onChange={(event) => setCreateName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        void handleCreate()
+                      }
+                    }}
                     maxLength={MAX_CATEGORY_NAME_LENGTH}
                     autoFocus
                     className="h-10 w-full rounded-md border border-white/10 bg-black/20 px-3 text-white outline-none focus:border-highlight"
@@ -153,9 +159,9 @@ export function ReferenceCategorySelector({
                   {isCreating && <p role="status" className="font-12-rg text-white/60" aria-busy="true">카테고리 생성 중</p>}
                   <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => { setIsCreateOpen(false); setCreateError(null) }} disabled={isCreating} className="rounded-md px-3 py-2 font-12-md text-white/70 hover:bg-white/[0.06]">취소</button>
-                    <button type="submit" disabled={isCreating} className="rounded-md bg-highlight px-3 py-2 font-12-md text-black disabled:opacity-50">생성</button>
+                    <button type="button" onClick={() => { void handleCreate() }} disabled={isCreating} className="rounded-md bg-highlight px-3 py-2 font-12-md text-black disabled:opacity-50">생성</button>
                   </div>
-                </form>
+                </div>
               )}
             </div>
           </div>
