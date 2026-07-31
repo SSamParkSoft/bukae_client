@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import { mapHistoryPage } from './historyMapper'
+
+const projectId = '11111111-1111-4111-8111-111111111111'
+const generationRequestId = '22222222-2222-4222-8222-222222222222'
+const sourceId = '44444444-4444-4444-8444-444444444444'
+
+const project = {
+  projectId,
+  title: '완료 프로젝트',
+  benchmarkUrl: 'https://example.com/video',
+  thumbnailUrl: null,
+  mainText: '대표 문구',
+  durationSeconds: 67,
+  generationRequestId,
+  generationStatus: 'COMPLETED',
+  createdAt: '2026-08-01T00:00:00',
+  updatedAt: '2026-08-01T00:30:00',
+  platformType: 'YOUTUBE' as const,
+  generationCompletedAt: '2026-08-01T00:30:00',
+  retentionPlan: 'PRO' as const,
+  expiresAt: '2026-09-01T00:30:00',
+  remainingDays: 31,
+  retentionStatus: 'ACTIVE' as const,
+}
+
+const statuses = ['QUEUED', 'METADATA_PENDING', 'ANALYZING', 'PERSISTING', 'COMPLETED', 'FAILED', 'EXPIRED'] as const
+
+function referenceItem(status: typeof statuses[number], index: number) {
+  const referenceAnalysisId = `33333333-3333-4333-8333-33333333333${index}`
+  return {
+    itemType: 'REFERENCE' as const,
+    itemId: referenceAnalysisId,
+    status,
+    occurredAt: `2026-08-01T01:0${index}:00`,
+    project: null,
+    reference: {
+      referenceAnalysisId,
+      sourceId,
+      title: `레퍼런스 ${index}`,
+      platform: 'YOUTUBE' as const,
+      platformVideoId: `video-${index}`,
+      status,
+      failure: status === 'FAILED' ? 'ANALYSIS_FAILED' as const : status === 'EXPIRED' ? 'EXPIRED' as const : null,
+      createdAt: `2026-08-01T01:0${index}:00`,
+      updatedAt: `2026-08-01T01:0${index}:30`,
+      categoryIds: [],
+    },
+  }
+}
+
+describe('historyMapper', () => {
+  it('keeps the legacy Project route and display enrichment', () => {
+    const mapped = mapHistoryPage({
+      items: [{
+        itemType: 'PROJECT',
+        itemId: projectId,
+        status: 'COMPLETED',
+        occurredAt: project.updatedAt,
+        project,
+        reference: null,
+      }],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })
+
+    expect(mapped.items[0]).toMatchObject({
+      itemType: 'PROJECT',
+      projectId,
+      generationRequestId,
+      href: `/shooting-guide?projectId=${projectId}&generationRequestId=${generationRequestId}&mode=history`,
+      readOnly: true,
+    })
+  })
+
+  it('maps every Reference status to its existing status/result route', () => {
+    const mapped = mapHistoryPage({
+      items: statuses.map((status, index) => referenceItem(status, index + 1)),
+      page: 0,
+      size: 5,
+      totalElements: statuses.length,
+      totalPages: 2,
+      hasPrevious: false,
+      hasNext: true,
+    })
+
+    expect(mapped.items).toHaveLength(statuses.length)
+    statuses.forEach((status, index) => {
+      const item = mapped.items[index]
+      const id = `33333333-3333-4333-8333-33333333333${index + 1}`
+      expect(item).toMatchObject({
+        itemType: 'REFERENCE',
+        itemId: id,
+        status,
+        href: `/reference?referenceAnalysisId=${id}`,
+      })
+    })
+  })
+})

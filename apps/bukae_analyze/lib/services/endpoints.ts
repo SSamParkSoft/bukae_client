@@ -10,6 +10,7 @@
 const BASE = "/api/v1"
 
 export const API_ENDPOINTS = {
+  history: `${BASE}/history`,
   auth: {
     refresh: `${BASE}/auth/refresh`,
     logout:  `${BASE}/auth/logout`,

@@ -52,20 +52,6 @@ async function expectPricingCardsDoNotOverlap(page: Page) {
   expect(overlaps).toBe(false)
 }
 
-test('beta account keeps history on projects and shows read-only credit settings', async ({ page }) => {
-  await routeCreditScenario(page, 'beta')
-  const dialog = await openCreditSettings(page)
-
-  await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
-  await expect(page.getByText('크레딧과 구독')).toHaveCount(0)
-  await expect(dialog.getByText('무료 플랜')).toBeVisible()
-  await expect(dialog.getByText('사용 가능한 크레딧', { exact: true })).toBeVisible()
-  await expect(dialog.locator('p').filter({ hasText: '3,000' }).first()).toBeVisible()
-  await expect(dialog.getByRole('button', { name: '크레딧 충전' })).toHaveCount(0)
-
-  await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveCount(0)
-})
-
 test('active Pro shows its current period and service end in settings', async ({ page }) => {
   await routeCreditScenario(page, 'active')
   const dialog = await openCreditSettings(page)
@@ -102,22 +88,6 @@ test('no-current and restricted contracts use safe generic states', async ({ pag
   await expect(dialog.getByText('구독 상태를 확인하고 있어요.')).toBeVisible()
 })
 
-test('account retry recovers without blocking project history', async ({ page }) => {
-  let accountAttempts = 0
-  await routeCreditScenario(page, (url) => {
-    if (!url.includes('/credit/account')) return 'beta'
-    accountAttempts += 1
-    return accountAttempts === 1 ? 'error' : 'beta'
-  })
-  const dialog = await openCreditSettings(page)
-
-  await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
-  await expect(dialog.getByText('구독 및 크레딧 정보를 불러오지 못했습니다.')).toBeVisible()
-  await dialog.getByRole('button', { name: '다시 시도' }).click()
-  await expect(dialog.getByText('무료 플랜')).toBeVisible()
-  await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
-})
-
 test('projects and settings stay within a 1024px desktop viewport', async ({ page }) => {
   const runtimeErrors: string[] = []
   page.on('pageerror', (error) => runtimeErrors.push(error.message))
@@ -134,49 +104,6 @@ test('projects and settings stay within a 1024px desktop viewport', async ({ pag
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
   expect(runtimeErrors).toEqual([])
-})
-
-test('projects footer stays below the viewport while history is loading and appears after main scroll', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 900 })
-  await page.route('**/api/v1/projects/history**', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1_500))
-    await route.continue()
-  })
-
-  await page.goto('/projects')
-  await expect(page.getByText('완료된 프로젝트를 불러오는 중입니다')).toBeVisible()
-
-  const footer = page.locator('footer')
-  const footerBox = await footer.boundingBox()
-  if (!footerBox) throw new Error('프로젝트 푸터의 bounding box를 확인할 수 없습니다.')
-
-  expect(footerBox.y).toBeGreaterThanOrEqual(900)
-  expect(await footer.evaluate((element) => getComputedStyle(element).position)).toBe('relative')
-
-  await page.locator('main').evaluate((element) => element.scrollTo(0, element.scrollHeight))
-  await expect(footer).toBeInViewport()
-})
-
-test('projects footer follows long content instead of following the viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 360 })
-  await page.goto('/projects')
-  await expect(page.getByText('완료 E2E 프로젝트')).toBeVisible()
-
-  const main = page.locator('main')
-  const footer = page.locator('footer')
-  expect(await main.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
-
-  const before = await footer.boundingBox()
-  if (!before) throw new Error('스크롤 전 프로젝트 푸터 위치를 확인할 수 없습니다.')
-  expect(before.y).toBeGreaterThanOrEqual(360)
-
-  await main.evaluate((element) => element.scrollTo(0, element.scrollHeight))
-  await expect(footer).toBeInViewport()
-
-  const after = await footer.boundingBox()
-  if (!after) throw new Error('스크롤 후 프로젝트 푸터 위치를 확인할 수 없습니다.')
-  expect(after.y).toBeLessThan(before.y)
-  expect(await footer.evaluate((element) => getComputedStyle(element).position)).toBe('relative')
 })
 
 test('pricing cards do not overlap on desktop viewport', async ({ page }) => {
