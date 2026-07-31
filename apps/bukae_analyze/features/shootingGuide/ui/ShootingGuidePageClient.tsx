@@ -30,6 +30,7 @@ export function ShootingGuidePageClient({
   briefVersionId,
   generationRequestId,
   isHistoryReviewMode,
+  isDirectGenerationMode,
   initialGeneration,
   initialError,
   feedbackPrompt,
@@ -38,6 +39,7 @@ export function ShootingGuidePageClient({
   briefVersionId: string | null
   generationRequestId: string | null
   isHistoryReviewMode: boolean
+  isDirectGenerationMode: boolean
   initialGeneration: Generation | null
   initialError: ResolvedAppError | null
   feedbackPrompt: FeedbackPromptContent
@@ -54,6 +56,7 @@ export function ShootingGuidePageClient({
     briefVersionId,
     generationRequestId,
     initialGeneration,
+    isDirectGenerationMode,
   })
 
   const { generation, error, generationFailureMessage } = useGenerationPolling(
@@ -73,7 +76,7 @@ export function ShootingGuidePageClient({
   })
   const referenceTemplateDraft = useSyncExternalStore(
     subscribeReferenceTemplateDraftChanges,
-    () => projectId ? getStoredReferenceTemplateDraft(projectId) : null,
+    () => !isDirectGenerationMode && projectId ? getStoredReferenceTemplateDraft(projectId) : null,
     () => null
   )
   const referenceTemplateOverrides = useMemo(() => {
@@ -192,7 +195,7 @@ export function ShootingGuidePageClient({
             <SceneCard
               key={scene.sceneKey}
               scene={scene}
-              onScriptChange={(sceneKey, script, fixedOverlayLines) => {
+              onScriptChange={isDirectGenerationMode ? undefined : (sceneKey, script, fixedOverlayLines) => {
                 setScriptOverrides((prev) => ({
                   ...prev,
                   [sceneKey]: script,
@@ -202,6 +205,7 @@ export function ShootingGuidePageClient({
                   [sceneKey]: fixedOverlayLines,
                 }))
               }}
+              readOnly={isDirectGenerationMode}
             />
           ))}
         </>

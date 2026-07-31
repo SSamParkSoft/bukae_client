@@ -24,6 +24,7 @@ function SceneCardHeader({
 interface SceneCardProps {
   scene: ShootingSceneViewModel
   onScriptChange?: (sceneKey: string, script: string, fixedOverlayLines: string[]) => void
+  readOnly?: boolean
 }
 
 function getSceneScript(scene: ShootingSceneViewModel) {
@@ -160,7 +161,7 @@ function ReferenceCaptureCarousel({
   )
 }
 
-export function SceneCard({ scene, onScriptChange }: SceneCardProps) {
+export function SceneCard({ scene, onScriptChange, readOnly = false }: SceneCardProps) {
   const script = getSceneScript(scene)
   const fixedOverlayText = getSceneFixedOverlayText(scene)
   const hasFixedOverlay = scene.fixedOverlayItems.length > 0
@@ -197,7 +198,7 @@ export function SceneCard({ scene, onScriptChange }: SceneCardProps) {
         <p className="tracking-[-0.04em] text-white/60" style={{ fontSize: 'clamp(16px, 1.04vw, 20px)' }}>
           AI 추천 스크립트
         </p>
-        {onScriptChange ? (
+        {onScriptChange && !readOnly ? (
           <div className="flex shrink-0 items-center gap-2">
             {isEditingScript ? (
               <>

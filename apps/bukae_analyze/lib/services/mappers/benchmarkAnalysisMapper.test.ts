@@ -37,6 +37,20 @@ describe('mapBenchmarkAnalysisPollingState', () => {
     ])
   })
 
+  it('preserves the completed benchmark analysis identity for direct generation', () => {
+    const snapshot = mapBenchmarkAnalysisSnapshot(createBenchmarkAnalysisResponse({
+      benchmarkAnalysisId: 'benchmark-a',
+      normalized_analysis_tabs: {
+        thumbnail: {
+          ctrGrade: 'A',
+          evidence: ['분석 근거'],
+        },
+      },
+    }))
+
+    expect(snapshot.benchmarkAnalysisId).toBe('benchmark-a')
+  })
+
   it('normalizes ActivityError userMessage for failed benchmark analysis', () => {
     const polling = mapBenchmarkAnalysisPollingState(createBenchmarkAnalysisResponse({
       analysisStatus: 'FAILED',

@@ -19,6 +19,7 @@ export const metadata: Metadata = {
 
 type ShootingGuideSearchParams = Promise<{
   briefVersionId?: string | string[]
+  directGeneration?: string | string[]
   generationRequestId?: string | string[]
   mode?: string | string[]
   projectId?: string | string[]
@@ -26,6 +27,7 @@ type ShootingGuideSearchParams = Promise<{
 
 interface ResolvedShootingGuideSearchParams {
   briefVersionId: string | null
+  isDirectGenerationMode: boolean
   generationRequestId: string | null
   isHistoryReviewMode: boolean
   projectId: string | null
@@ -55,6 +57,7 @@ async function ShootingGuideContent({
 }) {
   const {
     briefVersionId: resolvedBriefVersionId,
+    isDirectGenerationMode,
     projectId: resolvedProjectId,
     generationRequestId: resolvedGenerationRequestId,
     isHistoryReviewMode,
@@ -85,6 +88,7 @@ async function ShootingGuideContent({
       briefVersionId={resolvedBriefVersionId}
       generationRequestId={resolvedGenerationRequestId}
       isHistoryReviewMode={isHistoryReviewMode}
+      isDirectGenerationMode={isDirectGenerationMode}
       initialGeneration={generation}
       initialError={initialError}
       feedbackPrompt={SHOOTING_GUIDE_FEEDBACK_PROMPT}
@@ -97,11 +101,16 @@ export default async function ShootingGuidePage({
 }: {
   searchParams: ShootingGuideSearchParams
 }) {
-  const { briefVersionId, generationRequestId, mode, projectId } = await searchParams
+  const { briefVersionId, directGeneration, generationRequestId, mode, projectId } = await searchParams
+  const resolvedProjectId = resolveSingleSearchParam(projectId)
+  const resolvedGenerationRequestId = resolveSingleSearchParam(generationRequestId)
   const resolvedSearchParams = {
     briefVersionId: resolveSingleSearchParam(briefVersionId),
-    projectId: resolveSingleSearchParam(projectId),
-    generationRequestId: resolveSingleSearchParam(generationRequestId),
+    projectId: resolvedProjectId,
+    generationRequestId: resolvedGenerationRequestId,
+    isDirectGenerationMode:
+      resolveSingleSearchParam(directGeneration) === '1' &&
+      Boolean(resolvedProjectId && resolvedGenerationRequestId),
     isHistoryReviewMode: resolveSingleSearchParam(mode) === 'history',
   }
 

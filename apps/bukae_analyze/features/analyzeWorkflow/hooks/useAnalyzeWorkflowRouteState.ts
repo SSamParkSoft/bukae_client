@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import {
   ANALYZE_WORKFLOW_STEPS,
   getAnalyzeWorkflowStepIndex,
+  isDirectGenerationRoute,
   type AnalyzeWorkflowStep,
 } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getStoredGenerationRequestId } from '@/lib/storage/generationRequestStorage'
@@ -21,6 +22,7 @@ export interface AnalyzeWorkflowRouteState {
   isFirstStep: boolean
   isLastStep: boolean
   isAnalysisStep: boolean
+  isDirectGenerationMode: boolean
   isPlanningSetupStep: boolean
   isAiPlanningStep: boolean
   isChatbotMode: boolean
@@ -33,12 +35,18 @@ export function useAnalyzeWorkflowRouteState(): AnalyzeWorkflowRouteState {
   const generationRequestId =
     searchParams.get('generationRequestId') ?? getStoredGenerationRequestId(projectId)
   const mode = searchParams.get('mode')
+  const directGeneration = searchParams.get('directGeneration')
   const currentStepIndex = getAnalyzeWorkflowStepIndex(pathname)
   const currentStep = ANALYZE_WORKFLOW_STEPS[currentStepIndex] ?? null
   const previousStep = ANALYZE_WORKFLOW_STEPS[currentStepIndex - 1] ?? null
   const nextStep = ANALYZE_WORKFLOW_STEPS[currentStepIndex + 1] ?? null
   const isHomePage = pathname === '/'
   const isAnalysisStep = pathname.startsWith('/analysis')
+  const isDirectGenerationMode = isDirectGenerationRoute(pathname, {
+    directGeneration,
+    projectId,
+    generationRequestId: searchParams.get('generationRequestId'),
+  })
   const isPlanningSetupStep = pathname.startsWith('/planning-setup')
   const isAiPlanningStep = pathname.startsWith('/ai-planning')
 
@@ -55,6 +63,7 @@ export function useAnalyzeWorkflowRouteState(): AnalyzeWorkflowRouteState {
     isFirstStep: currentStepIndex === 0,
     isLastStep: currentStepIndex === ANALYZE_WORKFLOW_STEPS.length - 1,
     isAnalysisStep,
+    isDirectGenerationMode,
     isPlanningSetupStep,
     isAiPlanningStep,
     isChatbotMode: mode === 'chatbot',

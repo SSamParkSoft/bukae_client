@@ -33,12 +33,14 @@ export function useShootingGuideGenerationBootstrap(params: {
   briefVersionId: string | null
   generationRequestId: string | null
   initialGeneration: Generation | null
+  isDirectGenerationMode?: boolean
 }): ShootingGuideGenerationBootstrapState {
   const {
     projectId,
     briefVersionId,
     generationRequestId,
     initialGeneration,
+    isDirectGenerationMode = false,
   } = params
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -51,8 +53,10 @@ export function useShootingGuideGenerationBootstrap(params: {
   const startingGenerationKeyRef = useRef<string | null>(null)
   const isMountedRef = useRef(false)
   const generationStartKeyRef = useRef<string | null>(null)
-  const activeGenerationRequestId = generationRequestId ?? startedGenerationRequestId ?? storedGenerationRequestId
-  const activeGenerationStartKey = projectId && briefVersionId
+  const activeGenerationRequestId = isDirectGenerationMode
+    ? generationRequestId
+    : generationRequestId ?? startedGenerationRequestId ?? storedGenerationRequestId
+  const activeGenerationStartKey = !isDirectGenerationMode && projectId && briefVersionId
     ? `${projectId}:${briefVersionId}`
     : null
   const activeGenerationStartError = generationStartError?.key === activeGenerationStartKey
@@ -68,6 +72,7 @@ export function useShootingGuideGenerationBootstrap(params: {
   }, [])
 
   useEffect(() => {
+    if (isDirectGenerationMode) return
     if (!initialGeneration) return
 
     storeGenerationRequestId(
@@ -78,10 +83,12 @@ export function useShootingGuideGenerationBootstrap(params: {
   }, [
     activeGenerationRequestId,
     initialGeneration,
+    isDirectGenerationMode,
     projectId,
   ])
 
   useEffect(() => {
+    if (isDirectGenerationMode) return
     if (generationRequestId) return
     if (!storedGenerationRequestId || !projectId) return
 
@@ -89,14 +96,14 @@ export function useShootingGuideGenerationBootstrap(params: {
       projectId,
       generationRequestId: storedGenerationRequestId,
     }))
-  }, [generationRequestId, storedGenerationRequestId, projectId, router])
+  }, [generationRequestId, isDirectGenerationMode, storedGenerationRequestId, projectId, router])
 
   useEffect(() => {
     const generationStartKey = projectId && briefVersionId && !activeGenerationRequestId
       ? `${projectId}:${briefVersionId}`
       : null
     generationStartKeyRef.current = generationStartKey
-    if (!projectId || !briefVersionId || !generationStartKey) return
+    if (isDirectGenerationMode || !projectId || !briefVersionId || !generationStartKey) return
 
     if (startingGenerationKeyRef.current === generationStartKey) return
     startingGenerationKeyRef.current = generationStartKey
@@ -186,6 +193,7 @@ export function useShootingGuideGenerationBootstrap(params: {
   }, [
     activeGenerationRequestId,
     briefVersionId,
+    isDirectGenerationMode,
     projectId,
     queryClient,
     router,
