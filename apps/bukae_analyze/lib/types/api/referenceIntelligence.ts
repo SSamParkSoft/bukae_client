@@ -10,6 +10,14 @@ export const ReferenceAnalysisStatusSchema = z.enum([
   'FAILED',
   'EXPIRED',
 ])
+export const CommonReferenceAnalysisStatusSchema = z.enum([
+  'QUEUED',
+  'ANALYZING',
+  'PERSISTING',
+  'COMPLETED',
+  'FAILED',
+  'EXPIRED',
+])
 export const ReferenceFailureSchema = z.enum([
   'INVALID_INPUT',
   'UNSUPPORTED_PLATFORM',
@@ -135,6 +143,12 @@ const SourceSummarySchema = z.object({
   frameworkTree: z.array(FrameworkTreeNodeSchema),
 })
 
+export const CommonThumbnailMosaicSlotSchema = z.object({
+  sourceId: z.string().uuid(),
+  platform: ReferencePlatformSchema,
+  thumbnailUrl: z.string().url().nullable(),
+})
+
 export const CommonReferenceResultSchema = z.object({
   schemaVersion: z.literal('reference-common.v1'),
   commonAnalysisId: z.string().uuid(),
@@ -149,11 +163,12 @@ export const CommonReferenceStatusResponseSchema = z.object({
   schemaVersion: z.literal('reference-common.v1'),
   commonAnalysisId: z.string().uuid(),
   sourceIds: z.array(z.string().uuid()),
-  status: ReferenceAnalysisStatusSchema,
+  status: CommonReferenceAnalysisStatusSchema,
   failure: ReferenceFailureSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   result: CommonReferenceResultSchema.nullable(),
+  thumbnailMosaic: z.array(CommonThumbnailMosaicSlotSchema).max(5).default([]),
 })
 
 export const ReferencePromptResponseSchema = z.object({
@@ -198,6 +213,7 @@ export const ReferenceCategorySchema = z.object({
 
 export type ReferencePlatform = z.infer<typeof ReferencePlatformSchema>
 export type ReferenceAnalysisStatus = z.infer<typeof ReferenceAnalysisStatusSchema>
+export type CommonReferenceAnalysisStatus = z.infer<typeof CommonReferenceAnalysisStatusSchema>
 export type ReferenceFailure = z.infer<typeof ReferenceFailureSchema>
 export type PromptPhase = z.infer<typeof PromptPhaseSchema>
 export type PromptStatus = z.infer<typeof PromptStatusSchema>
@@ -205,6 +221,7 @@ export type IndividualReferenceResultDto = z.infer<typeof IndividualReferenceRes
 export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisStatusResponseSchema>
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>
 export type CommonReferenceStatusResponseDto = z.infer<typeof CommonReferenceStatusResponseSchema>
+export type CommonThumbnailMosaicSlotDto = z.infer<typeof CommonThumbnailMosaicSlotSchema>
 export type ReferencePromptResponseDto = z.infer<typeof ReferencePromptResponseSchema>
 export type ReferenceHistoryItemDto = z.infer<typeof ReferenceHistoryItemSchema>
 export type ReferenceHistoryResponseDto = z.infer<typeof ReferenceHistoryResponseSchema>

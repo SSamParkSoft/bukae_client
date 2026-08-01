@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 
@@ -9,6 +9,10 @@ const authState = { user: { id: '99999999-9999-4999-8999-999999999992', email: '
 const queryKeys: unknown[][] = []
 const router = { push: vi.fn(), replace: vi.fn() }
 const prefetchQuery = vi.fn()
+const invalidateQueries = vi.fn()
+const { createCommonHistory } = vi.hoisted(() => ({ createCommonHistory: vi.fn() }))
+const fetchNextPage = vi.fn()
+const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
 let currentSearchParams = new URLSearchParams()
 let historyData: HistoryPageResponseDto = {
   items: [],
@@ -79,22 +83,41 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => currentSearchParams,
 }))
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: (options: { queryKey: unknown[]; select?: (data: HistoryPageResponseDto) => unknown }) => {
+  useInfiniteQuery: (options: { queryKey: unknown[]; select?: (data: { pages: HistoryPageResponseDto[]; pageParams: number[] }) => unknown }) => {
     queryKeys.push(options.queryKey)
+    const rawData = { pages: [historyData], pageParams: [0] }
     return {
-      data: options.select ? options.select(historyData) : historyData,
+      data: options.select ? options.select(rawData) : rawData,
       isPending: false,
       isError: false,
+      hasNextPage: historyData.hasNext,
+      isFetchingNextPage: false,
+      fetchNextPage,
     }
   },
-  useQueryClient: () => ({ prefetchQuery }),
+  useQueryClient: () => ({ prefetchQuery, invalidateQueries }),
 }))
 vi.mock('@/store/useAuthStore', () => ({
   useAuthStore: (selector: (state: typeof authState) => unknown) => selector(authState),
 }))
+vi.mock('@/features/referenceIntelligence/hooks/useReferenceIntelligence', () => ({
+  useReferenceCategories: () => ({ categories: [], isLoading: false, error: null }),
+}))
 vi.mock('@/lib/services/history', () => ({
   getHistory: vi.fn(),
+  createCommonHistory,
 }))
+
+class MockIntersectionObserver {
+  constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+    intersectionCallbacks.push(callback)
+  }
+
+  observe() {}
+  disconnect() {}
+}
+
+vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
 
 import { ProjectHistoryList } from './ProjectHistoryList'
 
@@ -114,6 +137,10 @@ afterEach(() => {
   router.push.mockReset()
   router.replace.mockReset()
   prefetchQuery.mockReset()
+  invalidateQueries.mockReset()
+  createCommonHistory.mockReset()
+  fetchNextPage.mockReset()
+  intersectionCallbacks.length = 0
   authState.user = { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' }
 })
 
@@ -124,8 +151,8 @@ describe('ProjectHistoryList', () => {
     authState.user = { id: '99999999-9999-4999-8999-999999999991', email: 'second@example.com' }
     view.rerender(createElement(ProjectHistoryList))
 
-    expect(queryKeys[0]).toEqual(['project-history', '99999999-9999-4999-8999-999999999992', null, 'NEWEST', 0, 5])
-    expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, 'NEWEST', 0, 5])
+    expect(queryKeys[0]).toEqual(['project-history', '99999999-9999-4999-8999-999999999992', null, null, 'NEWEST'])
+    expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, null, 'NEWEST'])
   })
 
   it('renders platform controls and resets the page when controls change', () => {
@@ -241,7 +268,10 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('레퍼런스 1').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(1)}`)
     expect(screen.getByText('레퍼런스 6').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(6)}`)
     expect(screen.getByText('분석 보관 기간이 만료되었습니다.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '다음' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '더 불러오기' })).toBeNull()
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
+    intersectionCallbacks[0]?.([{ isIntersecting: true }])
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 
   it('uses neutral copy when the current filter has no history items', () => {
@@ -249,5 +279,105 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByText('현재 필터에 해당하는 분석 기록이 아직 없어요.')).toBeTruthy()
     expect(screen.queryByText('완료된 프로젝트가 아직 없어요.')).toBeNull()
+  })
+
+  it('renders the Common card mosaic in saved leaf order with platform fallback slots', () => {
+    const commonId = '77777777-7777-4777-8777-777777777777'
+    historyData = {
+      items: [{
+        itemType: 'COMMON',
+        itemId: commonId,
+        status: 'COMPLETED',
+        occurredAt: '2026-08-01T03:00:00.000Z',
+        project: null,
+        reference: null,
+        common: {
+          commonAnalysisId: commonId,
+          status: 'COMPLETED',
+          sourceIds: ['88888888-8888-4888-8888-888888888888', '99999999-9999-4999-8999-999999999999'],
+          referenceAnalysisIds: [],
+          title: '공통 분석',
+          memo: null,
+          categoryIds: [],
+          platforms: ['YOUTUBE', 'INSTAGRAM'],
+          failure: null,
+          createdAt: '2026-08-01T03:00:00.000Z',
+          updatedAt: '2026-08-01T03:00:00.000Z',
+          thumbnailMosaic: [
+            { sourceId: '88888888-8888-4888-8888-888888888888', platform: 'YOUTUBE', thumbnailUrl: 'https://cdn.example.com/common.jpg' },
+            { sourceId: '99999999-9999-4999-8999-999999999999', platform: 'INSTAGRAM', thumbnailUrl: null },
+          ],
+        },
+      }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+
+    expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
+    expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
+    expect(screen.getAllByText('공통 분석').length).toBeGreaterThan(1)
+  })
+
+  it('sends selected card identities and follows the canonical Common status route', async () => {
+    const commonId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1), createReferenceItem('COMPLETED', 2)],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+    createCommonHistory.mockResolvedValue({
+      schemaVersion: 'reference-common.v1',
+      commonAnalysisId: commonId,
+      sourceIds: [historyData.items[0].reference?.sourceId, historyData.items[1].reference?.sourceId],
+      status: 'QUEUED',
+      failure: null,
+      createdAt: '2026-08-01T03:00:00.000Z',
+      updatedAt: '2026-08-01T03:00:00.000Z',
+      result: null,
+      thumbnailMosaic: [],
+    })
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '공통 분석' }))
+
+    await waitFor(() => expect(createCommonHistory).toHaveBeenCalledWith({
+      items: [
+        { itemType: 'REFERENCE', itemId: referenceId(1) },
+        { itemType: 'REFERENCE', itemId: referenceId(2) },
+      ],
+      title: null,
+    }))
+    expect(router.push).toHaveBeenLastCalledWith(`/reference?commonAnalysisId=${commonId}`)
+  })
+
+  it('keeps Common admission disabled when any selected card is non-terminal', () => {
+    historyData = {
+      items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2)],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+
+    expect((screen.getByRole('button', { name: '공통 분석' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(createCommonHistory).not.toHaveBeenCalled()
   })
 })

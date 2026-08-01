@@ -28,6 +28,7 @@ type ShootingGuideSearchParams = Promise<{
 interface ResolvedShootingGuideSearchParams {
   briefVersionId: string | null
   isDirectGenerationMode: boolean
+  isReferenceGuideMode: boolean
   generationRequestId: string | null
   isHistoryReviewMode: boolean
   projectId: string | null
@@ -89,6 +90,7 @@ async function ShootingGuideContent({
       generationRequestId={resolvedGenerationRequestId}
       isHistoryReviewMode={isHistoryReviewMode}
       isDirectGenerationMode={isDirectGenerationMode}
+      isReferenceGuideMode={resolvedSearchParams.isReferenceGuideMode}
       initialGeneration={generation}
       initialError={initialError}
       feedbackPrompt={SHOOTING_GUIDE_FEEDBACK_PROMPT}
@@ -111,6 +113,7 @@ export default async function ShootingGuidePage({
     isDirectGenerationMode:
       resolveSingleSearchParam(directGeneration) === '1' &&
       Boolean(resolvedProjectId && resolvedGenerationRequestId),
+    isReferenceGuideMode: resolveSingleSearchParam(mode) === 'reference',
     isHistoryReviewMode: resolveSingleSearchParam(mode) === 'history',
   }
 

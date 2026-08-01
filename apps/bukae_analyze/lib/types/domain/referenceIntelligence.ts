@@ -1,5 +1,6 @@
 import type {
   CommonReferenceResultDto,
+  CommonThumbnailMosaicSlotDto,
   ReferenceAnalysisStatus,
   ReferenceCategoryDto,
   ReferenceFailure,
@@ -20,6 +21,8 @@ export type {
   PromptPhase,
   PromptStatus,
 }
+
+export type CommonThumbnailMosaicSlot = CommonThumbnailMosaicSlotDto
 
 export interface ReferenceHistoryItem {
   referenceAnalysisId: string

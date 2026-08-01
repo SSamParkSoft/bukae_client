@@ -8,10 +8,11 @@ import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOver
 import { isMobileBrowser } from '@/lib/device/mobileBrowser'
 import type { ReferenceAnalysisStatus } from '@/lib/types/api/referenceIntelligence'
 import type { ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
-import { useReferenceHistory, useReferenceIntelligence } from '../hooks/useReferenceIntelligence'
+import { useCommonReferenceIntelligence, useReferenceHistory, useReferenceIntelligence } from '../hooks/useReferenceIntelligence'
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 import { ReferenceHistorySelector } from './ReferenceHistorySelector'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
+import { ReferenceCommonView } from './ReferenceCommonView'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm, type ReferenceSubmissionInitialValues } from './ReferenceSubmissionForm'
 
@@ -28,6 +29,12 @@ const REFERENCE_STATUS_STAGE_LABELS: Partial<Record<ReferenceAnalysisStatus, str
   ANALYZING: '영상의 흐름을 분석하고 있어요.',
   PERSISTING: '분석 결과를 저장하고 있어요.',
 }
+
+const COMMON_STATUS_STAGE_LABELS = {
+  QUEUED: '공통 분석 요청을 접수하고 있어요.',
+  ANALYZING: '공통 패턴을 분석하고 있어요.',
+  PERSISTING: '공통 분석 결과를 저장하고 있어요.',
+} as const
 
 function OtherReferenceAnalysisLink() {
   return (
@@ -58,6 +65,7 @@ function ReferenceAnalysisPendingPanel({ stageLabel }: { stageLabel: string }) {
 export function ReferenceIntelligencePage() {
   const searchParams = useSearchParams()
   const requestedId = searchParams.get('referenceAnalysisId') ?? searchParams.get('analysisId')
+  const commonAnalysisId = searchParams.get('commonAnalysisId')
   const [selectedIds, setSelectedIds] = useState<string[]>(requestedId ? [requestedId] : [])
   const [plan] = useState<'BETA' | 'PRO'>('PRO')
   const [retryAnalysisId, setRetryAnalysisId] = useState<string | null | undefined>(undefined)
@@ -69,6 +77,7 @@ export function ReferenceIntelligencePage() {
     ? retryAnalysisId
     : requestedId
   const { status, result, error } = useReferenceIntelligence(analysisId)
+  const { status: commonStatus, result: commonResult, thumbnailMosaic, error: commonError } = useCommonReferenceIntelligence(commonAnalysisId)
   const { history, isLoading: isHistoryLoading } = useReferenceHistory()
   const historyItems = useMemo(() => history?.items ?? [], [history])
 
@@ -86,12 +95,13 @@ export function ReferenceIntelligencePage() {
   }
 
   const isPolling = Boolean(status && REFERENCE_IN_PROGRESS_STATUSES.has(status.status))
+  const isCommonPolling = Boolean(commonStatus && ['QUEUED', 'ANALYZING', 'PERSISTING'].includes(commonStatus.status))
   const isSubmittingInitialRequest = isSubmitting && !analysisId
 
   return (
     <div className="mx-auto w-full max-w-[1296px] space-y-8 px-8 py-10">
       <PageTitle title="레퍼런스 인텔리전스" description="영상 하나의 흐름부터 레퍼런스 간 공통 패턴까지 살펴보세요." />
-      {!analysisId && (
+      {!analysisId && !commonAnalysisId && (
         <ReferenceSubmissionForm
           key={formInstanceKey}
           initialValues={retryDraft}
@@ -105,6 +115,9 @@ export function ReferenceIntelligencePage() {
       {isPolling ? (
         <ReferenceAnalysisPendingPanel stageLabel={status ? REFERENCE_STATUS_STAGE_LABELS[status.status] ?? '분석 상태를 확인하고 있어요.' : '분석 상태를 확인하고 있어요.'} />
       ) : null}
+      {isCommonPolling ? (
+        <ReferenceAnalysisPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '공통 분석 상태를 확인하고 있어요.' : '공통 분석 상태를 확인하고 있어요.'} />
+      ) : null}
       {status && !isPolling && analysisId ? (
         <div className="space-y-3">
           <ReferenceMobileStatus
@@ -117,8 +130,12 @@ export function ReferenceIntelligencePage() {
         </div>
       ) : null}
       {Boolean(error) && <p role="alert" className="font-14-rg text-red-200">분석 상태를 확인하지 못했습니다.</p>}
+      {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
+      {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
+      {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} /> : null}
+      {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
       {result && analysisId && !isMobile ? <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]"><ReferenceIndividualView result={result} /><ReferenceActionSidebar referenceAnalysisId={analysisId} /></div> : null}
-      {!isMobile && !result && !isHistoryLoading && historyItems.length > 0 && (
+      {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
           items={historyItems.map((item) => ({ ...item, title: item.title ?? '제목 없는 레퍼런스' }))}
           plan={plan}

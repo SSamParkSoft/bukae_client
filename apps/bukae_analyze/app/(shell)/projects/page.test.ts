@@ -22,19 +22,9 @@ describe('ProjectsPage', () => {
     expect(screen.queryByText('크레딧 계정 영역')).toBeNull()
   })
 
-  it('keeps the footer after a viewport-sized flexible content region', () => {
+  it('does not render the route footer in the gallery', () => {
     render(createElement(ProjectsPage))
 
-    const footer = screen.getByRole('contentinfo')
-    const page = footer.parentElement
-    const content = page?.firstElementChild as HTMLElement
-
-    expect(page?.className).toContain('flex')
-    expect(page?.className).toContain('min-h-full')
-    expect(page?.className).toContain('flex-col')
-    expect(content.className).toContain('min-h-dvh')
-    expect(content.className).toContain('flex-1')
-    expect(footer.previousElementSibling).toBe(content)
-    expect(page?.className).not.toMatch(/fixed|sticky|absolute/)
+    expect(screen.queryByRole('contentinfo')).toBeNull()
   })
 })

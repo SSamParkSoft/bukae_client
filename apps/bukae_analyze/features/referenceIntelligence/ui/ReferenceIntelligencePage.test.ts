@@ -9,6 +9,17 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
   searchParams: new URLSearchParams(),
   historyItems: [] as ReferenceHistoryItem[],
+  commonStatus: null as { status: 'COMPLETED'; failure: null } | null,
+  commonResult: null as {
+    schemaVersion: 'reference-common.v1'
+    commonAnalysisId: string
+    sourceIds: string[]
+    patterns: Array<{ patternId: string; semanticRole: string; sharedMeaning: string; techniqueCombinations: string[]; sourceIds: string[]; frequency: number; effect: string; contexts: string[] }>
+    alternatives: Array<{ semanticRole: string; expression: string; difference: string; techniques: string[]; sourceIds: string[] }>
+    sourceSummaries: Array<{ sourceId: string; summary3Lines: [string, string, string]; frameworkTree: Array<{ stepId: string; title: string; primaryRole: string; secondaryRoles: string[]; importantMoments: [] }> }>
+    generatedAt: string
+  } | null,
+  commonThumbnailMosaic: [] as Array<{ sourceId: string; platform: 'YOUTUBE'; thumbnailUrl: string | null }>,
   createCategory: vi.fn(async (name: string) => ({
     categoryId: '00000000-0000-4000-8000-000000000003',
     name,
@@ -27,6 +38,7 @@ vi.mock('../hooks/useReferenceIntelligence', () => ({
   }),
   useReferenceHistory: () => ({ history: { items: mocks.historyItems }, isLoading: false }),
   useReferenceIntelligence: () => ({ status: null, result: null, error: null }),
+  useCommonReferenceIntelligence: () => ({ status: mocks.commonStatus, result: mocks.commonResult, thumbnailMosaic: mocks.commonThumbnailMosaic, error: null }),
   useReferenceSubmission: () => ({ isSubmitting: false, submitted: null, error: null, submit: mocks.submit }),
 }))
 
@@ -38,6 +50,9 @@ afterEach(() => {
   mocks.createCategory.mockClear()
   mocks.searchParams = new URLSearchParams()
   mocks.historyItems = []
+  mocks.commonStatus = null
+  mocks.commonResult = null
+  mocks.commonThumbnailMosaic = []
 })
 
 describe('ReferenceIntelligencePage submission', () => {
@@ -101,6 +116,24 @@ describe('ReferenceIntelligencePage submission', () => {
     render(createElement(ReferenceIntelligencePage))
 
     expect(screen.queryByRole('form')).toBeNull()
+  })
+
+  it('renders a Common result from the canonical commonAnalysisId route without the submission form', () => {
+    mocks.searchParams = new URLSearchParams('commonAnalysisId=00000000-0000-4000-8000-000000000020')
+    mocks.commonStatus = { status: 'COMPLETED', failure: null }
+    mocks.commonResult = {
+      schemaVersion: 'reference-common.v1',
+      commonAnalysisId: '00000000-0000-4000-8000-000000000020',
+      sourceIds: ['00000000-0000-4000-8000-000000000021'],
+      patterns: [{ patternId: 'pattern-1', semanticRole: 'HOOK', sharedMeaning: '공통 도입', techniqueCombinations: [], sourceIds: ['00000000-0000-4000-8000-000000000021'], frequency: 1, effect: '집중', contexts: [] }],
+      alternatives: [],
+      sourceSummaries: [],
+      generatedAt: '2026-08-01T00:00:00Z',
+    }
+    render(createElement(ReferenceIntelligencePage))
+
+    expect(screen.queryByRole('form')).toBeNull()
+    expect(screen.getByText('같은 역할에서 발견한 패턴')).toBeTruthy()
   })
 
   it('restores the existing retry draft through the shared form', () => {

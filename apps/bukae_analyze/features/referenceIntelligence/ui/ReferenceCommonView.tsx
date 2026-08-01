@@ -1,10 +1,43 @@
 'use client'
 
 import type { CommonReferenceResultDto } from '@/lib/types/api/referenceIntelligence'
+import type { CommonThumbnailMosaicSlot } from '@/lib/types/domain/referenceIntelligence'
 
-export function ReferenceCommonView({ result }: { result: CommonReferenceResultDto }) {
+function platformLabel(platform: CommonThumbnailMosaicSlot['platform']): string {
+  if (platform === 'YOUTUBE') return 'YouTube Shorts'
+  if (platform === 'INSTAGRAM') return 'Instagram'
+  return 'TikTok'
+}
+
+export function ReferenceCommonView({
+  result,
+  thumbnailMosaic = [],
+}: {
+  result: CommonReferenceResultDto
+  thumbnailMosaic?: CommonThumbnailMosaicSlot[]
+}) {
   return (
     <div className="space-y-5">
+      {thumbnailMosaic.length > 0 ? (
+        <section className="space-y-3" aria-label="공통 분석 레퍼런스 미리보기">
+          <h2 className="font-18-bd text-white">분석한 레퍼런스</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {thumbnailMosaic.map((slot) => (
+              <div key={slot.sourceId} className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.04]">
+                <div className="aspect-[9/16] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+                  {slot.thumbnailUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 레퍼런스 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center px-3 text-center font-12-md text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>
+                  )}
+                </div>
+                <p className="px-3 py-2 font-12-md text-white/65">{platformLabel(slot.platform)}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="space-y-3">
         <h2 className="font-18-bd text-white">같은 역할에서 발견한 패턴</h2>
         {result.patterns.map((pattern) => <article key={pattern.patternId} className="rounded-xl border border-white/10 bg-white/[0.04] p-4"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-15-md text-white">{pattern.semanticRole}</h3><span className="font-12-md text-highlight">{pattern.frequency}개 레퍼런스</span></div><p className="mt-2 font-14-rg text-white/75">{pattern.sharedMeaning}</p><p className="mt-2 font-13-rg text-white/55">{pattern.effect}</p></article>)}

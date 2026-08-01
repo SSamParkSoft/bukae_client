@@ -4,7 +4,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { getHistory } from './history'
+import { createCommonHistory, getHistory, updateHistoryItem, updateHistoryItems } from './history'
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const generationRequestId = '22222222-2222-4222-8222-222222222222'
@@ -62,15 +62,15 @@ describe('history service', () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
     await expect(getHistory()).resolves.toMatchObject({ page: 0, size: 5 })
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=5&sort=NEWEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&sort=NEWEST')
   })
 
   it('encodes platform, sort, and the server page without a status filter', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
-    await getHistory({ page: 2, size: 20, platform: 'INSTAGRAM', sort: 'OLDEST' })
+    await getHistory({ page: 2, size: 20, platform: 'INSTAGRAM', categoryId: '55555555-5555-4555-8555-555555555555', sort: 'OLDEST' })
 
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&platform=INSTAGRAM&sort=OLDEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&sort=OLDEST')
   })
 
   it('parses both union branches and preserves the exact nested fields', async () => {
@@ -123,5 +123,76 @@ describe('history service', () => {
     }]))))
 
     await expect(getHistory()).rejects.toThrow()
+  })
+
+  it('sends single-item rename and visibility mutations with a fresh-key boundary', async () => {
+    apiFetch.mockResolvedValue(new Response(null, { status: 204 }))
+
+    await updateHistoryItem('REFERENCE', referenceAnalysisId, { title: '새 제목' }, 'history-key-1')
+
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/history/items/REFERENCE/${referenceAnalysisId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'history-key-1' },
+      body: JSON.stringify({ title: '새 제목' }),
+    })
+  })
+
+  it('sends an atomic batch hide request without changing selected item identity', async () => {
+    apiFetch.mockResolvedValue(new Response(null, { status: 204 }))
+
+    await updateHistoryItems({
+      items: [
+        { itemType: 'PROJECT', itemId: projectId },
+        { itemType: 'REFERENCE', itemId: referenceAnalysisId },
+      ],
+      visibility: 'HIDDEN',
+    }, 'history-key-2')
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history/items', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'history-key-2' },
+      body: JSON.stringify({
+        items: [
+          { itemType: 'PROJECT', itemId: projectId },
+          { itemType: 'REFERENCE', itemId: referenceAnalysisId },
+        ],
+        visibility: 'HIDDEN',
+      }),
+    })
+  })
+
+  it('sends Common admission using only selected history identities', async () => {
+    const commonId = '55555555-5555-4555-8555-555555555555'
+    apiFetch.mockResolvedValue(new Response(JSON.stringify({
+      schemaVersion: 'reference-common.v1',
+      commonAnalysisId: commonId,
+      sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
+      status: 'QUEUED',
+      failure: null,
+      createdAt: '2026-08-01T02:00:00',
+      updatedAt: '2026-08-01T02:00:00',
+      result: null,
+      thumbnailMosaic: [],
+    })))
+
+    await expect(createCommonHistory({
+      items: [
+        { itemType: 'REFERENCE', itemId: referenceAnalysisId },
+        { itemType: 'PROJECT', itemId: projectId },
+      ],
+      title: null,
+    }, 'common-key')).resolves.toMatchObject({ commonAnalysisId: commonId, status: 'QUEUED' })
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history/common', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'common-key' },
+      body: JSON.stringify({
+        items: [
+          { itemType: 'REFERENCE', itemId: referenceAnalysisId },
+          { itemType: 'PROJECT', itemId: projectId },
+        ],
+        title: null,
+      }),
+    })
   })
 })

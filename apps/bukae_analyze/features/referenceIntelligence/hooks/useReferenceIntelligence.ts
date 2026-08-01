@@ -6,6 +6,7 @@ import {
   createReferenceAnalysis,
   createReferenceCategory,
   createReferencePrompt,
+  getHistoryCommonAnalysis,
   getCommonReferenceAnalysis,
   getReferenceAnalysis,
   getReferenceCategories,
@@ -14,6 +15,7 @@ import {
 import { mapCommonReferenceResult, mapIndividualReferenceResult } from '@/lib/services/mappers/referenceIntelligenceMapper'
 import type {
   CommonReferenceResultDto,
+  CommonReferenceStatusResponseDto,
   IndividualReferenceResultDto,
   ReferenceHistoryResponseDto,
   ReferenceAnalysisStatusResponseDto,
@@ -28,6 +30,7 @@ const REFERENCE_IN_PROGRESS_STATUSES = new Set([
   'ANALYZING',
   'PERSISTING',
 ])
+const COMMON_IN_PROGRESS_STATUSES = new Set(['QUEUED', 'ANALYZING', 'PERSISTING'])
 
 function sortReferenceHistory<T extends { status: string; createdAt: string }>(items: T[]): T[] {
   return [...items].sort((left, right) => {
@@ -77,6 +80,43 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
   }, [referenceAnalysisId])
 
   return { status, result, error, refresh }
+}
+
+export function useCommonReferenceIntelligence(commonAnalysisId: string | null) {
+  const [status, setStatus] = useState<CommonReferenceStatusResponseDto | null>(null)
+  const [result, setResult] = useState<CommonReferenceResultDto | null>(null)
+  const [error, setError] = useState<unknown>(null)
+
+  useEffect(() => {
+    if (!commonAnalysisId) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const poll = async () => {
+      try {
+        const next = await getHistoryCommonAnalysis(commonAnalysisId)
+        if (cancelled) return
+        setStatus(next)
+        if (next.result) setResult(mapCommonReferenceResult(next.result))
+        if (COMMON_IN_PROGRESS_STATUSES.has(next.status)) timer = setTimeout(poll, POLL_INTERVAL_MS)
+      } catch (nextError) {
+        if (!cancelled) setError(nextError)
+      }
+    }
+
+    void poll()
+    return () => {
+      cancelled = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [commonAnalysisId])
+
+  return {
+    status,
+    result,
+    thumbnailMosaic: status?.thumbnailMosaic ?? [],
+    error,
+  }
 }
 
 export function useReferenceSubmission() {

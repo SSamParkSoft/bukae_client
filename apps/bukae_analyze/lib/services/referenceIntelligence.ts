@@ -107,6 +107,12 @@ export async function getCommonReferenceAnalysis(commonAnalysisId: string): Prom
   return CommonReferenceStatusResponseSchema.parse(await response.json())
 }
 
+export async function getHistoryCommonAnalysis(commonAnalysisId: string): Promise<CommonReferenceStatusResponseDto> {
+  const response = await apiFetch(API_ENDPOINTS.historyCommonItem(commonAnalysisId))
+  await throwServiceResponseError(response, '공통 분석 결과 조회 실패')
+  return CommonReferenceStatusResponseSchema.parse(await response.json())
+}
+
 export async function createReferencePrompt(
   request: CreateReferencePromptRequestDto,
   idempotencyKey = createIdempotencyKey()

@@ -1,4 +1,4 @@
-import type { HistoryPlatform, HistorySort } from '@/lib/types/api/history'
+import type { HistoryPlatform, HistorySort, CommonHistoryUnionDto } from '@/lib/types/api/history'
 import type {
   ReferenceAnalysisStatus,
   ReferenceFailure,
@@ -13,6 +13,8 @@ export interface HistoryProjectItem extends CompletedProjectHistoryItem {
   itemId: string
   status: 'COMPLETED'
   occurredAt: string
+  memo: string | null
+  categoryIds: string[]
 }
 
 export interface HistoryReferenceItem {
@@ -24,6 +26,8 @@ export interface HistoryReferenceItem {
     referenceAnalysisId: string
     sourceId: string
     title: string
+    memo: string | null
+    sourceUrl: string | null
     platform: ReferencePlatform
     platformVideoId: string
     status: ReferenceAnalysisStatus
@@ -31,11 +35,21 @@ export interface HistoryReferenceItem {
     createdAt: string
     updatedAt: string
     categoryIds: string[]
+    thumbnailUrl: string | null
   }
   href: string
 }
 
-export type HistoryItem = HistoryProjectItem | HistoryReferenceItem
+export interface HistoryCommonItem {
+  itemType: 'COMMON'
+  itemId: string
+  status: ReferenceAnalysisStatus
+  occurredAt: string
+  common: CommonHistoryUnionDto['common']
+  href: string
+}
+
+export type HistoryItem = HistoryProjectItem | HistoryReferenceItem | HistoryCommonItem
 
 export interface HistoryPage {
   items: HistoryItem[]

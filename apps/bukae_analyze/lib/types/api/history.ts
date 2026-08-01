@@ -6,6 +6,8 @@ import {
   type ProjectHistorySort,
 } from './project'
 import {
+  CommonReferenceAnalysisStatusSchema,
+  CommonThumbnailMosaicSlotSchema,
   ReferenceAnalysisStatusSchema,
   ReferenceFailureSchema,
   ReferencePlatformSchema,
@@ -16,8 +18,12 @@ const ProjectHistoryUnionSchema = z.object({
   itemId: z.string().uuid(),
   status: z.literal('COMPLETED'),
   occurredAt: z.string(),
-  project: ProjectHistoryItemSchema,
+  project: ProjectHistoryItemSchema.extend({
+    memo: z.string().nullable().optional(),
+    categoryIds: z.array(z.string().uuid()).optional(),
+  }),
   reference: z.null(),
+  common: z.null().optional(),
 })
 
 const ReferenceHistoryUnionSchema = z.object({
@@ -30,6 +36,8 @@ const ReferenceHistoryUnionSchema = z.object({
     referenceAnalysisId: z.string().uuid(),
     sourceId: z.string().uuid(),
     title: z.string(),
+    memo: z.string().nullable().optional(),
+    sourceUrl: z.string().url().nullable().optional(),
     platform: ReferencePlatformSchema,
     platformVideoId: z.string().min(1),
     status: ReferenceAnalysisStatusSchema,
@@ -37,12 +45,38 @@ const ReferenceHistoryUnionSchema = z.object({
     createdAt: z.string(),
     updatedAt: z.string(),
     categoryIds: z.array(z.string().uuid()),
+    thumbnailUrl: z.string().url().nullable().optional(),
+  }),
+  common: z.null().optional(),
+})
+
+const CommonHistoryUnionSchema = z.object({
+  itemType: z.literal('COMMON'),
+  itemId: z.string().uuid(),
+  status: CommonReferenceAnalysisStatusSchema,
+  occurredAt: z.string(),
+  project: z.null().optional(),
+  reference: z.null().optional(),
+  common: z.object({
+    commonAnalysisId: z.string().uuid(),
+    status: CommonReferenceAnalysisStatusSchema,
+    sourceIds: z.array(z.string().uuid()),
+    referenceAnalysisIds: z.array(z.string().uuid()),
+    title: z.string().nullable(),
+    memo: z.string().nullable(),
+    categoryIds: z.array(z.string().uuid()),
+    platforms: z.array(ReferencePlatformSchema),
+    failure: ReferenceFailureSchema.nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    thumbnailMosaic: z.array(CommonThumbnailMosaicSlotSchema).max(5),
   }),
 })
 
 const HistoryItemSchemaBase = z.discriminatedUnion('itemType', [
   ProjectHistoryUnionSchema,
   ReferenceHistoryUnionSchema,
+  CommonHistoryUnionSchema,
 ])
 
 export const HistoryItemSchema = HistoryItemSchemaBase.superRefine((item, context) => {
@@ -70,6 +104,22 @@ export const HistoryItemSchema = HistoryItemSchemaBase.superRefine((item, contex
       })
     }
   }
+
+  if (item.itemType === 'COMMON' && item.itemId !== item.common.commonAnalysisId) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['itemId'],
+      message: 'Common history identity does not match its nested analysis',
+    })
+  }
+
+  if (item.itemType === 'COMMON' && item.status !== item.common.status) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['status'],
+      message: 'Common history status does not match its nested analysis',
+    })
+  }
 })
 
 export const HistoryPageResponseSchema = z.object({
@@ -88,6 +138,32 @@ export const HistorySortSchema = ProjectHistorySortSchema
 export type HistoryItemDto = z.infer<typeof HistoryItemSchema>
 export type ProjectHistoryUnionDto = z.infer<typeof ProjectHistoryUnionSchema>
 export type ReferenceHistoryUnionDto = z.infer<typeof ReferenceHistoryUnionSchema>
+export type CommonHistoryUnionDto = z.infer<typeof CommonHistoryUnionSchema>
 export type HistoryPageResponseDto = z.infer<typeof HistoryPageResponseSchema>
 export type HistoryPlatform = z.infer<typeof HistoryPlatformSchema>
 export type HistorySort = ProjectHistorySort
+
+export const HistoryItemTypeSchema = z.enum(['PROJECT', 'REFERENCE', 'COMMON'])
+export const HistoryVisibilitySchema = z.enum(['VISIBLE', 'HIDDEN'])
+export type HistoryItemType = z.infer<typeof HistoryItemTypeSchema>
+export type HistoryVisibility = z.infer<typeof HistoryVisibilitySchema>
+
+export interface HistoryMutationItemDto {
+  itemType: HistoryItemType
+  itemId: string
+}
+
+export interface HistoryMutationRequestDto {
+  title?: string
+  visibility?: HistoryVisibility
+}
+
+export interface HistoryBatchVisibilityRequestDto {
+  items: HistoryMutationItemDto[]
+  visibility: HistoryVisibility
+}
+
+export interface CreateCommonHistoryRequestDto {
+  items: HistoryMutationItemDto[]
+  title: string | null
+}

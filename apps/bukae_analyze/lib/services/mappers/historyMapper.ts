@@ -7,6 +7,7 @@ import type {
   HistoryPage,
   HistoryProjectItem,
   HistoryReferenceItem,
+  HistoryCommonItem,
 } from '@/lib/types/domain/history'
 import { mapCompletedProjectHistoryItem } from './projectHistoryMapper'
 
@@ -19,6 +20,20 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
       itemId: dto.itemId,
       status: dto.status,
       occurredAt: dto.occurredAt,
+      memo: dto.project.memo ?? null,
+      categoryIds: dto.project.categoryIds ?? [],
+    }
+    return item
+  }
+
+  if (dto.itemType === 'COMMON') {
+    const item: HistoryCommonItem = {
+      itemType: 'COMMON',
+      itemId: dto.itemId,
+      status: dto.status,
+      occurredAt: dto.occurredAt,
+      common: dto.common,
+      href: `/reference?commonAnalysisId=${encodeURIComponent(dto.common.commonAnalysisId)}`,
     }
     return item
   }
@@ -28,9 +43,15 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
     itemId: dto.itemId,
     status: dto.status,
     occurredAt: dto.occurredAt,
-    reference: dto.reference,
+    reference: {
+      ...dto.reference,
+      memo: dto.reference.memo ?? null,
+      sourceUrl: dto.reference.sourceUrl ?? null,
+      thumbnailUrl: dto.reference.thumbnailUrl ?? null,
+    },
     href: `/reference?referenceAnalysisId=${encodeURIComponent(dto.reference.referenceAnalysisId)}`,
   }
+
   return item
 }
 

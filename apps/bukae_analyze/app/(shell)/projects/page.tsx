@@ -4,7 +4,6 @@ import { PageTitle } from '@/components/page/PageTitle'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { noIndexMetadata } from '@/lib/seo'
 import { ProjectHistoryList } from '@/features/projectHistory/ui/ProjectHistoryList'
-import { HomeFooter } from '@/app/_components/HomeFooter'
 
 export const metadata: Metadata = {
   ...noIndexMetadata,
@@ -32,7 +31,6 @@ export default function ProjectsPage() {
           <ProjectHistoryList />
         </Suspense>
       </div>
-      <HomeFooter />
     </div>
   )
 }

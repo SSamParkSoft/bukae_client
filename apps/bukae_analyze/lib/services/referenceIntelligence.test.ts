@@ -4,7 +4,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { createReferenceAnalysis, createReferenceCategory, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
+import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
 
 const category = {
   categoryId: '00000000-0000-4000-8000-000000000001',
@@ -21,6 +21,18 @@ const statusResponse = {
   createdAt: '2026-08-01T00:00:00',
   updatedAt: '2026-08-01T00:00:00',
   result: null,
+}
+
+const commonStatusResponse = {
+  schemaVersion: 'reference-common.v1',
+  commonAnalysisId: '00000000-0000-4000-8000-000000000020',
+  sourceIds: ['00000000-0000-4000-8000-000000000021'],
+  status: 'QUEUED',
+  failure: null,
+  createdAt: '2026-08-01T00:00:00',
+  updatedAt: '2026-08-01T00:00:00',
+  result: null,
+  thumbnailMosaic: [],
 }
 
 describe('reference intelligence category and analysis services', () => {
@@ -85,5 +97,12 @@ describe('reference intelligence category and analysis services', () => {
     await getReferenceHistory()
 
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?page=0&size=20&sort=CREATED_AT_DESC')
+  })
+
+  it('reads the Common result through the canonical history route', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(commonStatusResponse)))
+
+    await expect(getHistoryCommonAnalysis(commonStatusResponse.commonAnalysisId)).resolves.toMatchObject(commonStatusResponse)
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/history/common/${commonStatusResponse.commonAnalysisId}`)
   })
 })

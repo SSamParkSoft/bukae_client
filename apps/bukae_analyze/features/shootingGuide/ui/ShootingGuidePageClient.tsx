@@ -31,6 +31,7 @@ export function ShootingGuidePageClient({
   generationRequestId,
   isHistoryReviewMode,
   isDirectGenerationMode,
+  isReferenceGuideMode,
   initialGeneration,
   initialError,
   feedbackPrompt,
@@ -40,11 +41,13 @@ export function ShootingGuidePageClient({
   generationRequestId: string | null
   isHistoryReviewMode: boolean
   isDirectGenerationMode: boolean
+  isReferenceGuideMode?: boolean
   initialGeneration: Generation | null
   initialError: ResolvedAppError | null
   feedbackPrompt: FeedbackPromptContent
 }) {
   const router = useRouter()
+  const isReferenceDirectMode = isDirectGenerationMode || isReferenceGuideMode === true
   const setDocumentViewModel = useShootingGuideDocumentStore((state) => state.setViewModel)
   const resetDocumentViewModel = useShootingGuideDocumentStore((state) => state.reset)
   const {
@@ -56,7 +59,7 @@ export function ShootingGuidePageClient({
     briefVersionId,
     generationRequestId,
     initialGeneration,
-    isDirectGenerationMode,
+    isDirectGenerationMode: isReferenceDirectMode,
   })
 
   const { generation, error, generationFailureMessage } = useGenerationPolling(
@@ -76,7 +79,7 @@ export function ShootingGuidePageClient({
   })
   const referenceTemplateDraft = useSyncExternalStore(
     subscribeReferenceTemplateDraftChanges,
-    () => !isDirectGenerationMode && projectId ? getStoredReferenceTemplateDraft(projectId) : null,
+    () => !isReferenceDirectMode && projectId ? getStoredReferenceTemplateDraft(projectId) : null,
     () => null
   )
   const referenceTemplateOverrides = useMemo(() => {

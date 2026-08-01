@@ -11,6 +11,10 @@ const BASE = "/api/v1"
 
 export const API_ENDPOINTS = {
   history: `${BASE}/history`,
+  historyItem: (itemType: string, itemId: string) => `${BASE}/history/items/${itemType}/${itemId}`,
+  historyItems: `${BASE}/history/items`,
+  historyCommon: `${BASE}/history/common`,
+  historyCommonItem: (commonAnalysisId: string) => `${BASE}/history/common/${commonAnalysisId}`,
   auth: {
     refresh: `${BASE}/auth/refresh`,
     logout:  `${BASE}/auth/logout`,
@@ -79,5 +83,7 @@ export const API_ENDPOINTS = {
     prompts: `${BASE}/reference-analyses/prompts`,
     prompt: (promptId: string) => `${BASE}/reference-analyses/prompts/${promptId}`,
     categories: `${BASE}/reference-categories`,
+    guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
+    guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,
   },
 } as const
