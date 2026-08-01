@@ -26,11 +26,16 @@ const item = (id: string, status: HistoryItem['status'] = 'COMPLETED'): HistoryI
 })
 
 describe('gallerySelection', () => {
-  it('toggles without duplicate ids and selects every visible card', () => {
-    const items = [item('11111111-1111-4111-8111-111111111111'), item('22222222-2222-4222-8222-222222222222')]
+  it('toggles without duplicate ids and selects only completed cards in order', () => {
+    const items = [
+      item('11111111-1111-4111-8111-111111111111'),
+      item('22222222-2222-4222-8222-222222222222', 'ANALYZING'),
+      item('33333333-3333-4333-8333-333333333333'),
+      item('44444444-4444-4444-8444-444444444444', 'FAILED'),
+    ]
     expect(toggleGallerySelection([], items[0].itemId)).toEqual([items[0].itemId])
     expect(toggleGallerySelection([items[0].itemId], items[0].itemId)).toEqual([])
-    expect(selectAllGalleryItems(items)).toEqual(items.map(({ itemId }) => itemId))
+    expect(selectAllGalleryItems(items)).toEqual([items[0].itemId, items[2].itemId])
   })
 
   it('keeps Beta exactly two and Pro two through five as client admission hints', () => {

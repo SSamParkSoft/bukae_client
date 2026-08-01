@@ -8,7 +8,7 @@ export function toggleGallerySelection(selectedIds: string[], itemId: string): s
 }
 
 export function selectAllGalleryItems(items: HistoryItem[]): string[] {
-  return items.map((item) => item.itemId)
+  return items.filter((item) => item.status === 'COMPLETED').map((item) => item.itemId)
 }
 
 export function isCommonSelectionEligible(
@@ -24,5 +24,5 @@ export function isCommonSelectionEligible(
 }
 
 export function selectionCountLabel(count: number): string {
-  return `${count}개 선택됨`
+  return `${count}개 선택 중`
 }

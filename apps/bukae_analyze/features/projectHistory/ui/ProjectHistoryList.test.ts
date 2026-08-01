@@ -10,10 +10,11 @@ const queryKeys: unknown[][] = []
 const router = { push: vi.fn(), replace: vi.fn() }
 const prefetchQuery = vi.fn()
 const invalidateQueries = vi.fn()
-const { createCommonHistory } = vi.hoisted(() => ({ createCommonHistory: vi.fn() }))
+const { createCommonHistory, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createCommonHistory: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
 const fetchNextPage = vi.fn()
 const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
 let currentSearchParams = new URLSearchParams()
+let categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
 let historyData: HistoryPageResponseDto = {
   items: [],
   page: 0,
@@ -101,11 +102,13 @@ vi.mock('@/store/useAuthStore', () => ({
   useAuthStore: (selector: (state: typeof authState) => unknown) => selector(authState),
 }))
 vi.mock('@/features/referenceIntelligence/hooks/useReferenceIntelligence', () => ({
-  useReferenceCategories: () => ({ categories: [], isLoading: false, error: null }),
+  useReferenceCategories: () => ({ categories: categoryData, isLoading: false, error: null }),
 }))
 vi.mock('@/lib/services/history', () => ({
   getHistory: vi.fn(),
   createCommonHistory,
+  updateHistoryItem,
+  updateHistoryItems,
 }))
 
 class MockIntersectionObserver {
@@ -139,8 +142,11 @@ afterEach(() => {
   prefetchQuery.mockReset()
   invalidateQueries.mockReset()
   createCommonHistory.mockReset()
+  updateHistoryItem.mockReset()
+  updateHistoryItems.mockReset()
   fetchNextPage.mockReset()
   intersectionCallbacks.length = 0
+  categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
   authState.user = { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' }
 })
 
@@ -155,7 +161,7 @@ describe('ProjectHistoryList', () => {
     expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, null, 'NEWEST'])
   })
 
-  it('renders platform controls and resets the page when controls change', () => {
+  it('keeps filter changes in a draft until confirmation and removes the URL page parameter', () => {
     currentSearchParams = new URLSearchParams('platform=YOUTUBE&sort=OLDEST&page=2')
     historyData = {
       items: [{
@@ -176,7 +182,8 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    expect(screen.getByRole('button', { name: 'YouTube Shorts' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '플랫폼' })).toBeTruthy()
     expect((screen.getByRole('combobox', { name: '분석 기록 정렬' }) as HTMLSelectElement).value).toBe('OLDEST')
     const expiration = screen.getByText('2026.08.02 만료 · D-7')
     expect(expiration.className).toContain('text-red-300')
@@ -185,14 +192,20 @@ describe('ProjectHistoryList', () => {
     const url = screen.getByText('https://youtube.com/shorts/project-1')
     expect(platformBadge.compareDocumentPosition(url) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Instagram' }))
-    expect(router.push).toHaveBeenLastCalledWith('/projects?platform=INSTAGRAM&sort=OLDEST&page=1')
+    fireEvent.click(screen.getByRole('button', { name: '플랫폼' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Instagram' }))
+    expect(router.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '확인' }))
+    expect(router.push).toHaveBeenLastCalledWith('/projects?platform=INSTAGRAM&sort=OLDEST')
 
     fireEvent.change(screen.getByRole('combobox', { name: '분석 기록 정렬' }), { target: { value: 'NEWEST' } })
-    expect(router.push).toHaveBeenLastCalledWith('/projects?platform=YOUTUBE&sort=NEWEST&page=1')
+    expect(router.push).toHaveBeenLastCalledWith('/projects?platform=YOUTUBE&sort=NEWEST')
 
-    fireEvent.click(screen.getByRole('button', { name: '전체' }))
-    expect(router.push).toHaveBeenLastCalledWith('/projects?sort=OLDEST&page=1')
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+    fireEvent.click(screen.getByRole('option', { name: '제품 소개' }))
+    expect(router.push).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: '확인' }))
+    expect(router.push).toHaveBeenLastCalledWith('/projects?platform=YOUTUBE&sort=OLDEST&categoryId=55555555-5555-4555-8555-555555555555')
   })
 
   it('shows and then removes only the expired notice query parameter', () => {
@@ -201,7 +214,7 @@ describe('ProjectHistoryList', () => {
     render(createElement(ProjectHistoryList))
 
     expect(screen.getByRole('alert').textContent).toContain('보관기간이 만료되어 삭제된 프로젝트입니다')
-    expect(router.replace).toHaveBeenCalledWith('/projects?platform=TIKTOK&sort=OLDEST&page=3')
+    expect(router.replace).toHaveBeenCalledWith('/projects?platform=TIKTOK&sort=OLDEST')
   })
 
   it('renders legacy projects without platform filters or retention countdowns', () => {
@@ -241,7 +254,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('보관기간 적용 제외')).toBeTruthy()
     expect(screen.getByText('썸네일 없음')).toBeTruthy()
     expect(screen.getByText('메인 텍스트 없음')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: '플랫폼' })).toBeTruthy()
   })
 
   it('renders every reference status in the server-provided order and links to its status route', () => {
@@ -321,7 +334,7 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
-    expect(screen.getAllByText('공통 분석').length).toBeGreaterThan(1)
+    expect(screen.getAllByText('공통 분석').length).toBeGreaterThan(0)
   })
 
   it('sends selected card identities and follows the canonical Common status route', async () => {
@@ -348,6 +361,7 @@ describe('ProjectHistoryList', () => {
     })
 
     render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
     fireEvent.click(screen.getByRole('button', { name: '공통 분석' }))
@@ -374,10 +388,93 @@ describe('ProjectHistoryList', () => {
     }
 
     render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
 
     expect((screen.getByRole('button', { name: '공통 분석' }) as HTMLButtonElement).disabled).toBe(true)
     expect(createCommonHistory).not.toHaveBeenCalled()
+  })
+
+  it('opens selection mode with the requested floating actions and rejects non-completed cards', () => {
+    historyData = {
+      items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2)],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+    expect(screen.queryByRole('toolbar', { name: '선택한 분석 기록 작업' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
+    expect(screen.getByRole('toolbar', { name: '선택한 분석 기록 작업' })).toBeTruthy()
+    expect(screen.getByText('0개 선택 중')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '공통 분석' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '삭제' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '취소' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    expect(screen.getByText('완료된 분석만 선택할 수 있어요')).toBeTruthy()
+    expect(screen.getByText('0개 선택 중')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    expect(screen.getByText('1개 선택 중')).toBeTruthy()
+  })
+
+  it('deletes selected cards with the exact success notice and supports five-second undo', async () => {
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1)],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+    updateHistoryItems.mockResolvedValue(undefined)
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+
+    await waitFor(() => expect(updateHistoryItems).toHaveBeenCalledWith({
+      items: [{ itemType: 'REFERENCE', itemId: referenceId(1) }],
+      visibility: 'HIDDEN',
+    }))
+    expect(screen.getByText('프로젝트를 삭제했어요')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '실행 취소' }))
+    await waitFor(() => expect(updateHistoryItems).toHaveBeenLastCalledWith({
+      items: [{ itemType: 'REFERENCE', itemId: referenceId(1) }],
+      visibility: 'VISIBLE',
+    }))
+  })
+
+  it('uses the vertical menu with rename and delete labels and preserves soft-hide transport', async () => {
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1)],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+    updateHistoryItem.mockResolvedValue(undefined)
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 메뉴' }))
+    expect(screen.getByRole('menuitem', { name: '이름 변경' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: '삭제' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: '숨기기' })).toBeNull()
+    expect(document.querySelector('.lucide-ellipsis-vertical')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: '삭제' }))
+    await waitFor(() => expect(updateHistoryItem).toHaveBeenCalledWith('REFERENCE', referenceId(1), { visibility: 'HIDDEN' }))
+    expect(screen.getByText('프로젝트를 삭제했어요')).toBeTruthy()
   })
 })
