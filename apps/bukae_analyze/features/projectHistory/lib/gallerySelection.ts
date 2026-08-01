@@ -7,10 +7,6 @@ export function toggleGallerySelection(selectedIds: string[], itemId: string): s
     : [...selectedIds, itemId]
 }
 
-export function selectAllGalleryItems(items: HistoryItem[]): string[] {
-  return items.filter((item) => item.status === 'COMPLETED').map((item) => item.itemId)
-}
-
 export function isCommonSelectionEligible(
   items: HistoryItem[],
   selectedIds: string[],

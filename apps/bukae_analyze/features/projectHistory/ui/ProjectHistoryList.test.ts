@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement, type MouseEventHandler, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 
@@ -161,7 +161,7 @@ describe('ProjectHistoryList', () => {
     expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, null, 'NEWEST'])
   })
 
-  it('keeps filter changes in a draft until confirmation and removes the URL page parameter', () => {
+  it('keeps filter changes in a draft until confirmation and removes the URL page parameter', async () => {
     currentSearchParams = new URLSearchParams('platform=YOUTUBE&sort=OLDEST&page=2')
     historyData = {
       items: [{
@@ -184,10 +184,10 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '플랫폼' })).toBeTruthy()
-    expect(screen.queryByText('전체 선택')).toBeNull()
     expect(screen.queryByText('정렬')).toBeNull()
-    expect(screen.getByRole('combobox', { name: '분석 기록 정렬' }).parentElement?.className).toContain('gap-4')
-    expect((screen.getByRole('combobox', { name: '분석 기록 정렬' }) as HTMLSelectElement).value).toBe('OLDEST')
+    const sortTrigger = screen.getByRole('button', { name: '분석 기록 정렬' })
+    expect(sortTrigger.className).toContain('font-12-md')
+    expect(sortTrigger.textContent).toContain('오래된순')
     const expiration = screen.getByText('2026.08.02 만료 · D-7')
     expect(expiration.className).toContain('text-red-300')
     expect(expiration.className).toContain('justify-self-end')
@@ -201,8 +201,18 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
     expect(router.push).toHaveBeenLastCalledWith('/projects?platform=INSTAGRAM&sort=OLDEST')
 
-    fireEvent.change(screen.getByRole('combobox', { name: '분석 기록 정렬' }), { target: { value: 'NEWEST' } })
+    fireEvent.click(sortTrigger)
+    expect(screen.getByRole('listbox', { name: '분석 기록 정렬 옵션' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('option', { name: '최신순' }))
     expect(router.push).toHaveBeenLastCalledWith('/projects?platform=YOUTUBE&sort=NEWEST')
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: '분석 기록 정렬 옵션' })).toBeNull())
+
+    fireEvent.click(sortTrigger)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: '분석 기록 정렬 옵션' })).toBeNull())
+    fireEvent.click(sortTrigger)
+    fireEvent.pointerDown(document.body)
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: '분석 기록 정렬 옵션' })).toBeNull())
 
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('option', { name: '제품 소개' }))
@@ -287,7 +297,7 @@ describe('ProjectHistoryList', () => {
     expect(expiredStatus.firstElementChild?.className).toContain('bg-slate-400')
     for (const statusElement of [progressStatus, completedStatus, failedStatus, expiredStatus]) {
       expect(statusElement.className).not.toMatch(/(?:bg-|rounded|opacity-)/)
-      expect(statusElement.className).toContain('font-10-md')
+      expect(statusElement.className).toContain('font-12-md')
     }
     expect(screen.queryByText('접수 대기')).toBeNull()
     expect(screen.queryByText('메타데이터 확인 중')).toBeNull()
@@ -427,17 +437,17 @@ describe('ProjectHistoryList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
     expect(screen.getByRole('toolbar', { name: '선택한 분석 기록 작업' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '전체 선택' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '전체 선택' })).toBeNull()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
     expect(screen.getByRole('button', { name: '공통 분석' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '삭제' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
     expect(screen.getByText('완료된 분석만 선택할 수 있어요')).toBeTruthy()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 2 선택' }))
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
@@ -458,13 +468,14 @@ describe('ProjectHistoryList', () => {
     expect(router.push).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
-    fireEvent.click(cardLink)
+    expect(screen.queryByText('전체 선택')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
 
     expect(router.push).not.toHaveBeenCalled()
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
-  it('selects only completed cards from the selection-mode select-all control', () => {
+  it('keeps the whole-card selection surface and checkbox state limited to completed cards', () => {
     historyData = {
       items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2), createReferenceItem('FAILED', 3)],
       page: 0,
@@ -476,14 +487,16 @@ describe('ProjectHistoryList', () => {
     }
 
     render(createElement(ProjectHistoryList))
-    expect(screen.queryByText('전체 선택')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
-    fireEvent.click(screen.getByRole('button', { name: '전체 선택' }))
+    expect(screen.queryByRole('button', { name: '전체 선택' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 2 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 2 선택 해제' }))
 
     expect((screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }) as HTMLInputElement).checked).toBe(false)
-    expect((screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }) as HTMLInputElement).checked).toBe(false)
     expect((screen.getByRole('checkbox', { name: '레퍼런스 3 선택' }) as HTMLInputElement).checked).toBe(false)
-    expect(screen.getByText('1개 선택 중')).toBeTruthy()
+    expect(screen.getByText('0개 선택 중')).toBeTruthy()
   })
 
   it('deletes selected cards with the exact success notice and supports five-second undo', async () => {
@@ -500,8 +513,9 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }))
 
     await waitFor(() => expect(updateHistoryItems).toHaveBeenCalledWith({
       items: [{ itemType: 'REFERENCE', itemId: referenceId(1) }],
@@ -535,7 +549,32 @@ describe('ProjectHistoryList', () => {
     expect(document.querySelector('.lucide-ellipsis-vertical')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('menuitem', { name: '삭제' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }))
     await waitFor(() => expect(updateHistoryItem).toHaveBeenCalledWith('REFERENCE', referenceId(1), { visibility: 'HIDDEN' }))
     expect(screen.getByText('프로젝트를 삭제했어요')).toBeTruthy()
+  })
+
+  it('opens the product rename modal and sends one trimmed title', async () => {
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1)],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    updateHistoryItem.mockResolvedValue(undefined)
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 메뉴' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '이름 변경' }))
+    const input = screen.getByLabelText('프로젝트 이름')
+    fireEvent.change(input, { target: { value: '  새 레퍼런스 제목  ' } })
+    fireEvent.submit(input.closest('form')!)
+
+    await waitFor(() => expect(updateHistoryItem).toHaveBeenCalledWith('REFERENCE', referenceId(1), { title: '새 레퍼런스 제목' }))
+    expect(updateHistoryItem).toHaveBeenCalledTimes(1)
   })
 })

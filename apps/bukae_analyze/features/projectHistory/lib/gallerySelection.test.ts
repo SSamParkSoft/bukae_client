@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCommonSelectionEligible, selectAllGalleryItems, toggleGallerySelection } from './gallerySelection'
+import { isCommonSelectionEligible, toggleGallerySelection } from './gallerySelection'
 import type { HistoryItem } from '@/lib/types/domain/history'
 
 const item = (id: string, status: HistoryItem['status'] = 'COMPLETED'): HistoryItem => ({
@@ -26,7 +26,7 @@ const item = (id: string, status: HistoryItem['status'] = 'COMPLETED'): HistoryI
 })
 
 describe('gallerySelection', () => {
-  it('toggles without duplicate ids and selects only completed cards in order', () => {
+  it('toggles without duplicate ids', () => {
     const items = [
       item('11111111-1111-4111-8111-111111111111'),
       item('22222222-2222-4222-8222-222222222222', 'ANALYZING'),
@@ -35,7 +35,6 @@ describe('gallerySelection', () => {
     ]
     expect(toggleGallerySelection([], items[0].itemId)).toEqual([items[0].itemId])
     expect(toggleGallerySelection([items[0].itemId], items[0].itemId)).toEqual([])
-    expect(selectAllGalleryItems(items)).toEqual([items[0].itemId, items[2].itemId])
   })
 
   it('keeps Beta exactly two and Pro two through five as client admission hints', () => {

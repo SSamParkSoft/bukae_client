@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
@@ -14,7 +14,8 @@ import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/histo
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
-import { isCommonSelectionEligible, selectionCountLabel, selectAllGalleryItems, toggleGallerySelection } from '../lib/gallerySelection'
+import { isCommonSelectionEligible, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
+import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
 
 const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
@@ -100,16 +101,15 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
   return { label: '진행 중', textClassName: 'text-amber-100', dotClassName: 'bg-amber-300' }
 }
 
-function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item: HistoryItem; selected: boolean; selectionMode: boolean; onToggle: () => void; onDeleted: (item: HistoryItem) => void }) {
+function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; onToggle: () => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const platform = itemPlatform(item)
   const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
   const duration = item.itemType === 'PROJECT' ? formatDuration(item.durationSeconds) : null
   const status = statusPresentation(item)
 
-  return (
-    <article className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-colors hover:border-highlight/50 focus-within:border-highlight/70">
-      <Link href={item.href} onClick={(event) => { if (!selectionMode) return; event.preventDefault(); onToggle() }} className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+  const cardContent = (
+    <>
         {item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
           <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
             {item.common.thumbnailMosaic.map((slot) => (
@@ -143,16 +143,29 @@ function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item
           {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-11-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
         </div>
-        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-10-md ${status.textClassName}`}>
+        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-12-md ${status.textClassName}`}>
           <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
           {status.label}
         </span>
         <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100 group-focus-within:flex group-focus-within:opacity-100">
-          <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-2 font-12-md text-white">열어보기 <ArrowRight className="size-3.5" aria-hidden /></span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-2 font-12-md text-white">{selectionMode ? (selected ? '선택 해제' : '선택') : '열어보기'} {!selectionMode ? <ArrowRight className="size-3.5" aria-hidden /> : null}</span>
         </span>
-      </Link>
+    </>
+  )
+
+  return (
+    <article className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-colors hover:border-highlight/50 focus-within:border-highlight/70">
       {selectionMode ? (
-        <label className="absolute left-3 top-3 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/60 px-2 py-1.5 font-11-md text-white backdrop-blur-sm">
+        <button type="button" aria-label={`${title} ${selected ? '선택 해제' : '선택'}`} onClick={onToggle} className="relative block min-h-[250px] w-full aspect-[9/16] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30 text-left">
+          {cardContent}
+        </button>
+      ) : (
+        <Link href={item.href} className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+          {cardContent}
+        </Link>
+      )}
+      {selectionMode ? (
+        <label className="absolute left-3 top-3 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/60 px-2 py-1.5 font-11-md text-white backdrop-blur-sm" onClick={(event) => event.stopPropagation()}>
           <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`${title} 선택`} className="sr-only" />
           <span aria-hidden className={`inline-flex size-4 items-center justify-center rounded border ${selected ? 'border-highlight bg-highlight text-black' : 'border-white/60 bg-black/20'}`}>
             {selected ? <Check className="size-3" strokeWidth={3} /> : null}
@@ -160,54 +173,30 @@ function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item
           <span className="sr-only">{selected ? '선택됨' : '선택 안 됨'}</span>
         </label>
       ) : null}
-      <CardMenu item={item} onDeleted={onDeleted} />
+      <CardMenu item={item} onRenameRequested={onRenameRequested} onDeleteRequested={onDeleteRequested} />
     </article>
   )
 }
 
-function CardMenu({ item, onDeleted }: { item: HistoryItem; onDeleted: (item: HistoryItem) => void }) {
-  const queryClient = useQueryClient()
-  const user = useAuthStore((state) => state.user)
+function CardMenu({ item, onRenameRequested, onDeleteRequested }: { item: HistoryItem; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-
-  const rename = async () => {
-    const nextTitle = window.prompt('새 제목을 입력하세요', itemTitle(item))?.trim()
-    if (!nextTitle || pending) return
-    setPending(true)
-    try {
-      await updateHistoryItem(item.itemType, item.itemId, { title: nextTitle })
-      await queryClient.invalidateQueries({ queryKey: ['project-history', user?.id ?? null] })
-      setOpen(false)
-    } finally {
-      setPending(false)
-    }
-  }
-
-  const hide = async () => {
-    if (pending) return
-    setPending(true)
-    try {
-      await updateHistoryItem(item.itemType, item.itemId, { visibility: 'HIDDEN' })
-      await queryClient.invalidateQueries({ queryKey: ['project-history', user?.id ?? null] })
-      setOpen(false)
-      onDeleted(item)
-    } finally {
-      setPending(false)
-    }
-  }
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const shouldReduceMotion = useReducedMotion() === true
+  const transition = { duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' as const }
 
   return (
     <div className="absolute right-3 top-3 z-10">
-      <button type="button" aria-label={`${itemTitle(item)} 메뉴`} aria-expanded={open} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }} className="inline-flex size-8 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur-sm hover:bg-black/80">
+      <motion.button ref={triggerRef} type="button" aria-label={`${itemTitle(item)} 메뉴`} aria-expanded={open} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }} whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }} whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }} transition={transition} className="inline-flex size-8 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur-sm hover:bg-black/80">
         <EllipsisVertical className="size-4" aria-hidden />
-      </button>
-      {open ? (
-        <div role="menu" className="absolute right-0 top-10 min-w-28 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
-          <button type="button" role="menuitem" disabled={pending} onClick={() => void rename()} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10 disabled:opacity-50">이름 변경</button>
-          <button type="button" role="menuitem" disabled={pending} onClick={() => void hide()} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-red-100 hover:bg-red-400/10 disabled:opacity-50">삭제</button>
-        </div>
-      ) : null}
+      </motion.button>
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div key="project-history-card-menu" role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={transition} className="absolute right-0 top-10 min-w-28 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); onRenameRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">이름 변경</button>
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); onDeleteRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-red-100 hover:bg-red-400/10">삭제</button>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   )
 }
@@ -229,8 +218,12 @@ export function ProjectHistoryList() {
   const [isUndoing, setIsUndoing] = useState(false)
   const [isSelectionMode, setIsSelectionMode] = useState(false)
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null)
+  const [action, setAction] = useState<ProjectHistoryAction | null>(null)
+  const [isSortOpen, setIsSortOpen] = useState(false)
   const showExpiredNotice = searchParams.get('notice') === 'project-expired'
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null)
+  const sortMenuRef = useRef<HTMLDivElement | null>(null)
+  const batchDeleteTriggerRef = useRef<HTMLButtonElement>(null)
   const { categories, isLoading: isCategoriesLoading, error: categoriesError } = useReferenceCategories()
   const shouldReduceMotion = useReducedMotion() === true
   const historyQuery = useInfiniteQuery({
@@ -282,6 +275,22 @@ export function ProjectHistoryList() {
     return () => window.clearTimeout(timer)
   }, [selectionNotice])
 
+  useEffect(() => {
+    if (!isSortOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!sortMenuRef.current?.contains(event.target as Node)) setIsSortOpen(false)
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSortOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isSortOpen])
+
   const updateFilterUrl = (next: { platform?: ProjectPlatform | null; sort?: ProjectHistorySort; categoryId?: string | null }) => {
     const params = new URLSearchParams(searchParams.toString())
     if (next.platform !== undefined) {
@@ -297,9 +306,6 @@ export function ProjectHistoryList() {
     router.push(`/projects?${params.toString()}`)
   }
 
-  const selectAllItems = selectAllGalleryItems(items)
-  const selectAll = () => setSelectedIds(selectedIds.length === selectAllItems.length ? [] : selectAllItems)
-
   const toggleItemSelection = (item: HistoryItem) => {
     if (item.status !== 'COMPLETED') {
       setSelectionNotice('완료된 분석만 선택할 수 있어요')
@@ -308,20 +314,42 @@ export function ProjectHistoryList() {
     setSelectedIds((current) => toggleGallerySelection(current, item.itemId))
   }
 
-  const handleDeleted = (item: HistoryItem) => {
-    setUndoItems([item])
+  const openRename = (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => {
+    setAction({ type: 'rename', item, returnFocusRef })
   }
 
-  const hideSelected = async () => {
-    if (!selectedItems.length) return
-    await updateHistoryItems({
-      items: selectedItems.map((item) => ({ itemType: item.itemType, itemId: item.itemId })),
-      visibility: 'HIDDEN',
-    })
-    setUndoItems(selectedItems)
-    setSelectedIds([])
-    setIsSelectionMode(false)
+  const openDelete = (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => {
+    setAction({ type: 'delete', items: [item], returnFocusRef })
+  }
+
+  const renameHistoryItem = async (item: HistoryItem, nextTitle: string) => {
+    await updateHistoryItem(item.itemType, item.itemId, { title: nextTitle })
     await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })
+  }
+
+  const deleteHistoryItems = async (itemsToDelete: HistoryItem[]) => {
+    const isSelectionDelete = isSelectionMode && itemsToDelete.every((item) => selectedIds.includes(item.itemId))
+    if (isSelectionDelete) {
+      await updateHistoryItems({
+        items: itemsToDelete.map((item) => ({ itemType: item.itemType, itemId: item.itemId })),
+        visibility: 'HIDDEN',
+      })
+    } else {
+      const item = itemsToDelete[0]
+      if (!item) return
+      await updateHistoryItem(item.itemType, item.itemId, { visibility: 'HIDDEN' })
+    }
+    setUndoItems(itemsToDelete)
+    if (isSelectionDelete) {
+      setSelectedIds([])
+      setIsSelectionMode(false)
+    }
+    await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })
+  }
+
+  const openBatchDelete = () => {
+    if (!selectedItems.length) return
+    setAction({ type: 'delete', items: selectedItems, returnFocusRef: batchDeleteTriggerRef })
   }
 
   const undoHide = async () => {
@@ -402,10 +430,18 @@ export function ProjectHistoryList() {
       </div>
       <div className="ml-auto flex items-center gap-4">
         {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-12-md text-white hover:border-highlight/50">선택</button> : null}
-        <select aria-label="분석 기록 정렬" value={sort} onChange={(event) => updateFilterUrl({ sort: event.target.value as ProjectHistorySort })} className="h-9 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-13-md text-white outline-none focus:border-highlight/60">
-          <option value="NEWEST">최신순</option>
-          <option value="OLDEST">오래된순</option>
-        </select>
+        <div ref={sortMenuRef} className="relative">
+          <button type="button" aria-label="분석 기록 정렬" aria-haspopup="listbox" aria-expanded={isSortOpen} onClick={() => setIsSortOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-12-md text-white outline-none focus:border-highlight/60">
+            <span>{sort === 'OLDEST' ? '오래된순' : '최신순'}</span><ChevronDown className="size-3.5" aria-hidden />
+          </button>
+          <AnimatePresence initial={false}>
+            {isSortOpen ? (
+              <motion.div key="history-sort-menu" role="listbox" aria-label="분석 기록 정렬 옵션" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }} className="absolute right-0 top-11 z-30 min-w-32 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
+                {([{ value: 'NEWEST', label: '최신순' }, { value: 'OLDEST', label: '오래된순' }] as const).map((option) => <button key={option.value} type="button" role="option" aria-selected={sort === option.value} onClick={() => { updateFilterUrl({ sort: option.value }); setIsSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">{option.label}</button>)}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   )
@@ -422,8 +458,7 @@ export function ProjectHistoryList() {
     <div className="space-y-5">
       {showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}
       {filterControls}
-      {isSelectionMode ? <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"><button type="button" onClick={selectAll} className="inline-flex items-center gap-2 font-13-md text-white"><span className={`inline-flex size-5 items-center justify-center rounded border ${selectedIds.length === selectAllItems.length && selectAllItems.length ? 'border-highlight bg-highlight text-black' : 'border-white/40'}`}>{selectedIds.length === selectAllItems.length && selectAllItems.length ? <Check className="size-3.5" strokeWidth={3} /> : null}</span>전체 선택</button></div> : null}
-      {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onDeleted={handleDeleted} />)}</div>}
+      {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onRenameRequested={openRename} onDeleteRequested={openDelete} />)}</div>}
       {hasNextPage ? (
         <div ref={loadMoreSentinelRef} className="min-h-8">
           {isFetchingNextPage ? (
@@ -439,9 +474,10 @@ export function ProjectHistoryList() {
       <AnimatePresence>
         {isSelectionMode ? <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: shouldReduceMotion ? 0 : 0.2 }} className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#202020]/95 p-3 text-white shadow-2xl backdrop-blur-xl" role="toolbar" aria-label="선택한 분석 기록 작업">
           <span className="font-13-md text-white/75">{selectionCountLabel(selectedIds.length)}</span>
-          <div className="flex items-center gap-2"><button type="button" disabled={!isCommonEligible} onClick={() => void createCommon()} className="rounded-lg border border-highlight/40 px-3 py-2 font-12-md text-highlight disabled:cursor-not-allowed disabled:opacity-35">공통 분석</button><button type="button" disabled={!selectedItems.length} onClick={() => void hideSelected()} className="rounded-lg border border-red-300/30 px-3 py-2 font-12-md text-red-100 disabled:cursor-not-allowed disabled:opacity-35">삭제</button><button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(false) }} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-12-md text-white/70"><X className="size-3.5" aria-hidden />취소</button></div>
+          <div className="flex items-center gap-2"><button type="button" disabled={!isCommonEligible} onClick={() => void createCommon()} className="rounded-lg border border-highlight/40 px-3 py-2 font-12-md text-highlight disabled:cursor-not-allowed disabled:opacity-35">공통 분석</button><button ref={batchDeleteTriggerRef} type="button" disabled={!selectedItems.length} onClick={openBatchDelete} className="rounded-lg border border-red-300/30 px-3 py-2 font-12-md text-red-100 disabled:cursor-not-allowed disabled:opacity-35">삭제</button><button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(false) }} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-12-md text-white/70"><X className="size-3.5" aria-hidden />취소</button></div>
         </motion.div> : null}
       </AnimatePresence>
+      <ProjectHistoryActionModal key={action ? action.type === 'rename' ? `rename:${action.item.itemType}:${action.item.itemId}` : `delete:${action.items.map(({ itemType, itemId }) => `${itemType}:${itemId}`).join('|')}` : 'closed'} action={action} onClose={() => setAction(null)} onRename={renameHistoryItem} onDelete={deleteHistoryItems} />
     </div>
   )
 }
