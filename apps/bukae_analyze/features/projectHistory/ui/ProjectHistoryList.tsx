@@ -12,7 +12,6 @@ import { getHistory, createCommonHistory, updateHistoryItem, updateHistoryItems 
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
-import type { ReferenceAnalysisStatus } from '@/lib/types/api/referenceIntelligence'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { isCommonSelectionEligible, selectionCountLabel, selectAllGalleryItems, toggleGallerySelection } from '../lib/gallerySelection'
@@ -20,16 +19,6 @@ import { isCommonSelectionEligible, selectionCountLabel, selectAllGalleryItems, 
 const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
 const QUERY_GC_TIME = 10 * 60 * 1000
-
-const REFERENCE_STATUS_LABELS: Record<ReferenceAnalysisStatus, string> = {
-  QUEUED: '접수 대기',
-  METADATA_PENDING: '메타데이터 확인 중',
-  ANALYZING: '분석 중',
-  PERSISTING: '결과 저장 중',
-  COMPLETED: '완료',
-  FAILED: '실패',
-  EXPIRED: '만료',
-}
 
 const PLATFORM_FILTERS: Array<{ value: ProjectPlatform | null; label: string; Icon: typeof ListFilter | typeof InstagramIcon | typeof TikTokIcon | typeof YouTubeShortsIcon }> = [
   { value: null, label: '전체', Icon: ListFilter },
@@ -96,11 +85,6 @@ function itemThumbnail(item: HistoryItem): string | null {
   return item.common.thumbnailMosaic[0]?.thumbnailUrl ?? null
 }
 
-function statusLabel(item: HistoryItem): string {
-  if (item.itemType === 'PROJECT') return '완료'
-  return REFERENCE_STATUS_LABELS[item.status]
-}
-
 function referenceFailureLabel(item: HistoryReferenceItem): string | null {
   if (!item.reference.failure) return null
   if (item.reference.failure === 'EXPIRED') return '분석 보관 기간이 만료되었습니다.'
@@ -125,7 +109,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item
 
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-colors hover:border-highlight/50 focus-within:border-highlight/70">
-      <Link href={item.href} className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+      <Link href={item.href} onClick={(event) => { if (!selectionMode) return; event.preventDefault(); onToggle() }} className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
         {item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
           <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
             {item.common.thumbnailMosaic.map((slot) => (
@@ -158,9 +142,8 @@ function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item
           {item.itemType === 'REFERENCE' && item.reference.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.reference.memo}</p> : null}
           {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-11-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
-          {item.itemType !== 'PROJECT' ? <span className="font-11-rg text-white/60">{statusLabel(item)}</span> : null}
         </div>
-        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-11-md ${status.textClassName}`}>
+        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-10-md ${status.textClassName}`}>
           <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
           {status.label}
         </span>

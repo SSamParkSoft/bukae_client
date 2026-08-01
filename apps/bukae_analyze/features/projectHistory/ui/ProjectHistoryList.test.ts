@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createElement, type ReactNode } from 'react'
+import { createElement, type MouseEventHandler, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
@@ -77,7 +77,7 @@ function createReferenceItem(status: typeof referenceStatuses[number], index: nu
 }
 
 vi.mock('next/link', () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => createElement('a', { href }, children),
+  default: ({ children, href, onClick, className }: { children: ReactNode; href: string; onClick?: MouseEventHandler<HTMLAnchorElement>; className?: string }) => createElement('a', { href, onClick, className }, children),
 }))
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
@@ -287,11 +287,12 @@ describe('ProjectHistoryList', () => {
     expect(expiredStatus.firstElementChild?.className).toContain('bg-slate-400')
     for (const statusElement of [progressStatus, completedStatus, failedStatus, expiredStatus]) {
       expect(statusElement.className).not.toMatch(/(?:bg-|rounded|opacity-)/)
+      expect(statusElement.className).toContain('font-10-md')
     }
-    expect(screen.getByText('접수 대기')).toBeTruthy()
-    expect(screen.getByText('메타데이터 확인 중')).toBeTruthy()
-    expect(screen.getByText('분석 중')).toBeTruthy()
-    expect(screen.getByText('결과 저장 중')).toBeTruthy()
+    expect(screen.queryByText('접수 대기')).toBeNull()
+    expect(screen.queryByText('메타데이터 확인 중')).toBeNull()
+    expect(screen.queryByText('분석 중')).toBeNull()
+    expect(screen.queryByText('결과 저장 중')).toBeNull()
     expect(screen.getByText('레퍼런스 1').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(1)}`)
     expect(screen.getByText('레퍼런스 6').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(6)}`)
     expect(screen.getByText('분석 보관 기간이 만료되었습니다.')).toBeTruthy()
@@ -437,6 +438,29 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    expect(screen.getByText('1개 선택 중')).toBeTruthy()
+  })
+
+  it('keeps normal card href navigation and turns selection-mode card clicks into selection toggles', () => {
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1)],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+    const cardLink = screen.getByText('레퍼런스 1').closest('a') as HTMLAnchorElement
+    expect(cardLink.href).toContain(`/reference?referenceAnalysisId=${referenceId(1)}`)
+    expect(router.push).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
+    fireEvent.click(cardLink)
+
+    expect(router.push).not.toHaveBeenCalled()
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
