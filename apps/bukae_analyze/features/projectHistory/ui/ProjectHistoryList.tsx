@@ -31,13 +31,6 @@ const REFERENCE_STATUS_LABELS: Record<ReferenceAnalysisStatus, string> = {
   EXPIRED: '만료',
 }
 
-const IN_PROGRESS_STATUSES = new Set<ReferenceAnalysisStatus>([
-  'QUEUED',
-  'METADATA_PENDING',
-  'ANALYZING',
-  'PERSISTING',
-])
-
 const PLATFORM_FILTERS: Array<{ value: ProjectPlatform | null; label: string; Icon: typeof ListFilter | typeof InstagramIcon | typeof TikTokIcon | typeof YouTubeShortsIcon }> = [
   { value: null, label: '전체', Icon: ListFilter },
   { value: 'YOUTUBE', label: 'YouTube Shorts', Icon: YouTubeShortsIcon },
@@ -116,8 +109,11 @@ function referenceFailureLabel(item: HistoryReferenceItem): string | null {
   return '레퍼런스 분석을 완료하지 못했습니다.'
 }
 
-function itemIsInProgress(item: HistoryItem): boolean {
-  return item.itemType !== 'PROJECT' && IN_PROGRESS_STATUSES.has(item.status)
+function statusPresentation(item: HistoryItem): { label: string; textClassName: string; dotClassName: string } {
+  if (item.status === 'COMPLETED') return { label: '완료', textClassName: 'text-emerald-100', dotClassName: 'bg-emerald-400' }
+  if (item.status === 'FAILED') return { label: '실패', textClassName: 'text-red-100', dotClassName: 'bg-red-400' }
+  if (item.status === 'EXPIRED') return { label: '만료', textClassName: 'text-slate-100', dotClassName: 'bg-slate-400' }
+  return { label: '진행 중', textClassName: 'text-amber-100', dotClassName: 'bg-amber-300' }
 }
 
 function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item: HistoryItem; selected: boolean; selectionMode: boolean; onToggle: () => void; onDeleted: (item: HistoryItem) => void }) {
@@ -125,8 +121,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item
   const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
   const duration = item.itemType === 'PROJECT' ? formatDuration(item.durationSeconds) : null
-  const inProgress = itemIsInProgress(item)
-  const failed = item.status === 'FAILED' || item.status === 'EXPIRED'
+  const status = statusPresentation(item)
 
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-colors hover:border-highlight/50 focus-within:border-highlight/70">
@@ -165,8 +160,9 @@ function ItemCard({ item, selected, selectionMode, onToggle, onDeleted }: { item
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
           {item.itemType !== 'PROJECT' ? <span className="font-11-rg text-white/60">{statusLabel(item)}</span> : null}
         </div>
-        <span className={`absolute left-3 top-3 rounded-full px-2 py-1 font-11-md ${inProgress ? 'bg-blue-400/20 text-blue-100' : failed ? 'bg-red-400/20 text-red-100' : 'bg-emerald-400/20 text-emerald-100'}`}>
-          {inProgress ? '진행 중' : statusLabel(item)}
+        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-11-md ${status.textClassName}`}>
+          <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
+          {status.label}
         </span>
         <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100 group-focus-within:flex group-focus-within:opacity-100">
           <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-2 font-12-md text-white">열어보기 <ArrowRight className="size-3.5" aria-hidden /></span>
@@ -421,15 +417,12 @@ export function ProjectHistoryList() {
           ) : null}
         </div>
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-4">
         {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-12-md text-white hover:border-highlight/50">선택</button> : null}
-        <label className="inline-flex items-center gap-2 font-13-md text-white/60">
-          <span>정렬</span>
-          <select aria-label="분석 기록 정렬" value={sort} onChange={(event) => updateFilterUrl({ sort: event.target.value as ProjectHistorySort })} className="h-9 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-13-md text-white outline-none focus:border-highlight/60">
-            <option value="NEWEST">최신순</option>
-            <option value="OLDEST">오래된순</option>
-          </select>
-        </label>
+        <select aria-label="분석 기록 정렬" value={sort} onChange={(event) => updateFilterUrl({ sort: event.target.value as ProjectHistorySort })} className="h-9 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-13-md text-white outline-none focus:border-highlight/60">
+          <option value="NEWEST">최신순</option>
+          <option value="OLDEST">오래된순</option>
+        </select>
       </div>
     </div>
   )
@@ -446,11 +439,7 @@ export function ProjectHistoryList() {
     <div className="space-y-5">
       {showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}
       {filterControls}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-        <div className="flex items-center gap-3">
-          {isSelectionMode ? <button type="button" onClick={selectAll} className="inline-flex items-center gap-2 font-13-md text-white"><span className={`inline-flex size-5 items-center justify-center rounded border ${selectedIds.length === selectAllItems.length && selectAllItems.length ? 'border-highlight bg-highlight text-black' : 'border-white/40'}`}>{selectedIds.length === selectAllItems.length && selectAllItems.length ? <Check className="size-3.5" strokeWidth={3} /> : null}</span>전체 선택</button> : null}
-        </div>
-      </div>
+      {isSelectionMode ? <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"><button type="button" onClick={selectAll} className="inline-flex items-center gap-2 font-13-md text-white"><span className={`inline-flex size-5 items-center justify-center rounded border ${selectedIds.length === selectAllItems.length && selectAllItems.length ? 'border-highlight bg-highlight text-black' : 'border-white/40'}`}>{selectedIds.length === selectAllItems.length && selectAllItems.length ? <Check className="size-3.5" strokeWidth={3} /> : null}</span>전체 선택</button></div> : null}
       {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onDeleted={handleDeleted} />)}</div>}
       {hasNextPage ? (
         <div ref={loadMoreSentinelRef} className="min-h-8">

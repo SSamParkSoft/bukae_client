@@ -184,6 +184,9 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '플랫폼' })).toBeTruthy()
+    expect(screen.queryByText('전체 선택')).toBeNull()
+    expect(screen.queryByText('정렬')).toBeNull()
+    expect(screen.getByRole('combobox', { name: '분석 기록 정렬' }).parentElement?.className).toContain('gap-4')
     expect((screen.getByRole('combobox', { name: '분석 기록 정렬' }) as HTMLSelectElement).value).toBe('OLDEST')
     const expiration = screen.getByText('2026.08.02 만료 · D-7')
     expect(expiration.className).toContain('text-red-300')
@@ -270,14 +273,25 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    expect(screen.getAllByText('진행 중')).toHaveLength(4)
+    expect(screen.getAllByRole('status', { name: '상태: 진행 중' })).toHaveLength(4)
+    expect(screen.getAllByRole('status', { name: '상태: 완료' })).toHaveLength(1)
+    expect(screen.getAllByRole('status', { name: '상태: 실패' })).toHaveLength(1)
+    expect(screen.getAllByRole('status', { name: '상태: 만료' })).toHaveLength(1)
+    const progressStatus = screen.getAllByRole('status', { name: '상태: 진행 중' })[0]
+    const completedStatus = screen.getAllByRole('status', { name: '상태: 완료' })[0]
+    const failedStatus = screen.getAllByRole('status', { name: '상태: 실패' })[0]
+    const expiredStatus = screen.getAllByRole('status', { name: '상태: 만료' })[0]
+    expect(progressStatus.firstElementChild?.className).toContain('bg-amber-300')
+    expect(completedStatus.firstElementChild?.className).toContain('bg-emerald-400')
+    expect(failedStatus.firstElementChild?.className).toContain('bg-red-400')
+    expect(expiredStatus.firstElementChild?.className).toContain('bg-slate-400')
+    for (const statusElement of [progressStatus, completedStatus, failedStatus, expiredStatus]) {
+      expect(statusElement.className).not.toMatch(/(?:bg-|rounded|opacity-)/)
+    }
     expect(screen.getByText('접수 대기')).toBeTruthy()
     expect(screen.getByText('메타데이터 확인 중')).toBeTruthy()
     expect(screen.getByText('분석 중')).toBeTruthy()
     expect(screen.getByText('결과 저장 중')).toBeTruthy()
-    expect(screen.getAllByText('완료')).toHaveLength(2)
-    expect(screen.getAllByText('실패')).toHaveLength(2)
-    expect(screen.getAllByText('만료')).toHaveLength(2)
     expect(screen.getByText('레퍼런스 1').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(1)}`)
     expect(screen.getByText('레퍼런스 6').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(6)}`)
     expect(screen.getByText('분석 보관 기간이 만료되었습니다.')).toBeTruthy()
@@ -412,6 +426,7 @@ describe('ProjectHistoryList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
     expect(screen.getByRole('toolbar', { name: '선택한 분석 기록 작업' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '전체 선택' })).toBeTruthy()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
     expect(screen.getByRole('button', { name: '공통 분석' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '삭제' })).toBeTruthy()
@@ -422,6 +437,28 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    expect(screen.getByText('1개 선택 중')).toBeTruthy()
+  })
+
+  it('selects only completed cards from the selection-mode select-all control', () => {
+    historyData = {
+      items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2), createReferenceItem('FAILED', 3)],
+      page: 0,
+      size: 20,
+      totalElements: 3,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+    expect(screen.queryByText('전체 선택')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
+    fireEvent.click(screen.getByRole('button', { name: '전체 선택' }))
+
+    expect((screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: '레퍼런스 3 선택' }) as HTMLInputElement).checked).toBe(false)
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
