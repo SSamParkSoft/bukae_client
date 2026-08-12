@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest'
+import { formatTimecode, getEmbedCapability, getOfficialEmbedUrl } from './embed'
+
+describe('official reference embeds', () => {
+  it('creates official platform embeds only', () => {
+    expect(getOfficialEmbedUrl('YOUTUBE', 'abc')).toBe('https://www.youtube.com/embed/abc')
+    expect(getOfficialEmbedUrl('INSTAGRAM', 'reel-1')).toContain('instagram.com/reel/reel-1/embed')
+    expect(getOfficialEmbedUrl('TIKTOK', 'video-1')).toContain('tiktok.com/player/v1/video-1')
+    expect(getOfficialEmbedUrl('YOUTUBE', '')).toBeNull()
+  })
+
+  it('maps unavailable embeds explicitly and formats timecodes', () => {
+    expect(getEmbedCapability('YOUTUBE', '')).toBe('UNAVAILABLE')
+    expect(formatTimecode(65)).toBe('1:05')
+  })
+})

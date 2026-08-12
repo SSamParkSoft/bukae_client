@@ -18,6 +18,7 @@ import {
   VideoStructureDetailSections,
   VideoStructureTab,
 } from './VideoStructureTab'
+import { BenchmarkResultActionPanel } from './BenchmarkResultActionPanel'
 
 export function AnalysisPageContent() {
   const {
@@ -34,6 +35,7 @@ export function AnalysisPageContent() {
     errorMessage,
     appError,
     projectId,
+    benchmarkAnalysisId,
   } = useAnalysisPageContext()
 
   const transcripts = useSceneTranscripts(projectId, activeTab === 'transcript' && isReady)
@@ -84,6 +86,12 @@ export function AnalysisPageContent() {
             )}
           </div>
         </div>
+        {benchmarkAnalysisId ? (
+          <BenchmarkResultActionPanel
+            projectId={projectId}
+            benchmarkAnalysisId={benchmarkAnalysisId}
+          />
+        ) : null}
       </div>
 
       {activeTab === 'thumbnail' && (

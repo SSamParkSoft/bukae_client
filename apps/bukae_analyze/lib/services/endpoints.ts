@@ -10,7 +10,13 @@
 const BASE = "/api/v1"
 
 export const API_ENDPOINTS = {
+  history: `${BASE}/history`,
+  historyItem: (itemType: string, itemId: string) => `${BASE}/history/items/${itemType}/${itemId}`,
+  historyItems: `${BASE}/history/items`,
+  historyCommon: `${BASE}/history/common`,
+  historyCommonItem: (commonAnalysisId: string) => `${BASE}/history/common/${commonAnalysisId}`,
   auth: {
+    login:  `${BASE}/auth/login`,
     refresh: `${BASE}/auth/refresh`,
     logout:  `${BASE}/auth/logout`,
   },
@@ -67,5 +73,18 @@ export const API_ENDPOINTS = {
       `${BASE}/projects/${projectId}/planning/reference-template/preparations/${preparationId}`,
     timeline:          (projectId: string) => `${BASE}/projects/${projectId}/timeline`,
     sceneTranscripts:  (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis/scene-transcripts`,
+  },
+  referenceIntelligence: {
+    analyses: `${BASE}/reference-analyses`,
+    analysis: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}`,
+    result: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/result`,
+    history: `${BASE}/reference-analyses`,
+    common: `${BASE}/reference-analyses/common`,
+    commonAnalysis: (commonAnalysisId: string) => `${BASE}/reference-analyses/common/${commonAnalysisId}`,
+    prompts: `${BASE}/reference-analyses/prompts`,
+    prompt: (promptId: string) => `${BASE}/reference-analyses/prompts/${promptId}`,
+    categories: `${BASE}/reference-categories`,
+    guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
+    guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,
   },
 } as const

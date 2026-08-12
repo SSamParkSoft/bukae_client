@@ -52,6 +52,7 @@ vi.mock('@/lib/utils/analysisResource', async () => {
 })
 
 const terminalSnapshot: AnalysisResourceSnapshotState = {
+  benchmarkAnalysisId: null,
   projectStatus: 'FAILED',
   platformType: null,
   submissionStatus: 'FAILED',
@@ -80,6 +81,7 @@ const projectPollingState = {
 } satisfies ProjectPollingState
 
 const analysisSnapshot = {
+  benchmarkAnalysisId: null,
   polling: {
     submissionStatus: 'FAILED',
     analysisStatus: 'FAILED',

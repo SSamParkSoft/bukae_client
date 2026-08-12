@@ -30,6 +30,7 @@ function createAnalysisSnapshot(
   overrides: Partial<AnalysisSnapshot['polling']> = {}
 ): AnalysisSnapshot {
   return {
+    benchmarkAnalysisId: null,
     polling: {
       submissionStatus: 'FAILED',
       analysisStatus: 'FAILED',

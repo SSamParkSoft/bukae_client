@@ -316,6 +316,7 @@ export function mapBenchmarkAnalysisSnapshot(
   const hasContent = hasAnalysisContent(dto)
 
   return {
+    benchmarkAnalysisId: dto.benchmarkAnalysisId ?? null,
     polling: mapBenchmarkAnalysisPollingState(dto),
     result: hasContent
       ? mapBenchmarkAnalysisResult(dto)

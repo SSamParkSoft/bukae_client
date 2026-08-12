@@ -8,4 +8,12 @@ export const TokenResponseSchema = z.object({
   tokenType: z.string(),
 })
 
+export const LoginTokenResponseSchema = z.object({
+  accessToken: z.string(),
+  accessExpiresIn: z.number(),
+  tokenType: z.literal('Bearer'),
+}).strict()
+
+export type LoginTokenResponse = z.infer<typeof LoginTokenResponseSchema>
+
 export type ApiTokenResponse = z.infer<typeof TokenResponseSchema>

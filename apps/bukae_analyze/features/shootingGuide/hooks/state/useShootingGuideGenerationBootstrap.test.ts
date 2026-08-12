@@ -111,4 +111,18 @@ describe('useShootingGuideGenerationBootstrap', () => {
     expect(mocks.resolveProjectPlatformType.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.startGenerationFromCommand.mock.invocationCallOrder[0])
   })
+
+  it('does not invoke legacy brief bootstrap for a direct generation URL', async () => {
+    renderHook(() => useShootingGuideGenerationBootstrap({
+      projectId: 'project-a',
+      briefVersionId: 'brief-a',
+      generationRequestId: 'generation-a',
+      initialGeneration: null,
+      isDirectGenerationMode: true,
+    }))
+
+    await waitFor(() => expect(mocks.startGenerationFromCommand).not.toHaveBeenCalled())
+    expect(mocks.resolveProjectPlatformType).not.toHaveBeenCalled()
+    expect(mocks.replace).not.toHaveBeenCalled()
+  })
 })

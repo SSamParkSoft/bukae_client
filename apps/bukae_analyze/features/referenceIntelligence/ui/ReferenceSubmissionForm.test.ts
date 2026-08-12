@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+
+import { createElement } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ReferenceCategory } from '@/lib/types/domain/referenceIntelligence'
+
+const mocks = vi.hoisted(() => ({
+  submit: vi.fn<() => Promise<{ referenceAnalysisId: string } | null>>(async () => ({
+    referenceAnalysisId: '00000000-0000-4000-8000-000000000010',
+  })),
+  createCategory: vi.fn(async (name: string) => ({
+    categoryId: '00000000-0000-4000-8000-000000000003',
+    name,
+    createdAt: '2026-08-01T00:00:00',
+  })),
+  submitError: null as string | null,
+}))
+
+vi.mock('../hooks/useReferenceIntelligence', () => ({
+  useReferenceCategories: () => ({
+    categories: [{
+      categoryId: '00000000-0000-4000-8000-000000000001',
+      name: '제품 소개',
+      createdAt: '2026-08-01T00:00:00',
+    }] satisfies ReferenceCategory[],
+    isLoading: false,
+    error: null,
+    createCategory: mocks.createCategory,
+  }),
+  useReferenceSubmission: () => ({
+    isSubmitting: false,
+    error: mocks.submitError,
+    submit: mocks.submit,
+  }),
+}))
+
+import { ReferenceSubmissionForm } from './ReferenceSubmissionForm'
+
+afterEach(() => {
+  cleanup()
+  mocks.submit.mockClear()
+  mocks.createCategory.mockClear()
+  mocks.submitError = null
+})
+
+describe('ReferenceSubmissionForm', () => {
+  it('submits one canonical UUID-only request and reports the created analysis id', async () => {
+    const onSubmitted = vi.fn()
+    render(createElement(ReferenceSubmissionForm, { onSubmitted }))
+
+    fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: ' https://example.com/video ' } })
+    fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: ' 제품 소개 ' } })
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '제품 소개' }))
+    fireEvent.change(screen.getByRole('textbox', { name: '메모' }), { target: { value: '  메모  ' } })
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
+
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
+      sourceUrl: 'https://example.com/video',
+      title: '제품 소개',
+      categoryIds: ['00000000-0000-4000-8000-000000000001'],
+      memo: '메모',
+    }))
+    expect(onSubmitted).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000010')
+    expect(screen.queryByLabelText('카테고리 ID')).toBeNull()
+    expect(screen.queryByPlaceholderText('여러 개는 쉼표로 구분')).toBeNull()
+  })
+
+  it('blocks submission without a selected category', async () => {
+    render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+    fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
+    fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('카테고리를 1개 이상 선택해주세요')
+    expect(mocks.submit).not.toHaveBeenCalled()
+  })
+
+  it('keeps category creation outside the single analysis form', async () => {
+    const { container } = render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
+    expect(container.querySelector('form form')).toBeNull()
+
+    const input = screen.getByRole('textbox', { name: '카테고리 이름' })
+    fireEvent.change(input, { target: { value: '새 카테고리' } })
+    fireEvent.click(screen.getByRole('button', { name: '생성' }))
+
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledWith('새 카테고리'))
+    expect(mocks.submit).not.toHaveBeenCalled()
+  })
+
+  it('keeps entered values when submission returns an error', async () => {
+    mocks.submit.mockImplementationOnce(async () => {
+      mocks.submitError = '분석 요청에 실패했습니다.'
+      return null
+    })
+    const view = render(createElement(ReferenceSubmissionForm, {
+      initialValues: {
+        sourceUrl: 'https://example.com/video',
+        title: '제품 소개',
+        categoryIds: ['00000000-0000-4000-8000-000000000001'],
+        memo: '메모',
+      },
+      onSubmitted: vi.fn(),
+    }))
+
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce())
+    view.rerender(createElement(ReferenceSubmissionForm, {
+      initialValues: {
+        sourceUrl: 'https://example.com/video',
+        title: '제품 소개',
+        categoryIds: ['00000000-0000-4000-8000-000000000001'],
+        memo: '메모',
+      },
+      onSubmitted: vi.fn(),
+    }))
+
+    expect(screen.getByDisplayValue('https://example.com/video')).toBeTruthy()
+    expect(screen.getByDisplayValue('제품 소개')).toBeTruthy()
+    expect(screen.getByDisplayValue('메모')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('분석 요청에 실패했습니다.')
+  })
+})

@@ -29,6 +29,7 @@ function createValidationError(message: string): Error {
 
 function createEmptyAnalysisSnapshot(): AnalysisSnapshot {
   return {
+    benchmarkAnalysisId: null,
     polling: {
       submissionStatus: 'NOT_SUBMITTED',
       analysisStatus: null,
@@ -71,6 +72,7 @@ function normalizeBenchmarkAnalysisResponse(
   const rawSource = rawTabs?.source
 
   return BenchmarkAnalysisResponseSchema.parse({
+    benchmarkAnalysisId: raw.benchmarkAnalysisId,
     submissionStatus: raw.submissionStatus,
     analysisStatus: raw.analysisStatus,
     projectStatus: raw.projectStatus,

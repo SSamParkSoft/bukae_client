@@ -4,7 +4,6 @@ import { PageTitle } from '@/components/page/PageTitle'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { noIndexMetadata } from '@/lib/seo'
 import { ProjectHistoryList } from '@/features/projectHistory/ui/ProjectHistoryList'
-import { HomeFooter } from '@/app/_components/HomeFooter'
 
 export const metadata: Metadata = {
   ...noIndexMetadata,
@@ -17,14 +16,14 @@ export default function ProjectsPage() {
       <div className="mx-auto w-full max-w-[1296px] min-h-dvh flex-1 space-y-8 px-8 pb-8 pt-10">
         <PageTitle
           title="내 프로젝트"
-          description="완료된 프로젝트 결과를 다시 확인하세요."
+          description="프로젝트 결과와 레퍼런스 분석 기록을 다시 확인하세요."
         />
         <Suspense fallback={(
           <div className="relative min-h-[440px]">
             <AnalysisLoadingOverlay
               visible
               contentClassName="translate-y-[6vh]"
-              label="완료된 프로젝트를 불러오는 중입니다"
+              label="분석 기록을 불러오는 중입니다"
               stageLabel="잠시만 기다려 주세요."
             />
           </div>
@@ -32,7 +31,6 @@ export default function ProjectsPage() {
           <ProjectHistoryList />
         </Suspense>
       </div>
-      <HomeFooter />
     </div>
   )
 }

@@ -1,65 +1,60 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAppError } from '@/lib/errors/appError'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  useBenchmarkUrlSubmission: vi.fn(),
-  dismissSubmissionError: vi.fn(),
-  replace: vi.fn(),
+  push: vi.fn(),
 }))
 
-vi.mock('@/app/_hooks/useBenchmarkUrlSubmission', () => ({
-  useBenchmarkUrlSubmission: mocks.useBenchmarkUrlSubmission,
-}))
-vi.mock('@/app/_components/BenchmarkUrlSubmissionForm', () => ({
-  BenchmarkUrlSubmissionForm: () => createElement('p', null, '홈 URL 입력 화면'),
-}))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mocks.replace }),
+  useRouter: () => ({ push: mocks.push }),
+}))
+
+vi.mock('@/features/referenceIntelligence/ui/ReferenceSubmissionModal', () => ({
+  ReferenceSubmissionModal: ({
+    open,
+    onSubmitted,
+  }: {
+    open: boolean
+    onSubmitted: (referenceAnalysisId: string) => void
+  }) => open
+    ? createElement(
+      'div',
+      { role: 'dialog', 'aria-modal': 'true' },
+      createElement('button', { type: 'button', onClick: () => onSubmitted('00000000-0000-4000-8000-000000000010') }, 'mock success'),
+    )
+    : null,
 }))
 
 import { AnalyzeHomeBenchmarkSubmission } from './AnalyzeHomeBenchmarkSubmission'
 
-function createSubmissionState() {
-  return {
-    benchmarkUrl: '',
-    changeBenchmarkUrl: vi.fn(),
-    submitBenchmarkUrl: vi.fn(),
-    isSubmitting: false,
-    submitError: null,
-    submissionError: createAppError('insufficient_credit', 'benchmark_url_submit'),
-    dismissSubmissionError: mocks.dismissSubmissionError,
-  }
-}
-
-beforeEach(() => {
-  vi.clearAllMocks()
-  mocks.useBenchmarkUrlSubmission.mockReturnValue(createSubmissionState())
+afterEach(() => {
+  cleanup()
+  mocks.push.mockReset()
 })
 
-afterEach(cleanup)
-
 describe('AnalyzeHomeBenchmarkSubmission', () => {
-  it('keeps the home input visible under the credit dialog', () => {
+  it('opens the modal without navigating immediately', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
 
-    expect(screen.getByText('홈 URL 입력 화면')).toBeTruthy()
-    expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '크레딧 구매하기' }).getAttribute('href')).toBe('/pricing')
+    const entrypoint = screen.getByRole('button', {
+      name: '레퍼런스 인텔리전스로 분석 시작하기',
+    })
+    fireEvent.click(entrypoint)
+
+    expect(mocks.push).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(entrypoint.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('renders the home input without a dialog when there is no submission error', () => {
-    mocks.useBenchmarkUrlSubmission.mockReturnValue({
-      ...createSubmissionState(),
-      submissionError: null,
-    })
-
+  it('navigates to the canonical reference status query only after success', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 인텔리전스로 분석 시작하기' }))
+    fireEvent.click(screen.getByRole('button', { name: 'mock success' }))
 
-    expect(screen.getByText('홈 URL 입력 화면')).toBeTruthy()
+    expect(mocks.push).toHaveBeenCalledWith('/reference?referenceAnalysisId=00000000-0000-4000-8000-000000000010')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

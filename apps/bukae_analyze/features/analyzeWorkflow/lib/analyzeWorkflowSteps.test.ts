@@ -3,6 +3,7 @@ import { storeGenerationRequestId } from '@/lib/storage/generationRequestStorage
 import {
   buildAnalyzeWorkflowStepPath,
   getAnalyzeWorkflowStepIndex,
+  isDirectGenerationRoute,
 } from './analyzeWorkflowSteps'
 
 class FakeLocalStorage {
@@ -66,5 +67,29 @@ describe('analyzeWorkflowSteps', () => {
     expect(getAnalyzeWorkflowStepIndex('/planning-setup')).toBe(1)
     expect(getAnalyzeWorkflowStepIndex('/ai-planning?mode=chatbot')).toBe(2)
     expect(getAnalyzeWorkflowStepIndex('/shooting-guide')).toBe(3)
+  })
+
+  it('requires the direct marker and both identities for direct generation mode', () => {
+    expect(isDirectGenerationRoute('/shooting-guide', {
+      directGeneration: '1',
+      projectId: 'project-a',
+      generationRequestId: 'generation-a',
+    })).toBe(true)
+
+    expect(isDirectGenerationRoute('/shooting-guide', {
+      directGeneration: '1',
+      projectId: 'project-a',
+      generationRequestId: null,
+    })).toBe(false)
+    expect(isDirectGenerationRoute('/shooting-guide', {
+      directGeneration: null,
+      projectId: 'project-a',
+      generationRequestId: 'generation-a',
+    })).toBe(false)
+    expect(isDirectGenerationRoute('/analysis', {
+      directGeneration: '1',
+      projectId: 'project-a',
+      generationRequestId: 'generation-a',
+    })).toBe(false)
   })
 })

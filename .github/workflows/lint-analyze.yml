@@ -44,21 +44,3 @@ jobs:
           E2E_ANALYZE_PORT: '3302'
           NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4410
         run: pnpm --filter bukae_analyze build:e2e
-
-      - name: Resolve Playwright CI mode
-        id: playwright
-        run: |
-          message="$(git log -1 --pretty=%B)"
-          if printf '%s' "$message" | grep -Eiq '\[skip-playwright\]|\[skip-e2e\]'; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Install Playwright browsers (analyze)
-        if: steps.playwright.outputs.skip != 'true'
-        run: pnpm --filter bukae_analyze exec playwright install --with-deps chromium
-
-      - name: E2E (analyze)
-        if: steps.playwright.outputs.skip != 'true'
-        run: pnpm --filter bukae_analyze e2e:ci

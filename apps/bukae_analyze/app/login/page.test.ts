@@ -20,6 +20,9 @@ vi.mock('./LoginPageTransition', () => ({
 vi.mock('./LoginWithGoogleButton', () => ({
   LoginWithGoogleButton: () => createElement('button', { type: 'button' }, 'Google 로그인'),
 }))
+vi.mock('./TestAccountLoginForm', () => ({
+  TestAccountLoginForm: () => createElement('button', { type: 'button' }, '테스트 계정 로그인'),
+}))
 
 import LoginPage from './page'
 
