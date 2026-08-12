@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { TokenResponseSchema, type ApiTokenResponse } from '@/lib/types/api/auth'
+import {
+  LoginTokenResponseSchema,
+  TokenResponseSchema,
+  type ApiTokenResponse,
+  type LoginTokenResponse,
+} from '@/lib/types/api/auth'
 import { apiFetchWithToken } from './apiFetchCore'
 import { API_ENDPOINTS } from './endpoints'
 
@@ -14,6 +19,43 @@ function resolveAuthEndpoint(path: string): string | null {
 export async function logout(): Promise<void> {
   const res = await fetch('/api/auth/logout', { method: 'POST' })
   if (!res.ok) throw new Error('로그아웃 실패')
+}
+
+export async function loginWithPassword(
+  id: string,
+  password: string,
+): Promise<LoginTokenResponse> {
+  const loginEndpoint = resolveAuthEndpoint(API_ENDPOINTS.auth.login)
+
+  if (!loginEndpoint) {
+    throw new ApiResponseError('로그인 API 설정이 없습니다.', 500)
+  }
+
+  const res = await fetch(loginEndpoint, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, password }),
+  })
+
+  if (!res.ok) throw new ApiResponseError('로그인에 실패했습니다.', res.status)
+  return LoginTokenResponseSchema.parse(await res.json())
+}
+
+export async function logoutWithAccessToken(accessToken: string): Promise<void> {
+  const logoutEndpoint = resolveAuthEndpoint(API_ENDPOINTS.auth.logout)
+
+  if (!logoutEndpoint) {
+    throw new ApiResponseError('로그아웃 API 설정이 없습니다.', 500)
+  }
+
+  const res = await fetch(logoutEndpoint, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+
+  if (!res.ok) throw new ApiResponseError('로그아웃에 실패했습니다.', res.status)
 }
 
 export async function refreshToken(): Promise<ApiTokenResponse> {

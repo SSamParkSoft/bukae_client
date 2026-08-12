@@ -15,12 +15,14 @@ interface UseDialogFocusOptions {
   open: boolean
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
+  initialFocusRef?: RefObject<HTMLElement | null>
 }
 
 export function useDialogFocus({
   open,
   onClose,
   returnFocusRef,
+  initialFocusRef,
 }: UseDialogFocusOptions) {
   const dialogRef = useRef<HTMLDivElement>(null)
 
@@ -35,7 +37,8 @@ export function useDialogFocus({
       dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [],
     )
     const frame = window.requestAnimationFrame(() => {
-      focusable()[0]?.focus()
+      const initialFocusElement = initialFocusRef?.current ?? focusable()[0]
+      initialFocusElement?.focus()
     })
     const handleKeyDown = (event: KeyboardEvent) => {
       const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
@@ -74,7 +77,7 @@ export function useDialogFocus({
       document.body.style.overflow = previousOverflow
       returnFocusElement?.focus()
     }
-  }, [onClose, open, returnFocusRef])
+  }, [initialFocusRef, onClose, open, returnFocusRef])
 
   return dialogRef
 }

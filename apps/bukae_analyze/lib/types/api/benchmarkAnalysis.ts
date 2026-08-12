@@ -13,6 +13,7 @@ const AnalysisProgressSchema = z.object({
 })
 
 export const BenchmarkAnalysisPollingSchema = z.object({
+  benchmarkAnalysisId: z.string().nullable().optional(),
   submissionStatus: z.string(),
   analysisStatus: z.string().nullable().optional(),
   projectStatus: z.string().nullable().optional(),

@@ -23,6 +23,7 @@ export type AnalysisTabId = (typeof TABS)[number]['id']
 
 export interface AnalysisPageState {
   projectId: string
+  benchmarkAnalysisId: string | null
   activeTab: AnalysisTabId
   setActiveTab: (tab: AnalysisTabId) => void
   tabs: typeof TABS
@@ -44,7 +45,7 @@ export function useAnalysisPage(
   initialError?: ResolvedAppError | null
 ): AnalysisPageState {
   const [activeTab, setActiveTab] = useState<AnalysisTabId>('thumbnail')
-  const { status, isCompleted, errorType, errorMessage, appError, result, progress } = useAnalysisResource(
+  const { status, isCompleted, errorType, errorMessage, appError, benchmarkAnalysisId, result, progress } = useAnalysisResource(
     projectId,
     initialSnapshot,
     initialError
@@ -69,6 +70,7 @@ export function useAnalysisPage(
 
   return {
     projectId,
+    benchmarkAnalysisId,
     activeTab,
     setActiveTab,
     tabs: TABS,

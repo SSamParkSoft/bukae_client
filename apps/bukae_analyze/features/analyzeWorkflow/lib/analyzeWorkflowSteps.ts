@@ -9,6 +9,19 @@ export const ANALYZE_WORKFLOW_STEPS = [
 
 export type AnalyzeWorkflowStep = (typeof ANALYZE_WORKFLOW_STEPS)[number]
 
+export function isDirectGenerationRoute(
+  pathname: string,
+  params: {
+    directGeneration: string | null
+    projectId: string | null
+    generationRequestId: string | null
+  }
+): boolean {
+  return pathname.startsWith('/shooting-guide') &&
+    params.directGeneration === '1' &&
+    Boolean(params.projectId && params.generationRequestId)
+}
+
 export function buildAnalyzeWorkflowStepPath(
   path: string,
   options: {

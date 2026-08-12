@@ -45,6 +45,7 @@ export interface AnalysisPollingState {
 }
 
 export interface AnalysisSnapshot {
+  benchmarkAnalysisId: string | null
   polling: AnalysisPollingState
   result: VideoAnalysisResult | null
 }

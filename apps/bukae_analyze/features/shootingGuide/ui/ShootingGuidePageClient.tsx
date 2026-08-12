@@ -30,6 +30,8 @@ export function ShootingGuidePageClient({
   briefVersionId,
   generationRequestId,
   isHistoryReviewMode,
+  isDirectGenerationMode,
+  isReferenceGuideMode,
   initialGeneration,
   initialError,
   feedbackPrompt,
@@ -38,11 +40,14 @@ export function ShootingGuidePageClient({
   briefVersionId: string | null
   generationRequestId: string | null
   isHistoryReviewMode: boolean
+  isDirectGenerationMode: boolean
+  isReferenceGuideMode?: boolean
   initialGeneration: Generation | null
   initialError: ResolvedAppError | null
   feedbackPrompt: FeedbackPromptContent
 }) {
   const router = useRouter()
+  const isReferenceDirectMode = isDirectGenerationMode || isReferenceGuideMode === true
   const setDocumentViewModel = useShootingGuideDocumentStore((state) => state.setViewModel)
   const resetDocumentViewModel = useShootingGuideDocumentStore((state) => state.reset)
   const {
@@ -54,6 +59,7 @@ export function ShootingGuidePageClient({
     briefVersionId,
     generationRequestId,
     initialGeneration,
+    isDirectGenerationMode: isReferenceDirectMode,
   })
 
   const { generation, error, generationFailureMessage } = useGenerationPolling(
@@ -73,7 +79,7 @@ export function ShootingGuidePageClient({
   })
   const referenceTemplateDraft = useSyncExternalStore(
     subscribeReferenceTemplateDraftChanges,
-    () => projectId ? getStoredReferenceTemplateDraft(projectId) : null,
+    () => !isReferenceDirectMode && projectId ? getStoredReferenceTemplateDraft(projectId) : null,
     () => null
   )
   const referenceTemplateOverrides = useMemo(() => {
@@ -192,7 +198,7 @@ export function ShootingGuidePageClient({
             <SceneCard
               key={scene.sceneKey}
               scene={scene}
-              onScriptChange={(sceneKey, script, fixedOverlayLines) => {
+              onScriptChange={isDirectGenerationMode ? undefined : (sceneKey, script, fixedOverlayLines) => {
                 setScriptOverrides((prev) => ({
                   ...prev,
                   [sceneKey]: script,
@@ -202,6 +208,7 @@ export function ShootingGuidePageClient({
                   [sceneKey]: fixedOverlayLines,
                 }))
               }}
+              readOnly={isDirectGenerationMode}
             />
           ))}
         </>

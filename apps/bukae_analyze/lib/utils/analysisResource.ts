@@ -16,6 +16,7 @@ export type AnalysisResourceStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type AnalysisResourceErrorType = 'failed' | 'missing_result' | 'unknown'
 
 export interface AnalysisResourceState {
+  benchmarkAnalysisId: string | null
   status: AnalysisResourceStatus
   submissionStatus: string | null
   analysisStatus: string | null
@@ -28,6 +29,7 @@ export interface AnalysisResourceState {
 }
 
 export interface AnalysisResourceSnapshotState {
+  benchmarkAnalysisId: string | null
   projectStatus: string | null
   platformType: ProjectPlatform | null
   submissionStatus: string | null
@@ -41,6 +43,7 @@ export interface AnalysisResourceSnapshotState {
 }
 
 export const EMPTY_ANALYSIS_RESOURCE_SNAPSHOT: AnalysisResourceSnapshotState = {
+  benchmarkAnalysisId: null,
   projectStatus: null,
   platformType: null,
   submissionStatus: null,
@@ -101,6 +104,7 @@ export function createAnalysisResourceSnapshot(params: {
   } = params
 
   return {
+    benchmarkAnalysisId: snapshot.benchmarkAnalysisId,
     projectStatus: project.projectStatus,
     platformType: project.platformType,
     submissionStatus: snapshot.polling.submissionStatus,
@@ -155,6 +159,7 @@ export function deriveAnalysisResourceState(
 
   if (snapshot.isCompleted && hasResult && !snapshot.errorMessage) {
     return {
+      benchmarkAnalysisId: snapshot.benchmarkAnalysisId,
       status: 'ready',
       submissionStatus: snapshot.submissionStatus,
       analysisStatus: snapshot.analysisStatus,
@@ -169,6 +174,7 @@ export function deriveAnalysisResourceState(
 
   if (snapshot.errorMessage) {
     return {
+      benchmarkAnalysisId: snapshot.benchmarkAnalysisId,
       status: 'error',
       submissionStatus: snapshot.submissionStatus,
       analysisStatus: snapshot.analysisStatus,
@@ -182,6 +188,7 @@ export function deriveAnalysisResourceState(
   }
 
   return {
+    benchmarkAnalysisId: snapshot.benchmarkAnalysisId,
     status: 'loading',
     submissionStatus: snapshot.submissionStatus,
     analysisStatus: snapshot.analysisStatus,

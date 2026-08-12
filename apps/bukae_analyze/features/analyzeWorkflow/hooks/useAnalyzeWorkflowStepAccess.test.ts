@@ -21,6 +21,7 @@ function createRouteState(
     isFirstStep: true,
     isLastStep: false,
     isAnalysisStep: true,
+    isDirectGenerationMode: false,
     isPlanningSetupStep: false,
     isAiPlanningStep: false,
     isChatbotMode: false,

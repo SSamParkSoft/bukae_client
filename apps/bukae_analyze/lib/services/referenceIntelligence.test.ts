@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
+
+vi.mock('./apiClient', () => ({ apiFetch }))
+
+import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
+
+const category = {
+  categoryId: '00000000-0000-4000-8000-000000000001',
+  name: '제품 소개',
+  createdAt: '2026-08-01T00:00:00',
+}
+
+const statusResponse = {
+  schemaVersion: 'reference-individual.v1',
+  referenceAnalysisId: '00000000-0000-4000-8000-000000000010',
+  sourceId: '00000000-0000-4000-8000-000000000011',
+  status: 'QUEUED',
+  failure: null,
+  createdAt: '2026-08-01T00:00:00',
+  updatedAt: '2026-08-01T00:00:00',
+  result: null,
+}
+
+const commonStatusResponse = {
+  schemaVersion: 'reference-common.v1',
+  commonAnalysisId: '00000000-0000-4000-8000-000000000020',
+  sourceIds: ['00000000-0000-4000-8000-000000000021'],
+  status: 'QUEUED',
+  failure: null,
+  createdAt: '2026-08-01T00:00:00',
+  updatedAt: '2026-08-01T00:00:00',
+  result: null,
+  thumbnailMosaic: [],
+}
+
+describe('reference intelligence category and analysis services', () => {
+  beforeEach(() => apiFetch.mockReset())
+
+  it('reads the authenticated category list as a raw array', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify([category])))
+
+    await expect(getReferenceCategories()).resolves.toEqual([category])
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/reference-categories')
+  })
+
+  it('preserves an empty category list', async () => {
+    apiFetch.mockResolvedValue(new Response('[]'))
+
+    await expect(getReferenceCategories()).resolves.toEqual([])
+  })
+
+  it('creates exactly one category name object and parses the 201 response', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(category), { status: 201 }))
+
+    await expect(createReferenceCategory(' 제품 소개 ')).resolves.toEqual(category)
+    const [url, options] = apiFetch.mock.calls[0] as [string, RequestInit]
+    const headers = options.headers as Record<string, string>
+    expect(url).toBe('/api/v1/reference-categories')
+    expect(options.method).toBe('POST')
+    expect(headers['Content-Type']).toBe('application/json')
+    if (headers['Idempotency-Key']) expect(headers['Idempotency-Key']).toBeTruthy()
+    expect(JSON.parse(String(options.body))).toEqual({ name: '제품 소개' })
+  })
+
+  it('sends selected category UUIDs in the unchanged flat analysis body', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(statusResponse)))
+    const request = {
+      sourceUrl: 'https://example.com/video',
+      title: '제품 소개 레퍼런스',
+      categoryIds: [category.categoryId],
+      memo: null,
+    }
+
+    await expect(createReferenceAnalysis(request, 'reference-test-key')).resolves.toEqual(statusResponse)
+    const [url, options] = apiFetch.mock.calls[0] as [string, RequestInit]
+    const headers = options.headers as Record<string, string>
+    expect(url).toBe('/api/v1/reference-analyses')
+    expect(options.method).toBe('POST')
+    expect(headers['Content-Type']).toBe('application/json')
+    expect(headers['Idempotency-Key']).toBe('reference-test-key')
+    expect(JSON.parse(String(options.body))).toEqual(request)
+  })
+
+  it('requests all reference history statuses when status is omitted', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify({
+      items: [],
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+      hasPrevious: false,
+      hasNext: false,
+    })))
+
+    await getReferenceHistory()
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?page=0&size=20&sort=CREATED_AT_DESC')
+  })
+
+  it('reads the Common result through the canonical history route', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(commonStatusResponse)))
+
+    await expect(getHistoryCommonAnalysis(commonStatusResponse.commonAnalysisId)).resolves.toMatchObject(commonStatusResponse)
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/history/common/${commonStatusResponse.commonAnalysisId}`)
+  })
+})

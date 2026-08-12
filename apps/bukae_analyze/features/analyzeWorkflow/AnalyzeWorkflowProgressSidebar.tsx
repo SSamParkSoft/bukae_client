@@ -21,7 +21,14 @@ export function AnalyzeWorkflowProgressSidebar() {
   } = routeState
   const { canOpenPreviousStep } = useAnalyzeWorkflowStepAccess(routeState)
 
-  if (routeState.pathname === '/my-page' || routeState.pathname === '/projects' || isHomePage) return null
+  if (
+    routeState.pathname === '/my-page' ||
+    routeState.pathname === '/projects' ||
+    routeState.pathname === '/reference' ||
+    isHomePage ||
+    routeState.isAnalysisStep ||
+    routeState.isDirectGenerationMode
+  ) return null
 
   const openPreviousWorkflowStep = () => {
     if (!canOpenPreviousStep) return
