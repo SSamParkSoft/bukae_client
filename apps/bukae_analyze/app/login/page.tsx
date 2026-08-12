@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { LoginWithGoogleButton } from './LoginWithGoogleButton'
+import { TestAccountLoginForm } from './TestAccountLoginForm'
 import { LoginPageTransition } from './LoginPageTransition'
 import { HomeFooter } from '@/app/_components/HomeFooter'
 import { getServerCurrentUser } from '@/lib/server/authSession'
@@ -50,6 +51,7 @@ export default async function LoginPage() {
           {/* 버튼 + 약관 안내 */}
           <div className="flex flex-col items-center gap-8">
             <LoginWithGoogleButton href={LOGIN_HREF} />
+            <TestAccountLoginForm />
 
             <p className="font-16-md text-white/80 tracking-[-0.04em] text-center">
               로그인 시 서비스 이용약관 및 개인정보 처리방침에 동의하게 됩니다.

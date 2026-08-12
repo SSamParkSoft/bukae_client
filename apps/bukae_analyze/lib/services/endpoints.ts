@@ -16,6 +16,7 @@ export const API_ENDPOINTS = {
   historyCommon: `${BASE}/history/common`,
   historyCommonItem: (commonAnalysisId: string) => `${BASE}/history/common/${commonAnalysisId}`,
   auth: {
+    login:  `${BASE}/auth/login`,
     refresh: `${BASE}/auth/refresh`,
     logout:  `${BASE}/auth/logout`,
   },
