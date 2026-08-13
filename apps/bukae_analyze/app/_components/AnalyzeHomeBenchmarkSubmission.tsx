@@ -52,9 +52,9 @@ export function AnalyzeHomeBenchmarkSubmission() {
       <div className="flex w-full max-w-[640px] flex-wrap items-center justify-between gap-3 font-12-md text-white/55 max-sm:flex-col max-sm:justify-center max-sm:gap-4">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:gap-2">
           <span className="text-white/35">SUPPORTED</span>
-          <span className="inline-flex items-center gap-1.5"><YouTubeShortsIcon />YouTube Shorts</span>
-          <span className="inline-flex items-center gap-1.5"><InstagramIcon />Instagram Reels</span>
-          <span className="inline-flex items-center gap-1.5"><TikTokIcon />TikTok Shorts</span>
+          <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-white"><YouTubeShortsIcon />YouTube Shorts</a>
+          <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-white"><InstagramIcon />Instagram Reels</a>
+          <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-white"><TikTokIcon />TikTok Shorts</a>
         </div>
         <span className="inline-flex items-center gap-3 whitespace-nowrap text-white/45">
           <span className="text-white/35">POWERED BY</span>
