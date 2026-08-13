@@ -11,7 +11,7 @@ const STAGES = [
   { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, copy: '흐름과 의도를 이해하고', durationMs: EXPAND_AND_HOLD_MS },
   { label: 'Key', suffixByIndex: { 2: 'ey' }, copy: '핵심 포인트를 짚고', durationMs: EXPAND_AND_HOLD_MS },
   { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, copy: '내 방식으로 변주하고', durationMs: EXPAND_AND_HOLD_MS },
-  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '더 나은 제작 방식으로 발전하세요', durationMs: 4500 },
+  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '더 나은 제작 방식으로 발전하세요', durationMs: EXPAND_AND_HOLD_MS },
 ] as const
 
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
