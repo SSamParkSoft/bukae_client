@@ -28,6 +28,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
+    expect(screen.getByTestId('bukae-hero-wordmark').className).toContain('text-[clamp(30px,10vw,44px)]')
   })
 
   it('expands the matching letter after the base hold', () => {

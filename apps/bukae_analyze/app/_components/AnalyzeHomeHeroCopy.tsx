@@ -56,9 +56,9 @@ export function AnalyzeHomeHeroCopy() {
   return (
     <>
       <div className="flex flex-col items-center text-center">
-        <div className="flex items-center gap-[0.96em]">
-          <Image src="/bukae_favicon_light.svg" alt="" aria-hidden width={48} height={48} className="h-[clamp(62px,8.3vw,160px)] w-auto shrink-0" />
-          <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-extralight leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
+        <div className="flex items-center gap-4 sm:gap-[0.96em]">
+          <Image src="/bukae_favicon_light.svg" alt="" aria-hidden width={48} height={48} className="h-12 w-auto shrink-0 sm:h-[clamp(62px,8.3vw,160px)]" />
+          <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="text-[clamp(30px,10vw,44px)] font-extralight leading-none tracking-[-0.04em] text-white sm:text-[clamp(44px,6.25vw,120px)]">
           {LETTERS.map((letter, index) => (
             <motion.span
               key={letter}

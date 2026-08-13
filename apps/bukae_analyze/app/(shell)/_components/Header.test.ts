@@ -104,4 +104,14 @@ describe('Header', () => {
     expect(screen.queryByText('settings-open')).toBeNull()
     expect(screen.getByRole('button', { name: 'feedback-anonymous' })).toBeTruthy()
   })
+
+  it('uses compact mobile header spacing for an anonymous user', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({})
+
+    render(createElement(Header))
+
+    expect(document.querySelector('header')?.className).toContain('px-5')
+    expect(screen.getByRole('link', { name: '로그인' }).className).toContain('px-2')
+  })
 })
