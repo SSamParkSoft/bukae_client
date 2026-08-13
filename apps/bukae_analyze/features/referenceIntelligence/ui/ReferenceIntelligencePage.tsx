@@ -84,13 +84,13 @@ function ReferenceAnalysisPendingPanel({
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
-    <div className="relative min-h-[440px]">
+    <div className="relative min-h-[520px]">
       <AnalysisLoadingOverlay
         visible={!submissionModalOpen}
         label="레퍼런스 분석을 진행하고 있어요."
         stageLabel={stageLabel}
       />
-      <div className="relative z-[60] flex min-h-[440px] items-end justify-center px-4 pb-8 pt-[280px]">
+      <div className="relative z-[60] flex min-h-[520px] items-end justify-center px-4 pb-10 pt-[360px]">
         <ReferenceAnalysisActions
           onOpenSubmissionModal={onOpenSubmissionModal}
           triggerRef={triggerRef}
