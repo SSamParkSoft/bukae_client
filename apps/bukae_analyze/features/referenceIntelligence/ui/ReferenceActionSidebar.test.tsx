@@ -4,6 +4,7 @@ import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  openSubmissionModal: vi.fn(),
   start: vi.fn(),
   requestPrompt: vi.fn(),
   buildPrompt: vi.fn(() => '준비 체크리스트\n[ ] 영상 주제'),
@@ -40,6 +41,10 @@ const projection = {
   },
 }
 
+function renderSidebar() {
+  render(<ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000001" projection={projection} onOpenSubmissionModal={mocks.openSubmissionModal} submissionTriggerRef={{ current: null }} />)
+}
+
 describe('ReferenceActionSidebar direct guide action', () => {
   it('starts one direct generation and navigates with the durable identities', async () => {
     mocks.start.mockResolvedValue({
@@ -47,7 +52,7 @@ describe('ReferenceActionSidebar direct guide action', () => {
       generationRequestId: '00000000-0000-4000-8000-000000000003',
     })
 
-    render(<ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000001" projection={projection} />)
+    renderSidebar()
     fireEvent.click(screen.getByRole('button', { name: '촬영가이드 생성하기' }))
 
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000001'))
@@ -57,14 +62,14 @@ describe('ReferenceActionSidebar direct guide action', () => {
   })
 
   it('keeps the completed result action in an advanced feature group', () => {
-    render(<ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000001" projection={projection} />)
+    renderSidebar()
 
     expect(screen.getByText('고급 기능')).toBeTruthy()
     expect(screen.getByRole('button', { name: '촬영가이드 생성하기' })).toBeTruthy()
   })
 
   it('builds and copies the local prompt without calling the prompt API', async () => {
-    render(<ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000001" projection={projection} />)
+    renderSidebar()
 
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
 
@@ -76,5 +81,38 @@ describe('ReferenceActionSidebar direct guide action', () => {
     fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
     await waitFor(() => expect(mocks.copyPrompt).toHaveBeenCalledWith('준비 체크리스트\n[ ] 영상 주제'))
     expect(screen.getByRole('status').textContent).toContain('프롬프트를 복사했어요.')
+  })
+
+  it('opens another reference submission instead of comparing the current result', () => {
+    renderSidebar()
+
+    fireEvent.click(screen.getByRole('button', { name: '추가 레퍼런스 분석하기' }))
+
+    expect(mocks.openSubmissionModal).toHaveBeenCalledOnce()
+    expect(mocks.push).not.toHaveBeenCalledWith('/reference?compare=00000000-0000-4000-8000-000000000001')
+  })
+
+  it('opens and closes an action drawer from its icon', () => {
+    render(<ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000001" projection={projection} onOpenSubmissionModal={mocks.openSubmissionModal} submissionTriggerRef={{ current: null }} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+    expect(screen.queryByRole('dialog', { name: '프롬프트 만들기' })).toBeNull()
+  })
+
+  it('shows the guide credit table in its modal', () => {
+    renderSidebar()
+
+    fireEvent.click(screen.getByRole('button', { name: '촬영가이드 생성하기' }))
+
+    expect(screen.getByText('영상 길이별 크레딧')).toBeTruthy()
+    expect(screen.getByText('1분 이하')).toBeTruthy()
+    expect(screen.getByText('2분 이하')).toBeTruthy()
+    expect(screen.getByText('3분 이하')).toBeTruthy()
+    expect(screen.getByText('400 크레딧')).toBeTruthy()
+    expect(screen.getByText('500 크레딧')).toBeTruthy()
+    expect(screen.getByText('600 크레딧')).toBeTruthy()
   })
 })

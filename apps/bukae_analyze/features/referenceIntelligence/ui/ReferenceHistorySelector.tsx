@@ -60,8 +60,8 @@ export function ReferenceHistorySelector({
                 </span>
               </div>
               <span className="mt-1 block truncate font-12-rg text-white/50">{item.sourceUrl}</span>
-              {item.summary3Lines && <span className="mt-2 block font-12-rg text-white/65">{item.summary3Lines[0]}</span>}
-              {item.failure && <span className="mt-2 block font-12-rg text-red-200/80">{item.failure}</span>}
+              {item.result?.videoSummary.threeLineSummary[0] && <span className="mt-2 block font-12-rg text-white/65">{item.result.videoSummary.threeLineSummary[0]}</span>}
+              {item.failure && <span className="mt-2 block font-12-rg text-red-200/80">{item.failure.message}</span>}
             </>
           )
 

@@ -4,6 +4,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
+import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
 
 const category = {
@@ -13,9 +14,14 @@ const category = {
 }
 
 const statusResponse = {
-  schemaVersion: 'reference-individual.v1',
+  schemaVersion: 'reference-analysis-response.v1',
   referenceAnalysisId: '00000000-0000-4000-8000-000000000010',
   sourceId: '00000000-0000-4000-8000-000000000011',
+  sourceUrl: 'https://example.com/video',
+  platform: 'YOUTUBE',
+  platformVideoId: 'example',
+  title: '제품 소개 레퍼런스',
+  memo: null,
   status: 'QUEUED',
   failure: null,
   createdAt: '2026-08-01T00:00:00',
@@ -33,6 +39,15 @@ const commonStatusResponse = {
   updatedAt: '2026-08-01T00:00:00',
   result: null,
   thumbnailMosaic: [],
+}
+
+const canonicalResult = {
+  schemaVersion: 'reference_analysis.v1' as const,
+  videoSummary: { content: 'content', flow: 'flow', threeLineSummary: ['one', 'two', 'three'] as [string, string, string] },
+  transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 1, text: 'spoken' }],
+  frameworkStages: [],
+  overallStyle: { summary: 'summary', visualTone: 'visual', editingRhythm: 'rhythm', captionStrategy: 'caption', soundStrategy: 'sound', emotionalArc: 'arc' },
+  exportPrompt: 'prompt',
 }
 
 describe('reference intelligence category and analysis services', () => {
@@ -104,5 +119,17 @@ describe('reference intelligence category and analysis services', () => {
 
     await expect(getHistoryCommonAnalysis(commonStatusResponse.commonAnalysisId)).resolves.toMatchObject(commonStatusResponse)
     expect(apiFetch).toHaveBeenCalledWith(`/api/v1/history/common/${commonStatusResponse.commonAnalysisId}`)
+  })
+
+  it('accepts only the canonical public envelope and enforces result terminality', () => {
+    const completed = {
+      ...statusResponse,
+      status: 'COMPLETED' as const,
+      result: canonicalResult,
+    }
+    expect(ReferenceAnalysisStatusResponseSchema.parse(completed).result?.schemaVersion).toBe('reference_analysis.v1')
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-individual.v1' })).toThrow()
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, result: canonicalResult })).toThrow()
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...completed, failure: { code: 'INTERNAL', message: 'failed', retryable: false } })).toThrow()
   })
 })

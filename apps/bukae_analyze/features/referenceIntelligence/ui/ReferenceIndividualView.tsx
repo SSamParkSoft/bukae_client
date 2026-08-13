@@ -1,6 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
+import { AudioLines, Camera, Captions, ChevronDown, ClipboardList, Frame, Gauge, Heart, Layers3, Music, Palette, ScrollText, Scissors, type LucideIcon } from 'lucide-react'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
 
 const STYLE_LABELS: Record<string, string> = {
@@ -22,38 +24,51 @@ const OVERALL_STYLE_LABELS: Record<string, string> = {
   emotionalArc: '감정 곡선',
 }
 
-export function ReferenceIndividualView({ analysis }: { analysis: ReferenceAnalysisView }) {
+const STYLE_ICONS: Record<string, LucideIcon> = {
+  camera: Camera,
+  composition: Frame,
+  editing: Scissors,
+  caption: Captions,
+  bgm: Music,
+  soundEffects: AudioLines,
+  emotion: Heart,
+}
+
+const OVERALL_STYLE_ICONS: Record<string, LucideIcon> = {
+  summary: ClipboardList,
+  visualTone: Palette,
+  editingRhythm: Gauge,
+  captionStrategy: Captions,
+  soundStrategy: Music,
+  emotionalArc: Heart,
+}
+
+export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: { analysis: ReferenceAnalysisView; showEmbed?: boolean; onSeek?: (seconds: number) => void }) {
   const result = analysis.result
+  const [isFrameworkOpen, setIsFrameworkOpen] = useState(false)
+  const [isTranscriptOpen, setIsTranscriptOpen] = useState(false)
+  const [isOverallStyleOpen, setIsOverallStyleOpen] = useState(false)
   if (!result) return null
 
   return (
     <div className="space-y-8">
-      <ReferenceEmbed platform={analysis.platform} platformVideoId={analysis.platformVideoId} />
+      {showEmbed ? <ReferenceEmbed platform={analysis.platform} platformVideoId={analysis.platformVideoId} /> : null}
       <section aria-labelledby="reference-summary-title" className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-        <h2 id="reference-summary-title" className="font-18-bd text-white">핵심 요약</h2>
+        <h2 id="reference-summary-title" className="flex items-center gap-2 font-18-bd text-white"><ClipboardList aria-hidden size={20} className="text-highlight" />핵심 요약</h2>
         <p className="mt-4 font-14-rg leading-relaxed text-white/80">{result.videoSummary.content}</p>
         <p className="mt-3 font-14-rg leading-relaxed text-white/65">{result.videoSummary.flow}</p>
         <ol className="mt-4 space-y-2 font-14-rg leading-relaxed text-white/80">
           {result.videoSummary.threeLineSummary.map((line, index) => <li key={`${index}-${line}`}><span className="mr-2 text-highlight">{index + 1}.</span>{line}</li>)}
         </ol>
       </section>
-      <section aria-labelledby="reference-transcript-title" className="space-y-3">
-        <h2 id="reference-transcript-title" className="font-18-bd text-white">통합 대본</h2>
-        {result.transcriptSegments.map((segment) => (
-          <article key={segment.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <ReferenceTimecode
-              startTimeSec={segment.startSec}
-              endTimeSec={segment.endSec}
-              platform={analysis.platform}
-              platformVideoId={analysis.platformVideoId}
-            />
-            <p className="mt-2 font-14-rg leading-relaxed text-white/80">{segment.text}</p>
-          </article>
-        ))}
-      </section>
-      <section aria-labelledby="reference-framework-title" className="space-y-4">
-        <h2 id="reference-framework-title" className="font-18-bd text-white">영상 프레임워크</h2>
-        {result.frameworkStages.map((stage) => (
+      <section aria-labelledby="reference-framework-title" className="space-y-4 border-b border-white/20 py-3">
+        <button type="button" aria-expanded={isFrameworkOpen} aria-controls="reference-framework-content" onClick={() => setIsFrameworkOpen((open) => !open)} className="flex w-full items-center justify-between text-left font-20-bd text-white">
+          <span id="reference-framework-title" className="flex items-center gap-2"><Layers3 aria-hidden size={20} className="text-highlight" />영상 프레임워크</span>
+          <ChevronDown aria-hidden size={20} className={`transition-transform ${isFrameworkOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {isFrameworkOpen ? <div id="reference-framework-content" className="space-y-4">{result.frameworkStages.map((stage) => {
+          const linkedTranscriptSegments = result.transcriptSegments.filter((segment) => stage.transcriptSegmentIds.includes(segment.id))
+          return (
           <article key={stage.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -64,34 +79,72 @@ export function ReferenceIndividualView({ analysis }: { analysis: ReferenceAnaly
                 endTimeSec={stage.endSec}
                 platform={analysis.platform}
                 platformVideoId={analysis.platformVideoId}
+                onSeek={onSeek}
               />
             </div>
             <p className="mt-3 max-w-xl font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
-            {stage.transcriptSegmentIds.length > 0 && (
-              <p className="mt-3 font-12-rg text-white/50">연결된 대본 {stage.transcriptSegmentIds.length}개</p>
+            {linkedTranscriptSegments.length > 0 && (
+              <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-black/10 p-3">
+                <p className="font-13-md text-[#e8fff7]">사용된 스크립트</p>
+                {linkedTranscriptSegments.map((segment) => (
+                  <div key={segment.id} className="border-l-2 border-highlight/50 pl-3">
+                    <ReferenceTimecode startTimeSec={segment.startSec} endTimeSec={segment.endSec} platform={analysis.platform} platformVideoId={analysis.platformVideoId} onSeek={onSeek} tooltipDirection="right" />
+                    <p className="mt-1 font-14-rg leading-relaxed text-white/70">{segment.text}</p>
+                  </div>
+                ))}
+              </div>
             )}
             <div className="mt-5 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
-              {Object.entries(stage.style).map(([key, observations]) => (
-                <div key={key}>
-                  <h4 className="font-13-md text-highlight">{STYLE_LABELS[key] ?? key}</h4>
-                  <ul className="mt-1 space-y-1 font-12-rg text-white/65">
-                    {observations.length > 0 ? observations.map((observation) => (
-                      <li key={`${key}-${observation.startSec}-${observation.description}`}>
-                        {observation.description}
-                      </li>
-                    )) : <li>기록 없음</li>}
-                  </ul>
-                </div>
-              ))}
+              {Object.entries(stage.style).map(([key, observations]) => {
+                const Icon = STYLE_ICONS[key]
+                return (
+                  <div key={key}>
+                    <h4 className="flex items-center gap-1.5 font-13-md">{Icon ? <Icon aria-hidden size={15} strokeWidth={1.8} className="text-highlight" /> : null}<span className="text-[#e8fff7]">{STYLE_LABELS[key] ?? key}</span></h4>
+                    <ul className="mt-1 space-y-1 font-14-rg text-white/65">
+                      {observations.length > 0 ? observations.map((observation) => (
+                        <li key={`${key}-${observation.startSec}-${observation.description}`}>
+                          {observation.description}
+                        </li>
+                      )) : <li>기록 없음</li>}
+                    </ul>
+                  </div>
+                )
+              })}
             </div>
           </article>
-        ))}
+          )
+        })}</div> : null}
       </section>
-      <section aria-labelledby="reference-style-title" className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-        <h2 id="reference-style-title" className="font-18-bd text-white">전체 스타일</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {Object.entries(result.overallStyle).map(([key, value]) => <div key={key}><h3 className="font-13-md text-highlight">{OVERALL_STYLE_LABELS[key] ?? key}</h3><p className="mt-1 font-13-rg text-white/70">{value || '기록 없음'}</p></div>)}
-        </div>
+      <section aria-labelledby="reference-transcript-title" className="space-y-3 border-b border-white/20 py-3">
+        <button type="button" aria-expanded={isTranscriptOpen} aria-controls="reference-transcript-content" onClick={() => setIsTranscriptOpen((open) => !open)} className="flex w-full items-center justify-between text-left font-20-bd text-white">
+          <span id="reference-transcript-title" className="flex items-center gap-2"><ScrollText aria-hidden size={20} className="text-highlight" />전체 스크립트</span>
+          <ChevronDown aria-hidden size={20} className={`transition-transform ${isTranscriptOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {isTranscriptOpen ? <div id="reference-transcript-content" className="space-y-3">{result.transcriptSegments.map((segment) => (
+          <article key={segment.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <ReferenceTimecode
+              startTimeSec={segment.startSec}
+              endTimeSec={segment.endSec}
+              platform={analysis.platform}
+              platformVideoId={analysis.platformVideoId}
+              onSeek={onSeek}
+              tooltipDirection="right"
+            />
+            <p className="mt-2 font-14-rg leading-relaxed text-white/80">{segment.text}</p>
+          </article>
+        ))}</div> : null}
+      </section>
+      <section aria-labelledby="reference-style-title" className="space-y-4 py-3">
+        <button type="button" aria-expanded={isOverallStyleOpen} aria-controls="reference-style-content" onClick={() => setIsOverallStyleOpen((open) => !open)} className="flex w-full items-center justify-between text-left font-20-bd text-white">
+          <span id="reference-style-title" className="flex items-center gap-2"><Palette aria-hidden size={20} className="text-highlight" />전체 스타일</span>
+          <ChevronDown aria-hidden size={20} className={`transition-transform ${isOverallStyleOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {isOverallStyleOpen ? <div id="reference-style-content" className="grid gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:grid-cols-2">
+          {Object.entries(result.overallStyle).map(([key, value]) => {
+            const Icon = OVERALL_STYLE_ICONS[key]
+            return <div key={key}><h3 className="flex items-center gap-1.5 font-13-md">{Icon ? <Icon aria-hidden size={15} strokeWidth={1.8} className="text-highlight" /> : null}<span className="text-[#e8fff7]">{OVERALL_STYLE_LABELS[key] ?? key}</span></h3><p className="mt-1 font-14-rg text-white/70">{value || '기록 없음'}</p></div>
+          })}
+        </div> : null}
       </section>
     </div>
   )
