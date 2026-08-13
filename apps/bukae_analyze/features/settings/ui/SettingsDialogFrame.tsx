@@ -1,15 +1,15 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { X } from 'lucide-react'
+import { CreditCard, ReceiptText, UserRound, X, type LucideIcon } from 'lucide-react'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 
 export type SettingsTabId = 'account' | 'subscription-credit' | 'billing'
 
-const SETTINGS_TABS: Array<{ id: SettingsTabId; label: string }> = [
-  { id: 'account', label: '계정' },
-  { id: 'subscription-credit', label: '구독 및 크레딧' },
-  { id: 'billing', label: '결제 및 청구' },
+const SETTINGS_TABS: Array<{ id: SettingsTabId; label: string; icon: LucideIcon }> = [
+  { id: 'account', label: '계정', icon: UserRound },
+  { id: 'subscription-credit', label: '구독 및 크레딧', icon: CreditCard },
+  { id: 'billing', label: '결제 및 청구', icon: ReceiptText },
 ]
 
 export interface SettingsDialogFrameProps {
@@ -88,8 +88,10 @@ export function SettingsDialogFrame({
             </button>
           </div>
           <div role="tablist" aria-label="설정 메뉴" className="mt-5 space-y-1">
-            {SETTINGS_TABS.map((tab) => (
-              <button
+            {SETTINGS_TABS.map((tab) => {
+              const Icon = tab.icon
+              return (
+                <button
                 key={tab.id}
                 ref={(element) => { tabRefs.current[tab.id] = element }}
                 type="button"
@@ -104,9 +106,11 @@ export function SettingsDialogFrame({
                   ? 'flex w-full items-center rounded-xl bg-highlight/15 px-3 py-2.5 text-left font-13-md text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'
                   : 'flex w-full items-center rounded-xl px-3 py-2.5 text-left font-13-md text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'}
               >
+                <Icon aria-hidden size={16} className="mr-2" />
                 {tab.label}
               </button>
-            ))}
+              )
+            })}
           </div>
         </aside>
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">

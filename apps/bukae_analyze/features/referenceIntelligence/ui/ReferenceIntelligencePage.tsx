@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { PageTitle } from '@/components/page/PageTitle'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { isMobileBrowser } from '@/lib/device/mobileBrowser'
 import type { ReferenceAnalysisStatus } from '@/lib/types/api/referenceIntelligence'
@@ -12,6 +11,7 @@ import { useCommonReferenceIntelligence, useReferenceHistory, useReferenceIntell
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 import { ReferenceHistorySelector } from './ReferenceHistorySelector'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
+import { ReferenceEmbed, type ReferenceSeekRequest } from './ReferenceEmbed'
 import { ReferenceCommonView } from './ReferenceCommonView'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm, type ReferenceSubmissionInitialValues } from './ReferenceSubmissionForm'
@@ -84,13 +84,13 @@ function ReferenceAnalysisPendingPanel({
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
-    <div className="relative min-h-[440px]">
+    <div className="relative min-h-[520px]">
       <AnalysisLoadingOverlay
         visible={!submissionModalOpen}
         label="레퍼런스 분석을 진행하고 있어요."
         stageLabel={stageLabel}
       />
-      <div className="relative z-[60] flex min-h-[440px] items-end justify-center px-4 pb-8 pt-[280px]">
+      <div className="relative z-[60] flex min-h-[520px] items-end justify-center px-4 pb-10 pt-[360px]">
         <ReferenceAnalysisActions
           onOpenSubmissionModal={onOpenSubmissionModal}
           triggerRef={triggerRef}
@@ -124,7 +124,9 @@ export function ReferenceIntelligencePage() {
   const [formInstanceKey, setFormInstanceKey] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
   const [isSubmissionModalOpen, setIsSubmissionModalOpen] = useState(false)
+  const [seekRequest, setSeekRequest] = useState<ReferenceSeekRequest | null>(null)
   const submissionTriggerRef = useRef<HTMLButtonElement>(null)
+  const seekRequestIdRef = useRef(0)
   const analysisId = retryAnalysisId !== undefined
     ? retryAnalysisId
     : requestedId
@@ -147,6 +149,10 @@ export function ReferenceIntelligencePage() {
   }
 
   const handleOpenSubmissionModal = useCallback(() => setIsSubmissionModalOpen(true), [])
+  const handleSeek = useCallback((seconds: number) => {
+    seekRequestIdRef.current += 1
+    setSeekRequest({ seconds, requestId: seekRequestIdRef.current })
+  }, [])
   const handleCloseSubmissionModal = useCallback(() => setIsSubmissionModalOpen(false), [])
   const handleSubmitted = useCallback((referenceAnalysisId: string) => {
     setIsSubmissionModalOpen(false)
@@ -159,10 +165,10 @@ export function ReferenceIntelligencePage() {
   const isCommonPolling = Boolean(commonStatus && ['QUEUED', 'ANALYZING', 'PERSISTING'].includes(commonStatus.status))
   const completedAnalysis = status?.status === 'COMPLETED' && status.result ? toReferenceAnalysisView(status) : null
   const completedResult = completedAnalysis?.result ?? null
+  const isDesktopCompleted = Boolean(completedResult && completedAnalysis && analysisId && !isMobile)
 
   return (
-    <div className="mx-auto w-full max-w-[1296px] space-y-8 px-8 py-10">
-      <PageTitle title="레퍼런스 인텔리전스" description="영상 하나의 흐름부터 레퍼런스 간 공통 패턴까지 살펴보세요." />
+    <div className={isDesktopCompleted ? 'h-full min-h-0 w-full overflow-hidden px-16 py-6' : 'w-full space-y-8 px-16 py-10'}>
       {!analysisId && !commonAnalysisId && (
         <ReferenceSubmissionForm
           key={formInstanceKey}
@@ -181,7 +187,7 @@ export function ReferenceIntelligencePage() {
       {isCommonPolling ? (
         <ReferenceCommonPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '공통 분석 상태를 확인하고 있어요.' : '공통 분석 상태를 확인하고 있어요.'} />
       ) : null}
-      {status && !isPolling && analysisId ? (
+      {status && !isPolling && analysisId && !(status.status === 'COMPLETED' && !isMobile) ? (
         <div className="space-y-3">
           <ReferenceMobileStatus
             status={status.status}
@@ -201,7 +207,7 @@ export function ReferenceIntelligencePage() {
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
-      {completedResult && completedAnalysis && analysisId && !isMobile ? <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]"><ReferenceIndividualView analysis={completedAnalysis} /><ReferenceActionSidebar referenceAnalysisId={analysisId} projection={createReferencePromptProjection(completedResult)} /></div> : null}
+      {isDesktopCompleted && completedAnalysis && completedResult && analysisId ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar referenceAnalysisId={analysisId} projection={createReferencePromptProjection(completedResult)} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
           items={historyItems.map((item) => ({ ...item, title: item.title ?? '제목 없는 레퍼런스' }))}

@@ -1,4 +1,3 @@
-import { PageTitle } from '@/components/page/PageTitle'
 
 function SkeletonBlock({ className = '' }: { className?: string }) {
   return (
@@ -21,10 +20,6 @@ function QuestionSkeleton({ tall = false }: { tall?: boolean }) {
 export default function PlanningSetupLoading() {
   return (
     <div className="pt-10">
-      <PageTitle
-        title="기획 프리세팅"
-        description="영상을 기획하기 전에 사전 설정하면, AI가 더 정확한 기획안을 제안해드릴 수 있어요."
-      />
       <div className="mx-6 mt-6 mb-10 h-px bg-white/40" />
       <div className="mx-6 mb-10">
         <SkeletonBlock className="h-[92px] w-full max-w-[720px]" />

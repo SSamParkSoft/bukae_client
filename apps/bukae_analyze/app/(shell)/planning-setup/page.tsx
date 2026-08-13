@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { PageTitle } from '@/components/page/PageTitle'
 import { parsePlanningSetupAnswers } from '@/lib/utils/planningSetupQuery'
 import { noIndexMetadata } from '@/lib/seo'
 import { resolveSingleSearchParam } from '@/lib/utils/searchParams'
@@ -39,10 +38,6 @@ export default async function PlanningSetupPage({
 
   return (
     <div className="pt-10">
-      <PageTitle
-        title="기획 프리세팅"
-        description="영상을 기획하기 전에 사전 설정하면, AI가 더 정확한 기획안을 제안해드릴 수 있어요."
-      />
       <div className="mx-6 mt-6 mb-10 h-px bg-white/40" />
       <div className="mx-6 mb-10">
         <FeedbackPrompt

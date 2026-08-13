@@ -5,37 +5,48 @@ const sourceId = '11111111-1111-4111-8111-111111111111'
 const resultId = '22222222-2222-4222-8222-222222222222'
 
 describe('reference intelligence mapper', () => {
-  it('preserves dynamic individual framework data and separate lenses', () => {
+  it('preserves the canonical summary, transcript, dynamic stages, and style observations', () => {
     const result = mapIndividualReferenceResult({
-      schemaVersion: 'reference-individual.v1',
-      referenceAnalysisId: resultId,
-      sourceId,
-      source: {
-        originalUrl: 'https://www.youtube.com/shorts/example',
-        platform: 'YOUTUBE',
-        platformVideoId: 'example',
-        durationSec: 90,
+      schemaVersion: 'reference_analysis.v1',
+      videoSummary: {
+        content: '제품의 핵심 장점을 짧게 보여준다.',
+        flow: '문제 제시 후 해결 장면으로 전환한다.',
+        threeLineSummary: ['one', 'two', 'three'],
       },
-      summary3Lines: ['one', 'two', 'three'],
-      timeline: [{ momentId: 'm1', startTimeSec: 0, endTimeSec: 5, summary: 'hook', role: 'attention' }],
-      frameworkSteps: [{
-        stepId: 'step-1',
-        title: 'Open with contrast',
-        primaryRole: 'HOOK',
-        secondaryRoles: ['MESSAGE'],
-        summary: 'A contrast opens the flow.',
-        importantMoments: [{ momentId: 'm1', startTimeSec: 0, endTimeSec: 5, quote: null, meaning: 'Fast context.' }],
-        techniques: { shooting: ['close-up'], editing: ['hard cut'], captions: [], sound: [] },
-        metricExplanations: [{ value: 5, unit: 'sec', meaning: 'short opening' }],
+      transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 5, text: '제품을 보여준다.' }],
+      frameworkStages: [{
+        id: 'stage-1',
+        name: 'Open with contrast',
+        startSec: 0,
+        endSec: 5,
+        role: 'HOOK',
+        contentSummary: 'A contrast opens the flow.',
+        transcriptSegmentIds: ['segment-1'],
+        style: {
+          camera: [{ startSec: 0, endSec: 5, description: 'close-up', role: 'framing', intensity: 'high' }],
+          composition: [],
+          editing: [],
+          caption: [],
+          bgm: [],
+          soundEffects: [],
+          emotion: [],
+        },
       }],
-      style: { visual: ['high contrast'], editing: [], captions: [], sound: [], delivery: [] },
-      lenses: [{ stageKey: 'HOOK', summary: 'attention first' }],
-      generatedAt: '2026-07-30T00:00:00Z',
+      overallStyle: {
+        summary: 'high contrast',
+        visualTone: '선명함',
+        editingRhythm: '빠름',
+        captionStrategy: '핵심어 중심',
+        soundStrategy: '효과음 중심',
+        emotionalArc: '호기심에서 확신으로',
+      },
+      exportPrompt: '제품 소개 영상을 제작한다.',
     })
 
-    expect(result.frameworkSteps[0]?.primaryRole).toBe('HOOK')
-    expect(result.frameworkSteps[0]?.techniques.shooting).toEqual(['close-up'])
-    expect(result.lenses[0]?.stageKey).toBe('HOOK')
+    expect(result.videoSummary.threeLineSummary).toEqual(['one', 'two', 'three'])
+    expect(result.transcriptSegments[0]?.text).toBe('제품을 보여준다.')
+    expect(result.frameworkStages[0]?.style.camera[0]?.intensity).toBe('high')
+    expect(result.overallStyle.visualTone).toBe('선명함')
   })
 
   it('keeps common patterns separate from source-specific expansion', () => {

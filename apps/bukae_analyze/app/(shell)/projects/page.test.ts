@@ -16,8 +16,6 @@ describe('ProjectsPage', () => {
   it('renders the combined analysis history surface', () => {
     render(createElement(ProjectsPage))
 
-    expect(screen.getByRole('heading', { name: '내 프로젝트' })).toBeTruthy()
-    expect(screen.getByText('프로젝트 결과와 레퍼런스 분석 기록을 다시 확인하세요.')).toBeTruthy()
     expect(screen.getByText('완료 프로젝트 목록 영역')).toBeTruthy()
     expect(screen.queryByText('크레딧 계정 영역')).toBeNull()
   })

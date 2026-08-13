@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { ReferenceAnalysisStatus } from '@/lib/types/api/referenceIntelligence'
+import type { ReferenceAnalysisFailure, ReferenceAnalysisStatus } from '@/lib/types/domain/referenceIntelligence'
 
 export function ReferenceMobileStatus({
   status,
@@ -10,7 +10,7 @@ export function ReferenceMobileStatus({
   referenceAnalysisId,
 }: {
   status: ReferenceAnalysisStatus
-  failure: string | null
+  failure: ReferenceAnalysisFailure | null
   isMobile: boolean
   referenceAnalysisId: string
 }) {
@@ -30,6 +30,6 @@ export function ReferenceMobileStatus({
     )
   }
 
-  if (status === 'FAILED' || status === 'EXPIRED') return <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석을 완료하지 못했습니다{failure ? ` · ${failure}` : ''}</p>
+  if (status === 'FAILED' || status === 'EXPIRED') return <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석을 완료하지 못했습니다{failure ? ` · ${failure.message}` : ''}</p>
   return <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">분석 요청을 접수했어요. 상태를 확인하고 있습니다.</p>
 }

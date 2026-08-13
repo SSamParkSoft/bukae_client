@@ -12,17 +12,17 @@ import {
   getReferenceCategories,
   getReferenceHistory,
 } from '@/lib/services/referenceIntelligence'
-import { mapCommonReferenceResult, mapIndividualReferenceResult } from '@/lib/services/mappers/referenceIntelligenceMapper'
+import { mapCommonReferenceResult, mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
 import type {
   CommonReferenceResultDto,
   CommonReferenceStatusResponseDto,
   CreateReferenceAnalysisRequestDto,
   ReferenceHistoryResponseDto,
-  IndividualReferenceResultDto,
   ReferenceAnalysisStatusResponseDto,
   PromptPhase,
 } from '@/lib/types/api/referenceIntelligence'
-import type { ReferenceCategory } from '@/lib/types/domain/referenceIntelligence'
+import { toReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysis, ReferenceAnalysisResult, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 
 const POLL_INTERVAL_MS = 2500
 const REFERENCE_IN_PROGRESS_STATUSES = new Set([
@@ -43,17 +43,28 @@ function sortReferenceHistory<T extends { status: string; createdAt: string }>(i
   })
 }
 
+type ReferenceIntelligenceState = {
+  referenceAnalysisId: string | null
+  status: ReferenceAnalysis | null
+  result: ReferenceAnalysisResult | null
+  error: unknown
+}
+
+function createEmptyReferenceIntelligenceState(referenceAnalysisId: string | null): ReferenceIntelligenceState {
+  return { referenceAnalysisId, status: null, result: null, error: null }
+}
+
 export function useReferenceIntelligence(referenceAnalysisId: string | null) {
-  const [status, setStatus] = useState<ReferenceAnalysisStatusResponseDto | null>(null)
-  const [result, setResult] = useState<IndividualReferenceResultDto | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const [state, setState] = useState<ReferenceIntelligenceState>(() => createEmptyReferenceIntelligenceState(referenceAnalysisId))
 
   const refresh = useCallback(async () => {
     if (!referenceAnalysisId) return null
     const next = await getReferenceAnalysis(referenceAnalysisId)
-    setStatus(next)
-    if (next.result) setResult(mapIndividualReferenceResult(next.result))
-    return next
+    const mapped = mapReferenceAnalysis(next)
+    setState((current) => current.referenceAnalysisId === referenceAnalysisId
+      ? { ...current, status: mapped, result: mapped.result, error: null }
+      : { referenceAnalysisId, status: mapped, result: mapped.result, error: null })
+    return mapped
   }, [referenceAnalysisId])
 
   useEffect(() => {
@@ -64,13 +75,19 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
       try {
         const next = await getReferenceAnalysis(referenceAnalysisId)
         if (cancelled) return
-        setStatus(next)
-        if (next.result) setResult(mapIndividualReferenceResult(next.result))
+        const mapped = mapReferenceAnalysis(next)
+        setState((current) => current.referenceAnalysisId === referenceAnalysisId
+          ? { ...current, status: mapped, result: mapped.result, error: null }
+          : { referenceAnalysisId, status: mapped, result: mapped.result, error: null })
         if (next.status !== 'COMPLETED' && next.status !== 'FAILED' && next.status !== 'EXPIRED') {
           timer = setTimeout(poll, POLL_INTERVAL_MS)
         }
       } catch (nextError) {
-        if (!cancelled) setError(nextError)
+        if (!cancelled) {
+          setState((current) => current.referenceAnalysisId === referenceAnalysisId
+            ? { ...current, error: nextError }
+            : { referenceAnalysisId, status: null, result: null, error: nextError })
+        }
       }
     }
     void poll()
@@ -80,7 +97,11 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
     }
   }, [referenceAnalysisId])
 
-  return { status, result, error, refresh }
+  const visibleState = state.referenceAnalysisId === referenceAnalysisId
+    ? state
+    : createEmptyReferenceIntelligenceState(referenceAnalysisId)
+
+  return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh }
 }
 
 export function useCommonReferenceIntelligence(commonAnalysisId: string | null) {
@@ -175,7 +196,7 @@ export function useReferenceCategories() {
 }
 
 export function useReferenceHistory() {
-  const [history, setHistory] = useState<ReferenceHistoryResponseDto | null>(null)
+  const [history, setHistory] = useState<Omit<ReferenceHistoryResponseDto, 'items'> & { items: ReferenceHistoryItem[] } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>(null)
 
@@ -183,7 +204,7 @@ export function useReferenceHistory() {
     let cancelled = false
     void getReferenceHistory()
       .then((next) => {
-        if (!cancelled) setHistory({ ...next, items: sortReferenceHistory(next.items) })
+        if (!cancelled) setHistory({ ...next, items: sortReferenceHistory(next.items.map(toReferenceHistoryItem)) })
       })
       .catch((nextError) => {
         if (!cancelled) setError(nextError)
