@@ -196,7 +196,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
           {item.itemType === 'PROJECT' ? <p className="line-clamp-2 font-12-rg text-white/65">{item.mainText ?? '메인 텍스트 없음'}</p> : null}
           {item.itemType === 'PROJECT' && item.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.memo}</p> : null}
           {item.itemType === 'REFERENCE' && item.reference.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.reference.memo}</p> : null}
-          {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-11-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
+          {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-14-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
         </div>
         <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1.5 font-12-md shadow-sm backdrop-blur-sm ${status.textClassName}`}>

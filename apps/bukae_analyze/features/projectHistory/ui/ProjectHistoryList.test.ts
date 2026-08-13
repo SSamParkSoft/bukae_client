@@ -346,6 +346,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('레퍼런스 1').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(1)}`)
     expect(screen.getByText('레퍼런스 6').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(6)}`)
     expect(screen.getByText('분석 보관 기간이 만료되었습니다.')).toBeTruthy()
+    expect(screen.getByText('레퍼런스 분석을 완료하지 못했습니다.').className).toContain('font-14-rg')
     expect(screen.queryByRole('button', { name: '더 불러오기' })).toBeNull()
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
     intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
