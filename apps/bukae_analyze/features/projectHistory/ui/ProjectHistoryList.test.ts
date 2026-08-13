@@ -7,6 +7,7 @@ import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 
 const authState = { user: { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' } as { id: string; email: string } | null }
 const queryKeys: unknown[][] = []
+const queryOptions: Array<Record<string, unknown>> = []
 const router = { push: vi.fn(), replace: vi.fn() }
 const prefetchQuery = vi.fn()
 const invalidateQueries = vi.fn()
@@ -84,11 +85,14 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => currentSearchParams,
 }))
 vi.mock('@tanstack/react-query', () => ({
-  useInfiniteQuery: (options: { queryKey: unknown[]; select?: (data: { pages: HistoryPageResponseDto[]; pageParams: number[] }) => unknown }) => {
-    queryKeys.push(options.queryKey)
+  useInfiniteQuery: (options: Record<string, unknown>) => {
+    const queryKey = options.queryKey as unknown[]
+    const select = options.select as ((data: { pages: HistoryPageResponseDto[]; pageParams: number[] }) => unknown) | undefined
+    queryKeys.push(queryKey)
+    queryOptions.push(options)
     const rawData = { pages: [historyData], pageParams: [0] }
     return {
-      data: options.select ? options.select(rawData) : rawData,
+      data: select ? select(rawData) : rawData,
       isPending: false,
       isError: false,
       hasNextPage: historyData.hasNext,
@@ -127,6 +131,7 @@ import { ProjectHistoryList } from './ProjectHistoryList'
 afterEach(() => {
   cleanup()
   queryKeys.length = 0
+  queryOptions.length = 0
   currentSearchParams = new URLSearchParams()
   historyData = {
     items: [],
@@ -159,6 +164,39 @@ describe('ProjectHistoryList', () => {
 
     expect(queryKeys[0]).toEqual(['project-history', '99999999-9999-4999-8999-999999999992', null, null, 'NEWEST'])
     expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, null, 'NEWEST'])
+    expect(queryOptions[0]?.refetchOnMount).toBe('always')
+  })
+
+  it.each(['QUEUED', 'METADATA_PENDING', 'ANALYZING', 'PERSISTING'] as const)('polls while a history item is %s', (status) => {
+    render(createElement(ProjectHistoryList))
+
+    const refetchInterval = queryOptions[0]?.refetchInterval
+    expect(typeof refetchInterval).toBe('function')
+    const getInterval = refetchInterval as (query: { state: { data: { pages: HistoryPageResponseDto[] } } }) => number | false
+
+    expect(getInterval({
+      state: {
+        data: {
+          pages: [{ ...historyData, items: [createReferenceItem(status, 1)] }],
+        },
+      },
+    })).toBe(2500)
+  })
+
+  it('stops history polling when all loaded items are terminal', () => {
+    render(createElement(ProjectHistoryList))
+
+    const refetchInterval = queryOptions[0]?.refetchInterval
+    expect(typeof refetchInterval).toBe('function')
+    const getInterval = refetchInterval as (query: { state: { data: { pages: HistoryPageResponseDto[] } } }) => number | false
+
+    expect(getInterval({
+      state: {
+        data: {
+          pages: [{ ...historyData, items: [createReferenceItem('COMPLETED', 1), createReferenceItem('FAILED', 2), createReferenceItem('EXPIRED', 3)] }],
+        },
+      },
+    })).toBe(false)
   })
 
   it('keeps filter changes in a draft until confirmation and removes the URL page parameter', async () => {
@@ -308,8 +346,28 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('분석 보관 기간이 만료되었습니다.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '더 불러오기' })).toBeNull()
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
-    intersectionCallbacks[0]?.([{ isIntersecting: true }])
+    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('lazy-loads the official player behind a reference card', async () => {
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1)],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+
+    const player = screen.getByTitle('레퍼런스 1 공식 플레이어') as HTMLIFrameElement
+    expect(player.getAttribute('src')).toBeNull()
+    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
+    await waitFor(() => expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/video-1'))
+    expect(player.className).toContain('pointer-events-none')
   })
 
   it('uses neutral copy when the current filter has no history items', () => {

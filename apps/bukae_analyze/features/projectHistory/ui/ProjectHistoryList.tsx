@@ -13,6 +13,7 @@ import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
+import { getOfficialEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { isCommonSelectionEligible, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
 import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
@@ -20,6 +21,13 @@ import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectH
 const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
 const QUERY_GC_TIME = 10 * 60 * 1000
+const HISTORY_POLL_INTERVAL_MS = 2500
+const HISTORY_IN_PROGRESS_STATUSES = new Set([
+  'QUEUED',
+  'METADATA_PENDING',
+  'ANALYZING',
+  'PERSISTING',
+])
 
 const PLATFORM_FILTERS: Array<{ value: ProjectPlatform | null; label: string; Icon: typeof ListFilter | typeof InstagramIcon | typeof TikTokIcon | typeof YouTubeShortsIcon }> = [
   { value: null, label: '전체', Icon: ListFilter },
@@ -94,6 +102,48 @@ function referenceFailureLabel(item: HistoryReferenceItem): string | null {
   return '레퍼런스 분석을 완료하지 못했습니다.'
 }
 
+function ReferenceEmbedBackground({
+  title,
+  platform,
+  platformVideoId,
+}: {
+  title: string
+  platform: HistoryReferenceItem['reference']['platform']
+  platformVideoId: string
+}) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [shouldLoad, setShouldLoad] = useState(false)
+  const embedUrl = getOfficialEmbedUrl(platform, platformVideoId)
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !embedUrl) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      setShouldLoad(true)
+      observer.disconnect()
+    }, { rootMargin: '300px 0px' })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [embedUrl])
+
+  if (!embedUrl) return null
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 bg-black">
+      <iframe
+        title={`${title} 공식 플레이어`}
+        src={shouldLoad ? embedUrl : undefined}
+        className="pointer-events-none h-full w-full border-0"
+        tabIndex={-1}
+        scrolling="no"
+        allow="encrypted-media; picture-in-picture"
+      />
+    </div>
+  )
+}
+
 function statusPresentation(item: HistoryItem): { label: string; textClassName: string; dotClassName: string } {
   if (item.status === 'COMPLETED') return { label: '완료', textClassName: 'text-emerald-100', dotClassName: 'bg-emerald-400' }
   if (item.status === 'FAILED') return { label: '실패', textClassName: 'text-red-100', dotClassName: 'bg-red-400' }
@@ -110,7 +160,13 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
 
   const cardContent = (
     <>
-        {item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
+        {item.itemType === 'REFERENCE' ? (
+          <ReferenceEmbedBackground
+            title={title}
+            platform={item.reference.platform}
+            platformVideoId={item.reference.platformVideoId}
+          />
+        ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
           <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
             {item.common.thumbnailMosaic.map((slot) => (
               <div key={slot.sourceId} className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
@@ -235,6 +291,12 @@ export function ProjectHistoryList() {
     enabled: userKey !== null,
     staleTime: QUERY_STALE_TIME,
     gcTime: QUERY_GC_TIME,
+    refetchOnMount: 'always',
+    refetchInterval: (query) => {
+      const pages = query.state.data?.pages ?? []
+      const hasInProgressItem = pages.some((page) => page.items.some((item) => HISTORY_IN_PROGRESS_STATUSES.has(item.status)))
+      return hasInProgressItem ? HISTORY_POLL_INTERVAL_MS : false
+    },
   })
   const pages = historyQuery.data?.pages ?? []
   const items = pages.flatMap((page) => page.items)
