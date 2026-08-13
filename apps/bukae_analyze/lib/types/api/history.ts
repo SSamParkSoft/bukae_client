@@ -35,7 +35,7 @@ const ReferenceHistoryUnionSchema = z.object({
   reference: z.object({
     referenceAnalysisId: z.string().uuid(),
     sourceId: z.string().uuid(),
-    title: z.string(),
+    title: z.string().nullable(),
     memo: z.string().nullable().optional(),
     sourceUrl: z.string().url().nullable().optional(),
     platform: ReferencePlatformSchema,

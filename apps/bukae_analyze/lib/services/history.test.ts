@@ -99,6 +99,24 @@ describe('history service', () => {
     expect(result.items[1]).toMatchObject({ itemType: 'REFERENCE', itemId: referenceAnalysisId })
   })
 
+  it('accepts a reference history item without a title', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      itemType: 'REFERENCE',
+      itemId: referenceAnalysisId,
+      status: reference.status,
+      occurredAt: reference.createdAt,
+      project: null,
+      reference: { ...reference, title: null },
+    }]))))
+
+    const result = await getHistory()
+
+    expect(result.items[0]).toMatchObject({
+      itemType: 'REFERENCE',
+      reference: { title: null },
+    })
+  })
+
   it('rejects a union row whose item identity does not match its nested branch', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
       itemType: 'REFERENCE',
