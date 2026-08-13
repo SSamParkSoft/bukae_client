@@ -37,6 +37,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     act(() => vi.advanceTimersByTime(1000))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BrowseUKAE')
+    expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('text-highlight')
     expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 
