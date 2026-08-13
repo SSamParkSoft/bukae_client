@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { PageTitle } from '@/components/page/PageTitle'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { getServerAccessToken } from '@/lib/server/authSession'
@@ -119,10 +118,6 @@ export default async function ShootingGuidePage({
 
   return (
     <div className="px-8 pt-10 pb-16 space-y-4">
-      <PageTitle
-        title="촬영가이드 & 스크립트"
-        description="분석 결과를 바탕으로 촬영 가이드와 스크립트를 제공해요."
-      />
       <Suspense fallback={<ShootingGuideContentLoading />}>
         <ShootingGuideContent resolvedSearchParams={resolvedSearchParams} />
       </Suspense>

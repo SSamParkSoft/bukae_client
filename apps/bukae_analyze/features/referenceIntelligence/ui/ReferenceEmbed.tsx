@@ -1,12 +1,25 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Clock3 } from 'lucide-react'
 import type { ReferencePlatform } from '@/lib/types/domain/referenceIntelligence'
 import { formatTimecode, getOfficialEmbedUrl } from '../lib/embed'
 
-export function ReferenceEmbed({ platform, platformVideoId }: { platform: ReferencePlatform; platformVideoId: string }) {
+export type ReferenceSeekRequest = { seconds: number; requestId: number }
+
+export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false, seekRequest }: { platform: ReferencePlatform; platformVideoId: string; fitViewport?: boolean; seekRequest?: ReferenceSeekRequest | null }) {
   const [blocked, setBlocked] = useState(false)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
   const embedUrl = getOfficialEmbedUrl(platform, platformVideoId)
+  const playerUrl = platform === 'YOUTUBE' && embedUrl ? `${embedUrl}?enablejsapi=1` : embedUrl
+
+  useEffect(() => {
+    if (!seekRequest) return
+    const player = iframeRef.current?.contentWindow
+    if (!player) return
+    if (platform === 'YOUTUBE') player.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [seekRequest.seconds, true] }), 'https://www.youtube.com')
+    if (platform === 'TIKTOK') player.postMessage({ 'x-tiktok-player': true, type: 'seekTo', value: seekRequest.seconds }, 'https://www.tiktok.com')
+  }, [platform, seekRequest])
 
   if (!embedUrl || blocked) {
     return (
@@ -21,19 +34,18 @@ export function ReferenceEmbed({ platform, platformVideoId }: { platform: Refere
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-black">
+      <div className={fitViewport ? 'mx-auto h-[min(640px,calc(100dvh-10rem))] max-w-full aspect-[9/16] overflow-hidden rounded-2xl border border-white/10 bg-black' : 'mx-auto w-full max-w-[360px] overflow-hidden rounded-2xl border border-white/10 bg-black'}>
         <iframe
           title="공식 플랫폼 레퍼런스 영상"
-          src={embedUrl}
-          className="aspect-video w-full"
+          ref={iframeRef}
+          src={playerUrl ?? undefined}
+          className={fitViewport ? 'h-full w-full' : 'aspect-[9/16] w-full'}
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
           onError={() => setBlocked(true)}
         />
       </div>
-      <p className="font-12-rg text-white/50">
-        공식 임베드에서는 플랫폼 정책에 따라 타임코드 이동이 지원되지 않을 수 있습니다.
-      </p>
     </div>
   )
 }
@@ -43,19 +55,29 @@ export function ReferenceTimecode({
   endTimeSec,
   platform,
   platformVideoId,
+  onSeek,
+  tooltipDirection,
 }: {
   startTimeSec: number
   endTimeSec: number
   platform?: ReferencePlatform
   platformVideoId?: string
+  onSeek?: (seconds: number) => void
+  tooltipDirection?: 'left' | 'right'
 }) {
   const label = `${formatTimecode(startTimeSec)}–${formatTimecode(endTimeSec)}`
-  if (!platform || !platformVideoId) return <span className="font-12-md text-highlight">{label}</span>
+  const content = <><Clock3 aria-hidden size={14} strokeWidth={1.8} /><span className="text-white/65">타임스탬프</span><span>{label}</span></>
+  const className = 'inline-flex items-center gap-1.5 rounded-full border border-highlight/35 bg-highlight/10 px-2.5 py-1 font-12-md text-highlight transition-colors hover:border-highlight hover:bg-highlight/20'
+  if (!platform || !platformVideoId) return <span className={className}>{content}</span>
+
+  if (onSeek && (platform === 'YOUTUBE' || platform === 'TIKTOK')) return <button type="button" aria-label={`타임스탬프 ${label}로 이동`} onClick={() => onSeek(startTimeSec)} className={className}>{content}</button>
 
   if (platform === 'YOUTUBE') {
     const href = `${getOfficialEmbedUrl(platform, platformVideoId)}?start=${Math.max(0, Math.floor(startTimeSec))}`
-    return <a className="font-12-md text-highlight underline-offset-4 hover:underline" href={href} target="_blank" rel="noreferrer">{label}</a>
+    return <a aria-label={`타임스탬프 ${label}`} className={className} href={href} target="_blank" rel="noreferrer">{content}</a>
   }
 
-  return <span aria-disabled="true" className="font-12-md text-highlight/60" title="이 플랫폼에서는 타임코드 이동을 지원하지 않습니다.">{label}</span>
+  if (platform === 'INSTAGRAM') return <span className="group relative inline-flex"><span aria-disabled="true" className={`${className} cursor-not-allowed opacity-60`}>{content}</span><span role="tooltip" className={`pointer-events-none absolute top-full z-10 mt-2 w-64 rounded-lg border border-white/10 bg-[#202020] px-3 py-2 font-12-rg text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 ${tooltipDirection === 'right' ? 'left-0' : 'right-0'}`}>Instagram 공식 임베드는 타임스탬프 이동을 지원하지 않아요.</span></span>
+
+  return <span aria-disabled="true" className={`${className} cursor-not-allowed opacity-60`} title="이 플랫폼에서는 타임스탬프 이동을 지원하지 않습니다.">{content}</span>
 }

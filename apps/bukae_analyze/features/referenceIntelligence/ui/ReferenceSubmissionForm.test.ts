@@ -45,11 +45,27 @@ afterEach(() => {
 })
 
 describe('ReferenceSubmissionForm', () => {
+  it('shows the URL as required and keeps additional information collapsed initially', () => {
+    render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+
+    expect(screen.getByText('*').className).toContain('text-orange-400')
+    expect(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByPlaceholderText('레퍼런스 이름')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
+    expect(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByPlaceholderText('레퍼런스 이름')).toBeTruthy()
+    expect(screen.getByText('프로젝트 목록에 표시돼요')).toBeTruthy()
+    expect(screen.getByText('프로젝트를 분류하고 필터링해요')).toBeTruthy()
+    expect(screen.getByText('프로젝트 목록에 함께 표시돼요')).toBeTruthy()
+  })
+
   it('submits one canonical UUID-only request and reports the created analysis id', async () => {
     const onSubmitted = vi.fn()
     render(createElement(ReferenceSubmissionForm, { onSubmitted }))
 
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: ' https://example.com/video ' } })
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: ' 제품 소개 ' } })
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '제품 소개' }))
@@ -67,18 +83,23 @@ describe('ReferenceSubmissionForm', () => {
     expect(screen.queryByPlaceholderText('여러 개는 쉼표로 구분')).toBeNull()
   })
 
-  it('blocks submission without a selected category', async () => {
+  it('submits with only a URL when no category is selected', async () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
-    fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('카테고리를 1개 이상 선택해주세요')
-    expect(mocks.submit).not.toHaveBeenCalled()
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
+      sourceUrl: 'https://example.com/video',
+      title: null,
+      categoryIds: [],
+      memo: null,
+    }))
   })
 
   it('keeps category creation outside the single analysis form', async () => {
     const { container } = render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
     expect(container.querySelector('form form')).toBeNull()
@@ -119,6 +140,7 @@ describe('ReferenceSubmissionForm', () => {
     }))
 
     expect(screen.getByDisplayValue('https://example.com/video')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     expect(screen.getByDisplayValue('제품 소개')).toBeTruthy()
     expect(screen.getByDisplayValue('메모')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('분석 요청에 실패했습니다.')

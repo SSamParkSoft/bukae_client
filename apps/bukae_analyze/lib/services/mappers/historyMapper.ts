@@ -45,6 +45,7 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
     occurredAt: dto.occurredAt,
     reference: {
       ...dto.reference,
+      title: dto.reference.title ?? '',
       memo: dto.reference.memo ?? null,
       sourceUrl: dto.reference.sourceUrl ?? null,
       thumbnailUrl: dto.reference.thumbnailUrl ?? null,

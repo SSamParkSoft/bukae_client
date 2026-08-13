@@ -22,11 +22,16 @@ import { useCommonReferenceIntelligence, useReferenceIntelligence } from './useR
 const referenceAnalysisId = '00000000-0000-4000-8000-000000000001'
 const sourceId = '00000000-0000-4000-8000-000000000002'
 
-function status(statusValue: 'QUEUED' | 'COMPLETED') {
+function status(referenceAnalysisId: string, statusValue: 'QUEUED' | 'COMPLETED') {
   return {
-    schemaVersion: 'reference-individual.v1' as const,
+    schemaVersion: 'reference-analysis-response.v1' as const,
     referenceAnalysisId,
     sourceId,
+    sourceUrl: 'https://example.com/video',
+    platform: 'YOUTUBE' as const,
+    platformVideoId: 'video-1',
+    title: '레퍼런스',
+    memo: null,
     status: statusValue,
     failure: null,
     createdAt: '2026-08-01T00:00:00.000Z',
@@ -62,8 +67,8 @@ afterEach(() => {
 describe('useReferenceIntelligence', () => {
   it('fetches immediately, polls after 2500ms, and stops at terminal status', async () => {
     mocks.getReferenceAnalysis
-      .mockResolvedValueOnce(status('QUEUED'))
-      .mockResolvedValueOnce(status('COMPLETED'))
+      .mockResolvedValueOnce(status(referenceAnalysisId, 'QUEUED'))
+      .mockResolvedValueOnce(status(referenceAnalysisId, 'COMPLETED'))
 
     renderHook(() => useReferenceIntelligence(referenceAnalysisId))
 
@@ -85,6 +90,60 @@ describe('useReferenceIntelligence', () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
     expect(mocks.getReferenceAnalysis).toHaveBeenCalledTimes(2)
+  })
+
+  it('clears the previous analysis and starts polling the new URL id after navigation', async () => {
+    const nextReferenceAnalysisId = '00000000-0000-4000-8000-000000000003'
+    mocks.getReferenceAnalysis
+      .mockResolvedValueOnce(status(referenceAnalysisId, 'QUEUED'))
+      .mockResolvedValueOnce(status(nextReferenceAnalysisId, 'QUEUED'))
+
+    const view = renderHook(({ id }: { id: string }) => useReferenceIntelligence(id), {
+      initialProps: { id: referenceAnalysisId },
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(view.result.current.status?.referenceAnalysisId).toBe(referenceAnalysisId)
+
+    view.rerender({ id: nextReferenceAnalysisId })
+    expect(view.result.current.status).toBeNull()
+    expect(view.result.current.result).toBeNull()
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(view.result.current.status?.referenceAnalysisId).toBe(nextReferenceAnalysisId)
+    expect(mocks.getReferenceAnalysis).toHaveBeenNthCalledWith(1, referenceAnalysisId)
+    expect(mocks.getReferenceAnalysis).toHaveBeenNthCalledWith(2, nextReferenceAnalysisId)
+  })
+
+  it('ignores a delayed response from the previous URL id after navigation', async () => {
+    const nextReferenceAnalysisId = '00000000-0000-4000-8000-000000000003'
+    let resolveFirst: ((value: ReturnType<typeof status>) => void) | undefined
+    const firstResponse = new Promise<ReturnType<typeof status>>((resolve) => {
+      resolveFirst = resolve
+    })
+    mocks.getReferenceAnalysis
+      .mockReturnValueOnce(firstResponse)
+      .mockResolvedValueOnce(status(nextReferenceAnalysisId, 'COMPLETED'))
+
+    const view = renderHook(({ id }: { id: string }) => useReferenceIntelligence(id), {
+      initialProps: { id: referenceAnalysisId },
+    })
+    view.rerender({ id: nextReferenceAnalysisId })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(view.result.current.status?.referenceAnalysisId).toBe(nextReferenceAnalysisId)
+
+    await act(async () => {
+      resolveFirst?.(status(referenceAnalysisId, 'QUEUED'))
+      await Promise.resolve()
+    })
+    expect(view.result.current.status?.referenceAnalysisId).toBe(nextReferenceAnalysisId)
   })
 
   it('polls the history Common envelope immediately and every 2500ms until terminal', async () => {

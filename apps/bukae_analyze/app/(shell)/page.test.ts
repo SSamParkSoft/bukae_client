@@ -13,9 +13,6 @@ vi.mock('@/app/_components/AnalyzeHomeBenchmarkSubmission', () => ({
 vi.mock('@/app/_components/AnalyzeHomeStorageReset', () => ({
   AnalyzeHomeStorageReset: () => null,
 }))
-vi.mock('@/app/_components/AnalyzeHomeNoticePopup', () => ({
-  AnalyzeHomeNoticePopup: () => null,
-}))
 vi.mock('@/app/_components/SeoStructuredData', () => ({
   SeoStructuredData: () => null,
 }))

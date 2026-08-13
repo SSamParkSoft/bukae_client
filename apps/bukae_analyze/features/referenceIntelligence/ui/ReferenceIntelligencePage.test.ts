@@ -9,8 +9,9 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
   push: vi.fn(),
   searchParams: new URLSearchParams(),
+  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null; result: null } | null,
   historyItems: [] as ReferenceHistoryItem[],
-  commonStatus: null as { status: 'COMPLETED'; failure: null } | null,
+  commonStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null } | null,
   commonResult: null as {
     schemaVersion: 'reference-common.v1'
     commonAnalysisId: string
@@ -32,7 +33,29 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
   useSearchParams: () => mocks.searchParams,
 }))
-vi.mock('@/components/page/PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => createElement('h1', null, title) }))
+vi.mock('@/components/loading/AnalysisLoadingOverlay', () => ({
+  AnalysisLoadingOverlay: ({ visible, label }: { visible: boolean; label: string }) => visible
+    ? createElement('div', { 'data-testid': 'analysis-loading-overlay' }, label)
+    : null,
+}))
+vi.mock('./ReferenceSubmissionModal', () => ({
+  ReferenceSubmissionModal: ({
+    open,
+    onClose,
+    onSubmitted,
+  }: {
+    open: boolean
+    onClose: () => void
+    onSubmitted: (referenceAnalysisId: string) => void
+  }) => open
+    ? createElement(
+      'div',
+      { role: 'dialog' },
+      createElement('button', { type: 'button', onClick: onClose }, '모달 취소'),
+      createElement('button', { type: 'button', onClick: () => onSubmitted('00000000-0000-4000-8000-000000000099') }, '새 분석 제출 성공'),
+    )
+    : null,
+}))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
   useReferenceCategories: () => ({
     categories: [{ categoryId: '00000000-0000-4000-8000-000000000001', name: '제품 소개', createdAt: '2026-08-01T00:00:00' }] satisfies ReferenceCategory[],
@@ -41,7 +64,7 @@ vi.mock('../hooks/useReferenceIntelligence', () => ({
     createCategory: mocks.createCategory,
   }),
   useReferenceHistory: () => ({ history: { items: mocks.historyItems }, isLoading: false }),
-  useReferenceIntelligence: () => ({ status: null, result: null, error: null }),
+  useReferenceIntelligence: () => ({ status: mocks.referenceStatus, result: mocks.referenceStatus?.result ?? null, error: null }),
   useCommonReferenceIntelligence: () => ({ status: mocks.commonStatus, result: mocks.commonResult, thumbnailMosaic: mocks.commonThumbnailMosaic, error: null }),
   useReferenceSubmission: () => ({ isSubmitting: false, submitted: null, error: null, submit: mocks.submit }),
 }))
@@ -54,6 +77,7 @@ afterEach(() => {
   mocks.push.mockClear()
   mocks.createCategory.mockClear()
   mocks.searchParams = new URLSearchParams()
+  mocks.referenceStatus = null
   mocks.historyItems = []
   mocks.commonStatus = null
   mocks.commonResult = null
@@ -64,6 +88,7 @@ describe('ReferenceIntelligencePage submission', () => {
   it('sends selected category UUIDs only and has no category ID text input', async () => {
     render(createElement(ReferenceIntelligencePage))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '제품 소개' }))
@@ -79,18 +104,22 @@ describe('ReferenceIntelligencePage submission', () => {
     expect(screen.queryByPlaceholderText('여러 개는 쉼표로 구분')).toBeNull()
   })
 
-  it('blocks the analysis request when no category is selected', async () => {
+  it('submits the analysis request when no category is selected', async () => {
     render(createElement(ReferenceIntelligencePage))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
-    fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('카테고리를 1개 이상 선택해주세요')
-    expect(mocks.submit).not.toHaveBeenCalled()
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
+      sourceUrl: 'https://example.com/video',
+      title: null,
+      categoryIds: [],
+      memo: null,
+    }))
   })
 
   it('keeps click-based category creation outside the analysis form submit path', async () => {
     const { container } = render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
     expect(container.querySelector('form form')).toBeNull()
@@ -105,6 +134,7 @@ describe('ReferenceIntelligencePage submission', () => {
 
   it('keeps Enter-based category creation outside the analysis form submit path', async () => {
     render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
 
@@ -116,11 +146,65 @@ describe('ReferenceIntelligencePage submission', () => {
     expect(mocks.submit).not.toHaveBeenCalled()
   })
 
+  it('renders the individual pending actions below loading in a responsive group', () => {
+    mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
+    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null }
+    render(createElement(ReferenceIntelligencePage))
+
+    expect(screen.getByTestId('analysis-loading-overlay')).toBeTruthy()
+    const otherReferenceAction = screen.getByRole('button', { name: '추가 레퍼런스 분석하기' })
+    const projectsAction = screen.getByRole('link', { name: '내 프로젝트 보기' })
+    expect(otherReferenceAction).toBeTruthy()
+    expect(projectsAction.getAttribute('href')).toBe('/projects')
+    expect(otherReferenceAction.className).toContain('w-[176px]')
+    expect(projectsAction.className).toContain('w-[176px]')
+    const actions = screen.getByTestId('reference-analysis-actions')
+    expect(actions.className).toContain('flex-col')
+    expect(actions.className).toContain('sm:flex-row')
+  })
+
+  it('hides only the pending overlay while the shared submission modal is open and restores it on cancel', () => {
+    mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
+    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null }
+    render(createElement(ReferenceIntelligencePage))
+
+    fireEvent.click(screen.getByRole('button', { name: '추가 레퍼런스 분석하기' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.queryByTestId('analysis-loading-overlay')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '모달 취소' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('analysis-loading-overlay')).toBeTruthy()
+  })
+
+  it('routes a modal submission to the new canonical analysis URL', () => {
+    mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
+    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null }
+    render(createElement(ReferenceIntelligencePage))
+
+    fireEvent.click(screen.getByRole('button', { name: '추가 레퍼런스 분석하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '새 분석 제출 성공' }))
+
+    expect(mocks.push).toHaveBeenCalledWith('/reference?referenceAnalysisId=00000000-0000-4000-8000-000000000099')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not render individual pending actions for a common-analysis-only route', () => {
+    mocks.searchParams = new URLSearchParams('commonAnalysisId=00000000-0000-4000-8000-000000000020')
+    mocks.commonStatus = { status: 'QUEUED', failure: null }
+    render(createElement(ReferenceIntelligencePage))
+
+    expect(screen.getByTestId('analysis-loading-overlay')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '추가 레퍼런스 분석하기' })).toBeNull()
+    expect(screen.queryByRole('link', { name: '내 프로젝트 보기' })).toBeNull()
+  })
+
   it('keeps direct query entry on the existing status route without rendering a new form', () => {
     mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
     render(createElement(ReferenceIntelligencePage))
 
     expect(screen.queryByRole('form')).toBeNull()
+    expect(screen.queryByTestId('analysis-loading-overlay')).toBeNull()
   })
 
   it('renders a Common result from the canonical commonAnalysisId route without the submission form', () => {
@@ -149,8 +233,10 @@ describe('ReferenceIntelligencePage submission', () => {
       sourceUrl: 'https://example.com/failed-video',
       platform: 'YOUTUBE',
       status: 'FAILED',
-      failure: 'ANALYSIS_FAILED',
-      summary3Lines: null,
+      failure: { code: 'INTERNAL', message: '분석 실패', retryable: false },
+      memo: null,
+      platformVideoId: 'failed-video',
+      result: null,
       createdAt: '2026-08-01T00:00:00',
       updatedAt: '2026-08-01T00:01:00',
     }]
@@ -159,6 +245,7 @@ describe('ReferenceIntelligencePage submission', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 분석하기' }))
 
     expect(screen.getByDisplayValue('https://example.com/failed-video')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     expect(screen.getByDisplayValue('실패한 레퍼런스')).toBeTruthy()
     expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
   })

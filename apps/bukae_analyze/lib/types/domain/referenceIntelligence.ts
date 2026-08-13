@@ -1,26 +1,33 @@
 import type {
   CommonReferenceResultDto,
   CommonThumbnailMosaicSlotDto,
+  ReferenceAnalysisFailure,
+  ReferenceAnalysisResultDto,
+  ReferenceAnalysisStatusResponseDto,
   ReferenceAnalysisStatus,
   ReferenceCategoryDto,
   ReferenceFailure,
   ReferenceHistoryItemDto,
   ReferencePlatform,
   ReferencePromptResponseDto,
-  IndividualReferenceResultDto,
   PromptPhase,
   PromptStatus,
 } from '@/lib/types/api/referenceIntelligence'
 
 export type {
   CommonReferenceResultDto,
-  IndividualReferenceResultDto,
+  ReferenceAnalysisResultDto,
+  ReferenceAnalysisStatusResponseDto,
   ReferenceAnalysisStatus,
+  ReferenceAnalysisFailure,
   ReferenceFailure,
   ReferencePlatform,
   PromptPhase,
   PromptStatus,
 }
+
+export type ReferenceAnalysisResult = ReferenceAnalysisResultDto
+export type ReferenceAnalysis = ReferenceAnalysisStatusResponseDto
 
 export type CommonThumbnailMosaicSlot = CommonThumbnailMosaicSlotDto
 
@@ -30,9 +37,11 @@ export interface ReferenceHistoryItem {
   title: string
   sourceUrl: string
   platform: ReferencePlatform
+  platformVideoId: string
   status: ReferenceAnalysisStatus
-  failure: ReferenceFailure | null
-  summary3Lines: [string, string, string] | null
+  memo: string | null
+  failure: ReferenceAnalysisFailure | null
+  result: ReferenceAnalysisResult | null
   createdAt: string
   updatedAt: string
 }
@@ -56,10 +65,12 @@ export function toReferenceHistoryItem(dto: ReferenceHistoryItemDto): ReferenceH
     sourceId: dto.sourceId,
     title: dto.title?.trim() || '제목 없는 레퍼런스',
     sourceUrl: dto.sourceUrl,
+    platformVideoId: dto.platformVideoId,
     platform: dto.platform,
     status: dto.status,
     failure: dto.failure,
-    summary3Lines: dto.summary3Lines,
+    memo: dto.memo,
+    result: dto.result,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
   }

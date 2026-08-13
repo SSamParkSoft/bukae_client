@@ -41,76 +41,111 @@ const ImportantMomentSchema = z.object({
   quote: QuoteSchema.nullable(),
   meaning: z.string(),
 })
-const MetricExplanationSchema = z.object({
-  value: z.number(),
-  unit: z.string(),
-  meaning: z.string(),
-})
-const FrameworkStepSchema = z.object({
-  stepId: z.string(),
-  title: z.string(),
-  primaryRole: z.string(),
-  secondaryRoles: z.array(z.string()),
-  summary: z.string(),
-  importantMoments: z.array(ImportantMomentSchema),
-  techniques: z.object({
-    shooting: z.array(z.string()),
-    editing: z.array(z.string()),
-    captions: z.array(z.string()),
-    sound: z.array(z.string()),
-  }),
-  metricExplanations: z.array(MetricExplanationSchema),
-})
-const TimelineMomentSchema = z.object({
-  momentId: z.string(),
-  startTimeSec: z.number().nonnegative(),
-  endTimeSec: z.number().positive(),
-  summary: z.string(),
+const ReferenceObservationSchema = z.object({
+  startSec: z.number().nonnegative(),
+  endSec: z.number().nonnegative(),
+  description: z.string(),
   role: z.string(),
+  intensity: z.enum(['low', 'medium', 'high']),
+}).strict().refine((value) => value.endSec > value.startSec, {
+  message: 'endSec must be greater than startSec',
 })
-const StyleProfileSchema = z.object({
-  visual: z.array(z.string()),
-  editing: z.array(z.string()),
-  captions: z.array(z.string()),
-  sound: z.array(z.string()),
-  delivery: z.array(z.string()),
+const ReferenceStyleObservationsSchema = z.object({
+  camera: z.array(ReferenceObservationSchema),
+  composition: z.array(ReferenceObservationSchema),
+  editing: z.array(ReferenceObservationSchema),
+  caption: z.array(ReferenceObservationSchema),
+  bgm: z.array(ReferenceObservationSchema),
+  soundEffects: z.array(ReferenceObservationSchema),
+  emotion: z.array(ReferenceObservationSchema),
+}).strict()
+const ReferenceTranscriptSegmentSchema = z.object({
+  id: z.string().min(1),
+  startSec: z.number().nonnegative(),
+  endSec: z.number().nonnegative(),
+  text: z.string(),
+}).strict().refine((value) => value.endSec > value.startSec, {
+  message: 'endSec must be greater than startSec',
 })
-const AnalysisLensSchema = z.object({
-  stageKey: z.enum(['HOOK', 'STRUCTURE', 'EDITING', 'MESSAGE', 'PRODUCTION']),
-  summary: z.string(),
-  evidence: z.array(z.string()).optional(),
-})
-
-export const IndividualReferenceResultSchema = z.object({
-  schemaVersion: z.literal('reference-individual.v1'),
-  referenceAnalysisId: z.string().uuid(),
-  sourceId: z.string().uuid(),
-  source: z.object({
-    originalUrl: z.string().url(),
-    platform: ReferencePlatformSchema,
-    platformVideoId: z.string().min(1),
-    durationSec: z.number().positive().max(180),
+const ReferenceFrameworkStageSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  startSec: z.number().nonnegative(),
+  endSec: z.number().nonnegative(),
+  role: z.string(),
+  contentSummary: z.string(),
+  transcriptSegmentIds: z.array(z.string().min(1)).refine((ids) => new Set(ids).size === ids.length, {
+    message: 'transcriptSegmentIds must be unique',
   }),
-  summary3Lines: z.tuple([z.string(), z.string(), z.string()]),
-  timeline: z.array(TimelineMomentSchema),
-  frameworkSteps: z.array(FrameworkStepSchema),
-  style: StyleProfileSchema,
-  lenses: z.array(AnalysisLensSchema),
-  generatedAt: z.string(),
+  style: ReferenceStyleObservationsSchema,
+}).strict().refine((value) => value.endSec > value.startSec, {
+  message: 'endSec must be greater than startSec',
 })
 
-export const ReferenceAnalysisStatusResponseSchema = z.object({
-  schemaVersion: z.literal('reference-individual.v1'),
+export const ReferenceAnalysisResultSchema = z.object({
+  schemaVersion: z.literal('reference_analysis.v1'),
+  videoSummary: z.object({
+    content: z.string().min(1),
+    flow: z.string().min(1),
+    threeLineSummary: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
+  }).strict(),
+  transcriptSegments: z.array(ReferenceTranscriptSegmentSchema)
+    .refine((segments) => new Set(segments.map((segment) => segment.id)).size === segments.length, {
+      message: 'transcript segment ids must be unique',
+    })
+    .refine((segments) => segments.every((segment, index) => index === 0 || segment.startSec >= segments[index - 1]!.startSec), {
+    message: 'transcriptSegments must be chronological',
+  }),
+  frameworkStages: z.array(ReferenceFrameworkStageSchema).refine((stages) => new Set(stages.map((stage) => stage.id)).size === stages.length, {
+    message: 'framework stage ids must be unique',
+  }),
+  overallStyle: z.object({
+    summary: z.string(),
+    visualTone: z.string(),
+    editingRhythm: z.string(),
+    captionStrategy: z.string(),
+    soundStrategy: z.string(),
+    emotionalArc: z.string(),
+  }).strict(),
+  exportPrompt: z.string(),
+}).strict()
+
+export const ReferenceAnalysisFailureSchema = z.object({
+  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'INTERNAL']),
+  message: z.string(),
+  retryable: z.boolean(),
+}).strict()
+
+export const ReferenceAnalysisResponseSchema = z.object({
+  schemaVersion: z.literal('reference-analysis-response.v1'),
   referenceAnalysisId: z.string().uuid(),
   sourceId: z.string().uuid(),
+  sourceUrl: z.string().url(),
+  platform: ReferencePlatformSchema,
+  platformVideoId: z.string().min(1),
+  title: z.string().nullable(),
+  memo: z.string().nullable(),
   status: ReferenceAnalysisStatusSchema,
-  failure: ReferenceFailureSchema.nullable(),
+  failure: ReferenceAnalysisFailureSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  result: IndividualReferenceResultSchema.nullable(),
-  sourceUrl: z.string().url().optional(),
-  title: z.string().nullable().optional(),
+  result: ReferenceAnalysisResultSchema.nullable(),
+}).strict().superRefine((value, context) => {
+  if (value.status === 'COMPLETED' && !value.result) {
+    context.addIssue({ code: 'custom', path: ['result'], message: 'COMPLETED responses require result' })
+  }
+  if (value.status !== 'COMPLETED' && value.result) {
+    context.addIssue({ code: 'custom', path: ['result'], message: 'Only COMPLETED responses may contain result' })
+  }
+  if ((value.status === 'FAILED' || value.status === 'EXPIRED') && !value.failure) {
+    context.addIssue({ code: 'custom', path: ['failure'], message: 'Failed responses require failure' })
+  }
+  if (value.status !== 'FAILED' && value.status !== 'EXPIRED' && value.failure) {
+    context.addIssue({ code: 'custom', path: ['failure'], message: 'Non-failed responses cannot contain failure' })
+  }
 })
+
+export const ReferenceAnalysisStatusResponseSchema = ReferenceAnalysisResponseSchema
 
 const FrameworkTreeNodeSchema = z.object({
   stepId: z.string(),
@@ -183,18 +218,7 @@ export const ReferencePromptResponseSchema = z.object({
   failure: ReferenceFailureSchema.nullable(),
 })
 
-export const ReferenceHistoryItemSchema = z.object({
-  referenceAnalysisId: z.string().uuid(),
-  sourceId: z.string().uuid(),
-  title: z.string().nullable(),
-  sourceUrl: z.string().url(),
-  platform: ReferencePlatformSchema,
-  status: ReferenceAnalysisStatusSchema,
-  failure: ReferenceFailureSchema.nullable(),
-  summary3Lines: z.tuple([z.string(), z.string(), z.string()]).nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-})
+export const ReferenceHistoryItemSchema = ReferenceAnalysisResponseSchema
 export const ReferenceHistoryResponseSchema = z.object({
   items: z.array(ReferenceHistoryItemSchema),
   page: z.number().int().nonnegative(),
@@ -215,10 +239,11 @@ export type ReferencePlatform = z.infer<typeof ReferencePlatformSchema>
 export type ReferenceAnalysisStatus = z.infer<typeof ReferenceAnalysisStatusSchema>
 export type CommonReferenceAnalysisStatus = z.infer<typeof CommonReferenceAnalysisStatusSchema>
 export type ReferenceFailure = z.infer<typeof ReferenceFailureSchema>
+export type ReferenceAnalysisFailure = z.infer<typeof ReferenceAnalysisFailureSchema>
 export type PromptPhase = z.infer<typeof PromptPhaseSchema>
 export type PromptStatus = z.infer<typeof PromptStatusSchema>
-export type IndividualReferenceResultDto = z.infer<typeof IndividualReferenceResultSchema>
-export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisStatusResponseSchema>
+export type ReferenceAnalysisResultDto = z.infer<typeof ReferenceAnalysisResultSchema>
+export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisResponseSchema>
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>
 export type CommonReferenceStatusResponseDto = z.infer<typeof CommonReferenceStatusResponseSchema>
 export type CommonThumbnailMosaicSlotDto = z.infer<typeof CommonThumbnailMosaicSlotSchema>
@@ -229,9 +254,9 @@ export type ReferenceCategoryDto = z.infer<typeof ReferenceCategorySchema>
 
 export interface CreateReferenceAnalysisRequestDto {
   sourceUrl: string
-  title: string
-  categoryIds: string[]
-  memo: string | null
+  title?: string | null
+  categoryIds?: string[]
+  memo?: string | null
 }
 
 export interface CreateCommonReferenceAnalysisRequestDto {

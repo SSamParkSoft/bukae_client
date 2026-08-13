@@ -4,9 +4,10 @@ import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const { useAuthStore, useHeaderProfile } = vi.hoisted(() => ({
+const { useAuthStore, useHeaderProfile, usePathname } = vi.hoisted(() => ({
   useAuthStore: vi.fn(),
   useHeaderProfile: vi.fn(),
+  usePathname: vi.fn(),
 }))
 
 const authState = {
@@ -16,6 +17,7 @@ const authState = {
 
 vi.mock('@/store/useAuthStore', () => ({ useAuthStore }))
 vi.mock('@/features/auth/hooks/state/useHeaderProfile', () => ({ useHeaderProfile }))
+vi.mock('next/navigation', () => ({ usePathname }))
 vi.mock('@/features/settings/ui/SettingsDialog', () => ({
   SettingsDialog: ({ open }: { open: boolean }) => open
     ? createElement('div', null, 'settings-open')
@@ -39,6 +41,7 @@ describe('Header', () => {
   afterEach(() => {
     authState.user = null
     authState.sessionInvalidated = false
+    usePathname.mockReturnValue('/')
   })
 
   it('keeps project, upgrade, settings, logout order in the profile menu', () => {
@@ -103,5 +106,31 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: '설정' })).toBeNull()
     expect(screen.queryByText('settings-open')).toBeNull()
     expect(screen.getByRole('button', { name: 'feedback-anonymous' })).toBeTruthy()
+  })
+
+  it('uses compact mobile header spacing for an anonymous user', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({})
+
+    render(createElement(Header))
+
+    expect(document.querySelector('header')?.className).toContain('px-5')
+    expect(screen.getByRole('link', { name: '로그인' }).className).toContain('px-2')
+    expect(screen.getByRole('link', { name: '로그인' }).parentElement?.className).toContain('ml-auto')
+    expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('fixed')
+    expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('flex-col')
+  })
+
+  it('hides the home logo only on the home route', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({})
+    usePathname.mockReturnValue('/')
+
+    const view = render(createElement(Header))
+    expect(screen.queryByText('home')).toBeNull()
+
+    usePathname.mockReturnValue('/reference')
+    view.rerender(createElement(Header))
+    expect(screen.getByText('home')).toBeTruthy()
   })
 })

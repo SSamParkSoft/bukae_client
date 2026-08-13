@@ -4,7 +4,7 @@ import { API_ENDPOINTS } from './endpoints'
 import {
   CommonReferenceResultSchema,
   CommonReferenceStatusResponseSchema,
-  IndividualReferenceResultSchema,
+  ReferenceAnalysisResultSchema,
   ReferenceAnalysisStatusResponseSchema,
   ReferenceCategorySchema,
   ReferenceHistoryResponseSchema,
@@ -17,7 +17,7 @@ import {
   type ReferenceAnalysisStatusResponseDto,
   type CommonReferenceStatusResponseDto,
   type CommonReferenceResultDto,
-  type IndividualReferenceResultDto,
+  type ReferenceAnalysisResultDto,
   type ReferenceCategoryDto,
   type ReferenceAnalysisStatus,
 } from '@/lib/types/api/referenceIntelligence'
@@ -57,10 +57,10 @@ export async function getReferenceAnalysis(
 
 export async function getReferenceAnalysisResult(
   referenceAnalysisId: string
-): Promise<IndividualReferenceResultDto> {
+): Promise<ReferenceAnalysisResultDto> {
   const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.result(referenceAnalysisId))
   await throwServiceResponseError(response, '레퍼런스 분석 결과 조회 실패')
-  return IndividualReferenceResultSchema.parse(await response.json())
+  return ReferenceAnalysisResultSchema.parse(await response.json())
 }
 
 export async function getReferenceHistory({

@@ -47,22 +47,22 @@ export function OpenChatButton() {
     >
       <button
         type="button"
-        className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#FEE500] px-4 font-14-sm text-black/85 transition-all hover:scale-[1.02] hover:bg-[#FEE500]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FEE500]"
+        className="inline-flex size-11 items-center justify-center rounded-full bg-[#FEE500] text-black/85 transition-all hover:scale-[1.02] hover:bg-[#FEE500]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FEE500]"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
+        aria-label="카카오 오픈채팅"
       >
         <KakaoTalkSymbol />
-        <span>카카오 오픈채팅</span>
       </button>
 
       <AnimatePresence>
         {isOpen ? (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            initial={{ opacity: 0, y: 8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            exit={{ opacity: 0, y: 6, scale: 0.98 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="absolute left-0 top-[calc(100%+10px)] z-50 w-[280px] rounded-xl border border-white/10 bg-brand/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.45)] backdrop-glass-soft"
+            className="absolute bottom-[calc(100%+10px)] right-0 z-50 w-[280px] rounded-xl border border-white/10 bg-brand/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.45)] backdrop-glass-soft"
           >
             <p className="font-16-md text-white">오픈채팅에서 업데이트를 받아보세요.</p>
             <p className="mt-2 font-14-rg text-white/65">

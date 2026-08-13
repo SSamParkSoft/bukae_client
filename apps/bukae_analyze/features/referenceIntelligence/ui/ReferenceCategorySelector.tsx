@@ -13,6 +13,8 @@ interface ReferenceCategorySelectorProps {
   selectedCategoryIds: string[]
   onToggleCategory: (categoryId: string) => void
   onCreateCategory: (name: string) => Promise<ReferenceCategory>
+  labelHint?: string
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 function getErrorMessage(error: unknown): string {
@@ -26,6 +28,8 @@ export function ReferenceCategorySelector({
   selectedCategoryIds,
   onToggleCategory,
   onCreateCategory,
+  labelHint,
+  onOpenChange,
 }: ReferenceCategorySelectorProps) {
   const inputId = useId()
   const [isOpen, setIsOpen] = useState(false)
@@ -92,15 +96,22 @@ export function ReferenceCategorySelector({
   }
 
   return (
-    <div className="space-y-2">
-      <label htmlFor={inputId} className="font-13-md text-white/70">카테고리</label>
-      <div className="relative">
+    <div>
+      <div className="flex items-baseline gap-2">
+        <label htmlFor={inputId} className="font-13-md text-white/70">카테고리</label>
+        {labelHint && <span aria-hidden="true" className="text-[12px] leading-none text-white/40">{labelHint}</span>}
+      </div>
+      <div className="relative mt-2">
         <button
           id={inputId}
           type="button"
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen((open) => !open)}
+          onClick={() => setIsOpen((open) => {
+            const nextIsOpen = !open
+            onOpenChange?.(nextIsOpen)
+            return nextIsOpen
+          })}
           className="flex min-h-11 w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 text-left text-white outline-none focus:border-highlight"
         >
           <span className={selectedCategoryIds.length === 0 ? 'text-white/50' : 'text-white'}>{triggerLabel}</span>

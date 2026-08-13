@@ -13,6 +13,7 @@ import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
+import { getOfficialEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { isCommonSelectionEligible, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
 import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
@@ -20,6 +21,13 @@ import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectH
 const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
 const QUERY_GC_TIME = 10 * 60 * 1000
+const HISTORY_POLL_INTERVAL_MS = 2500
+const HISTORY_IN_PROGRESS_STATUSES = new Set([
+  'QUEUED',
+  'METADATA_PENDING',
+  'ANALYZING',
+  'PERSISTING',
+])
 
 const PLATFORM_FILTERS: Array<{ value: ProjectPlatform | null; label: string; Icon: typeof ListFilter | typeof InstagramIcon | typeof TikTokIcon | typeof YouTubeShortsIcon }> = [
   { value: null, label: '전체', Icon: ListFilter },
@@ -76,7 +84,7 @@ function itemPlatform(item: HistoryItem): ProjectPlatform | null {
 
 function itemTitle(item: HistoryItem): string {
   if (item.itemType === 'PROJECT') return item.title
-  if (item.itemType === 'REFERENCE') return item.reference.title || '제목 없는 레퍼런스'
+  if (item.itemType === 'REFERENCE') return item.reference.title ?? ''
   return item.common.title?.trim() || '공통 분석'
 }
 
@@ -92,6 +100,48 @@ function referenceFailureLabel(item: HistoryReferenceItem): string | null {
   if (item.reference.failure === 'DURATION_EXCEEDED') return '분석할 수 있는 영상 길이를 초과했습니다.'
   if (item.reference.failure === 'UNSUPPORTED_PLATFORM') return '지원하지 않는 플랫폼의 레퍼런스입니다.'
   return '레퍼런스 분석을 완료하지 못했습니다.'
+}
+
+function ReferenceEmbedBackground({
+  title,
+  platform,
+  platformVideoId,
+}: {
+  title: string
+  platform: HistoryReferenceItem['reference']['platform']
+  platformVideoId: string
+}) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [shouldLoad, setShouldLoad] = useState(false)
+  const embedUrl = getOfficialEmbedUrl(platform, platformVideoId)
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !embedUrl) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      setShouldLoad(true)
+      observer.disconnect()
+    }, { rootMargin: '300px 0px' })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [embedUrl])
+
+  if (!embedUrl) return null
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 bg-black">
+      <iframe
+        title={`${title} 공식 플레이어`}
+        src={shouldLoad ? embedUrl : undefined}
+        className="pointer-events-none h-full w-full border-0"
+        tabIndex={-1}
+        scrolling="no"
+        allow="encrypted-media; picture-in-picture"
+      />
+    </div>
+  )
 }
 
 function statusPresentation(item: HistoryItem): { label: string; textClassName: string; dotClassName: string } {
@@ -110,7 +160,13 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
 
   const cardContent = (
     <>
-        {item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
+        {item.itemType === 'REFERENCE' ? (
+          <ReferenceEmbedBackground
+            title={title}
+            platform={item.reference.platform}
+            platformVideoId={item.reference.platformVideoId}
+          />
+        ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
           <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
             {item.common.thumbnailMosaic.map((slot) => (
               <div key={slot.sourceId} className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
@@ -129,21 +185,21 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
             <span>썸네일 없음</span>
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent p-3 pt-12">
+        <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
           <div className="flex items-center justify-between gap-2 font-12-md text-white/70">
             <span>{platformLabel(platform)}</span>
             <span>{formatDate(item.occurredAt)}</span>
           </div>
-          <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3>
+          {title ? <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3> : null}
           {duration ? <span className="font-12-rg text-white/60">{duration}</span> : null}
           {item.itemType === 'PROJECT' && item.benchmarkUrl ? <p className="truncate font-11-rg text-white/55">{item.benchmarkUrl}</p> : null}
           {item.itemType === 'PROJECT' ? <p className="line-clamp-2 font-12-rg text-white/65">{item.mainText ?? '메인 텍스트 없음'}</p> : null}
           {item.itemType === 'PROJECT' && item.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.memo}</p> : null}
           {item.itemType === 'REFERENCE' && item.reference.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.reference.memo}</p> : null}
-          {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-11-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
+          {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-14-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
         </div>
-        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-12-md ${status.textClassName}`}>
+        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1.5 font-12-md shadow-sm backdrop-blur-sm ${status.textClassName}`}>
           <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
           {status.label}
         </span>
@@ -235,6 +291,12 @@ export function ProjectHistoryList() {
     enabled: userKey !== null,
     staleTime: QUERY_STALE_TIME,
     gcTime: QUERY_GC_TIME,
+    refetchOnMount: 'always',
+    refetchInterval: (query) => {
+      const pages = query.state.data?.pages ?? []
+      const hasInProgressItem = pages.some((page) => page.items.some((item) => HISTORY_IN_PROGRESS_STATUSES.has(item.status)))
+      return hasInProgressItem ? HISTORY_POLL_INTERVAL_MS : false
+    },
   })
   const pages = historyQuery.data?.pages ?? []
   const items = pages.flatMap((page) => page.items)
@@ -398,7 +460,7 @@ export function ProjectHistoryList() {
     <div className="flex flex-wrap items-start justify-between gap-3" aria-label="분석 기록 필터">
       <div className="flex flex-wrap items-start gap-2">
         <div className="relative">
-          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-12-md text-white/75 hover:border-highlight/50 hover:text-highlight">
+          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
             <span>카테고리</span><span className="max-w-32 truncate text-white/50">{categoryTriggerLabel}</span><ChevronDown className="size-3.5" aria-hidden />
           </button>
           {openFilter === 'category' ? (
@@ -408,8 +470,8 @@ export function ProjectHistoryList() {
               {!isCategoriesLoading && !categoriesError && categories.length === 0 ? <p role="status" className="px-2 py-2 font-13-rg text-white/60">등록된 카테고리가 없습니다</p> : null}
               {!isCategoriesLoading && !categoriesError ? (
                 <>
-                  <button type="button" role="option" aria-selected={draftCategoryId === null} onClick={() => setDraftCategoryId(null)} className="block w-full rounded-lg px-2 py-2 text-left font-13-md text-white hover:bg-white/10">전체 카테고리</button>
-                  {categories.map((category) => <button key={category.categoryId} type="button" role="option" aria-selected={draftCategoryId === category.categoryId} onClick={() => setDraftCategoryId(category.categoryId)} className="block w-full rounded-lg px-2 py-2 text-left font-13-md text-white hover:bg-white/10">{category.name}</button>)}
+                  <button type="button" role="option" aria-selected={draftCategoryId === null} onClick={() => setDraftCategoryId(null)} className="block w-full rounded-lg px-2 py-2 text-left font-16-md text-white hover:bg-white/10">전체 카테고리</button>
+                  {categories.map((category) => <button key={category.categoryId} type="button" role="option" aria-selected={draftCategoryId === category.categoryId} onClick={() => setDraftCategoryId(category.categoryId)} className="block w-full rounded-lg px-2 py-2 text-left font-14-rg text-white hover:bg-white/10">{category.name}</button>)}
                 </>
               ) : null}
               {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
@@ -417,27 +479,27 @@ export function ProjectHistoryList() {
           ) : null}
         </div>
         <div className="relative">
-          <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-12-md text-white/75 hover:border-highlight/50 hover:text-highlight">
+          <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
             <span>플랫폼</span><span className="text-white/50">{platformTriggerLabel}</span><ChevronDown className="size-3.5" aria-hidden />
           </button>
           {openFilter === 'platform' ? (
             <div className="absolute left-0 top-11 z-30 min-w-48 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl" role="listbox" aria-label="플랫폼 목록">
-              {PLATFORM_FILTERS.map(({ value, label, Icon }) => <button key={label} type="button" role="option" aria-selected={draftPlatform === value} onClick={() => setDraftPlatform(value)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-13-md text-white hover:bg-white/10"><Icon className="size-4" aria-hidden="true" />{label}</button>)}
+              {PLATFORM_FILTERS.map(({ value, label, Icon }) => <button key={label} type="button" role="option" aria-selected={draftPlatform === value} onClick={() => setDraftPlatform(value)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left ${value === null ? 'font-16-md' : 'font-14-rg'} text-white hover:bg-white/10`}><Icon className="size-4" aria-hidden="true" />{label}</button>)}
               {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
             </div>
           ) : null}
         </div>
       </div>
       <div className="ml-auto flex items-center gap-4">
-        {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-12-md text-white hover:border-highlight/50">선택</button> : null}
+        {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-14-rg text-white hover:border-highlight/50">선택</button> : null}
         <div ref={sortMenuRef} className="relative">
-          <button type="button" aria-label="분석 기록 정렬" aria-haspopup="listbox" aria-expanded={isSortOpen} onClick={() => setIsSortOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-12-md text-white outline-none focus:border-highlight/60">
+          <button type="button" aria-label="분석 기록 정렬" aria-haspopup="listbox" aria-expanded={isSortOpen} onClick={() => setIsSortOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-14-rg text-white outline-none focus:border-highlight/60">
             <span>{sort === 'OLDEST' ? '오래된순' : '최신순'}</span><ChevronDown className="size-3.5" aria-hidden />
           </button>
           <AnimatePresence initial={false}>
             {isSortOpen ? (
               <motion.div key="history-sort-menu" role="listbox" aria-label="분석 기록 정렬 옵션" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }} className="absolute right-0 top-11 z-30 min-w-32 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
-                {([{ value: 'NEWEST', label: '최신순' }, { value: 'OLDEST', label: '오래된순' }] as const).map((option) => <button key={option.value} type="button" role="option" aria-selected={sort === option.value} onClick={() => { updateFilterUrl({ sort: option.value }); setIsSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">{option.label}</button>)}
+                {([{ value: 'NEWEST', label: '최신순' }, { value: 'OLDEST', label: '오래된순' }] as const).map((option) => <button key={option.value} type="button" role="option" aria-selected={sort === option.value} onClick={() => { updateFilterUrl({ sort: option.value }); setIsSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left font-14-rg text-white hover:bg-white/10">{option.label}</button>)}
               </motion.div>
             ) : null}
           </AnimatePresence>

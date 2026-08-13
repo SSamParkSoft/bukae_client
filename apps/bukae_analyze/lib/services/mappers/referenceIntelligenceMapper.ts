@@ -1,41 +1,47 @@
 import type {
   CommonReferenceResultDto,
-  IndividualReferenceResultDto,
+  ReferenceAnalysisResultDto,
   ReferenceAnalysisStatusResponseDto,
 } from '@/lib/types/api/referenceIntelligence'
 import type {
   CommonReferenceResultDto as CommonReferenceResult,
-  IndividualReferenceResultDto as IndividualReferenceResult,
+  ReferenceAnalysis,
+  ReferenceAnalysisResult,
 } from '@/lib/types/domain/referenceIntelligence'
 
-export function mapIndividualReferenceResult(dto: IndividualReferenceResultDto): IndividualReferenceResult {
+export function mapIndividualReferenceResult(dto: ReferenceAnalysisResultDto): ReferenceAnalysisResult {
   return {
     ...dto,
-    summary3Lines: [...dto.summary3Lines] as [string, string, string],
-    timeline: dto.timeline.map((moment) => ({ ...moment })),
-    frameworkSteps: dto.frameworkSteps.map((step) => ({
-      ...step,
-      secondaryRoles: [...step.secondaryRoles],
-      importantMoments: step.importantMoments.map((moment) => ({ ...moment })),
-      techniques: {
-        shooting: [...step.techniques.shooting],
-        editing: [...step.techniques.editing],
-        captions: [...step.techniques.captions],
-        sound: [...step.techniques.sound],
-      },
-      metricExplanations: step.metricExplanations.map((metric) => ({ ...metric })),
-    })),
-    style: {
-      visual: [...dto.style.visual],
-      editing: [...dto.style.editing],
-      captions: [...dto.style.captions],
-      sound: [...dto.style.sound],
-      delivery: [...dto.style.delivery],
+    videoSummary: {
+      ...dto.videoSummary,
+      threeLineSummary: [...dto.videoSummary.threeLineSummary] as [string, string, string],
     },
-    lenses: dto.lenses.map((lens) => ({ ...lens, evidence: lens.evidence ? [...lens.evidence] : undefined })),
+    transcriptSegments: dto.transcriptSegments.map((segment) => ({ ...segment })),
+    frameworkStages: dto.frameworkStages.map((stage) => ({
+      ...stage,
+      transcriptSegmentIds: [...stage.transcriptSegmentIds],
+      style: {
+        camera: stage.style.camera.map((observation) => ({ ...observation })),
+        composition: stage.style.composition.map((observation) => ({ ...observation })),
+        editing: stage.style.editing.map((observation) => ({ ...observation })),
+        caption: stage.style.caption.map((observation) => ({ ...observation })),
+        bgm: stage.style.bgm.map((observation) => ({ ...observation })),
+        soundEffects: stage.style.soundEffects.map((observation) => ({ ...observation })),
+        emotion: stage.style.emotion.map((observation) => ({ ...observation })),
+      },
+    })),
+    overallStyle: { ...dto.overallStyle },
   }
 }
 
+export function mapReferenceAnalysis(dto: ReferenceAnalysisStatusResponseDto): ReferenceAnalysis {
+  return {
+    ...dto,
+    result: dto.result ? mapIndividualReferenceResult(dto.result) : null,
+  }
+}
+
+/* Keep the common mapper in this file because its saved-result contract is separate. */
 export function mapCommonReferenceResult(dto: CommonReferenceResultDto): CommonReferenceResult {
   return {
     ...dto,

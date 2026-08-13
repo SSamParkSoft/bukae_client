@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { PageTitle } from '@/components/page/PageTitle'
 import {
   AnalysisHandoffStart,
   AnalysisPageContent,
@@ -44,7 +43,6 @@ export default async function AnalysisPage({
   if (!initialProjectId && handoffId) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
-        <PageTitle title="AI 분석" description="원본 영상의 핵심 요소를 파악했습니다" />
         <hr className="mb-10 border-b border-white/10" />
         <AnalysisHandoffStart handoffId={handoffId} />
       </div>
@@ -81,7 +79,6 @@ export default async function AnalysisPage({
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
         <AnalysisReferenceUrlBar className="mb-10" />
-        <PageTitle title="AI 분석" description="원본 영상의 핵심 요소를 파악했습니다" />
         <hr className="mb-10 border-b border-white/10" />
         <FeedbackPrompt
           projectId={resolvedProjectId}
