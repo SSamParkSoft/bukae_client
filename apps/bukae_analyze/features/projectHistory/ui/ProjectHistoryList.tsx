@@ -470,8 +470,8 @@ export function ProjectHistoryList() {
               {!isCategoriesLoading && !categoriesError && categories.length === 0 ? <p role="status" className="px-2 py-2 font-13-rg text-white/60">등록된 카테고리가 없습니다</p> : null}
               {!isCategoriesLoading && !categoriesError ? (
                 <>
-                  <button type="button" role="option" aria-selected={draftCategoryId === null} onClick={() => setDraftCategoryId(null)} className="block w-full rounded-lg px-2 py-2 text-left font-13-md text-white hover:bg-white/10">전체 카테고리</button>
-                  {categories.map((category) => <button key={category.categoryId} type="button" role="option" aria-selected={draftCategoryId === category.categoryId} onClick={() => setDraftCategoryId(category.categoryId)} className="block w-full rounded-lg px-2 py-2 text-left font-13-md text-white hover:bg-white/10">{category.name}</button>)}
+                  <button type="button" role="option" aria-selected={draftCategoryId === null} onClick={() => setDraftCategoryId(null)} className="block w-full rounded-lg px-2 py-2 text-left font-16-md text-white hover:bg-white/10">전체 카테고리</button>
+                  {categories.map((category) => <button key={category.categoryId} type="button" role="option" aria-selected={draftCategoryId === category.categoryId} onClick={() => setDraftCategoryId(category.categoryId)} className="block w-full rounded-lg px-2 py-2 text-left font-14-rg text-white hover:bg-white/10">{category.name}</button>)}
                 </>
               ) : null}
               {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
@@ -484,7 +484,7 @@ export function ProjectHistoryList() {
           </button>
           {openFilter === 'platform' ? (
             <div className="absolute left-0 top-11 z-30 min-w-48 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl" role="listbox" aria-label="플랫폼 목록">
-              {PLATFORM_FILTERS.map(({ value, label, Icon }) => <button key={label} type="button" role="option" aria-selected={draftPlatform === value} onClick={() => setDraftPlatform(value)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-13-md text-white hover:bg-white/10"><Icon className="size-4" aria-hidden="true" />{label}</button>)}
+              {PLATFORM_FILTERS.map(({ value, label, Icon }) => <button key={label} type="button" role="option" aria-selected={draftPlatform === value} onClick={() => setDraftPlatform(value)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left ${value === null ? 'font-16-md' : 'font-14-rg'} text-white hover:bg-white/10`}><Icon className="size-4" aria-hidden="true" />{label}</button>)}
               {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
             </div>
           ) : null}
@@ -499,7 +499,7 @@ export function ProjectHistoryList() {
           <AnimatePresence initial={false}>
             {isSortOpen ? (
               <motion.div key="history-sort-menu" role="listbox" aria-label="분석 기록 정렬 옵션" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }} className="absolute right-0 top-11 z-30 min-w-32 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
-                {([{ value: 'NEWEST', label: '최신순' }, { value: 'OLDEST', label: '오래된순' }] as const).map((option) => <button key={option.value} type="button" role="option" aria-selected={sort === option.value} onClick={() => { updateFilterUrl({ sort: option.value }); setIsSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">{option.label}</button>)}
+                {([{ value: 'NEWEST', label: '최신순' }, { value: 'OLDEST', label: '오래된순' }] as const).map((option) => <button key={option.value} type="button" role="option" aria-selected={sort === option.value} onClick={() => { updateFilterUrl({ sort: option.value }); setIsSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left font-14-rg text-white hover:bg-white/10">{option.label}</button>)}
               </motion.div>
             ) : null}
           </AnimatePresence>
