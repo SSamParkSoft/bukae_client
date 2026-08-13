@@ -8,6 +8,7 @@ const REFUND_POLICY_URL =
   'https://jasper-chiller-0f4.notion.site/contentruck-3a9e1d5d756780e0816fd5d0e2598a5c?source=copy_link'
 
 const EMAIL_ADDRESS = 'ceo@contentruck.co.kr'
+const PHONE_NUMBER = '0507-1397-3486'
 
 const BUSINESS_INFO = [
   { label: '상호', value: '주식회사 콘텐트럭' },
@@ -36,16 +37,29 @@ export function HomeFooter() {
                 <dd className="mt-1 break-keep font-14-rg text-white/75">{value}</dd>
               </div>
             ))}
-            <div>
-              <dt className="font-12-md text-white/45">이메일</dt>
-              <dd className="mt-1 font-14-rg text-white/75">
-                <a
-                  className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
-                  href={`mailto:${EMAIL_ADDRESS}`}
-                >
-                  {EMAIL_ADDRESS}
-                </a>
-              </dd>
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-3">
+              <div>
+                <dt className="font-12-md text-white/45">이메일</dt>
+                <dd className="mt-1 font-14-rg text-white/75">
+                  <a
+                    className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
+                    href={`mailto:${EMAIL_ADDRESS}`}
+                  >
+                    {EMAIL_ADDRESS}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt className="font-12-md text-white/45">연락처</dt>
+                <dd className="mt-1 font-14-rg text-white/75">
+                  <a
+                    className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
+                    href={`tel:${PHONE_NUMBER}`}
+                  >
+                    {PHONE_NUMBER}
+                  </a>
+                </dd>
+              </div>
             </div>
           </dl>
           <nav aria-label="법적 문서" className="flex flex-wrap gap-x-5 gap-y-2 sm:justify-end">
