@@ -9,11 +9,11 @@ const BASE_HOLD_MS = 1800
 const COLLAPSE_MS = 600
 
 const STAGES = [
-  { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 발견하고', durationMs: EXPAND_AND_HOLD_MS },
-  { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, copy: '흐름과 의도를 이해하고', durationMs: EXPAND_AND_HOLD_MS },
-  { label: 'Key', suffixByIndex: { 2: 'ey' }, copy: '핵심 포인트를 짚고', durationMs: EXPAND_AND_HOLD_MS },
-  { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, copy: '내 방식으로 변주하고', durationMs: EXPAND_AND_HOLD_MS },
-  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '더 나은 제작 방식으로 발전하세요', durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Browse', suffixByIndex: { 0: 'rowse' }, durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Key', suffixByIndex: { 2: 'ey' }, durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, durationMs: EXPAND_AND_HOLD_MS },
 ] as const
 
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
@@ -87,16 +87,6 @@ export function AnalyzeHomeHeroCopy() {
           ))}
           </p>
         </div>
-      </div>
-      <div className="flex flex-col items-center">
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: displayStageIndex === null ? 0 : 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: 'easeOut' }}
-          className="font-32-sm text-center text-white/80"
-        >
-          {activeStage.copy}
-        </motion.p>
       </div>
     </>
   )

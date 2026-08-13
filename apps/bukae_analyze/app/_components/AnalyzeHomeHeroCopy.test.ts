@@ -28,7 +28,6 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
-    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 
   it('expands the matching letter after the base hold', () => {
@@ -41,7 +40,6 @@ describe('AnalyzeHomeHeroCopy', () => {
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('text-highlight')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('font-semibold')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('mr-[0.16em]')
-    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 
   it('expands K for Key after Browse and Understand', () => {
@@ -51,7 +49,6 @@ describe('AnalyzeHomeHeroCopy', () => {
     act(() => vi.advanceTimersByTime(14600))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('buKeyae')
-    expect(screen.getByText('핵심 포인트를 짚고')).toBeTruthy()
   })
 
   it('keeps the initial state when reduced motion is preferred', () => {
@@ -59,6 +56,5 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
-    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 })
