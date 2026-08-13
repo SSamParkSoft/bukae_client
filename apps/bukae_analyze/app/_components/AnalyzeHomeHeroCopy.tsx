@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Image from 'next/image'
 
-const EXPAND_AND_HOLD_MS = 2500
-const BASE_HOLD_MS = 1000
-const COLLAPSE_MS = 280
+const EXPAND_AND_HOLD_MS = 4000
+const BASE_HOLD_MS = 1800
+const COLLAPSE_MS = 600
 
 const STAGES = [
   { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 발견하고', durationMs: EXPAND_AND_HOLD_MS },
@@ -17,7 +17,7 @@ const STAGES = [
 ] as const
 
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
-const wordTransition = { duration: 1.5, ease: [0.22, 1, 0.36, 1] as const }
+const wordTransition = { duration: 2.2, ease: [0.22, 1, 0.36, 1] as const }
 const collapseTransition = { duration: COLLAPSE_MS / 1000, ease: [0.22, 1, 0.36, 1] as const }
 
 export function AnalyzeHomeHeroCopy() {
@@ -89,7 +89,13 @@ export function AnalyzeHomeHeroCopy() {
         </div>
       </div>
       <div className="flex flex-col items-center">
-        {displayStageIndex !== null ? <p className="font-32-sm text-center text-white/80">{activeStage.copy}</p> : null}
+        <motion.p
+          animate={{ opacity: displayStageIndex === null ? 0 : 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: 'easeOut' }}
+          className="font-32-sm text-center text-white/80"
+        >
+          {activeStage.copy}
+        </motion.p>
       </div>
     </>
   )

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({ reducedMotion: false }))
 vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children?: ReactNode }) => createElement('span', null, children),
   motion: {
+    p: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => createElement('p', props, children),
     span: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => createElement('span', props, children),
   },
   useReducedMotion: () => mocks.reducedMotion,
@@ -27,14 +28,14 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
-    expect(screen.queryByText('레퍼런스를 발견하고')).toBeNull()
+    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 
   it('expands the matching letter after the base hold', () => {
     vi.useFakeTimers()
     render(createElement(AnalyzeHomeHeroCopy))
 
-    act(() => vi.advanceTimersByTime(1000))
+    act(() => vi.advanceTimersByTime(1800))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('Browseukae')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('text-highlight')
@@ -47,7 +48,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     vi.useFakeTimers()
     render(createElement(AnalyzeHomeHeroCopy))
 
-    act(() => vi.advanceTimersByTime(8600))
+    act(() => vi.advanceTimersByTime(14600))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('buKeyae')
     expect(screen.getByText('핵심 포인트를 짚고')).toBeTruthy()
@@ -58,6 +59,6 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
-    expect(screen.queryByText('레퍼런스를 발견하고')).toBeNull()
+    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 })
