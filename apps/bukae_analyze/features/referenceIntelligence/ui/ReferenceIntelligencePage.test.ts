@@ -7,6 +7,7 @@ import type { ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
+  push: vi.fn(),
   searchParams: new URLSearchParams(),
   historyItems: [] as ReferenceHistoryItem[],
   commonStatus: null as { status: 'COMPLETED'; failure: null } | null,
@@ -27,7 +28,10 @@ const mocks = vi.hoisted(() => ({
   })),
 }))
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => mocks.searchParams }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push }),
+  useSearchParams: () => mocks.searchParams,
+}))
 vi.mock('@/components/page/PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => createElement('h1', null, title) }))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
   useReferenceCategories: () => ({
@@ -47,6 +51,7 @@ import { ReferenceIntelligencePage } from './ReferenceIntelligencePage'
 afterEach(() => {
   cleanup()
   mocks.submit.mockClear()
+  mocks.push.mockClear()
   mocks.createCategory.mockClear()
   mocks.searchParams = new URLSearchParams()
   mocks.historyItems = []
