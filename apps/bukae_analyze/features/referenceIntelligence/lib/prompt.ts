@@ -1,5 +1,4 @@
 import type { PromptPhase } from '@/lib/types/domain/referenceIntelligence'
-import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 
 export const PROMPT_PHASE_LABELS: Record<PromptPhase, string> = {
   PHASE_1: '제작 목표',
@@ -9,13 +8,26 @@ export const PROMPT_PHASE_LABELS: Record<PromptPhase, string> = {
   PHASE_5: '다음 제작 과제',
 }
 
-export type ReferencePromptProjection = {
-  videoSummary: Pick<ReferenceAnalysisResult['videoSummary'], 'content' | 'flow' | 'threeLineSummary'>
-  frameworkStages: Array<Pick<ReferenceAnalysisResult['frameworkStages'][number], 'name' | 'contentSummary'>>
-  overallStyle: Pick<ReferenceAnalysisResult['overallStyle'], 'summary' | 'visualTone' | 'editingRhythm' | 'captionStrategy' | 'soundStrategy' | 'emotionalArc'>
+type ReferenceAnalysisNarrativeInput = {
+  videoSummary: {
+    content: string
+    flow: string
+    threeLineSummary: [string, string, string]
+  }
+  frameworkStages: Array<{ name: string; contentSummary: string }>
+  overallStyle: {
+    summary: string
+    visualTone: string
+    editingRhythm: string
+    captionStrategy: string
+    soundStrategy: string
+    emotionalArc: string
+  }
 }
 
-export function createReferencePromptProjection(result: ReferenceAnalysisResult): ReferencePromptProjection {
+export type ReferencePromptProjection = ReferenceAnalysisNarrativeInput
+
+export function createReferencePromptProjection(result: ReferenceAnalysisNarrativeInput): ReferencePromptProjection {
   return {
     videoSummary: {
       content: result.videoSummary.content,
