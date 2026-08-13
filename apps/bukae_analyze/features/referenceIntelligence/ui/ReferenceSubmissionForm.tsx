@@ -105,7 +105,7 @@ export function ReferenceSubmissionForm({
                 <label className="block font-13-md text-white/70">
                   <span className="flex items-baseline gap-2">
                     제목
-                    <span aria-hidden="true" className="text-[10px] text-white/40">프로젝트 목록에 표시돼요</span>
+                    <span aria-hidden="true" className="font-11-rg text-white/40">프로젝트 목록에 표시돼요</span>
                   </span>
                   <input
                     value={title}
@@ -126,7 +126,7 @@ export function ReferenceSubmissionForm({
                 <label className="block font-13-md text-white/70">
                   <span className="flex items-baseline gap-2">
                     메모
-                    <span aria-hidden="true" className="text-[10px] text-white/40">프로젝트 목록에 함께 표시돼요</span>
+                    <span aria-hidden="true" className="font-11-rg text-white/40">프로젝트 목록에 함께 표시돼요</span>
                   </span>
                   <textarea
                     value={memo}
