@@ -32,4 +32,22 @@ describe('ReferenceCommonView', () => {
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
     expect(screen.getByLabelText('공통 분석 레퍼런스 미리보기')).toBeTruthy()
   })
+
+  it('hides role-like identifiers while preserving common narrative', () => {
+    render(createElement(ReferenceCommonView, {
+      result: {
+        ...result,
+        patterns: [{ patternId: 'pattern-1', semanticRole: 'HOOK', sharedMeaning: '첫 장면에서 관심을 끄는 구조', techniqueCombinations: [], sourceIds: [], frequency: 1, effect: '집중 유도', contexts: [] }],
+        alternatives: [{ semanticRole: 'PROOF', expression: '제품 사용 장면', difference: '실제 맥락을 보여줌', techniques: [], sourceIds: [] }],
+        sourceSummaries: [{ sourceId, summary3Lines: ['첫째', '둘째', '셋째'], frameworkTree: [{ stepId: 'step-1', title: '도입', primaryRole: 'HOOK', secondaryRoles: ['ATTENTION'], importantMoments: [] }] }],
+      },
+    }))
+
+    expect(screen.getByText('첫 장면에서 관심을 끄는 구조')).toBeTruthy()
+    expect(screen.getByText('제품 사용 장면')).toBeTruthy()
+    expect(screen.getByText('도입')).toBeTruthy()
+    expect(screen.queryByText('HOOK')).toBeNull()
+    expect(screen.queryByText('PROOF')).toBeNull()
+    expect(screen.queryByText('ATTENTION')).toBeNull()
+  })
 })

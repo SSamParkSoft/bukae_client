@@ -1,65 +1,96 @@
 'use client'
 
-import type { IndividualReferenceResultDto } from '@/lib/types/api/referenceIntelligence'
+import type { ReferenceAnalysis } from '@/lib/types/domain/referenceIntelligence'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
 
-export function ReferenceIndividualView({ result }: { result: IndividualReferenceResultDto }) {
+const STYLE_LABELS: Record<string, string> = {
+  camera: '카메라',
+  composition: '구도',
+  editing: '편집',
+  caption: '자막',
+  bgm: '배경음악',
+  soundEffects: '효과음',
+  emotion: '감정',
+}
+
+const OVERALL_STYLE_LABELS: Record<string, string> = {
+  summary: '전체 요약',
+  visualTone: '시각적 톤',
+  editingRhythm: '편집 리듬',
+  captionStrategy: '자막 전략',
+  soundStrategy: '사운드 전략',
+  emotionalArc: '감정 곡선',
+}
+
+export function ReferenceIndividualView({ analysis }: { analysis: ReferenceAnalysis }) {
+  const result = analysis.result
+  if (!result) return null
+
   return (
     <div className="space-y-8">
-      <ReferenceEmbed result={result} />
+      <ReferenceEmbed platform={analysis.platform} platformVideoId={analysis.platformVideoId} />
       <section aria-labelledby="reference-summary-title" className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
         <h2 id="reference-summary-title" className="font-18-bd text-white">핵심 요약</h2>
+        <p className="mt-4 font-14-rg leading-relaxed text-white/80">{result.videoSummary.content}</p>
+        <p className="mt-3 font-14-rg leading-relaxed text-white/65">{result.videoSummary.flow}</p>
         <ol className="mt-4 space-y-2 font-14-rg leading-relaxed text-white/80">
-          {result.summary3Lines.map((line, index) => <li key={`${index}-${line}`}><span className="mr-2 text-highlight">{index + 1}.</span>{line}</li>)}
+          {result.videoSummary.threeLineSummary.map((line, index) => <li key={`${index}-${line}`}><span className="mr-2 text-highlight">{index + 1}.</span>{line}</li>)}
         </ol>
       </section>
-      <section aria-labelledby="reference-timeline-title" className="space-y-3">
-        <h2 id="reference-timeline-title" className="font-18-bd text-white">전체 흐름</h2>
-        {result.timeline.map((moment) => (
-          <article key={moment.momentId} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-15-md text-white">{moment.summary}</h3>
-              <ReferenceTimecode startTimeSec={moment.startTimeSec} endTimeSec={moment.endTimeSec} />
-            </div>
-            <p className="mt-2 font-13-rg text-white/60">{moment.role}</p>
+      <section aria-labelledby="reference-transcript-title" className="space-y-3">
+        <h2 id="reference-transcript-title" className="font-18-bd text-white">통합 대본</h2>
+        {result.transcriptSegments.map((segment) => (
+          <article key={segment.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <ReferenceTimecode
+              startTimeSec={segment.startSec}
+              endTimeSec={segment.endSec}
+              platform={analysis.platform}
+              platformVideoId={analysis.platformVideoId}
+            />
+            <p className="mt-2 font-14-rg leading-relaxed text-white/80">{segment.text}</p>
           </article>
         ))}
       </section>
       <section aria-labelledby="reference-framework-title" className="space-y-4">
         <h2 id="reference-framework-title" className="font-18-bd text-white">영상 프레임워크</h2>
-        {result.frameworkSteps.map((step) => (
-          <article key={step.stepId} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+        {result.frameworkStages.map((stage) => (
+          <article key={stage.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="font-16-bd text-white">{step.title}</h3>
-                <p className="mt-1 font-13-md text-highlight">{step.primaryRole}</p>
-                {step.secondaryRoles.length > 0 && <p className="mt-1 font-12-rg text-white/50">{step.secondaryRoles.join(' · ')}</p>}
+                <h3 className="font-16-bd text-white">{stage.name}</h3>
               </div>
-              <p className="max-w-xl font-14-rg leading-relaxed text-white/75">{step.summary}</p>
+              <ReferenceTimecode
+                startTimeSec={stage.startSec}
+                endTimeSec={stage.endSec}
+                platform={analysis.platform}
+                platformVideoId={analysis.platformVideoId}
+              />
             </div>
-            {step.importantMoments.length > 0 && (
-              <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
-                {step.importantMoments.map((moment) => (
-                  <div key={`${step.stepId}-${moment.momentId}`} className="rounded-xl bg-black/20 p-3">
-                    <ReferenceTimecode startTimeSec={moment.startTimeSec} endTimeSec={moment.endTimeSec} />
-                    {moment.quote?.text && <p className="mt-2 font-13-md text-white">“{moment.quote.text}”</p>}
-                    <p className="mt-1 font-13-rg text-white/65">{moment.meaning}</p>
-                  </div>
-                ))}
-              </div>
+            <p className="mt-3 max-w-xl font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
+            {stage.transcriptSegmentIds.length > 0 && (
+              <p className="mt-3 font-12-rg text-white/50">연결된 대본 {stage.transcriptSegmentIds.length}개</p>
             )}
-            {step.metricExplanations.length > 0 && (
-              <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                {step.metricExplanations.map((metric, index) => <li key={`${metric.unit}-${index}`} className="rounded-lg bg-highlight/10 p-3 font-13-rg text-white/80"><strong>{metric.value}{metric.unit}</strong> · {metric.meaning}</li>)}
-              </ul>
-            )}
+            <div className="mt-5 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
+              {Object.entries(stage.style).map(([key, observations]) => (
+                <div key={key}>
+                  <h4 className="font-13-md text-highlight">{STYLE_LABELS[key] ?? key}</h4>
+                  <ul className="mt-1 space-y-1 font-12-rg text-white/65">
+                    {observations.length > 0 ? observations.map((observation) => (
+                      <li key={`${key}-${observation.startSec}-${observation.description}`}>
+                        {observation.description}
+                      </li>
+                    )) : <li>기록 없음</li>}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </article>
         ))}
       </section>
       <section aria-labelledby="reference-style-title" className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-        <h2 id="reference-style-title" className="font-18-bd text-white">스타일</h2>
+        <h2 id="reference-style-title" className="font-18-bd text-white">전체 스타일</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {Object.entries(result.style).map(([key, values]) => <div key={key}><h3 className="font-13-md text-highlight">{key}</h3><p className="mt-1 font-13-rg text-white/70">{values.join(' · ') || '기록 없음'}</p></div>)}
+          {Object.entries(result.overallStyle).map(([key, value]) => <div key={key}><h3 className="font-13-md text-highlight">{OVERALL_STYLE_LABELS[key] ?? key}</h3><p className="mt-1 font-13-rg text-white/70">{value || '기록 없음'}</p></div>)}
         </div>
       </section>
     </div>
