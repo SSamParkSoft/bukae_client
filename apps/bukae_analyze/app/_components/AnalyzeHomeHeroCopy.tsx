@@ -56,7 +56,7 @@ export function AnalyzeHomeHeroCopy() {
   return (
     <>
       <div className="flex flex-col items-center text-center">
-        <div className="flex items-center gap-[0.14em]">
+        <div className="flex items-center gap-[0.24em]">
           <Image src="/bukae_favicon_light.svg" alt="" aria-hidden width={48} height={48} className="h-[clamp(62px,8.3vw,160px)] w-auto shrink-0" />
           <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-light leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
           {LETTERS.map((letter, index) => (
