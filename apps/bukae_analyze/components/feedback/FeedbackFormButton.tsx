@@ -8,7 +8,6 @@ interface FeedbackFormButtonProps {
   label: string
   href?: string | null
   title?: string
-  disabledTitle?: string
 }
 
 const feedbackFormButtonClassName = 'inline-flex size-11 items-center justify-center rounded-full bg-highlight text-brand shadow-[var(--shadow-feedback-button)] transition-all hover:scale-[1.02] hover:bg-white hover:shadow-[var(--shadow-feedback-button-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'
@@ -17,7 +16,6 @@ export function FeedbackFormButton({
   label,
   href,
   title,
-  disabledTitle = '피드백 폼 준비 중',
 }: FeedbackFormButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
