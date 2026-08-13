@@ -460,7 +460,7 @@ export function ProjectHistoryList() {
     <div className="flex flex-wrap items-start justify-between gap-3" aria-label="분석 기록 필터">
       <div className="flex flex-wrap items-start gap-2">
         <div className="relative">
-          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-12-md text-white/75 hover:border-highlight/50 hover:text-highlight">
+          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
             <span>카테고리</span><span className="max-w-32 truncate text-white/50">{categoryTriggerLabel}</span><ChevronDown className="size-3.5" aria-hidden />
           </button>
           {openFilter === 'category' ? (
@@ -479,7 +479,7 @@ export function ProjectHistoryList() {
           ) : null}
         </div>
         <div className="relative">
-          <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-12-md text-white/75 hover:border-highlight/50 hover:text-highlight">
+          <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
             <span>플랫폼</span><span className="text-white/50">{platformTriggerLabel}</span><ChevronDown className="size-3.5" aria-hidden />
           </button>
           {openFilter === 'platform' ? (
@@ -491,9 +491,9 @@ export function ProjectHistoryList() {
         </div>
       </div>
       <div className="ml-auto flex items-center gap-4">
-        {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-12-md text-white hover:border-highlight/50">선택</button> : null}
+        {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-14-rg text-white hover:border-highlight/50">선택</button> : null}
         <div ref={sortMenuRef} className="relative">
-          <button type="button" aria-label="분석 기록 정렬" aria-haspopup="listbox" aria-expanded={isSortOpen} onClick={() => setIsSortOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-12-md text-white outline-none focus:border-highlight/60">
+          <button type="button" aria-label="분석 기록 정렬" aria-haspopup="listbox" aria-expanded={isSortOpen} onClick={() => setIsSortOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-14-rg text-white outline-none focus:border-highlight/60">
             <span>{sort === 'OLDEST' ? '오래된순' : '최신순'}</span><ChevronDown className="size-3.5" aria-hidden />
           </button>
           <AnimatePresence initial={false}>

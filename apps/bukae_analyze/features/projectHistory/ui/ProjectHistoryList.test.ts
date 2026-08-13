@@ -224,7 +224,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByRole('button', { name: '플랫폼' })).toBeTruthy()
     expect(screen.queryByText('정렬')).toBeNull()
     const sortTrigger = screen.getByRole('button', { name: '분석 기록 정렬' })
-    expect(sortTrigger.className).toContain('font-12-md')
+    expect(sortTrigger.className).toContain('font-14-rg')
     expect(sortTrigger.textContent).toContain('오래된순')
     const expiration = screen.getByText('2026.08.02 만료 · D-7')
     expect(expiration.className).toContain('text-red-300')
