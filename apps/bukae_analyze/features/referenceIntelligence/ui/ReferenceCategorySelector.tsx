@@ -92,9 +92,9 @@ export function ReferenceCategorySelector({
   }
 
   return (
-    <div className="space-y-2">
+    <div>
       <label htmlFor={inputId} className="font-13-md text-white/70">카테고리</label>
-      <div className="relative">
+      <div className="relative mt-2">
         <button
           id={inputId}
           type="button"
