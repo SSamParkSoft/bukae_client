@@ -18,7 +18,6 @@ import type {
   CommonReferenceStatusResponseDto,
   CreateReferenceAnalysisRequestDto,
   ReferenceHistoryResponseDto,
-  IndividualReferenceResultDto,
   ReferenceAnalysisStatusResponseDto,
   PromptPhase,
 } from '@/lib/types/api/referenceIntelligence'
