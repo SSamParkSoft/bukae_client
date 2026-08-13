@@ -49,11 +49,11 @@ describe('ReferenceSubmissionForm', () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
 
     expect(screen.getByText('*').className).toContain('text-orange-400')
-    expect(screen.getByRole('button', { name: '추가 정보' }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }).getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByPlaceholderText('레퍼런스 이름')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보' }))
-    expect(screen.getByRole('button', { name: '추가 정보' }).getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
+    expect(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByPlaceholderText('레퍼런스 이름')).toBeTruthy()
   })
 
@@ -62,7 +62,7 @@ describe('ReferenceSubmissionForm', () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted }))
 
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: ' https://example.com/video ' } })
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보' }))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: ' 제품 소개 ' } })
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '제품 소개' }))
@@ -83,7 +83,7 @@ describe('ReferenceSubmissionForm', () => {
   it('blocks submission without a selected category', async () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보' }))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
 
@@ -93,7 +93,7 @@ describe('ReferenceSubmissionForm', () => {
 
   it('keeps category creation outside the single analysis form', async () => {
     const { container } = render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보' }))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
     expect(container.querySelector('form form')).toBeNull()
@@ -134,7 +134,7 @@ describe('ReferenceSubmissionForm', () => {
     }))
 
     expect(screen.getByDisplayValue('https://example.com/video')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보' }))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     expect(screen.getByDisplayValue('제품 소개')).toBeTruthy()
     expect(screen.getByDisplayValue('메모')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('분석 요청에 실패했습니다.')
