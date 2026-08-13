@@ -40,6 +40,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('text-highlight')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('mr-[0.16em]')
     expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
+    expect(screen.getByTestId('bukae-hero-progress')).toBeTruthy()
   })
 
   it('expands K for Key after Browse and Understand', () => {
