@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 
 const STAGES = [
-  { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 찾고' },
+  { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 발견하고' },
   { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, copy: '흐름과 의도를 이해하고' },
-  { label: 'Knowledge into Action', suffixByIndex: { 2: 'nowledge into ', 3: 'ction' }, copy: '지식을 제작 행동으로 옮기고' },
-  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '내 제작 방식을 발전시킨다' },
+  { label: 'Key', suffixByIndex: { 2: 'ey' }, copy: '핵심 포인트를 짚고' },
+  { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, copy: '내 방식으로 변주하고' },
+  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '더 나은 제작 방식으로 발전하세요' },
 ] as const
 
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
