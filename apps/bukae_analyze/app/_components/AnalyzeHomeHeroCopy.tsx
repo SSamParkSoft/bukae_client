@@ -69,13 +69,15 @@ export function AnalyzeHomeHeroCopy() {
                 {displayStageIndex !== null && activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex] ? (
                   <motion.span
                     key={`${letter}-suffix`}
-                    initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
-                    animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
-                    exit={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
+                    initial={{ gridTemplateColumns: '0fr', opacity: 0 }}
+                    animate={{ gridTemplateColumns: '1fr', opacity: 1 }}
+                    exit={{ gridTemplateColumns: '0fr', opacity: 0 }}
                     transition={shouldReduceMotion ? { duration: 0 } : displayStageIndex === index ? wordTransition : collapseTransition}
-                    className="inline-block align-bottom"
+                    className="inline-grid align-bottom"
                   >
-                    {activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex]}
+                    <span className="min-w-0 overflow-hidden">
+                      {activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex]}
+                    </span>
                   </motion.span>
                 ) : null}
               </AnimatePresence>
