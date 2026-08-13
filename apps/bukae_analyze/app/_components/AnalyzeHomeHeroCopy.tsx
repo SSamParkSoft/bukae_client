@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import Image from 'next/image'
 
 const EXPAND_AND_HOLD_MS = 2500
 const BASE_HOLD_MS = 1000
+const COLLAPSE_MS = 280
 
 const STAGES = [
   { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 발견하고', durationMs: EXPAND_AND_HOLD_MS },
@@ -16,6 +18,7 @@ const STAGES = [
 
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
 const wordTransition = { duration: 1.5, ease: [0.22, 1, 0.36, 1] as const }
+const collapseTransition = { duration: COLLAPSE_MS / 1000, ease: [0.22, 1, 0.36, 1] as const }
 
 export function AnalyzeHomeHeroCopy() {
   const shouldReduceMotion = useReducedMotion()
@@ -27,40 +30,41 @@ export function AnalyzeHomeHeroCopy() {
     if (shouldReduceMotion) return
 
     let timeoutId: ReturnType<typeof setTimeout>
-    let nextStageIndex = 0
-
-    const showNextStage = () => {
-      setActiveStageIndex(nextStageIndex)
+    const showStage = (stageIndex: number) => {
+      setActiveStageIndex(stageIndex)
       timeoutId = setTimeout(() => {
-        nextStageIndex += 1
+        setActiveStageIndex(null)
+        const nextStageIndex = stageIndex + 1
 
         if (nextStageIndex === STAGES.length) {
-          setActiveStageIndex(null)
-          nextStageIndex = 0
-          timeoutId = setTimeout(showNextStage, BASE_HOLD_MS)
+          timeoutId = setTimeout(() => {
+            timeoutId = setTimeout(() => showStage(0), BASE_HOLD_MS)
+          }, COLLAPSE_MS)
           return
         }
 
-        showNextStage()
-      }, STAGES[nextStageIndex].durationMs ?? EXPAND_AND_HOLD_MS)
+        timeoutId = setTimeout(() => showStage(nextStageIndex), COLLAPSE_MS)
+      }, STAGES[stageIndex].durationMs ?? EXPAND_AND_HOLD_MS)
     }
 
-    timeoutId = setTimeout(showNextStage, BASE_HOLD_MS)
+    timeoutId = setTimeout(() => showStage(0), BASE_HOLD_MS)
     return () => clearTimeout(timeoutId)
   }, [shouldReduceMotion])
 
   return (
     <>
       <div className="flex flex-col items-center text-center">
-        <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-medium leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
+        <div className="flex items-center gap-[0.14em]">
+          <Image src="/bukae_favicon_light.svg" alt="" aria-hidden width={48} height={48} className="h-[clamp(62px,8.3vw,160px)] w-auto shrink-0" />
+          <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-medium leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
           {LETTERS.map((letter, index) => (
             <motion.span
               key={letter}
               layout
               transition={shouldReduceMotion ? { duration: 0 } : wordTransition}
-              className={`inline-block whitespace-nowrap ${displayStageIndex === index ? `text-highlight ${index === 0 ? 'mr-[0.16em]' : index === LETTERS.length - 1 ? 'ml-[0.16em]' : 'mx-[0.16em]'}` : ''}`}
+              className={`inline-block whitespace-nowrap ${displayStageIndex === index ? `font-semibold text-highlight ${index === 0 ? 'mr-[0.16em]' : index === LETTERS.length - 1 ? 'ml-[0.16em]' : 'mx-[0.16em]'}` : ''}`}
             >
-              {letter}
+              {displayStageIndex === null ? letter.toLowerCase() : letter}
               <AnimatePresence initial={false}>
                 {displayStageIndex !== null && activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex] ? (
                   <motion.span
@@ -68,7 +72,7 @@ export function AnalyzeHomeHeroCopy() {
                     initial={{ opacity: 0, width: 0 }}
                     animate={{ opacity: 1, width: 'auto' }}
                     exit={{ opacity: 0, width: 0 }}
-                    transition={shouldReduceMotion ? { duration: 0 } : wordTransition}
+                    transition={shouldReduceMotion ? { duration: 0 } : displayStageIndex === index ? wordTransition : collapseTransition}
                     className="inline-block overflow-hidden align-bottom"
                   >
                     {activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex]}
@@ -77,7 +81,8 @@ export function AnalyzeHomeHeroCopy() {
               </AnimatePresence>
             </motion.span>
           ))}
-        </p>
+          </p>
+        </div>
       </div>
       <div className="flex flex-col items-center">
         <p className="font-32-sm text-center text-white/80">{activeStage.copy}</p>

@@ -26,7 +26,7 @@ describe('AnalyzeHomeHeroCopy', () => {
   it('renders the initial BUKAE wordmark and Browse copy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
-    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BUKAE')
+    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
     expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 
@@ -38,6 +38,7 @@ describe('AnalyzeHomeHeroCopy', () => {
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BrowseUKAE')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('text-highlight')
+    expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('font-semibold')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('mr-[0.16em]')
     expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
     expect(screen.getByTestId('bukae-hero-progress')).toBeTruthy()
@@ -47,7 +48,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     vi.useFakeTimers()
     render(createElement(AnalyzeHomeHeroCopy))
 
-    act(() => vi.advanceTimersByTime(6000))
+    act(() => vi.advanceTimersByTime(6600))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BUKeyAE')
     expect(screen.getByText('핵심 포인트를 짚고')).toBeTruthy()
@@ -57,7 +58,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     mocks.reducedMotion = true
     render(createElement(AnalyzeHomeHeroCopy))
 
-    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BUKAE')
+    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
     expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
   })
 })
