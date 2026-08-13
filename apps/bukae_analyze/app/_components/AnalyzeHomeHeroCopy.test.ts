@@ -27,7 +27,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
-    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
+    expect(screen.queryByText('레퍼런스를 발견하고')).toBeNull()
   })
 
   it('expands the matching letter after the base hold', () => {
@@ -59,6 +59,6 @@ describe('AnalyzeHomeHeroCopy', () => {
     render(createElement(AnalyzeHomeHeroCopy))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('bukae')
-    expect(screen.getByText('레퍼런스를 발견하고')).toBeTruthy()
+    expect(screen.queryByText('레퍼런스를 발견하고')).toBeNull()
   })
 })

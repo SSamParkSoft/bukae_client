@@ -89,7 +89,7 @@ export function AnalyzeHomeHeroCopy() {
         </div>
       </div>
       <div className="flex flex-col items-center">
-        <p className="font-32-sm text-center text-white/80">{activeStage.copy}</p>
+        {displayStageIndex !== null ? <p className="font-32-sm text-center text-white/80">{activeStage.copy}</p> : null}
         <span aria-hidden className="relative mt-5 h-px w-28 overflow-hidden bg-white/15">
           <motion.span
             data-testid="bukae-hero-progress"
