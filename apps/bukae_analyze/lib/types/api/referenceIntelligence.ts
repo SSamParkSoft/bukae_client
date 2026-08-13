@@ -229,9 +229,9 @@ export type ReferenceCategoryDto = z.infer<typeof ReferenceCategorySchema>
 
 export interface CreateReferenceAnalysisRequestDto {
   sourceUrl: string
-  title: string
-  categoryIds: string[]
-  memo: string | null
+  title?: string | null
+  categoryIds?: string[]
+  memo?: string | null
 }
 
 export interface CreateCommonReferenceAnalysisRequestDto {

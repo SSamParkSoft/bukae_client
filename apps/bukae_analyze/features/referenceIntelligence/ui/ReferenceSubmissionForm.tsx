@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, type FormEvent, type RefObject } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { ChevronDown } from 'lucide-react'
 import { useReferenceCategories, useReferenceSubmission } from '../hooks/useReferenceIntelligence'
 import { parseReferenceSubmission } from '../lib/referenceSubmission'
 import { ReferenceCategorySelector } from './ReferenceCategorySelector'
@@ -9,7 +11,7 @@ export interface ReferenceSubmissionInitialValues {
   sourceUrl?: string
   title?: string
   categoryIds?: string[]
-  memo?: string
+  memo?: string | null
 }
 
 export interface ReferenceSubmissionFormProps {
@@ -33,6 +35,9 @@ export function ReferenceSubmissionForm({
   const [title, setTitle] = useState(initialValues?.title ?? '')
   const [selectedCategoryIds, setSelectedCategoryIds] = useState(initialValues?.categoryIds ?? [])
   const [memo, setMemo] = useState(initialValues?.memo ?? '')
+  const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false)
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false)
+  const shouldReduceMotion = useReducedMotion() === true
   const [validationError, setValidationError] = useState<string | null>(null)
   const { isSubmitting, error: submitError, submit } = useReferenceSubmission()
   const { categories, isLoading: isCategoriesLoading, error: categoriesError, createCategory } = useReferenceCategories()
@@ -68,7 +73,7 @@ export function ReferenceSubmissionForm({
       className={className ?? 'grid gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-6'}
     >
       <label className="font-13-md text-white/70">
-        레퍼런스 URL
+        레퍼런스 URL <span aria-hidden="true" className="text-orange-400">*</span>
         <input
           ref={firstInputRef}
           value={sourceUrl}
@@ -78,34 +83,67 @@ export function ReferenceSubmissionForm({
           required
         />
       </label>
-      <label className="font-13-md text-white/70">
-        제목
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none"
-          placeholder="레퍼런스 이름"
-        />
-      </label>
-      <ReferenceCategorySelector
-        categories={categories}
-        isLoading={isCategoriesLoading}
-        error={categoriesError}
-        selectedCategoryIds={selectedCategoryIds}
-        onToggleCategory={toggleCategory}
-        onCreateCategory={createCategory}
-      />
-      <label className="font-13-md text-white/70">
-        메모
-        <textarea
-          value={memo}
-          onChange={(event) => setMemo(event.target.value)}
-          className="mt-2 min-h-20 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-white outline-none"
-        />
-      </label>
+      <div className="rounded-xl border border-white/10 bg-white/[0.02]">
+        <button
+          type="button"
+          aria-expanded={isAdditionalInfoOpen}
+          onClick={() => setIsAdditionalInfoOpen((current) => !current)}
+          className="flex w-full items-center justify-between px-4 py-3 font-13-md text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+        >
+          추가 정보 - 제목, 카테고리, 메모
+          <ChevronDown aria-hidden="true" size={16} className={isAdditionalInfoOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+        </button>
+        <AnimatePresence initial={false}>
+          {isAdditionalInfoOpen && (
+            <motion.div
+              initial={shouldReduceMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={shouldReduceMotion ? undefined : { height: 0, opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }}
+              className={isCategoryOpen ? 'overflow-visible' : 'overflow-hidden'}
+            >
+              <div className="grid gap-3 border-t border-white/10 px-4 pb-4 pt-3">
+                <label className="block font-13-md text-white/70">
+                  <span className="flex items-baseline gap-2">
+                    제목
+                    <span aria-hidden="true" className="text-[12px] leading-none text-white/40">프로젝트 목록에 표시돼요</span>
+                  </span>
+                  <input
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none"
+                    placeholder="레퍼런스 이름"
+                  />
+                </label>
+                <ReferenceCategorySelector
+                  categories={categories}
+                  isLoading={isCategoriesLoading}
+                  error={categoriesError}
+                  selectedCategoryIds={selectedCategoryIds}
+                  onToggleCategory={toggleCategory}
+                  onCreateCategory={createCategory}
+                  labelHint="프로젝트를 분류하고 필터링해요"
+                  onOpenChange={setIsCategoryOpen}
+                />
+                <label className="block font-13-md text-white/70">
+                  <span className="flex items-baseline gap-2">
+                    메모
+                    <span aria-hidden="true" className="text-[12px] leading-none text-white/40">프로젝트 목록에 함께 표시돼요</span>
+                  </span>
+                  <textarea
+                    value={memo}
+                    onChange={(event) => setMemo(event.target.value)}
+                    className="mt-2 min-h-20 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-white outline-none"
+                  />
+                </label>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
       <button
         type="submit"
-        disabled={isSubmitting || isCategoriesLoading || Boolean(categoriesError) || categories.length === 0}
+        disabled={isSubmitting}
         className="mt-2 rounded-xl bg-highlight px-4 py-3 font-14-bd text-black disabled:opacity-50"
       >
         {isSubmitting ? '분석 요청 중…' : submitLabel}

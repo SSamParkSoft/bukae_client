@@ -22,13 +22,25 @@ describe('reference submission validation', () => {
     })
   })
 
-  it('rejects a submission without selected categories', () => {
+  it('accepts a URL-only submission and normalizes optional values', () => {
     expect(parseReferenceSubmission({
       sourceUrl: 'https://example.com/video',
-      title: '레퍼런스 제목',
-      categoryIds: [],
-      memo: '',
-    })).toEqual({ data: null, error: '카테고리를 1개 이상 선택해주세요' })
+    })).toEqual({
+      data: {
+        sourceUrl: 'https://example.com/video',
+        title: null,
+        categoryIds: [],
+        memo: null,
+      },
+      error: null,
+    })
+  })
+
+  it('retains the missing URL validation error', () => {
+    expect(parseReferenceSubmission({ sourceUrl: '  ' })).toEqual({
+      data: null,
+      error: '레퍼런스 URL을 입력해주세요',
+    })
   })
 
   it('rejects invalid selected IDs defensively without exposing an ID input', () => {
@@ -40,13 +52,13 @@ describe('reference submission validation', () => {
     })).toEqual({ data: null, error: '선택한 카테고리를 확인해주세요' })
   })
 
-  it('rejects blank titles and enforces the Backend title and memo limits', () => {
+  it('allows blank titles and enforces the Backend title and memo limits', () => {
     expect(parseReferenceSubmission({
       sourceUrl: 'https://example.com/video',
       title: '   ',
       categoryIds: [categoryA],
       memo: '',
-    }).error).toBe('제목을 입력해주세요')
+    }).data?.title).toBeNull()
     expect(parseReferenceSubmission({
       sourceUrl: 'https://example.com/video',
       title: 'x'.repeat(201),
