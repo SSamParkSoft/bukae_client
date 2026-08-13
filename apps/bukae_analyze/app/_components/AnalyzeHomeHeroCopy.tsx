@@ -50,7 +50,7 @@ export function AnalyzeHomeHeroCopy() {
   return (
     <>
       <div className="flex flex-col items-center text-center">
-        <p data-testid="bukae-hero-wordmark" aria-label={activeStage.word} className="font-light leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
+        <p data-testid="bukae-hero-wordmark" aria-label={activeStage.word} className="font-medium leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
           {LETTERS.map((letter, index) => (
             <motion.span key={letter} layout transition={{ duration: shouldReduceMotion ? 0 : 1.5, ease: 'easeInOut' }}>
               {displayStageIndex === index ? STAGES[index].word : letter}
