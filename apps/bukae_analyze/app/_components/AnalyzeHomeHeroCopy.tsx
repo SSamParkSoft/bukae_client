@@ -53,7 +53,12 @@ export function AnalyzeHomeHeroCopy() {
       <div className="flex flex-col items-center text-center">
         <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-medium leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
           {LETTERS.map((letter, index) => (
-            <motion.span key={letter} layout transition={shouldReduceMotion ? { duration: 0 } : wordTransition} className={`inline-block whitespace-nowrap ${displayStageIndex === index ? 'text-highlight' : ''}`}>
+            <motion.span
+              key={letter}
+              layout
+              transition={shouldReduceMotion ? { duration: 0 } : wordTransition}
+              className={`inline-block whitespace-nowrap ${displayStageIndex === index ? `text-highlight ${index === 0 ? 'mr-[0.16em]' : index === LETTERS.length - 1 ? 'ml-[0.16em]' : 'mx-[0.16em]'}` : ''}`}
+            >
               {letter}
               <AnimatePresence initial={false}>
                 {displayStageIndex !== null && activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex] ? (
