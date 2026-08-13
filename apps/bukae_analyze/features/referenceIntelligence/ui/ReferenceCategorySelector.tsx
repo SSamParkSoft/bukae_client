@@ -13,6 +13,7 @@ interface ReferenceCategorySelectorProps {
   selectedCategoryIds: string[]
   onToggleCategory: (categoryId: string) => void
   onCreateCategory: (name: string) => Promise<ReferenceCategory>
+  labelHint?: string
 }
 
 function getErrorMessage(error: unknown): string {
@@ -26,6 +27,7 @@ export function ReferenceCategorySelector({
   selectedCategoryIds,
   onToggleCategory,
   onCreateCategory,
+  labelHint,
 }: ReferenceCategorySelectorProps) {
   const inputId = useId()
   const [isOpen, setIsOpen] = useState(false)
@@ -93,7 +95,10 @@ export function ReferenceCategorySelector({
 
   return (
     <div>
-      <label htmlFor={inputId} className="font-13-md text-white/70">카테고리</label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={inputId} className="font-13-md text-white/70">카테고리</label>
+        {labelHint && <span aria-hidden="true" className="font-11-rg text-white/40">{labelHint}</span>}
+      </div>
       <div className="relative mt-2">
         <button
           id={inputId}

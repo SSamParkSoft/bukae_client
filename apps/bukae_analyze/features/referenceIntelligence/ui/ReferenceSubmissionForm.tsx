@@ -102,8 +102,11 @@ export function ReferenceSubmissionForm({
               className="overflow-hidden"
             >
               <div className="grid gap-3 border-t border-white/10 px-4 pb-4 pt-3">
-                <label className="font-13-md text-white/70">
-                  제목
+                <label className="block font-13-md text-white/70">
+                  <span className="flex items-baseline justify-between gap-3">
+                    제목
+                    <span aria-hidden="true" className="font-11-rg text-white/40">프로젝트 목록에 표시돼요</span>
+                  </span>
                   <input
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
@@ -118,9 +121,13 @@ export function ReferenceSubmissionForm({
                   selectedCategoryIds={selectedCategoryIds}
                   onToggleCategory={toggleCategory}
                   onCreateCategory={createCategory}
+                  labelHint="프로젝트를 분류하고 필터링해요"
                 />
-                <label className="font-13-md text-white/70">
-                  메모
+                <label className="block font-13-md text-white/70">
+                  <span className="flex items-baseline justify-between gap-3">
+                    메모
+                    <span aria-hidden="true" className="font-11-rg text-white/40">프로젝트 목록에 함께 표시돼요</span>
+                  </span>
                   <textarea
                     value={memo}
                     onChange={(event) => setMemo(event.target.value)}

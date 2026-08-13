@@ -55,6 +55,9 @@ describe('ReferenceSubmissionForm', () => {
     fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     expect(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByPlaceholderText('레퍼런스 이름')).toBeTruthy()
+    expect(screen.getByText('프로젝트 목록에 표시돼요')).toBeTruthy()
+    expect(screen.getByText('프로젝트를 분류하고 필터링해요')).toBeTruthy()
+    expect(screen.getByText('프로젝트 목록에 함께 표시돼요')).toBeTruthy()
   })
 
   it('submits one canonical UUID-only request and reports the created analysis id', async () => {
