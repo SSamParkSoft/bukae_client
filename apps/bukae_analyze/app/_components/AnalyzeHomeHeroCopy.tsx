@@ -89,8 +89,7 @@ export function AnalyzeHomeHeroCopy() {
         </div>
       </div>
       <div className="flex flex-col items-center">
-        {displayStageIndex !== null ? <p className="font-32-sm text-center text-white/80">{activeStage.copy}</p> : null}
-        <span aria-hidden className="relative mt-5 h-px w-28 overflow-hidden bg-white/15">
+        <span aria-hidden className={`relative h-px w-28 overflow-hidden bg-white/15 ${displayStageIndex !== null ? 'mb-5' : ''}`}>
           <motion.span
             data-testid="bukae-hero-progress"
             className="absolute inset-y-0 bg-highlight shadow-[0_0_10px_rgba(174,255,250,0.55)]"
@@ -102,6 +101,7 @@ export function AnalyzeHomeHeroCopy() {
             transition={shouldReduceMotion ? { duration: 0 } : wordTransition}
           />
         </span>
+        {displayStageIndex !== null ? <p className="font-32-sm text-center text-white/80">{activeStage.copy}</p> : null}
       </div>
     </>
   )
