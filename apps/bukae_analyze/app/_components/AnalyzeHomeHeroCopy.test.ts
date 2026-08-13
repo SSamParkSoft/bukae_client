@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ reducedMotion: false }))
 
 vi.mock('framer-motion', () => ({
+  AnimatePresence: ({ children }: { children?: ReactNode }) => createElement('span', null, children),
   motion: {
     span: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => createElement('span', props, children),
   },

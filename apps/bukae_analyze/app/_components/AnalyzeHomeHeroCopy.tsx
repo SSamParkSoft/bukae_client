@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 
 const STAGES = [
   { letterIndex: 0, word: 'Browse', copy: '레퍼런스를 발견하는 첫 단계' },
@@ -14,6 +14,7 @@ const STAGES = [
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
 const EXPAND_AND_HOLD_MS = 2500
 const BASE_HOLD_MS = 1000
+const wordTransition = { duration: 1.5, ease: [0.22, 1, 0.36, 1] as const }
 
 export function AnalyzeHomeHeroCopy() {
   const shouldReduceMotion = useReducedMotion()
@@ -52,8 +53,22 @@ export function AnalyzeHomeHeroCopy() {
       <div className="flex flex-col items-center text-center">
         <p data-testid="bukae-hero-wordmark" aria-label={activeStage.word} className="font-medium leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
           {LETTERS.map((letter, index) => (
-            <motion.span key={letter} layout transition={{ duration: shouldReduceMotion ? 0 : 1.5, ease: 'easeInOut' }}>
-              {displayStageIndex === index ? STAGES[index].word : letter}
+            <motion.span key={letter} layout transition={shouldReduceMotion ? { duration: 0 } : wordTransition} className="inline-block whitespace-nowrap">
+              {letter}
+              <AnimatePresence initial={false}>
+                {displayStageIndex === index ? (
+                  <motion.span
+                    key={`${letter}-suffix`}
+                    initial={{ opacity: 0, width: 0 }}
+                    animate={{ opacity: 1, width: 'auto' }}
+                    exit={{ opacity: 0, width: 0 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : wordTransition}
+                    className="inline-block overflow-hidden align-bottom"
+                  >
+                    {STAGES[index].word.slice(1)}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
             </motion.span>
           ))}
         </p>
