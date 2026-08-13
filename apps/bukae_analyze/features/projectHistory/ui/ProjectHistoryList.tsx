@@ -84,7 +84,7 @@ function itemPlatform(item: HistoryItem): ProjectPlatform | null {
 
 function itemTitle(item: HistoryItem): string {
   if (item.itemType === 'PROJECT') return item.title
-  if (item.itemType === 'REFERENCE') return item.reference.title || '제목 없는 레퍼런스'
+  if (item.itemType === 'REFERENCE') return item.reference.title ?? ''
   return item.common.title?.trim() || '공통 분석'
 }
 
@@ -190,7 +190,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
             <span>{platformLabel(platform)}</span>
             <span>{formatDate(item.occurredAt)}</span>
           </div>
-          <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3>
+          {title ? <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3> : null}
           {duration ? <span className="font-12-rg text-white/60">{duration}</span> : null}
           {item.itemType === 'PROJECT' && item.benchmarkUrl ? <p className="truncate font-11-rg text-white/55">{item.benchmarkUrl}</p> : null}
           {item.itemType === 'PROJECT' ? <p className="line-clamp-2 font-12-rg text-white/65">{item.mainText ?? '메인 텍스트 없음'}</p> : null}
