@@ -116,7 +116,9 @@ describe('Header', () => {
 
     expect(document.querySelector('header')?.className).toContain('px-5')
     expect(screen.getByRole('link', { name: '로그인' }).className).toContain('px-2')
-    expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('ml-auto')
+    expect(screen.getByRole('link', { name: '로그인' }).parentElement?.className).toContain('ml-auto')
+    expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('fixed')
+    expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('flex-col')
   })
 
   it('hides the home logo only on the home route', () => {

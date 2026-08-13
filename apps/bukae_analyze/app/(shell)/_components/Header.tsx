@@ -134,8 +134,6 @@ export function Header({
       {pathname === '/' ? null : <HomeNavigationGuardLink />}
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        <OpenChatButton />
-        <FeedbackButton user={resolvedUser} />
         {resolvedUser ? (
           <UserProfileMenu
             profile={profile}
@@ -161,8 +159,12 @@ export function Header({
           currentUser={resolvedUser}
           isLoggingOut={profile.isLoggingOut}
           onLogout={profile.handleLogout}
-        />
-      ) : null}
+          />
+        ) : null}
+      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2 sm:bottom-8 sm:right-8">
+        <OpenChatButton />
+        <FeedbackButton user={resolvedUser} />
+      </div>
     </header>
   )
 }
