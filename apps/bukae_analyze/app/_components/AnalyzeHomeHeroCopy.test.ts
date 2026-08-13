@@ -42,13 +42,13 @@ describe('AnalyzeHomeHeroCopy', () => {
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('mr-[0.16em]')
   })
 
-  it('expands K for Key after Browse and Understand', () => {
+  it('expands K for Keen after Browse and Understand', () => {
     vi.useFakeTimers()
     render(createElement(AnalyzeHomeHeroCopy))
 
     act(() => vi.advanceTimersByTime(14600))
 
-    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('buKeyae')
+    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('buKeenae')
   })
 
   it('keeps the initial state when reduced motion is preferred', () => {

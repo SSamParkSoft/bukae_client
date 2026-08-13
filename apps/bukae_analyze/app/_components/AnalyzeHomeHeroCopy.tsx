@@ -11,7 +11,7 @@ const COLLAPSE_MS = 600
 const STAGES = [
   { label: 'Browse', suffixByIndex: { 0: 'rowse' }, durationMs: EXPAND_AND_HOLD_MS },
   { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, durationMs: EXPAND_AND_HOLD_MS },
-  { label: 'Key', suffixByIndex: { 2: 'ey' }, durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Keen', suffixByIndex: { 2: 'een' }, durationMs: EXPAND_AND_HOLD_MS },
   { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, durationMs: EXPAND_AND_HOLD_MS },
   { label: 'Evolve', suffixByIndex: { 4: 'volve' }, durationMs: EXPAND_AND_HOLD_MS },
 ] as const
