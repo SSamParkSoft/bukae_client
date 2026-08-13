@@ -64,6 +64,7 @@ describe('ReferenceIntelligencePage submission', () => {
   it('sends selected category UUIDs only and has no category ID text input', async () => {
     render(createElement(ReferenceIntelligencePage))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '제품 소개' }))
@@ -79,18 +80,22 @@ describe('ReferenceIntelligencePage submission', () => {
     expect(screen.queryByPlaceholderText('여러 개는 쉼표로 구분')).toBeNull()
   })
 
-  it('blocks the analysis request when no category is selected', async () => {
+  it('submits the analysis request when no category is selected', async () => {
     render(createElement(ReferenceIntelligencePage))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
-    fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('카테고리를 1개 이상 선택해주세요')
-    expect(mocks.submit).not.toHaveBeenCalled()
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
+      sourceUrl: 'https://example.com/video',
+      title: null,
+      categoryIds: [],
+      memo: null,
+    }))
   })
 
   it('keeps click-based category creation outside the analysis form submit path', async () => {
     const { container } = render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
     expect(container.querySelector('form form')).toBeNull()
@@ -105,6 +110,7 @@ describe('ReferenceIntelligencePage submission', () => {
 
   it('keeps Enter-based category creation outside the analysis form submit path', async () => {
     render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 카테고리 추가하기' }))
 
@@ -159,6 +165,7 @@ describe('ReferenceIntelligencePage submission', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 분석하기' }))
 
     expect(screen.getByDisplayValue('https://example.com/failed-video')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     expect(screen.getByDisplayValue('실패한 레퍼런스')).toBeTruthy()
     expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
   })

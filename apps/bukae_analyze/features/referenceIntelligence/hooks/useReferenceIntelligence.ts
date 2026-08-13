@@ -16,7 +16,7 @@ import { mapCommonReferenceResult, mapIndividualReferenceResult } from '@/lib/se
 import type {
   CommonReferenceResultDto,
   CommonReferenceStatusResponseDto,
-  IndividualReferenceResultDto,
+  CreateReferenceAnalysisRequestDto,
   ReferenceHistoryResponseDto,
   ReferenceAnalysisStatusResponseDto,
   PromptPhase,
@@ -124,12 +124,7 @@ export function useReferenceSubmission() {
   const [submitted, setSubmitted] = useState<ReferenceAnalysisStatusResponseDto | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const submit = useCallback(async (request: {
-    sourceUrl: string
-    title: string
-    categoryIds: string[]
-    memo: string | null
-  }) => {
+  const submit = useCallback(async (request: CreateReferenceAnalysisRequestDto) => {
     setIsSubmitting(true)
     setError(null)
     try {

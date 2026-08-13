@@ -11,7 +11,7 @@ export interface ReferenceSubmissionInitialValues {
   sourceUrl?: string
   title?: string
   categoryIds?: string[]
-  memo?: string
+  memo?: string | null
 }
 
 export interface ReferenceSubmissionFormProps {
@@ -143,7 +143,7 @@ export function ReferenceSubmissionForm({
       </div>
       <button
         type="submit"
-        disabled={isSubmitting || isCategoriesLoading || Boolean(categoriesError) || categories.length === 0}
+        disabled={isSubmitting}
         className="mt-2 rounded-xl bg-highlight px-4 py-3 font-14-bd text-black disabled:opacity-50"
       >
         {isSubmitting ? '분석 요청 중…' : submitLabel}

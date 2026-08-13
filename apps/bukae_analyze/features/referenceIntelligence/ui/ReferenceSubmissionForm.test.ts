@@ -83,15 +83,18 @@ describe('ReferenceSubmissionForm', () => {
     expect(screen.queryByPlaceholderText('여러 개는 쉼표로 구분')).toBeNull()
   })
 
-  it('blocks submission without a selected category', async () => {
+  it('submits with only a URL when no category is selected', async () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
     fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
-    fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: '제품 소개' } })
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('카테고리를 1개 이상 선택해주세요')
-    expect(mocks.submit).not.toHaveBeenCalled()
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
+      sourceUrl: 'https://example.com/video',
+      title: null,
+      categoryIds: [],
+      memo: null,
+    }))
   })
 
   it('keeps category creation outside the single analysis form', async () => {
