@@ -49,14 +49,14 @@ export function AnalyzeHomeBenchmarkSubmission() {
           공통 분석 시작하기
         </button>
       </div>
-      <div className="flex w-full max-w-[720px] flex-wrap items-center justify-between gap-3 font-12-md text-white/55 max-sm:justify-center">
+      <div className="flex w-full max-w-[640px] flex-wrap items-center justify-between gap-3 font-12-md text-white/55 max-sm:justify-center">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <span className="text-white/35">SUPPORTED</span>
           <span className="inline-flex items-center gap-1.5"><YouTubeShortsIcon />YouTube Shorts</span>
           <span className="inline-flex items-center gap-1.5"><InstagramIcon />Instagram Reels</span>
           <span className="inline-flex items-center gap-1.5"><TikTokIcon />TikTok Shorts</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-white/45">
+        <span className="inline-flex items-center gap-3 whitespace-nowrap text-white/45">
           <span className="text-white/35">POWERED BY</span>
           <GoogleMark />
           GEMINI
