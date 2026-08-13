@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { BadgeCheck, Coins, Crown, FolderKanban, LogOut, Settings } from 'lucide-react'
 import type { CurrentUser } from '@/lib/services/auth'
@@ -116,6 +117,7 @@ export function Header({
   initialUser?: CurrentUser | null
 }) {
   const user = useAuthStore((s) => s.user)
+  const pathname = usePathname()
   const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
   const resolvedUser = sessionInvalidated ? null : user ?? initialUser
   const profile = useHeaderProfile(resolvedUser)
@@ -129,7 +131,7 @@ export function Header({
       className="relative z-50 flex w-full shrink-0 items-center justify-between px-5 sm:px-18"
       style={{ height: LAYOUT.HEADER_HEIGHT }}
     >
-      <HomeNavigationGuardLink />
+      {pathname === '/' ? null : <HomeNavigationGuardLink />}
 
       <div className="flex items-center gap-2 sm:gap-3">
         <OpenChatButton />
