@@ -133,7 +133,7 @@ export function Header({
     >
       {pathname === '/' ? null : <HomeNavigationGuardLink />}
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
         <OpenChatButton />
         <FeedbackButton user={resolvedUser} />
         {resolvedUser ? (
