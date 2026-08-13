@@ -36,7 +36,7 @@ describe('AnalyzeHomeHeroCopy', () => {
 
     act(() => vi.advanceTimersByTime(1000))
 
-    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BrowseUKAE')
+    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('Browseukae')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('text-highlight')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('font-semibold')
     expect(screen.getByTestId('bukae-hero-wordmark').children[0].className).toContain('mr-[0.16em]')
@@ -50,7 +50,7 @@ describe('AnalyzeHomeHeroCopy', () => {
 
     act(() => vi.advanceTimersByTime(6600))
 
-    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('BUKeyAE')
+    expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('buKeyae')
     expect(screen.getByText('핵심 포인트를 짚고')).toBeTruthy()
   })
 

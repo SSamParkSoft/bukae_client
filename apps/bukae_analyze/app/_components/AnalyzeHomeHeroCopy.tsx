@@ -56,7 +56,7 @@ export function AnalyzeHomeHeroCopy() {
       <div className="flex flex-col items-center text-center">
         <div className="flex items-center gap-[0.14em]">
           <Image src="/bukae_favicon_light.svg" alt="" aria-hidden width={48} height={48} className="h-[clamp(62px,8.3vw,160px)] w-auto shrink-0" />
-          <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-medium leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
+          <p data-testid="bukae-hero-wordmark" aria-label={activeStage.label} className="font-light leading-none tracking-[-0.04em] text-white" style={{ fontSize: 'clamp(44px, 6.25vw, 120px)' }}>
           {LETTERS.map((letter, index) => (
             <motion.span
               key={letter}
@@ -64,7 +64,7 @@ export function AnalyzeHomeHeroCopy() {
               transition={shouldReduceMotion ? { duration: 0 } : wordTransition}
               className={`inline-block whitespace-nowrap ${displayStageIndex === index ? `font-semibold text-highlight ${index === 0 ? 'mr-[0.16em]' : index === LETTERS.length - 1 ? 'ml-[0.16em]' : 'mx-[0.16em]'}` : ''}`}
             >
-              {displayStageIndex === null ? letter.toLowerCase() : letter}
+              {displayStageIndex === index ? letter : letter.toLowerCase()}
               <AnimatePresence initial={false}>
                 {displayStageIndex !== null && activeStage.suffixByIndex[index as keyof typeof activeStage.suffixByIndex] ? (
                   <motion.span
