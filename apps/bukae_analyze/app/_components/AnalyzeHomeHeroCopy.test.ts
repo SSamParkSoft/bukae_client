@@ -48,7 +48,7 @@ describe('AnalyzeHomeHeroCopy', () => {
     vi.useFakeTimers()
     render(createElement(AnalyzeHomeHeroCopy))
 
-    act(() => vi.advanceTimersByTime(46600))
+    act(() => vi.advanceTimersByTime(26600))
 
     expect(screen.getByTestId('bukae-hero-wordmark').textContent).toBe('buKeyae')
     expect(screen.getByText('핵심 포인트를 짚고')).toBeTruthy()

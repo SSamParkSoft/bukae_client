@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Image from 'next/image'
 
-const EXPAND_AND_HOLD_MS = 20000
+const EXPAND_AND_HOLD_MS = 10000
 const BASE_HOLD_MS = 1800
 const COLLAPSE_MS = 600
 
@@ -90,6 +90,7 @@ export function AnalyzeHomeHeroCopy() {
       </div>
       <div className="flex flex-col items-center">
         <motion.p
+          initial={{ opacity: 0 }}
           animate={{ opacity: displayStageIndex === null ? 0 : 1 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: 'easeOut' }}
           className="font-32-sm text-center text-white/80"
