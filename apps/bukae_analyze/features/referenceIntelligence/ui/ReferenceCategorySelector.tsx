@@ -97,7 +97,7 @@ export function ReferenceCategorySelector({
     <div>
       <div className="flex items-baseline gap-2">
         <label htmlFor={inputId} className="font-13-md text-white/70">카테고리</label>
-        {labelHint && <span aria-hidden="true" className="font-11-rg text-white/40">{labelHint}</span>}
+        {labelHint && <span aria-hidden="true" className="text-[12px] leading-none text-white/40">{labelHint}</span>}
       </div>
       <div className="relative mt-2">
         <button
