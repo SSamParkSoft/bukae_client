@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Image from 'next/image'
 
-const EXPAND_AND_HOLD_MS = 5000
+const EXPAND_AND_HOLD_MS = 7000
 const BASE_HOLD_MS = 1800
 const COLLAPSE_MS = 600
 
