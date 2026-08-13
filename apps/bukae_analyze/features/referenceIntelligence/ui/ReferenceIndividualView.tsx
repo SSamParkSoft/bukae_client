@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReferenceAnalysis } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
 
 const STYLE_LABELS: Record<string, string> = {
@@ -22,7 +22,7 @@ const OVERALL_STYLE_LABELS: Record<string, string> = {
   emotionalArc: '감정 곡선',
 }
 
-export function ReferenceIndividualView({ analysis }: { analysis: ReferenceAnalysis }) {
+export function ReferenceIndividualView({ analysis }: { analysis: ReferenceAnalysisView }) {
   const result = analysis.result
   if (!result) return null
 

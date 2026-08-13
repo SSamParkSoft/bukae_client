@@ -17,6 +17,7 @@ import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm, type ReferenceSubmissionInitialValues } from './ReferenceSubmissionForm'
 import { ReferenceSubmissionModal } from './ReferenceSubmissionModal'
 import { createReferencePromptProjection } from '../lib/prompt'
+import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 
 const REFERENCE_IN_PROGRESS_STATUSES = new Set<ReferenceAnalysisStatus>([
   'QUEUED',
@@ -156,7 +157,8 @@ export function ReferenceIntelligencePage() {
 
   const isPolling = Boolean(analysisId && status && REFERENCE_IN_PROGRESS_STATUSES.has(status.status))
   const isCommonPolling = Boolean(commonStatus && ['QUEUED', 'ANALYZING', 'PERSISTING'].includes(commonStatus.status))
-  const completedResult = status?.status === 'COMPLETED' && status.result ? status.result : null
+  const completedAnalysis = status?.status === 'COMPLETED' && status.result ? toReferenceAnalysisView(status) : null
+  const completedResult = completedAnalysis?.result ?? null
 
   return (
     <div className="mx-auto w-full max-w-[1296px] space-y-8 px-8 py-10">
@@ -199,7 +201,7 @@ export function ReferenceIntelligencePage() {
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
-      {completedResult && status && analysisId && !isMobile ? <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]"><ReferenceIndividualView analysis={status} /><ReferenceActionSidebar referenceAnalysisId={analysisId} projection={createReferencePromptProjection(completedResult)} /></div> : null}
+      {completedResult && completedAnalysis && analysisId && !isMobile ? <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]"><ReferenceIndividualView analysis={completedAnalysis} /><ReferenceActionSidebar referenceAnalysisId={analysisId} projection={createReferencePromptProjection(completedResult)} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
           items={historyItems.map((item) => ({ ...item, title: item.title ?? '제목 없는 레퍼런스' }))}

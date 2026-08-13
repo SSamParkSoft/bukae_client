@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import type { IndividualReferenceResultDto } from '@/lib/types/api/referenceIntelligence'
+import type { ReferencePlatform } from '@/lib/types/domain/referenceIntelligence'
 import { formatTimecode, getOfficialEmbedUrl } from '../lib/embed'
 
-export function ReferenceEmbed({ result }: { result: IndividualReferenceResultDto }) {
+export function ReferenceEmbed({ platform, platformVideoId }: { platform: ReferencePlatform; platformVideoId: string }) {
   const [blocked, setBlocked] = useState(false)
-  const embedUrl = getOfficialEmbedUrl(result.source.platform, result.source.platformVideoId)
+  const embedUrl = getOfficialEmbedUrl(platform, platformVideoId)
 
   if (!embedUrl || blocked) {
     return (
@@ -38,6 +38,24 @@ export function ReferenceEmbed({ result }: { result: IndividualReferenceResultDt
   )
 }
 
-export function ReferenceTimecode({ startTimeSec, endTimeSec }: { startTimeSec: number; endTimeSec: number }) {
-  return <span className="font-12-md text-highlight">{formatTimecode(startTimeSec)}–{formatTimecode(endTimeSec)}</span>
+export function ReferenceTimecode({
+  startTimeSec,
+  endTimeSec,
+  platform,
+  platformVideoId,
+}: {
+  startTimeSec: number
+  endTimeSec: number
+  platform?: ReferencePlatform
+  platformVideoId?: string
+}) {
+  const label = `${formatTimecode(startTimeSec)}–${formatTimecode(endTimeSec)}`
+  if (!platform || !platformVideoId) return <span className="font-12-md text-highlight">{label}</span>
+
+  if (platform === 'YOUTUBE') {
+    const href = `${getOfficialEmbedUrl(platform, platformVideoId)}?start=${Math.max(0, Math.floor(startTimeSec))}`
+    return <a className="font-12-md text-highlight underline-offset-4 hover:underline" href={href} target="_blank" rel="noreferrer">{label}</a>
+  }
+
+  return <span aria-disabled="true" className="font-12-md text-highlight/60" title="이 플랫폼에서는 타임코드 이동을 지원하지 않습니다.">{label}</span>
 }

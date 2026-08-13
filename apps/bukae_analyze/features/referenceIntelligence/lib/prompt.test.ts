@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysisResultView } from './referenceViewTypes'
 import { buildInteractiveReferencePrompt, createReferencePromptProjection } from './prompt'
 
-const result: ReferenceAnalysisResult = {
-  schemaVersion: 'reference_analysis.v1',
+const result: ReferenceAnalysisResultView = {
   videoSummary: { content: '분석 요약', flow: '도입에서 결론으로 이어지는 흐름', threeLineSummary: ['첫째', '둘째', '셋째'] },
   transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 5, text: '원본 대사에 포함하면 안 되는 문장' }],
   frameworkStages: [{
@@ -11,11 +10,10 @@ const result: ReferenceAnalysisResult = {
     name: '도입',
     startSec: 0,
     endSec: 5,
-    role: 'HOOK',
     contentSummary: '관심을 여는 장면',
     transcriptSegmentIds: ['segment-1'],
     style: {
-      camera: [{ startSec: 0, endSec: 5, description: '원본 스타일 설명', role: 'FRAMING', intensity: 'high' }],
+      camera: [{ startSec: 0, endSec: 5, description: '원본 스타일 설명' }],
       composition: [],
       editing: [],
       caption: [],
@@ -32,7 +30,6 @@ const result: ReferenceAnalysisResult = {
     soundStrategy: '효과음 중심',
     emotionalArc: '호기심에서 확신으로',
   },
-  exportPrompt: '기술 프롬프트에 포함하면 안 되는 값',
 }
 
 describe('reference prompt projection', () => {
