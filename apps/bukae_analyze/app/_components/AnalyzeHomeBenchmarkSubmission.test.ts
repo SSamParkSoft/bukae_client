@@ -40,7 +40,7 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
 
     const entrypoint = screen.getByRole('button', {
-      name: '레퍼런스 인텔리전스로 분석 시작하기',
+      name: '레퍼런스 분석 시작하기',
     })
     fireEvent.click(entrypoint)
 
@@ -51,10 +51,19 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
 
   it('navigates to the canonical reference status query only after success', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 인텔리전스로 분석 시작하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작하기' }))
     fireEvent.click(screen.getByRole('button', { name: 'mock success' }))
 
     expect(mocks.push).toHaveBeenCalledWith('/reference?referenceAnalysisId=00000000-0000-4000-8000-000000000010')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('renders official platform cards', () => {
+    render(createElement(AnalyzeHomeBenchmarkSubmission))
+
+    expect(screen.getByText('SUPPORTED PLATFORMS')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'YouTube Shorts' }).getAttribute('href')).toBe('https://www.youtube.com')
+    expect(screen.getByRole('link', { name: 'Instagram Reels' }).getAttribute('href')).toBe('https://www.instagram.com')
+    expect(screen.getByRole('link', { name: 'TikTok Shorts' }).getAttribute('href')).toBe('https://www.tiktok.com')
   })
 })
