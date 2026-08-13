@@ -14,6 +14,7 @@ interface ReferenceCategorySelectorProps {
   onToggleCategory: (categoryId: string) => void
   onCreateCategory: (name: string) => Promise<ReferenceCategory>
   labelHint?: string
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 function getErrorMessage(error: unknown): string {
@@ -28,6 +29,7 @@ export function ReferenceCategorySelector({
   onToggleCategory,
   onCreateCategory,
   labelHint,
+  onOpenChange,
 }: ReferenceCategorySelectorProps) {
   const inputId = useId()
   const [isOpen, setIsOpen] = useState(false)
@@ -105,7 +107,11 @@ export function ReferenceCategorySelector({
           type="button"
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen((open) => !open)}
+          onClick={() => setIsOpen((open) => {
+            const nextIsOpen = !open
+            onOpenChange?.(nextIsOpen)
+            return nextIsOpen
+          })}
           className="flex min-h-11 w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 text-left text-white outline-none focus:border-highlight"
         >
           <span className={selectedCategoryIds.length === 0 ? 'text-white/50' : 'text-white'}>{triggerLabel}</span>

@@ -39,6 +39,18 @@ describe('ReferenceCategorySelector', () => {
     expect(screen.getByRole('button', { name: '+ 카테고리 추가하기' })).not.toBeNull()
   })
 
+  it('reports dropdown visibility to its container', () => {
+    const onOpenChange = vi.fn()
+    renderSelector({ onOpenChange })
+
+    const trigger = screen.getByRole('button', { name: '카테고리' })
+    fireEvent.click(trigger)
+    fireEvent.click(trigger)
+
+    expect(onOpenChange).toHaveBeenNthCalledWith(1, true)
+    expect(onOpenChange).toHaveBeenNthCalledWith(2, false)
+  })
+
   it('renders loading and empty states while keeping the add CTA', () => {
     const { rerender } = renderSelector({ isLoading: true })
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))

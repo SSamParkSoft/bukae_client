@@ -36,6 +36,7 @@ export function ReferenceSubmissionForm({
   const [selectedCategoryIds, setSelectedCategoryIds] = useState(initialValues?.categoryIds ?? [])
   const [memo, setMemo] = useState(initialValues?.memo ?? '')
   const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false)
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false)
   const shouldReduceMotion = useReducedMotion() === true
   const [validationError, setValidationError] = useState<string | null>(null)
   const { isSubmitting, error: submitError, submit } = useReferenceSubmission()
@@ -99,7 +100,7 @@ export function ReferenceSubmissionForm({
               animate={{ height: 'auto', opacity: 1 }}
               exit={shouldReduceMotion ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }}
-              className="overflow-hidden"
+              className={isCategoryOpen ? 'overflow-visible' : 'overflow-hidden'}
             >
               <div className="grid gap-3 border-t border-white/10 px-4 pb-4 pt-3">
                 <label className="block font-13-md text-white/70">
@@ -122,6 +123,7 @@ export function ReferenceSubmissionForm({
                   onToggleCategory={toggleCategory}
                   onCreateCategory={createCategory}
                   labelHint="프로젝트를 분류하고 필터링해요"
+                  onOpenChange={setIsCategoryOpen}
                 />
                 <label className="block font-13-md text-white/70">
                   <span className="flex items-baseline gap-2">
