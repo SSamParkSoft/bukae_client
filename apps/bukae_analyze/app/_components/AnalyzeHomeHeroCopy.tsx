@@ -43,7 +43,9 @@ export function AnalyzeHomeHeroCopy() {
           return
         }
 
-        timeoutId = setTimeout(() => showStage(nextStageIndex), COLLAPSE_MS)
+        timeoutId = setTimeout(() => {
+          timeoutId = setTimeout(() => showStage(nextStageIndex), BASE_HOLD_MS)
+        }, COLLAPSE_MS)
       }, STAGES[stageIndex].durationMs ?? EXPAND_AND_HOLD_MS)
     }
 
