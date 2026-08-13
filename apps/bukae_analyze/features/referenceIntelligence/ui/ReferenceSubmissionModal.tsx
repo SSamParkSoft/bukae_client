@@ -79,7 +79,7 @@ export function ReferenceSubmissionModal({
               <div className="mb-5 flex items-start justify-between gap-3">
                 <div>
                   <h2 id="reference-submission-dialog-title" className="font-22-md text-white">
-                    레퍼런스 인텔리전스로 분석 시작
+                    레퍼런스 분석 시작
                   </h2>
                   <p id="reference-submission-dialog-description" className="mt-2 font-13-rg text-white/60">
                     분석할 레퍼런스의 정보를 입력해주세요.
