@@ -3,17 +3,18 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 
+const EXPAND_AND_HOLD_MS = 2500
+const BASE_HOLD_MS = 1000
+
 const STAGES = [
-  { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 발견하고' },
-  { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, copy: '흐름과 의도를 이해하고' },
-  { label: 'Key', suffixByIndex: { 2: 'ey' }, copy: '핵심 포인트를 짚고' },
-  { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, copy: '내 방식으로 변주하고' },
-  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '더 나은 제작 방식으로 발전하세요' },
+  { label: 'Browse', suffixByIndex: { 0: 'rowse' }, copy: '레퍼런스를 발견하고', durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Understand', suffixByIndex: { 1: 'nderstand' }, copy: '흐름과 의도를 이해하고', durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Key', suffixByIndex: { 2: 'ey' }, copy: '핵심 포인트를 짚고', durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Adapt', suffixByIndex: { 3: 'dapt' }, copy: '내 방식으로 변주하고', durationMs: EXPAND_AND_HOLD_MS },
+  { label: 'Evolve', suffixByIndex: { 4: 'volve' }, copy: '더 나은 제작 방식으로 발전하세요', durationMs: 4500 },
 ] as const
 
 const LETTERS = ['B', 'U', 'K', 'A', 'E'] as const
-const EXPAND_AND_HOLD_MS = 2500
-const BASE_HOLD_MS = 1000
 const wordTransition = { duration: 1.5, ease: [0.22, 1, 0.36, 1] as const }
 
 export function AnalyzeHomeHeroCopy() {
@@ -41,7 +42,7 @@ export function AnalyzeHomeHeroCopy() {
         }
 
         showNextStage()
-      }, EXPAND_AND_HOLD_MS)
+      }, STAGES[nextStageIndex].durationMs ?? EXPAND_AND_HOLD_MS)
     }
 
     timeoutId = setTimeout(showNextStage, BASE_HOLD_MS)
