@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { ReferenceSubmissionModal } from '@/features/referenceIntelligence/ui/ReferenceSubmissionModal'
 
 export function AnalyzeHomeBenchmarkSubmission() {
@@ -36,6 +37,12 @@ export function AnalyzeHomeBenchmarkSubmission() {
         >
           공통 분석 시작하기
         </button>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-12-md text-white/55">
+        <span className="text-white/35">SUPPORTED</span>
+        <span className="inline-flex items-center gap-1.5"><YouTubeShortsIcon />YouTube Shorts</span>
+        <span className="inline-flex items-center gap-1.5"><InstagramIcon />Instagram Reels</span>
+        <span className="inline-flex items-center gap-1.5"><TikTokIcon />TikTok Shorts</span>
       </div>
       <ReferenceSubmissionModal
         open={isOpen}
