@@ -185,7 +185,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
             <span>썸네일 없음</span>
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent p-3 pt-12">
+        <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
           <div className="flex items-center justify-between gap-2 font-12-md text-white/70">
             <span>{platformLabel(platform)}</span>
             <span>{formatDate(item.occurredAt)}</span>
@@ -199,7 +199,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
           {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-11-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
         </div>
-        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 font-12-md ${status.textClassName}`}>
+        <span role="status" aria-label={`상태: ${status.label}`} className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1.5 font-12-md shadow-sm backdrop-blur-sm ${status.textClassName}`}>
           <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
           {status.label}
         </span>

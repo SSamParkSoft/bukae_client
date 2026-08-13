@@ -334,8 +334,10 @@ describe('ProjectHistoryList', () => {
     expect(failedStatus.firstElementChild?.className).toContain('bg-red-400')
     expect(expiredStatus.firstElementChild?.className).toContain('bg-slate-400')
     for (const statusElement of [progressStatus, completedStatus, failedStatus, expiredStatus]) {
-      expect(statusElement.className).not.toMatch(/(?:bg-|rounded|opacity-)/)
       expect(statusElement.className).toContain('font-12-md')
+      expect(statusElement.className).toContain('rounded-full')
+      expect(statusElement.className).toContain('bg-black/70')
+      expect(statusElement.className).toContain('backdrop-blur-sm')
     }
     expect(screen.queryByText('접수 대기')).toBeNull()
     expect(screen.queryByText('메타데이터 확인 중')).toBeNull()
