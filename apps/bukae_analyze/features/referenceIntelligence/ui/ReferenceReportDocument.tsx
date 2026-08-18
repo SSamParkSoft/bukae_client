@@ -237,6 +237,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginBottom: 7,
+    borderWidth: 1,
+    borderColor: '#dce8e6',
+    borderRadius: 4,
+    padding: 6,
   },
   transcriptTimecode: {
     width: 36,
@@ -246,10 +250,14 @@ const styles = StyleSheet.create({
     color: '#357d77',
   },
   transcriptText: {
-    flexGrow: 1,
+    flex: 1,
+    minWidth: 0,
     fontFamily: FONT_FAMILY,
     fontSize: 10,
     color: '#374151',
+  },
+  transcriptList: {
+    marginTop: 10,
   },
 })
 
@@ -317,12 +325,14 @@ function SummarySection({ items }: { items: string[] }) {
 function TranscriptSection({ items }: { items: ReferenceReportTranscriptItem[] }) {
   return (
     <ReportSection title="전체 스크립트">
-      {items.map((item) => (
-        <View key={`${item.timecode}-${item.text}`} style={styles.transcriptRow}>
-          <Text style={styles.transcriptTimecode}>{item.timecode}</Text>
-          <Text style={styles.transcriptText}>{item.text}</Text>
-        </View>
-      ))}
+      <View style={styles.transcriptList}>
+        {items.map((item) => (
+          <View key={`${item.timecode}-${item.text}`} style={styles.transcriptRow}>
+            <Text style={styles.transcriptTimecode}>{item.timecode}</Text>
+            <Text style={styles.transcriptText}>{item.text}</Text>
+          </View>
+        ))}
+      </View>
     </ReportSection>
   )
 }
