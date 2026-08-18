@@ -112,6 +112,17 @@ describe('ReferenceSubmissionForm', () => {
     expect(mocks.submit).not.toHaveBeenCalled()
   })
 
+  it('opens categories without updating the parent during child rendering', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+
+    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+
+    expect(consoleError.mock.calls.flat().join(' ')).not.toContain('Cannot update a component')
+    consoleError.mockRestore()
+  })
+
   it('keeps entered values when submission returns an error', async () => {
     mocks.submit.mockImplementationOnce(async () => {
       mocks.submitError = '분석 요청에 실패했습니다.'
