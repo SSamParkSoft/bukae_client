@@ -94,7 +94,7 @@ describe('ReferenceActionSidebar report action', () => {
   it('renders one report blob, previews it, and exposes the same URL for download', async () => {
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     expect(mocks.createReportBlob).toHaveBeenCalledOnce()
@@ -107,7 +107,7 @@ describe('ReferenceActionSidebar report action', () => {
   it('generates a report when its title is missing', async () => {
     renderSidebar({ ...reportInput, title: null })
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     expect(mocks.createReportBlob).toHaveBeenCalledOnce()
@@ -119,7 +119,7 @@ describe('ReferenceActionSidebar report action', () => {
     mocks.createReportBlob.mockReturnValue(new Promise<Blob>((resolve) => { resolveBlob = resolve }))
     renderSidebar()
 
-    const button = screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' })
+    const button = screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' })
     fireEvent.click(button)
     fireEvent.click(button)
 
@@ -137,18 +137,18 @@ describe('ReferenceActionSidebar report action', () => {
     mocks.createReportBlob.mockRejectedValue(new Error('render failed'))
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('만들지 못했습니다'))
     expect(previewWindow.close).toHaveBeenCalledOnce()
-    expect((screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('keeps the ready URL for an explicit download when the popup is blocked', async () => {
     vi.mocked(window.open).mockReturnValue(null)
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     expect(screen.getByRole('status').textContent).toContain('미리보기 탭을 열지 못했습니다')
@@ -160,7 +160,7 @@ describe('ReferenceActionSidebar report action', () => {
     vi.mocked(window.open).mockReturnValue(previewWindow)
     const view = renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     view.unmount()
 

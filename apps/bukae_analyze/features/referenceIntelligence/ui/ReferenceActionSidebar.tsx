@@ -122,14 +122,14 @@ export function ReferenceActionSidebar({
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="추가 레퍼런스 분석하기" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
         <ActionIcon label="프롬프트 만들기" description="분석 결과를 바로 쓸 수 있는 프롬프트로 만듭니다." credit="200 크레딧" icon={<ClipboardPenLine aria-hidden size={20} />} onClick={openPromptBuilder} />
-        <ActionIcon label="레퍼런스 리포트 PDF 생성하기" description="분석 결과를 텍스트 PDF로 미리 보고 다운로드합니다." icon={<FileText aria-hidden size={20} />} onClick={startReportGeneration} disabled={isReportGenerating} />
+        <ActionIcon label="레퍼런스 리포트 생성하기" description="분석결과를 PDF로 다운로드하세요." icon={<FileText aria-hidden size={20} />} onClick={startReportGeneration} disabled={isReportGenerating} />
       </div>
       <div className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition ${activePanel ? 'pointer-events-auto bg-black/50 opacity-100' : 'pointer-events-none bg-transparent opacity-0'}`} aria-hidden={!activePanel}>
         <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="작업 패널 닫기" onClick={closePanel} disabled={isReportGenerating} className="absolute inset-0 cursor-default disabled:cursor-wait" />
-        <aside role="dialog" aria-modal="true" aria-label="레퍼런스 리포트 PDF" className="relative w-full max-w-[420px] space-y-3 rounded-2xl border border-white/10 bg-[#171717] p-5 shadow-2xl">
+        <aside role="dialog" aria-modal="true" aria-label="레퍼런스 리포트 생성하기" className="relative w-full max-w-[420px] space-y-3 rounded-2xl border border-white/10 bg-[#171717] p-5 shadow-2xl">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="font-15-bd text-white">레퍼런스 리포트 PDF</h2>
-            <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="레퍼런스 리포트 PDF 모달 닫기" onClick={closePanel} disabled={isReportGenerating} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-50"><X aria-hidden size={18} /></button>
+            <h2 className="font-15-bd text-white">레퍼런스 리포트 생성하기</h2>
+            <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="레퍼런스 리포트 생성하기 모달 닫기" onClick={closePanel} disabled={isReportGenerating} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-50"><X aria-hidden size={18} /></button>
           </div>
           {activePanel === 'report' ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} /> : null}
         </aside>
