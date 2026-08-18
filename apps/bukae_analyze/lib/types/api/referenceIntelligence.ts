@@ -67,6 +67,22 @@ const ReferenceTranscriptSegmentSchema = z.object({
 }).strict().refine((value) => value.endSec > value.startSec, {
   message: 'endSec must be greater than startSec',
 })
+const ReferenceSceneSchema = z.object({
+  id: z.string().min(1),
+  startSec: z.number().nonnegative(),
+  endSec: z.number().nonnegative(),
+  subject: z.string(),
+  action: z.string(),
+  camera: z.string(),
+  framing: z.string(),
+  composition: z.string(),
+  captionSignals: z.array(z.string()),
+  audioSignals: z.array(z.string()),
+  visibleContent: z.string(),
+  narrativeFunction: z.string(),
+}).strict().refine((value) => value.endSec > value.startSec, {
+  message: 'endSec must be greater than startSec',
+})
 const ReferenceFrameworkStageSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -74,6 +90,9 @@ const ReferenceFrameworkStageSchema = z.object({
   endSec: z.number().nonnegative(),
   role: z.string(),
   contentSummary: z.string(),
+  sceneIds: z.array(z.string().min(1)).refine((ids) => new Set(ids).size === ids.length, {
+    message: 'sceneIds must be unique',
+  }),
   transcriptSegmentIds: z.array(z.string().min(1)).refine((ids) => new Set(ids).size === ids.length, {
     message: 'transcriptSegmentIds must be unique',
   }),
@@ -96,6 +115,13 @@ export const ReferenceAnalysisResultSchema = z.object({
     .refine((segments) => segments.every((segment, index) => index === 0 || segment.startSec >= segments[index - 1]!.startSec), {
     message: 'transcriptSegments must be chronological',
   }),
+  scenes: z.array(ReferenceSceneSchema)
+    .refine((scenes) => new Set(scenes.map((scene) => scene.id)).size === scenes.length, {
+      message: 'scene ids must be unique',
+    })
+    .refine((scenes) => scenes.every((scene, index) => index === 0 || scene.startSec >= scenes[index - 1]!.startSec), {
+      message: 'scenes must be chronological',
+    }),
   frameworkStages: z.array(ReferenceFrameworkStageSchema).refine((stages) => new Set(stages.map((stage) => stage.id)).size === stages.length, {
     message: 'framework stage ids must be unique',
   }),
@@ -110,7 +136,17 @@ export const ReferenceAnalysisResultSchema = z.object({
   exportPrompt: z.string(),
 }).strict().superRefine((value, context) => {
   const transcriptIds = new Set(value.transcriptSegments.map((segment) => segment.id))
+  const sceneIds = new Set(value.scenes.map((scene) => scene.id))
   value.frameworkStages.forEach((stage, stageIndex) => {
+    stage.sceneIds.forEach((sceneId, sceneIndex) => {
+      if (!sceneIds.has(sceneId)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['frameworkStages', stageIndex, 'sceneIds', sceneIndex],
+          message: `Framework stage ${stage.id} references an unknown scene`,
+        })
+      }
+    })
     stage.transcriptSegmentIds.forEach((segmentId, segmentIndex) => {
       if (!transcriptIds.has(segmentId)) {
         context.addIssue({
@@ -169,6 +205,7 @@ export const ReferenceAnalysisResponseSchema = z.object({
   if (value.result && value.durationSec !== null) {
     const ranges = [
       ...value.result.transcriptSegments.map((segment) => ({ startSec: segment.startSec, endSec: segment.endSec, label: `transcript ${segment.id}` })),
+      ...value.result.scenes.map((scene) => ({ startSec: scene.startSec, endSec: scene.endSec, label: `scene ${scene.id}` })),
       ...value.result.frameworkStages.flatMap((stage) => [
         { startSec: stage.startSec, endSec: stage.endSec, label: `framework ${stage.id}` },
         ...Object.entries(stage.style).flatMap(([key, observations]) => observations.map((observation) => ({

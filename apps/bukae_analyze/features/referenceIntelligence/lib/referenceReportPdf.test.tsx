@@ -30,6 +30,7 @@ const result: ReferenceAnalysisResult = {
     threeLineSummary: ['첫 번째 요약', '', ''],
   },
   transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 3, text: '한국어 대사' }],
+  scenes: [],
   frameworkStages: [{
     id: 'stage-1',
     name: '도입',
@@ -37,6 +38,7 @@ const result: ReferenceAnalysisResult = {
     contentSummary: '질문으로 시작',
     startSec: 0,
     endSec: 3,
+    sceneIds: [],
     transcriptSegmentIds: ['segment-1'],
     style: {
       camera: [{ startSec: 0, endSec: 1, description: '정면 구도', role: 'framing', intensity: 'medium' }],

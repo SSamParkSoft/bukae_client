@@ -46,6 +46,7 @@ const canonicalResult = {
   schemaVersion: 'reference_analysis.v2' as const,
   videoSummary: { content: 'content', flow: 'flow', threeLineSummary: ['one', 'two', 'three'] as [string, string, string] },
   transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 1, text: 'spoken' }],
+  scenes: [],
   frameworkStages: [],
   overallStyle: { summary: 'summary', visualTone: 'visual', editingRhythm: 'rhythm', captionStrategy: 'caption', soundStrategy: 'sound', emotionalArc: 'arc' },
   exportPrompt: 'prompt',
@@ -180,6 +181,7 @@ describe('reference intelligence category and analysis services', () => {
         endSec: 1,
         role: 'HOOK',
         contentSummary: 'summary',
+        sceneIds: [],
         transcriptSegmentIds: ['missing-segment'],
         style: {
           camera: [],

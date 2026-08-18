@@ -31,6 +31,7 @@ const result: ReferenceAnalysisResult = {
     threeLineSummary: ['하나', '둘', '셋'],
   },
   transcriptSegments: [],
+  scenes: [],
   frameworkStages: [],
   overallStyle: {
     summary: '',

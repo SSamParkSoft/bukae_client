@@ -15,6 +15,7 @@ describe('reference intelligence mapper', () => {
         threeLineSummary: ['one', 'two', 'three'],
       },
       transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 5, text: '제품을 보여준다.' }],
+      scenes: [],
       frameworkStages: [{
         id: 'stage-1',
         name: 'Open with contrast',
@@ -22,6 +23,7 @@ describe('reference intelligence mapper', () => {
         endSec: 5,
         role: 'HOOK',
         contentSummary: 'A contrast opens the flow.',
+        sceneIds: [],
         transcriptSegmentIds: ['segment-1'],
         style: {
           camera: [{ startSec: 0, endSec: 5, description: 'close-up', role: 'framing', intensity: 'high' }],

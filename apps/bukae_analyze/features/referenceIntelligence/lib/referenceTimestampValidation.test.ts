@@ -13,6 +13,7 @@ function createResult(): ReferenceAnalysisResult {
       threeLineSummary: ['one', 'two', 'three'],
     },
     transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 10, text: 'spoken' }],
+    scenes: [],
     frameworkStages: [{
       id: 'stage-1',
       name: 'Hook',
@@ -20,6 +21,7 @@ function createResult(): ReferenceAnalysisResult {
       endSec: 10,
       role: 'HOOK',
       contentSummary: 'summary',
+      sceneIds: [],
       transcriptSegmentIds: ['segment-1'],
       style: {
         camera: [],

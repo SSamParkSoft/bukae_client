@@ -17,8 +17,14 @@ export function mapIndividualReferenceResult(dto: ReferenceAnalysisResultDto): R
       threeLineSummary: [...dto.videoSummary.threeLineSummary] as [string, string, string],
     },
     transcriptSegments: dto.transcriptSegments.map((segment) => ({ ...segment })),
+    scenes: dto.scenes.map((scene) => ({
+      ...scene,
+      captionSignals: [...scene.captionSignals],
+      audioSignals: [...scene.audioSignals],
+    })),
     frameworkStages: dto.frameworkStages.map((stage) => ({
       ...stage,
+      sceneIds: [...stage.sceneIds],
       transcriptSegmentIds: [...stage.transcriptSegmentIds],
       style: {
         camera: stage.style.camera.map((observation) => ({ ...observation })),

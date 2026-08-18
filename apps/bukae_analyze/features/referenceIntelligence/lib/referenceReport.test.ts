@@ -10,6 +10,7 @@ const result: ReferenceAnalysisResult = {
     threeLineSummary: ['첫째 요약', '둘째 요약', '셋째 요약'],
   },
   transcriptSegments: [{ id: 'segment-1', startSec: 1.4, endSec: 5.6, text: '제품을 보여주는 대사' }],
+  scenes: [],
   frameworkStages: [{
     id: 'stage-1',
     name: '도입',
@@ -17,6 +18,7 @@ const result: ReferenceAnalysisResult = {
     endSec: 6,
     role: 'HOOK',
     contentSummary: '관심을 여는 단계',
+    sceneIds: [],
     transcriptSegmentIds: ['segment-1'],
     style: {
       camera: [{ startSec: 0, endSec: 2, description: '클로즈업', role: 'framing', intensity: 'high' }],
