@@ -98,8 +98,18 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: '#173a37',
   },
+  summaryBulletRow: {
+    flexDirection: 'row',
+    marginBottom: 4,
+  },
+  summaryBulletMarker: {
+    width: 10,
+    fontFamily: FONT_FAMILY,
+    fontSize: 10,
+    color: '#3e625f',
+  },
   summaryBullet: {
-    marginTop: 4,
+    flexGrow: 1,
     fontFamily: FONT_FAMILY,
     fontSize: 10,
     color: '#3e625f',
@@ -258,7 +268,12 @@ function SummarySection({ items }: { items: string[] }) {
       <Text style={styles.summaryEyebrow}>ANALYSIS SUMMARY</Text>
       <Text style={styles.summaryTitle}>분석 요약</Text>
       <View style={styles.summaryContent}>
-        {items.map((item, index) => <Text key={`${item}-${index}`} style={styles.summaryBullet}>• {item}</Text>)}
+        {items.map((item, index) => (
+          <View key={`${item}-${index}`} style={styles.summaryBulletRow}>
+            <Text style={styles.summaryBulletMarker}>•</Text>
+            <Text style={styles.summaryBullet}>{item}</Text>
+          </View>
+        ))}
       </View>
     </View>
   )
