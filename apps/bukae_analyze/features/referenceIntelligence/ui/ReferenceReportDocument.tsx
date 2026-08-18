@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { Document, Font, Page, StyleSheet, Text, View, type DocumentProps } from '@react-pdf/renderer'
+import { Document, Font, Image, Page, StyleSheet, Text, View, type DocumentProps } from '@react-pdf/renderer'
 import {
   buildReferenceReportSections,
   type ReferenceReportData,
@@ -22,24 +22,43 @@ const styles = StyleSheet.create({
   page: {
     paddingBottom: 26,
     paddingHorizontal: 34,
-    paddingTop: 26,
+    paddingTop: 82,
     fontFamily: FONT_FAMILY,
     fontSize: 10,
     lineHeight: 1.5,
     color: '#202124',
   },
-  title: {
-    marginBottom: 10,
-    fontFamily: FONT_FAMILY,
-    fontSize: 20,
-    fontWeight: 700,
-    color: '#111827',
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 34,
+    backgroundColor: '#171717',
   },
-  url: {
-    marginBottom: 16,
+  logo: {
+    width: 78,
+    height: 24,
+  },
+  headerMetadata: {
+    width: '62%',
+    alignItems: 'flex-end',
+  },
+  headerTitle: {
     fontFamily: FONT_FAMILY,
-    fontSize: 9,
-    color: '#2563eb',
+    fontSize: 10,
+    fontWeight: 700,
+    color: '#ffffff',
+  },
+  headerMeta: {
+    marginTop: 2,
+    fontFamily: FONT_FAMILY,
+    fontSize: 7,
+    color: '#b9c4c3',
   },
   section: {
     marginTop: 10,
@@ -196,25 +215,37 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
   return (
     <Document title={`레퍼런스 리포트 - ${data.title}`} author="Bukae" creationDate={PDF_CREATION_DATE} modificationDate={PDF_CREATION_DATE}>
       <Page size="A4" style={styles.page} wrap>
-        <Text style={styles.title}>{data.title}</Text>
-        <Text style={styles.url}>{data.sourceUrl}</Text>
-
-        {data.memo ? <MemoSection memo={data.memo} /> : null}
+        <ReportHeader data={data} />
         {sections.summary.length > 0 ? <SummarySection items={sections.summary} /> : null}
-        {sections.framework.length > 0 ? <FrameworkSection items={sections.framework} /> : null}
         {sections.style.length > 0 ? <StyleSection items={sections.style} /> : null}
+      </Page>
+      <Page size="A4" style={styles.page} wrap>
+        <ReportHeader data={data} />
+        {sections.framework.length > 0 ? <FrameworkSection items={sections.framework} /> : null}
+      </Page>
+      <Page size="A4" style={styles.page} wrap>
+        <ReportHeader data={data} />
         {sections.transcript.length > 0 ? <TranscriptSection items={sections.transcript} /> : null}
       </Page>
     </Document>
   )
 }
 
-function ReportSection({ title, children }: { title: string; children: ReactNode }) {
-  return <View style={styles.section}><Text style={styles.sectionTitle}>{title}</Text>{children}</View>
+function ReportHeader({ data }: { data: ReferenceReportData }) {
+  return (
+    <View fixed style={styles.header}>
+      <Image src="/logo.svg" style={styles.logo} />
+      <View style={styles.headerMetadata}>
+        <Text style={styles.headerTitle}>{data.title}</Text>
+        {data.memo ? <Text style={styles.headerMeta}>{data.memo}</Text> : null}
+        <Text style={styles.headerMeta}>{data.sourceUrl}</Text>
+      </View>
+    </View>
+  )
 }
 
-function MemoSection({ memo }: { memo: string }) {
-  return <ReportSection title="메모"><Text style={styles.body}>{memo}</Text></ReportSection>
+function ReportSection({ title, children }: { title: string; children: ReactNode }) {
+  return <View style={styles.section}><Text style={styles.sectionTitle}>{title}</Text>{children}</View>
 }
 
 function SummarySection({ items }: { items: string[] }) {

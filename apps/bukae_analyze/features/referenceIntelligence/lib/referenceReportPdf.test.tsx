@@ -1,3 +1,4 @@
+import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@react-pdf/renderer', () => ({
   Document: 'Document',
   Font: { register: mocks.register },
+  Image: 'Image',
   Page: 'Page',
   StyleSheet: { create: (value: unknown) => value },
   Text: 'Text',
@@ -18,6 +20,7 @@ vi.mock('@react-pdf/renderer', () => ({
 }))
 
 import { createReferenceReportBlob } from './referenceReportPdf'
+import { ReferenceReportDocument } from '../ui/ReferenceReportDocument'
 
 const result: ReferenceAnalysisResult = {
   schemaVersion: 'reference_analysis.v1',
@@ -63,6 +66,18 @@ const input = {
   result,
 }
 
+function collectElements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
+  if (Array.isArray(node)) return node.flatMap(collectElements)
+  if (!isValidElement(node)) return []
+
+  const element = node as ReactElement<Record<string, unknown>>
+  const rendered = typeof element.type === 'function'
+    ? (element.type as (props: Record<string, unknown>) => ReactNode)(element.props)
+    : element.props.children as ReactNode
+
+  return [element, ...collectElements(rendered)]
+}
+
 describe('createReferenceReportBlob', () => {
   beforeEach(() => {
     mocks.pdf.mockReset()
@@ -92,5 +107,13 @@ describe('createReferenceReportBlob', () => {
     await expect(createReferenceReportBlob({ ...input, title: '' })).resolves.toBeInstanceOf(Blob)
 
     expect(mocks.pdf).toHaveBeenCalledOnce()
+  })
+
+  it('splits report sections across pages with a repeated local-logo header', () => {
+    const elements = collectElements(ReferenceReportDocument({ data: input }))
+
+    expect(elements.filter((element) => element.type === 'Page')).toHaveLength(3)
+    expect(elements.some((element) => element.type === 'Image' && element.props.src === '/logo.svg')).toBe(true)
+    expect(elements.filter((element) => element.type === 'Image')).toHaveLength(3)
   })
 })
