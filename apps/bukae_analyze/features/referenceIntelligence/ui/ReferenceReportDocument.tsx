@@ -55,6 +55,35 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: '#111827',
   },
+  summaryCard: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#bce8e2',
+    borderLeftWidth: 4,
+    borderLeftColor: '#5fbdb5',
+    borderRadius: 10,
+    padding: 14,
+    backgroundColor: '#e7f7f5',
+  },
+  summaryEyebrow: {
+    fontFamily: FONT_FAMILY,
+    fontSize: 8,
+    fontWeight: 700,
+    color: '#357d77',
+  },
+  summaryTitle: {
+    marginTop: 4,
+    fontFamily: FONT_FAMILY,
+    fontSize: 15,
+    fontWeight: 700,
+    color: '#173a37',
+  },
+  summaryBullet: {
+    marginTop: 6,
+    fontFamily: FONT_FAMILY,
+    fontSize: 10,
+    color: '#3e625f',
+  },
   body: {
     fontFamily: FONT_FAMILY,
     fontSize: 10,
@@ -94,6 +123,67 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: '#4b5563',
   },
+  frameworkRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 7,
+    borderLeftWidth: 3,
+    borderLeftColor: '#a8d8d2',
+    paddingVertical: 7,
+    paddingHorizontal: 9,
+    backgroundColor: '#ffffff',
+  },
+  frameworkPrimaryRow: {
+    borderLeftColor: '#5fbdb5',
+  },
+  frameworkNumber: {
+    width: 20,
+    fontFamily: FONT_FAMILY,
+    fontSize: 10,
+    fontWeight: 700,
+    color: '#357d77',
+  },
+  frameworkContent: {
+    flexGrow: 1,
+  },
+  styleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  styleCard: {
+    width: '48%',
+    marginBottom: 7,
+    borderWidth: 1,
+    borderColor: '#dce8e6',
+    borderRadius: 7,
+    padding: 9,
+    backgroundColor: '#ffffff',
+  },
+  styleLabel: {
+    fontFamily: FONT_FAMILY,
+    fontSize: 8,
+    fontWeight: 700,
+    color: '#56847f',
+  },
+  transcriptRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 7,
+  },
+  transcriptTimecode: {
+    width: 36,
+    fontFamily: FONT_FAMILY,
+    fontSize: 9,
+    fontWeight: 700,
+    color: '#357d77',
+  },
+  transcriptText: {
+    flexGrow: 1,
+    fontFamily: FONT_FAMILY,
+    fontSize: 10,
+    color: '#374151',
+  },
 })
 
 export interface ReferenceReportDocumentProps extends DocumentProps {
@@ -128,17 +218,57 @@ function MemoSection({ memo }: { memo: string }) {
 }
 
 function SummarySection({ items }: { items: string[] }) {
-  return <ReportSection title="분석 요약">{items.map((item, index) => <Text key={`${item}-${index}`} style={styles.bullet}>- {item}</Text>)}</ReportSection>
+  return (
+    <View style={styles.summaryCard}>
+      <Text style={styles.summaryEyebrow}>ANALYSIS SUMMARY</Text>
+      <Text style={styles.summaryTitle}>분석 요약</Text>
+      {items.map((item, index) => <Text key={`${item}-${index}`} style={styles.summaryBullet}>• {item}</Text>)}
+    </View>
+  )
 }
 
 function TranscriptSection({ items }: { items: ReferenceReportTranscriptItem[] }) {
-  return <ReportSection title="전체 스크립트">{items.map((item) => <View key={`${item.timecode}-${item.text}`} style={styles.card}><Text style={styles.label}>{item.timecode}</Text><Text style={styles.body}>{item.text}</Text></View>)}</ReportSection>
+  return (
+    <ReportSection title="전체 스크립트">
+      {items.map((item) => (
+        <View key={`${item.timecode}-${item.text}`} style={styles.transcriptRow}>
+          <Text style={styles.transcriptTimecode}>{item.timecode}</Text>
+          <Text style={styles.transcriptText}>{item.text}</Text>
+        </View>
+      ))}
+    </ReportSection>
+  )
 }
 
 function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) {
-  return <ReportSection title="영상 프레임워크">{items.map((item, index) => <View key={`${item.name}-${index}`} style={styles.card}>{item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}{item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}{item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}{item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}</View>)}</ReportSection>
+  return (
+    <ReportSection title="영상 프레임워크">
+      {items.map((item, index) => (
+        <View key={`${item.name}-${index}`} style={[styles.frameworkRow, index === 0 ? styles.frameworkPrimaryRow : undefined]}>
+          <Text style={styles.frameworkNumber}>{String(index + 1).padStart(2, '0')}</Text>
+          <View style={styles.frameworkContent}>
+            {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
+            {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
+            {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
+            {item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}
+          </View>
+        </View>
+      ))}
+    </ReportSection>
+  )
 }
 
 function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
-  return <ReportSection title="영상 스타일">{items.map((item, index) => <View key={`${item.label}-${index}`} style={styles.card}><Text style={styles.cardTitle}>{item.label}</Text>{item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>- {value}</Text>)}</View>)}</ReportSection>
+  return (
+    <ReportSection title="영상 스타일">
+      <View style={styles.styleGrid}>
+        {items.map((item, index) => (
+          <View key={`${item.label}-${index}`} style={styles.styleCard}>
+            <Text style={styles.styleLabel}>{item.label.toUpperCase()}</Text>
+            {item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>{value}</Text>)}
+          </View>
+        ))}
+      </View>
+    </ReportSection>
+  )
 }
