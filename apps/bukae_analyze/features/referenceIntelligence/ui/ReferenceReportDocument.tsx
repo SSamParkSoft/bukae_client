@@ -189,7 +189,8 @@ const styles = StyleSheet.create({
     color: '#357d77',
   },
   frameworkContent: {
-    flexGrow: 1,
+    flex: 1,
+    minWidth: 0,
   },
   styleGrid: {
     flexDirection: 'row',
