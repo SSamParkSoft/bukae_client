@@ -210,6 +210,22 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: '#56847f',
   },
+  styleValueRow: {
+    flexDirection: 'row',
+    marginTop: 2,
+  },
+  styleValueMarker: {
+    width: 8,
+    fontFamily: FONT_FAMILY,
+    fontSize: 9,
+    color: '#4b5563',
+  },
+  styleValue: {
+    flexGrow: 1,
+    fontFamily: FONT_FAMILY,
+    fontSize: 9,
+    color: '#4b5563',
+  },
   transcriptRow: {
     flexDirection: 'row',
     gap: 10,
@@ -343,7 +359,12 @@ function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
         {stageStyles.map((item, index) => (
           <View key={`${item.label}-${index}`} style={styles.styleCard}>
             <Text style={styles.styleLabel}>{item.label.toUpperCase()}</Text>
-            {item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>{value}</Text>)}
+            {item.values.map((value, valueIndex) => (
+              <View key={`${value}-${valueIndex}`} style={styles.styleValueRow}>
+                <Text style={styles.styleValueMarker}>•</Text>
+                <Text style={styles.styleValue}>{value}</Text>
+              </View>
+            ))}
           </View>
         ))}
       </View>
