@@ -89,6 +89,7 @@ describe('reference report contract', () => {
     expect(sections.summary).toEqual(['제품의 장점을 보여준다.', '문제에서 해결로 전환한다.', '첫째 요약', '둘째 요약', '셋째 요약'])
     expect(sections.transcript).toEqual([{ timecode: '00:01 - 00:06', text: '제품을 보여주는 대사' }])
     expect(sections.framework).toEqual([{
+      timecode: '00:00 - 00:06',
       name: '도입',
       role: 'HOOK',
       contentSummary: '관심을 여는 단계',

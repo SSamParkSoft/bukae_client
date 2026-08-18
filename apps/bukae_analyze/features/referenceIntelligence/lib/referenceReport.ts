@@ -30,6 +30,7 @@ export interface ReferenceReportTranscriptItem {
 }
 
 export interface ReferenceReportFrameworkItem {
+  timecode: string
   name: string
   role: string
   contentSummary: string
@@ -100,6 +101,7 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
   const framework = result.frameworkStages
     .map((stage) => {
       const item = {
+        timecode: `${formatReferenceTime(stage.startSec)} - ${formatReferenceTime(stage.endSec)}`,
         name: trimText(stage.name),
         role: trimText(stage.role),
         contentSummary: trimText(stage.contentSummary),

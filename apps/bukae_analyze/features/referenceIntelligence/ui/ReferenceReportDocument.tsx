@@ -207,6 +207,18 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  frameworkTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  frameworkTimecode: {
+    fontFamily: FONT_FAMILY,
+    fontSize: 8,
+    fontWeight: 700,
+    color: '#357d77',
+  },
   frameworkList: {
     marginTop: 10,
   },
@@ -356,7 +368,10 @@ function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) 
           <View key={`${item.name}-${index}`} style={[styles.frameworkRow, index === 0 ? styles.frameworkPrimaryRow : undefined]}>
             <Text style={styles.frameworkNumber}>{String(index + 1).padStart(2, '0')}</Text>
             <View style={styles.frameworkContent}>
-              {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
+              <View style={styles.frameworkTitleRow}>
+                {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
+                <Text style={styles.frameworkTimecode}>{item.timecode}</Text>
+              </View>
               {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
               {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
               {item.transcript.length > 0 ? (
