@@ -1,8 +1,14 @@
 'use client'
 
+import { type ReactNode } from 'react'
 import { Document, Font, Page, StyleSheet, Text, View, type DocumentProps } from '@react-pdf/renderer'
-import type { ReferenceReportData } from '../lib/referenceReport'
-import { buildReferenceReportSections } from '../lib/referenceReport'
+import {
+  buildReferenceReportSections,
+  type ReferenceReportData,
+  type ReferenceReportFrameworkItem,
+  type ReferenceReportStyleItem,
+  type ReferenceReportTranscriptItem,
+} from '../lib/referenceReport'
 
 const FONT_FAMILY = 'NanumGothic'
 const PDF_CREATION_DATE = new Date('2020-01-01T00:00:00.000Z')
@@ -103,58 +109,36 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
         <Text style={styles.title}>{data.title}</Text>
         <Text style={styles.url}>{data.sourceUrl}</Text>
 
-        {data.memo ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>메모</Text>
-            <Text style={styles.body}>{data.memo}</Text>
-          </View>
-        ) : null}
-
-        {sections.summary.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>분석 요약</Text>
-            {sections.summary.map((item, index) => <Text key={`${item}-${index}`} style={styles.bullet}>- {item}</Text>)}
-          </View>
-        ) : null}
-
-        {sections.transcript.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>전체 스크립트</Text>
-            {sections.transcript.map((item) => (
-              <View key={`${item.timecode}-${item.text}`} style={styles.card}>
-                <Text style={styles.label}>{item.timecode}</Text>
-                <Text style={styles.body}>{item.text}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {sections.framework.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>프레임워크 분석</Text>
-            {sections.framework.map((item, index) => (
-              <View key={`${item.name}-${index}`} style={styles.card}>
-                {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
-                {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
-                {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
-                {item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {sections.style.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>스타일 분석</Text>
-            {sections.style.map((item, index) => (
-              <View key={`${item.label}-${index}`} style={styles.card}>
-                <Text style={styles.cardTitle}>{item.label}</Text>
-                {item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>- {value}</Text>)}
-              </View>
-            ))}
-          </View>
-        ) : null}
+        {data.memo ? <MemoSection memo={data.memo} /> : null}
+        {sections.summary.length > 0 ? <SummarySection items={sections.summary} /> : null}
+        {sections.transcript.length > 0 ? <TranscriptSection items={sections.transcript} /> : null}
+        {sections.framework.length > 0 ? <FrameworkSection items={sections.framework} /> : null}
+        {sections.style.length > 0 ? <StyleSection items={sections.style} /> : null}
       </Page>
     </Document>
   )
+}
+
+function ReportSection({ title, children }: { title: string; children: ReactNode }) {
+  return <View style={styles.section}><Text style={styles.sectionTitle}>{title}</Text>{children}</View>
+}
+
+function MemoSection({ memo }: { memo: string }) {
+  return <ReportSection title="메모"><Text style={styles.body}>{memo}</Text></ReportSection>
+}
+
+function SummarySection({ items }: { items: string[] }) {
+  return <ReportSection title="분석 요약">{items.map((item, index) => <Text key={`${item}-${index}`} style={styles.bullet}>- {item}</Text>)}</ReportSection>
+}
+
+function TranscriptSection({ items }: { items: ReferenceReportTranscriptItem[] }) {
+  return <ReportSection title="전체 스크립트">{items.map((item) => <View key={`${item.timecode}-${item.text}`} style={styles.card}><Text style={styles.label}>{item.timecode}</Text><Text style={styles.body}>{item.text}</Text></View>)}</ReportSection>
+}
+
+function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) {
+  return <ReportSection title="프레임워크 분석">{items.map((item, index) => <View key={`${item.name}-${index}`} style={styles.card}>{item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}{item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}{item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}{item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}</View>)}</ReportSection>
+}
+
+function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
+  return <ReportSection title="스타일 분석">{items.map((item, index) => <View key={`${item.label}-${index}`} style={styles.card}><Text style={styles.cardTitle}>{item.label}</Text>{item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>- {value}</Text>)}</View>)}</ReportSection>
 }
