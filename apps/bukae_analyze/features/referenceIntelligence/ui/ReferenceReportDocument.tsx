@@ -330,7 +330,13 @@ function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
       {overallStyle ? (
         <View style={[styles.styleCard, styles.overallStyleCard]}>
           <Text style={styles.styleLabel}>{overallStyle.label.toUpperCase()}</Text>
-          {overallStyle.values.map((value, index) => <Text key={`${value}-${index}`} style={styles.small}>{value}</Text>)}
+          {overallStyle.values.map((value, index) => {
+            const separatorIndex = value.indexOf(': ')
+            const label = separatorIndex >= 0 ? value.slice(0, separatorIndex) : null
+            const description = separatorIndex >= 0 ? value.slice(separatorIndex + 2) : value
+
+            return <Text key={`${value}-${index}`} style={styles.small}>{label ? <Text style={styles.label}>{label}: </Text> : null}{description}</Text>
+          })}
         </View>
       ) : null}
       <View style={styles.styleGrid}>
