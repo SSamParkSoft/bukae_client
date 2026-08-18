@@ -28,12 +28,14 @@ Font.register({
 const styles = StyleSheet.create({
   page: {
     paddingBottom: 26,
-    paddingHorizontal: 34,
     paddingTop: 82,
     fontFamily: FONT_FAMILY,
     fontSize: 10,
     lineHeight: 1.5,
     color: '#202124',
+  },
+  pageContent: {
+    paddingHorizontal: 34,
   },
   header: {
     position: 'absolute',
@@ -255,21 +257,22 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
 
   return (
     <Document title={`레퍼런스 리포트 - ${data.title}`} author="Bukae" creationDate={PDF_CREATION_DATE} modificationDate={PDF_CREATION_DATE}>
-      <Page size="A4" style={styles.page} wrap>
-        <ReportHeader data={data} />
+      <ReportPage data={data}>
         {sections.summary.length > 0 ? <SummarySection items={sections.summary} /> : null}
         {sections.style.length > 0 ? <StyleSection items={sections.style} /> : null}
-      </Page>
-      <Page size="A4" style={styles.page} wrap>
-        <ReportHeader data={data} />
+      </ReportPage>
+      <ReportPage data={data}>
         {sections.framework.length > 0 ? <FrameworkSection items={sections.framework} /> : null}
-      </Page>
-      <Page size="A4" style={styles.page} wrap>
-        <ReportHeader data={data} />
+      </ReportPage>
+      <ReportPage data={data}>
         {sections.transcript.length > 0 ? <TranscriptSection items={sections.transcript} /> : null}
-      </Page>
+      </ReportPage>
     </Document>
   )
+}
+
+function ReportPage({ data, children }: { data: ReferenceReportData; children: ReactNode }) {
+  return <Page size="A4" style={styles.page} wrap><ReportHeader data={data} /><View style={styles.pageContent}>{children}</View></Page>
 }
 
 function ReportHeader({ data }: { data: ReferenceReportData }) {
