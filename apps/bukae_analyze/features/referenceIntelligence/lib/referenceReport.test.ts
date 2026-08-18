@@ -3,7 +3,7 @@ import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntell
 import { buildReferenceReportSections, formatReferenceTime, validateReferenceReportInput } from './referenceReport'
 
 const result: ReferenceAnalysisResult = {
-  schemaVersion: 'reference_analysis.v1',
+  schemaVersion: 'reference_analysis.v2',
   videoSummary: {
     content: '제품의 장점을 보여준다.',
     flow: '문제에서 해결로 전환한다.',

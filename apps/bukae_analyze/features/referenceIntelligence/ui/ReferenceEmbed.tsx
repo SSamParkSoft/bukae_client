@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock3 } from 'lucide-react'
 import type { ReferencePlatform } from '@/lib/types/domain/referenceIntelligence'
-import { formatTimecode, getOfficialEmbedUrl } from '../lib/embed'
+import { formatTimecode, getTentativeEmbedUrl } from '../lib/embed'
 
 export type ReferenceSeekRequest = { seconds: number; requestId: number }
 
 export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false, seekRequest }: { platform: ReferencePlatform; platformVideoId: string; fitViewport?: boolean; seekRequest?: ReferenceSeekRequest | null }) {
   const [blocked, setBlocked] = useState(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
-  const embedUrl = getOfficialEmbedUrl(platform, platformVideoId)
+  const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
   const playerUrl = platform === 'YOUTUBE' && embedUrl ? `${embedUrl}?enablejsapi=1` : embedUrl
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false,
     return (
       <div role="status" className="flex h-[360px] items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center">
         <div>
-          <p className="font-15-md text-white">공식 플랫폼에서 영상을 재생할 수 없습니다.</p>
+          <p className="font-15-md text-white">플랫폼에서 영상을 재생할 수 없습니다.</p>
           <p className="mt-2 font-13-rg text-white/60">분석 결과와 타임코드는 계속 확인할 수 있어요.</p>
         </div>
       </div>
@@ -73,7 +73,7 @@ export function ReferenceTimecode({
   if (onSeek && (platform === 'YOUTUBE' || platform === 'TIKTOK')) return <button type="button" aria-label={`타임스탬프 ${label}로 이동`} onClick={() => onSeek(startTimeSec)} className={className}>{content}</button>
 
   if (platform === 'YOUTUBE') {
-    const href = `${getOfficialEmbedUrl(platform, platformVideoId)}?start=${startTimeSec}`
+    const href = `${getTentativeEmbedUrl(platform, platformVideoId)}?start=${startTimeSec}`
     return <a aria-label={`타임스탬프 ${label}`} className={className} href={href} target="_blank" rel="noreferrer">{content}</a>
   }
 

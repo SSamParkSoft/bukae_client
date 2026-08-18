@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatTimecode, getEmbedCapability, getOfficialEmbedUrl, getTimestampNavigation } from './embed'
+import { formatTimecode, getEmbedCapability, getTentativeEmbedUrl, getTimestampNavigation } from './embed'
 
-describe('official reference embeds', () => {
-  it('creates official platform embeds only', () => {
-    expect(getOfficialEmbedUrl('YOUTUBE', 'abc')).toBe('https://www.youtube.com/embed/abc')
-    expect(getOfficialEmbedUrl('INSTAGRAM', 'reel-1')).toContain('instagram.com/reel/reel-1/embed')
-    expect(getOfficialEmbedUrl('TIKTOK', 'video-1')).toContain('tiktok.com/player/v1/video-1')
-    expect(getOfficialEmbedUrl('YOUTUBE', '')).toBeNull()
+describe('tentative reference embeds', () => {
+  it('creates client-side best-effort player URLs without treating them as Backend truth', () => {
+    expect(getTentativeEmbedUrl('YOUTUBE', 'abc')).toBe('https://www.youtube.com/embed/abc')
+    expect(getTentativeEmbedUrl('INSTAGRAM', 'reel-1')).toContain('instagram.com/reel/reel-1/embed')
+    expect(getTentativeEmbedUrl('TIKTOK', 'video-1')).toContain('tiktok.com/player/v1/video-1')
+    expect(getTentativeEmbedUrl('YOUTUBE', '')).toBeNull()
   })
 
   it('maps unavailable embeds explicitly and formats timecodes', () => {

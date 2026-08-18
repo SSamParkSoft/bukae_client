@@ -23,7 +23,7 @@ import { createReferenceReportBlob } from './referenceReportPdf'
 import { ReferenceReportDocument } from '../ui/ReferenceReportDocument'
 
 const result: ReferenceAnalysisResult = {
-  schemaVersion: 'reference_analysis.v1',
+  schemaVersion: 'reference_analysis.v2',
   videoSummary: {
     content: '핵심 메시지',
     flow: '도입 후 전개',

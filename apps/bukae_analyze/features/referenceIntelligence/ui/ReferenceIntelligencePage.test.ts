@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
   push: vi.fn(),
   searchParams: new URLSearchParams(),
-  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null; result: ReferenceAnalysisResult | null; title?: string | null; sourceUrl?: string; memo?: string | null; platform?: 'YOUTUBE'; platformVideoId?: string; durationSec?: number | null } | null,
+  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED' | 'FAILED'; failure: { code: string; message: string; retryable: boolean } | null; result: ReferenceAnalysisResult | null; title?: string | null; sourceUrl?: string; memo?: string | null; platform?: 'YOUTUBE'; platformVideoId?: string; durationSec?: number | null } | null,
   sidebarReportInput: null as ReferenceReportInput | null,
   historyItems: [] as ReferenceHistoryItem[],
   commonStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null } | null,
@@ -98,7 +98,7 @@ afterEach(() => {
 })
 
 const completedResult: ReferenceAnalysisResult = {
-  schemaVersion: 'reference_analysis.v1',
+  schemaVersion: 'reference_analysis.v2',
   videoSummary: {
     content: '분석 요약',
     flow: '도입과 전개',
@@ -157,6 +157,22 @@ it('passes the loaded completed report envelope to the sidebar', () => {
     durationSec: 2,
     result: completedResult,
   })
+})
+
+it('keeps a V1-incompatible V2 failure out of result, history selection, and PDF actions', () => {
+  mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
+  mocks.referenceStatus = {
+    status: 'FAILED',
+    failure: { code: 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', message: 'V1 결과는 V2에서 제공되지 않습니다.', retryable: false },
+    result: null,
+    durationSec: 2,
+  }
+
+  render(createElement(ReferenceIntelligencePage))
+
+  expect(screen.getByText(/V1 결과는 V2에서 제공되지 않습니다/)).toBeTruthy()
+  expect(screen.queryByTestId('reference-action-sidebar')).toBeNull()
+  expect(screen.queryByTestId('reference-analysis-results')).toBeNull()
 })
 
 describe('ReferenceIntelligencePage submission', () => {

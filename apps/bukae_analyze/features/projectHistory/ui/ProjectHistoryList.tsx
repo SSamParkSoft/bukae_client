@@ -13,7 +13,7 @@ import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
-import { getOfficialEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
+import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { isCommonSelectionEligible, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
 import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
@@ -113,7 +113,7 @@ function ReferenceEmbedBackground({
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
-  const embedUrl = getOfficialEmbedUrl(platform, platformVideoId)
+  const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
 
   useEffect(() => {
     const container = containerRef.current

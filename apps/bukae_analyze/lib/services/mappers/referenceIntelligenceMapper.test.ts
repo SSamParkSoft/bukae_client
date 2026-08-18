@@ -8,7 +8,7 @@ const resultId = '22222222-2222-4222-8222-222222222222'
 describe('reference intelligence mapper', () => {
   it('preserves the canonical summary, transcript, dynamic stages, and style observations', () => {
     const result = mapIndividualReferenceResult({
-      schemaVersion: 'reference_analysis.v1',
+      schemaVersion: 'reference_analysis.v2',
       videoSummary: {
         content: '제품의 핵심 장점을 짧게 보여준다.',
         flow: '문제 제시 후 해결 장면으로 전환한다.',

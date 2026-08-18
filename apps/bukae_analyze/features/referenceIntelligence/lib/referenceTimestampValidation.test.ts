@@ -6,7 +6,7 @@ const styleKeys = ['camera', 'composition', 'editing', 'caption', 'bgm', 'soundE
 
 function createResult(): ReferenceAnalysisResult {
   return {
-    schemaVersion: 'reference_analysis.v1',
+    schemaVersion: 'reference_analysis.v2',
     videoSummary: {
       content: 'content',
       flow: 'flow',

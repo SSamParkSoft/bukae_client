@@ -24,7 +24,7 @@ const sourceId = '00000000-0000-4000-8000-000000000002'
 
 function status(referenceAnalysisId: string, statusValue: 'QUEUED' | 'COMPLETED') {
   return {
-    schemaVersion: 'reference-analysis-response.v1' as const,
+    schemaVersion: 'reference-analysis-response.v2' as const,
     referenceAnalysisId,
     sourceId,
     sourceUrl: 'https://example.com/video',

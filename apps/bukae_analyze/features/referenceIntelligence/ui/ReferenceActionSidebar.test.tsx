@@ -24,7 +24,7 @@ vi.mock('../lib/prompt', () => ({
 }))
 
 const result: ReferenceAnalysisResult = {
-  schemaVersion: 'reference_analysis.v1',
+  schemaVersion: 'reference_analysis.v2',
   videoSummary: {
     content: '요약',
     flow: '흐름',
@@ -113,6 +113,17 @@ describe('ReferenceActionSidebar report action', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     expect(mocks.createReportBlob).toHaveBeenCalledOnce()
     expect(window.open).toHaveBeenCalledWith('', '_blank')
+  })
+
+  it('fails closed without opening a popup or creating a Blob URL when the result is missing', async () => {
+    renderSidebar({ ...reportInput, result: null })
+
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('분석 결과가 없어'))
+    expect(mocks.createReportBlob).not.toHaveBeenCalled()
+    expect(window.open).not.toHaveBeenCalled()
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 
   it('disables duplicate generation while the renderer is pending', async () => {

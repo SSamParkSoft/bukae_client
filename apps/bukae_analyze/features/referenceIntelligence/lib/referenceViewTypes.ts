@@ -32,25 +32,16 @@ export type ReferenceAnalysisView = {
   timestampValidationError: string | null
 }
 
-type LegacyReferenceStatus = ReferenceAnalysisStatusResponseDto & {
-  platform?: ReferencePlatform
-  platformVideoId?: string
-  durationSec?: number | null
-}
-
 export function toReferenceAnalysisView(status: ReferenceAnalysisStatusResponseDto): ReferenceAnalysisView {
-  const rawStatus = status as LegacyReferenceStatus
-  const rawResult = status.result as unknown as (ReferenceAnalysisResultView & {
-    source?: { platform: ReferencePlatform; platformVideoId: string }
-  }) | null
-  const durationSec = rawStatus.durationSec ?? null
+  const rawResult = status.result as unknown as ReferenceAnalysisResultView | null
+  const durationSec = status.durationSec
   const timestampValidation = rawResult
     ? validateReferenceAnalysisTimestamps(rawResult as unknown as ReferenceAnalysisResult, durationSec)
     : { ok: true as const }
 
   return {
-    platform: rawStatus.platform ?? rawResult?.source?.platform ?? 'YOUTUBE',
-    platformVideoId: rawStatus.platformVideoId ?? rawResult?.source?.platformVideoId ?? '',
+    platform: status.platform,
+    platformVideoId: status.platformVideoId,
     durationSec,
     result: rawResult,
     timestampValidationError: timestampValidation.ok ? null : timestampValidation.message,

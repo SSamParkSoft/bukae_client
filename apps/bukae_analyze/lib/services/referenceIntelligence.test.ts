@@ -14,7 +14,7 @@ const category = {
 }
 
 const statusResponse = {
-  schemaVersion: 'reference-analysis-response.v1',
+  schemaVersion: 'reference-analysis-response.v2',
   referenceAnalysisId: '00000000-0000-4000-8000-000000000010',
   sourceId: '00000000-0000-4000-8000-000000000011',
   sourceUrl: 'https://example.com/video',
@@ -43,7 +43,7 @@ const commonStatusResponse = {
 }
 
 const canonicalResult = {
-  schemaVersion: 'reference_analysis.v1' as const,
+  schemaVersion: 'reference_analysis.v2' as const,
   videoSummary: { content: 'content', flow: 'flow', threeLineSummary: ['one', 'two', 'three'] as [string, string, string] },
   transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 1, text: 'spoken' }],
   frameworkStages: [],
@@ -129,8 +129,8 @@ describe('reference intelligence category and analysis services', () => {
       durationSec: 5,
       result: canonicalResult,
     }
-    expect(ReferenceAnalysisStatusResponseSchema.parse(completed).result?.schemaVersion).toBe('reference_analysis.v1')
-    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-individual.v1' })).toThrow()
+    expect(ReferenceAnalysisStatusResponseSchema.parse(completed).result?.schemaVersion).toBe('reference_analysis.v2')
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-analysis-response.v1' })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, result: canonicalResult })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...completed, failure: { code: 'INTERNAL', message: 'failed', retryable: false } })).toThrow()
   })
@@ -147,6 +147,58 @@ describe('reference intelligence category and analysis services', () => {
       failure: { code: 'REFERENCE_DURATION_CONTRACT_INVALID', message: 'invalid duration', retryable: false },
     }).failure?.retryable).toBe(false)
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'COMPLETED', durationSec: 180.001, result: canonicalResult })).toThrow()
+  })
+
+  it('projects legacy V1 incompatibility as the canonical terminal V2 failure', () => {
+    const unavailable = ReferenceAnalysisStatusResponseSchema.parse({
+      ...statusResponse,
+      status: 'FAILED',
+      durationSec: 84.123,
+      failure: { code: 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', message: 'V1 result is unavailable in V2.', retryable: false },
+    })
+
+    expect(unavailable).toMatchObject({
+      schemaVersion: 'reference-analysis-response.v2',
+      status: 'FAILED',
+      durationSec: 84.123,
+      result: null,
+      failure: { code: 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', retryable: false },
+    })
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({
+      ...unavailable,
+      failure: { ...unavailable.failure!, retryable: true },
+    })).toThrow()
+  })
+
+  it('rejects unresolved transcript linkage before a V2 result can complete', () => {
+    const invalidResult = {
+      ...canonicalResult,
+      frameworkStages: [{
+        id: 'stage-1',
+        name: 'Hook',
+        startSec: 0,
+        endSec: 1,
+        role: 'HOOK',
+        contentSummary: 'summary',
+        transcriptSegmentIds: ['missing-segment'],
+        style: {
+          camera: [],
+          composition: [],
+          editing: [],
+          caption: [],
+          bgm: [],
+          soundEffects: [],
+          emotion: [],
+        },
+      }],
+    }
+
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({
+      ...statusResponse,
+      status: 'COMPLETED',
+      durationSec: 5,
+      result: invalidResult,
+    })).toThrow()
   })
 
   it('keeps history as a strict independent contract', () => {

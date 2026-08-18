@@ -83,7 +83,7 @@ const ReferenceFrameworkStageSchema = z.object({
 })
 
 export const ReferenceAnalysisResultSchema = z.object({
-  schemaVersion: z.literal('reference_analysis.v1'),
+  schemaVersion: z.literal('reference_analysis.v2'),
   videoSummary: z.object({
     content: z.string().min(1),
     flow: z.string().min(1),
@@ -108,16 +108,29 @@ export const ReferenceAnalysisResultSchema = z.object({
     emotionalArc: z.string(),
   }).strict(),
   exportPrompt: z.string(),
-}).strict()
+}).strict().superRefine((value, context) => {
+  const transcriptIds = new Set(value.transcriptSegments.map((segment) => segment.id))
+  value.frameworkStages.forEach((stage, stageIndex) => {
+    stage.transcriptSegmentIds.forEach((segmentId, segmentIndex) => {
+      if (!transcriptIds.has(segmentId)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['frameworkStages', stageIndex, 'transcriptSegmentIds', segmentIndex],
+          message: `Framework stage ${stage.id} references an unknown transcript segment`,
+        })
+      }
+    })
+  })
+})
 
 export const ReferenceAnalysisFailureSchema = z.object({
-  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'REFERENCE_DURATION_CONTRACT_INVALID', 'INTERNAL']),
+  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'REFERENCE_DURATION_CONTRACT_INVALID', 'EXPIRED', 'INTERNAL', 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED']),
   message: z.string(),
   retryable: z.boolean(),
 }).strict()
 
 export const ReferenceAnalysisResponseSchema = z.object({
-  schemaVersion: z.literal('reference-analysis-response.v1'),
+  schemaVersion: z.literal('reference-analysis-response.v2'),
   referenceAnalysisId: z.string().uuid(),
   sourceId: z.string().uuid(),
   sourceUrl: z.string().url(),
@@ -149,6 +162,27 @@ export const ReferenceAnalysisResponseSchema = z.object({
   }
   if (value.status !== 'FAILED' && value.status !== 'EXPIRED' && value.failure) {
     context.addIssue({ code: 'custom', path: ['failure'], message: 'Non-failed responses cannot contain failure' })
+  }
+  if (value.failure?.code === 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED' && value.failure.retryable) {
+    context.addIssue({ code: 'custom', path: ['failure', 'retryable'], message: 'Version-unsupported failures are not retryable' })
+  }
+  if (value.result && value.durationSec !== null) {
+    const ranges = [
+      ...value.result.transcriptSegments.map((segment) => ({ startSec: segment.startSec, endSec: segment.endSec, label: `transcript ${segment.id}` })),
+      ...value.result.frameworkStages.flatMap((stage) => [
+        { startSec: stage.startSec, endSec: stage.endSec, label: `framework ${stage.id}` },
+        ...Object.entries(stage.style).flatMap(([key, observations]) => observations.map((observation) => ({
+          startSec: observation.startSec,
+          endSec: observation.endSec,
+          label: `framework ${stage.id} ${key}`,
+        }))),
+      ]),
+    ]
+    ranges.forEach((range) => {
+      if (range.startSec < 0 || range.startSec >= range.endSec || range.endSec > value.durationSec!) {
+        context.addIssue({ code: 'custom', path: ['result'], message: `${range.label} timestamp must fit within durationSec` })
+      }
+    })
   }
 })
 
