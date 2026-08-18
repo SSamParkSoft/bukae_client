@@ -111,9 +111,9 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
 
         {data.memo ? <MemoSection memo={data.memo} /> : null}
         {sections.summary.length > 0 ? <SummarySection items={sections.summary} /> : null}
-        {sections.transcript.length > 0 ? <TranscriptSection items={sections.transcript} /> : null}
         {sections.framework.length > 0 ? <FrameworkSection items={sections.framework} /> : null}
         {sections.style.length > 0 ? <StyleSection items={sections.style} /> : null}
+        {sections.transcript.length > 0 ? <TranscriptSection items={sections.transcript} /> : null}
       </Page>
     </Document>
   )
@@ -136,9 +136,9 @@ function TranscriptSection({ items }: { items: ReferenceReportTranscriptItem[] }
 }
 
 function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) {
-  return <ReportSection title="프레임워크 분석">{items.map((item, index) => <View key={`${item.name}-${index}`} style={styles.card}>{item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}{item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}{item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}{item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}</View>)}</ReportSection>
+  return <ReportSection title="영상 프레임워크">{items.map((item, index) => <View key={`${item.name}-${index}`} style={styles.card}>{item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}{item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}{item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}{item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}</View>)}</ReportSection>
 }
 
 function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
-  return <ReportSection title="스타일 분석">{items.map((item, index) => <View key={`${item.label}-${index}`} style={styles.card}><Text style={styles.cardTitle}>{item.label}</Text>{item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>- {value}</Text>)}</View>)}</ReportSection>
+  return <ReportSection title="영상 스타일">{items.map((item, index) => <View key={`${item.label}-${index}`} style={styles.card}><Text style={styles.cardTitle}>{item.label}</Text>{item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>- {value}</Text>)}</View>)}</ReportSection>
 }
