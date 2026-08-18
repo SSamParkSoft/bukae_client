@@ -162,6 +162,26 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: '#4b5563',
   },
+  relatedTranscript: {
+    marginTop: 2,
+  },
+  relatedTranscriptRow: {
+    flexDirection: 'row',
+    marginTop: 2,
+  },
+  relatedTranscriptBullet: {
+    width: 8,
+    fontFamily: FONT_FAMILY,
+    fontSize: 9,
+    color: '#4b5563',
+  },
+  relatedTranscriptText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: FONT_FAMILY,
+    fontSize: 9,
+    color: '#4b5563',
+  },
   frameworkRow: {
     width: '100%',
     flexDirection: 'row',
@@ -339,7 +359,17 @@ function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) 
               {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
               {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
               {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
-              {item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}
+              {item.transcript.length > 0 ? (
+                <View style={styles.relatedTranscript}>
+                  <Text style={styles.label}>관련 대사</Text>
+                  {item.transcript.map((line, lineIndex) => (
+                    <View key={`${line}-${lineIndex}`} style={styles.relatedTranscriptRow}>
+                      <Text style={styles.relatedTranscriptBullet}>•</Text>
+                      <Text style={styles.relatedTranscriptText}>{line}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
             </View>
           </View>
         ))}
