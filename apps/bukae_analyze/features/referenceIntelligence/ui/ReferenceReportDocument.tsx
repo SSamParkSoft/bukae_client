@@ -86,11 +86,8 @@ const styles = StyleSheet.create({
   summaryCard: {
     marginTop: 12,
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#bce8e2',
     borderLeftWidth: 4,
     borderLeftColor: '#5fbdb5',
-    borderRadius: 10,
     padding: 14,
     backgroundColor: '#e7f7f5',
   },
@@ -201,9 +198,6 @@ const styles = StyleSheet.create({
   styleCard: {
     width: '48%',
     marginBottom: 7,
-    borderWidth: 1,
-    borderColor: '#dce8e6',
-    borderRadius: 7,
     padding: 9,
     backgroundColor: '#ffffff',
   },
@@ -237,9 +231,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginBottom: 7,
-    borderWidth: 1,
-    borderColor: '#dce8e6',
-    borderRadius: 4,
     padding: 6,
   },
   transcriptTimecode: {
