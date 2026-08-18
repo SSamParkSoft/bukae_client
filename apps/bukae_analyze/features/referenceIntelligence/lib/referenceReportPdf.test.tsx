@@ -86,12 +86,18 @@ describe('createReferenceReportBlob', () => {
     mocks.pdf.mockReturnValue({ toBlob: mocks.toBlob })
   })
 
-  it('registers the local NanumGothic font contract', async () => {
+  it('registers local regular and bold NanumGothic fonts', async () => {
     await createReferenceReportBlob(input)
 
-    expect(mocks.register).toHaveBeenCalledWith({
+    expect(mocks.register).toHaveBeenNthCalledWith(1, {
       family: 'NanumGothic',
       src: '/fonts/NanumGothic-Regular.ttf',
+      fontWeight: 400,
+    })
+    expect(mocks.register).toHaveBeenNthCalledWith(2, {
+      family: 'NanumGothic',
+      src: '/fonts/NanumGothic-Bold.ttf',
+      fontWeight: 700,
     })
   })
 

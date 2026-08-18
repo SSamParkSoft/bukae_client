@@ -16,6 +16,13 @@ const PDF_CREATION_DATE = new Date('2020-01-01T00:00:00.000Z')
 Font.register({
   family: FONT_FAMILY,
   src: '/fonts/NanumGothic-Regular.ttf',
+  fontWeight: 400,
+})
+
+Font.register({
+  family: FONT_FAMILY,
+  src: '/fonts/NanumGothic-Bold.ttf',
+  fontWeight: 700,
 })
 
 const styles = StyleSheet.create({
