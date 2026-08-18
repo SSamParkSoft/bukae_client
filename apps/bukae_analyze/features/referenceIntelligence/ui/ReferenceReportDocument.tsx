@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
     color: '#4b5563',
   },
   frameworkRow: {
+    width: '100%',
     flexDirection: 'row',
     gap: 10,
     marginBottom: 7,
