@@ -23,7 +23,7 @@ const styles = StyleSheet.create({
     color: '#202124',
   },
   title: {
-    marginBottom: 5,
+    marginBottom: 10,
     fontFamily: FONT_FAMILY,
     fontSize: 20,
     fontWeight: 700,
