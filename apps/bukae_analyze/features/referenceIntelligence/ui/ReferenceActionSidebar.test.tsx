@@ -104,15 +104,14 @@ describe('ReferenceActionSidebar report action', () => {
     expect(screen.getByRole('link', { name: 'PDF 다운로드' }).getAttribute('download')).toBe('reference-report.pdf')
   })
 
-  it('shows a validation alert without opening a window or rendering a blob', () => {
+  it('generates a report when its title is missing', async () => {
     renderSidebar({ ...reportInput, title: null })
 
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 PDF 생성하기' }))
 
-    expect(screen.getByRole('alert').textContent).toContain('제목')
-    expect(window.open).not.toHaveBeenCalled()
-    expect(URL.createObjectURL).not.toHaveBeenCalled()
-    expect(mocks.createReportBlob).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
+    expect(mocks.createReportBlob).toHaveBeenCalledOnce()
+    expect(window.open).toHaveBeenCalledWith('', '_blank')
   })
 
   it('disables duplicate generation while the renderer is pending', async () => {

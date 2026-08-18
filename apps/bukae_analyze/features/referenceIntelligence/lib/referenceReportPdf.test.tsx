@@ -88,9 +88,9 @@ describe('createReferenceReportBlob', () => {
     expect(mocks.toBlob).toHaveBeenCalledTimes(1)
   })
 
-  it('blocks PDF rendering when required report data is missing', async () => {
-    await expect(createReferenceReportBlob({ ...input, title: '' })).rejects.toThrow('제목')
+  it('renders a PDF with the untitled fallback', async () => {
+    await expect(createReferenceReportBlob({ ...input, title: '' })).resolves.toBeInstanceOf(Blob)
 
-    expect(mocks.pdf).not.toHaveBeenCalled()
+    expect(mocks.pdf).toHaveBeenCalledOnce()
   })
 })

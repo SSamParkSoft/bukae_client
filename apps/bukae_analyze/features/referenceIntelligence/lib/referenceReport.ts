@@ -15,7 +15,6 @@ export interface ReferenceReportData {
 }
 
 export type ReferenceReportValidationCode =
-  | 'TITLE_REQUIRED'
   | 'SOURCE_URL_REQUIRED'
   | 'SOURCE_URL_INVALID'
   | 'RESULT_REQUIRED'
@@ -139,10 +138,7 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
 }
 
 export function validateReferenceReportInput(input: ReferenceReportInput): ReferenceReportValidation {
-  const title = trimText(input.title)
-  if (!title) {
-    return { ok: false, code: 'TITLE_REQUIRED', message: '레퍼런스 제목이 없어 PDF를 만들 수 없습니다.' }
-  }
+  const title = trimText(input.title) || '제목없음'
 
   const sourceUrl = trimText(input.sourceUrl)
   if (!sourceUrl) {

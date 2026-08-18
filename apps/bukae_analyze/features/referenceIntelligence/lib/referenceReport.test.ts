@@ -59,8 +59,18 @@ describe('reference report contract', () => {
     })
   })
 
-  it('rejects missing or blank required fields', () => {
-    expect(validateReferenceReportInput({ ...input, title: '  ' })).toMatchObject({ code: 'TITLE_REQUIRED' })
+  it('uses an untitled label only for blank PDF titles', () => {
+    expect(validateReferenceReportInput({ ...input, title: null })).toMatchObject({
+      ok: true,
+      data: { title: '제목없음' },
+    })
+    expect(validateReferenceReportInput({ ...input, title: '  ' })).toMatchObject({
+      ok: true,
+      data: { title: '제목없음' },
+    })
+  })
+
+  it('rejects missing required URL and result fields', () => {
     expect(validateReferenceReportInput({ ...input, sourceUrl: null })).toMatchObject({ code: 'SOURCE_URL_REQUIRED' })
     expect(validateReferenceReportInput({ ...input, result: null })).toMatchObject({ code: 'RESULT_REQUIRED' })
     expect(validateReferenceReportInput({ ...input, sourceUrl: 'not a url' })).toMatchObject({ code: 'SOURCE_URL_INVALID' })
