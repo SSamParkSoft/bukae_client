@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysisResult, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceReportInput } from '../lib/referenceReport'
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
   push: vi.fn(),
   searchParams: new URLSearchParams(),
-  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null; result: null } | null,
+  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null; result: ReferenceAnalysisResult | null; title?: string | null; sourceUrl?: string; memo?: string | null; platform?: 'YOUTUBE'; platformVideoId?: string } | null,
+  sidebarReportInput: null as ReferenceReportInput | null,
   historyItems: [] as ReferenceHistoryItem[],
   commonStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null } | null,
   commonResult: null as {
@@ -56,6 +58,16 @@ vi.mock('./ReferenceSubmissionModal', () => ({
     )
     : null,
 }))
+vi.mock('./ReferenceActionSidebar', () => ({
+  ReferenceActionSidebar: (props: { reportInput: ReferenceReportInput }) => {
+    mocks.sidebarReportInput = props.reportInput
+    return createElement('div', { 'data-testid': 'reference-action-sidebar' })
+  },
+}))
+vi.mock('./ReferenceEmbed', () => ({
+  ReferenceEmbed: () => createElement('div', { 'data-testid': 'reference-embed' }),
+  ReferenceTimecode: ({ children }: { children?: ReactNode }) => createElement('span', null, children),
+}))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
   useReferenceCategories: () => ({
     categories: [{ categoryId: '00000000-0000-4000-8000-000000000001', name: '제품 소개', createdAt: '2026-08-01T00:00:00' }] satisfies ReferenceCategory[],
@@ -76,12 +88,73 @@ afterEach(() => {
   mocks.submit.mockClear()
   mocks.push.mockClear()
   mocks.createCategory.mockClear()
+  mocks.sidebarReportInput = null
   mocks.searchParams = new URLSearchParams()
   mocks.referenceStatus = null
   mocks.historyItems = []
   mocks.commonStatus = null
   mocks.commonResult = null
   mocks.commonThumbnailMosaic = []
+})
+
+const completedResult: ReferenceAnalysisResult = {
+  schemaVersion: 'reference_analysis.v1',
+  videoSummary: {
+    content: '분석 요약',
+    flow: '도입과 전개',
+    threeLineSummary: ['첫째', '둘째', '셋째'],
+  },
+  transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 2, text: '한국어 대사' }],
+  frameworkStages: [{
+    id: 'stage-1',
+    name: '도입',
+    startSec: 0,
+    endSec: 2,
+    role: '관심 유도',
+    contentSummary: '질문으로 시작',
+    transcriptSegmentIds: ['segment-1'],
+    style: {
+      camera: [{ startSec: 0, endSec: 1, description: '정면', role: 'framing', intensity: 'medium' }],
+      composition: [],
+      editing: [],
+      caption: [],
+      bgm: [],
+      soundEffects: [],
+      emotion: [],
+    },
+  }],
+  overallStyle: {
+    summary: '차분한 스타일',
+    visualTone: '밝은 톤',
+    editingRhythm: '빠른 리듬',
+    captionStrategy: '짧은 자막',
+    soundStrategy: '효과음',
+    emotionalArc: '호기심에서 확신',
+  },
+  exportPrompt: '이 스타일로 촬영하세요.',
+}
+
+it('passes the loaded completed report envelope to the sidebar', () => {
+  mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
+  mocks.referenceStatus = {
+    status: 'COMPLETED',
+    failure: null,
+    result: completedResult,
+    title: '완료된 레퍼런스',
+    sourceUrl: 'https://example.com/completed',
+    memo: '검토 메모',
+    platform: 'YOUTUBE',
+    platformVideoId: 'video-id',
+  }
+  render(createElement(ReferenceIntelligencePage))
+
+  expect(screen.getByTestId('reference-action-sidebar')).toBeTruthy()
+  expect(mocks.sidebarReportInput).toEqual({
+    title: '완료된 레퍼런스',
+    sourceUrl: 'https://example.com/completed',
+    memo: '검토 메모',
+    result: completedResult,
+  })
 })
 
 describe('ReferenceIntelligencePage submission', () => {

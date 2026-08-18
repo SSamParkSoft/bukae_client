@@ -17,6 +17,7 @@ import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm, type ReferenceSubmissionInitialValues } from './ReferenceSubmissionForm'
 import { ReferenceSubmissionModal } from './ReferenceSubmissionModal'
 import { createReferencePromptProjection } from '../lib/prompt'
+import type { ReferenceReportInput } from '../lib/referenceReport'
 import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 
 const REFERENCE_IN_PROGRESS_STATUSES = new Set<ReferenceAnalysisStatus>([
@@ -165,7 +166,10 @@ export function ReferenceIntelligencePage() {
   const isCommonPolling = Boolean(commonStatus && ['QUEUED', 'ANALYZING', 'PERSISTING'].includes(commonStatus.status))
   const completedAnalysis = status?.status === 'COMPLETED' && status.result ? toReferenceAnalysisView(status) : null
   const completedResult = completedAnalysis?.result ?? null
-  const isDesktopCompleted = Boolean(completedResult && completedAnalysis && analysisId && !isMobile)
+  const completedReportInput: ReferenceReportInput | null = status?.status === 'COMPLETED' && status.result
+    ? { title: status.title, sourceUrl: status.sourceUrl, memo: status.memo, result: status.result }
+    : null
+  const isDesktopCompleted = Boolean(completedResult && completedAnalysis && completedReportInput && analysisId && !isMobile)
 
   return (
     <div className={isDesktopCompleted ? 'h-full min-h-0 w-full overflow-hidden px-16 py-6' : 'w-full space-y-8 px-16 py-10'}>
@@ -207,7 +211,7 @@ export function ReferenceIntelligencePage() {
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
-      {isDesktopCompleted && completedAnalysis && completedResult && analysisId ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar referenceAnalysisId={analysisId} projection={createReferencePromptProjection(completedResult)} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
+      {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult)} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
           items={historyItems.map((item) => ({ ...item, title: item.title ?? '제목 없는 레퍼런스' }))}
