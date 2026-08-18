@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     marginTop: 12,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: '#bce8e2',
     borderLeftWidth: 4,
