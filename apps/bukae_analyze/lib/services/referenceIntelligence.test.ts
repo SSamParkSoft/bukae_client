@@ -4,7 +4,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { ReferenceAnalysisStatusResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
 
 const category = {
@@ -20,6 +20,7 @@ const statusResponse = {
   sourceUrl: 'https://example.com/video',
   platform: 'YOUTUBE',
   platformVideoId: 'example',
+  durationSec: null,
   title: '제품 소개 레퍼런스',
   memo: null,
   status: 'QUEUED',
@@ -125,11 +126,59 @@ describe('reference intelligence category and analysis services', () => {
     const completed = {
       ...statusResponse,
       status: 'COMPLETED' as const,
+      durationSec: 5,
       result: canonicalResult,
     }
     expect(ReferenceAnalysisStatusResponseSchema.parse(completed).result?.schemaVersion).toBe('reference_analysis.v1')
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-individual.v1' })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, result: canonicalResult })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...completed, failure: { code: 'INTERNAL', message: 'failed', retryable: false } })).toThrow()
+  })
+
+  it('enforces detail duration nullability by status and accepts non-retryable duration failure', () => {
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'METADATA_PENDING', durationSec: null }).durationSec).toBeNull()
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'ANALYZING', durationSec: null })).toThrow()
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'ANALYZING', durationSec: 180 }).durationSec).toBe(180)
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'FAILED', durationSec: null, failure: { code: 'INTERNAL', message: 'failed', retryable: false } }).durationSec).toBeNull()
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'FAILED', durationSec: 84.123, failure: { code: 'INTERNAL', message: 'failed', retryable: false } }).durationSec).toBe(84.123)
+    expect(ReferenceAnalysisStatusResponseSchema.parse({
+      ...statusResponse,
+      status: 'FAILED',
+      failure: { code: 'REFERENCE_DURATION_CONTRACT_INVALID', message: 'invalid duration', retryable: false },
+    }).failure?.retryable).toBe(false)
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'COMPLETED', durationSec: 180.001, result: canonicalResult })).toThrow()
+  })
+
+  it('keeps history as a strict independent contract', () => {
+    const historyItem = {
+      referenceAnalysisId: statusResponse.referenceAnalysisId,
+      sourceId: statusResponse.sourceId,
+      title: null,
+      platform: statusResponse.platform,
+      platformVideoId: statusResponse.platformVideoId,
+      status: 'COMPLETED' as const,
+      createdAt: statusResponse.createdAt,
+      updatedAt: statusResponse.updatedAt,
+      categoryIds: [],
+    }
+
+    expect(ReferenceHistoryResponseSchema.parse({
+      items: [historyItem],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }).items[0]).toEqual(historyItem)
+    expect(() => ReferenceHistoryResponseSchema.parse({
+      items: [{ ...historyItem, sourceUrl: statusResponse.sourceUrl }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })).toThrow()
   })
 })

@@ -43,6 +43,7 @@ const input = {
   title: '  레퍼런스 제목  ',
   sourceUrl: ' https://example.com/reference ' ,
   memo: '  메모  ',
+  durationSec: 6,
   result,
 }
 
@@ -54,6 +55,7 @@ describe('reference report contract', () => {
         title: '레퍼런스 제목',
         sourceUrl: 'https://example.com/reference',
         memo: '메모',
+        durationSec: 6,
         result,
       },
     })
@@ -76,18 +78,18 @@ describe('reference report contract', () => {
     expect(validateReferenceReportInput({ ...input, sourceUrl: 'not a url' })).toMatchObject({ code: 'SOURCE_URL_INVALID' })
   })
 
-  it('normalizes blank memo and formats bounded timecodes', () => {
+  it('normalizes blank memo and preserves fractional timecodes without repairing invalid values', () => {
     expect(validateReferenceReportInput({ ...input, memo: '   ' })).toMatchObject({ ok: true, data: { memo: null } })
-    expect(formatReferenceTime(65.4)).toBe('01:05')
-    expect(formatReferenceTime(-4)).toBe('00:00')
-    expect(formatReferenceTime(Number.NaN)).toBe('00:00')
+    expect(formatReferenceTime(65.4)).toBe('01:05.4')
+    expect(() => formatReferenceTime(-4)).toThrow(RangeError)
+    expect(() => formatReferenceTime(Number.NaN)).toThrow(RangeError)
   })
 
   it('maps summary, transcript, framework, and styles', () => {
     const sections = buildReferenceReportSections(result)
 
     expect(sections.summary).toEqual(['제품의 장점을 보여준다.', '문제에서 해결로 전환한다.', '첫째 요약', '둘째 요약', '셋째 요약'])
-    expect(sections.transcript).toEqual([{ timecode: '00:01 - 00:06', text: '제품을 보여주는 대사' }])
+    expect(sections.transcript).toEqual([{ timecode: '00:01.4 - 00:05.6', text: '제품을 보여주는 대사' }])
     expect(sections.framework).toEqual([{
       timecode: '00:00 - 00:06',
       name: '도입',
@@ -126,5 +128,13 @@ describe('reference report contract', () => {
       videoSummary: { content: '', flow: '', threeLineSummary: ['', '', ''] as [string, string, string] },
     } as ReferenceAnalysisResult
     expect(validateReferenceReportInput({ ...input, result: emptyResult })).toMatchObject({ code: 'RESULT_CONTENT_REQUIRED' })
+  })
+
+  it('fails closed when duration is missing or any timestamp-bearing category is invalid', () => {
+    expect(validateReferenceReportInput({ ...input, durationSec: null })).toMatchObject({ code: 'DURATION_REQUIRED' })
+
+    const invalidStyleResult = structuredClone(result)
+    invalidStyleResult.frameworkStages[0]!.style.emotion = [{ startSec: 6.001, endSec: 6.002, description: 'invalid', role: 'style', intensity: 'medium' }]
+    expect(validateReferenceReportInput({ ...input, result: invalidStyleResult })).toMatchObject({ code: 'RESULT_TIMESTAMP_INVALID' })
   })
 })

@@ -1,9 +1,11 @@
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
+import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
 
 export interface ReferenceReportInput {
   title: string | null
   sourceUrl: string | null
   memo: string | null
+  durationSec: number | null
   result: ReferenceAnalysisResult | null
 }
 
@@ -11,12 +13,15 @@ export interface ReferenceReportData {
   title: string
   sourceUrl: string
   memo: string | null
+  durationSec: number
   result: ReferenceAnalysisResult
 }
 
 export type ReferenceReportValidationCode =
   | 'SOURCE_URL_REQUIRED'
   | 'SOURCE_URL_INVALID'
+  | 'DURATION_REQUIRED'
+  | 'RESULT_TIMESTAMP_INVALID'
   | 'RESULT_REQUIRED'
   | 'RESULT_CONTENT_REQUIRED'
 
@@ -77,10 +82,12 @@ function nonEmpty(value: string): boolean {
 }
 
 export function formatReferenceTime(seconds: number): string {
-  const safeSeconds = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0
-  const minutes = String(Math.floor(safeSeconds / 60)).padStart(2, '0')
-  const remainder = String(safeSeconds % 60).padStart(2, '0')
-  return `${minutes}:${remainder}`
+  if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError('Reference timestamp must be a finite non-negative number')
+  const wholeSeconds = Math.floor(seconds)
+  const minutes = String(Math.floor(wholeSeconds / 60)).padStart(2, '0')
+  const remainder = String(wholeSeconds % 60).padStart(2, '0')
+  const fraction = String(seconds).split('.')[1]
+  return `${minutes}:${remainder}${fraction ? `.${fraction}` : ''}`
 }
 
 export function buildReferenceReportSections(result: ReferenceAnalysisResult): ReferenceReportSections {
@@ -154,6 +161,15 @@ export function validateReferenceReportInput(input: ReferenceReportInput): Refer
     return { ok: false, code: 'RESULT_REQUIRED', message: '분석 결과가 없어 PDF를 만들 수 없습니다.' }
   }
 
+  if (input.durationSec == null) {
+    return { ok: false, code: 'DURATION_REQUIRED', message: '레퍼런스 영상 길이가 없어 PDF를 만들 수 없습니다.' }
+  }
+
+  const timestampValidation = validateReferenceAnalysisTimestamps(input.result, input.durationSec)
+  if (!timestampValidation.ok) {
+    return { ok: false, code: 'RESULT_TIMESTAMP_INVALID', message: '분석 결과의 타임스탬프를 검증하지 못해 PDF를 만들 수 없습니다.' }
+  }
+
   const sections = buildReferenceReportSections(input.result)
   const hasRenderableContent = sections.summary.length > 0
     || sections.transcript.length > 0
@@ -169,6 +185,7 @@ export function validateReferenceReportInput(input: ReferenceReportInput): Refer
       title,
       sourceUrl,
       memo: trimText(input.memo) || null,
+      durationSec: input.durationSec,
       result: input.result,
     },
   }

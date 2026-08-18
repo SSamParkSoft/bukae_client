@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { toReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 import { mapCommonReferenceResult, mapIndividualReferenceResult } from './referenceIntelligenceMapper'
 
 const sourceId = '11111111-1111-4111-8111-111111111111'
@@ -62,5 +63,29 @@ describe('reference intelligence mapper', () => {
 
     expect(result.patterns[0]?.semanticRole).toBe('HOOK')
     expect(result.sourceSummaries[0]?.frameworkTree[0]?.title).toBe('Open')
+  })
+
+  it('maps the strict history contract without detail-only fields', () => {
+    expect(toReferenceHistoryItem({
+      referenceAnalysisId: resultId,
+      sourceId,
+      title: null,
+      platform: 'YOUTUBE',
+      platformVideoId: 'video-1',
+      status: 'COMPLETED',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+      categoryIds: [sourceId],
+    })).toEqual({
+      referenceAnalysisId: resultId,
+      sourceId,
+      title: null,
+      platform: 'YOUTUBE',
+      platformVideoId: 'video-1',
+      status: 'COMPLETED',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+      categoryIds: [sourceId],
+    })
   })
 })

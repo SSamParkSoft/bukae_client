@@ -73,7 +73,7 @@ export function ReferenceTimecode({
   if (onSeek && (platform === 'YOUTUBE' || platform === 'TIKTOK')) return <button type="button" aria-label={`타임스탬프 ${label}로 이동`} onClick={() => onSeek(startTimeSec)} className={className}>{content}</button>
 
   if (platform === 'YOUTUBE') {
-    const href = `${getOfficialEmbedUrl(platform, platformVideoId)}?start=${Math.max(0, Math.floor(startTimeSec))}`
+    const href = `${getOfficialEmbedUrl(platform, platformVideoId)}?start=${startTimeSec}`
     return <a aria-label={`타임스탬프 ${label}`} className={className} href={href} target="_blank" rel="noreferrer">{content}</a>
   }
 

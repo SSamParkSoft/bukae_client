@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(async () => null),
   push: vi.fn(),
   searchParams: new URLSearchParams(),
-  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null; result: ReferenceAnalysisResult | null; title?: string | null; sourceUrl?: string; memo?: string | null; platform?: 'YOUTUBE'; platformVideoId?: string } | null,
+  referenceStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null; result: ReferenceAnalysisResult | null; title?: string | null; sourceUrl?: string; memo?: string | null; platform?: 'YOUTUBE'; platformVideoId?: string; durationSec?: number | null } | null,
   sidebarReportInput: null as ReferenceReportInput | null,
   historyItems: [] as ReferenceHistoryItem[],
   commonStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null } | null,
@@ -145,6 +145,7 @@ it('passes the loaded completed report envelope to the sidebar', () => {
     memo: '검토 메모',
     platform: 'YOUTUBE',
     platformVideoId: 'video-id',
+    durationSec: 2,
   }
   render(createElement(ReferenceIntelligencePage))
 
@@ -153,6 +154,7 @@ it('passes the loaded completed report envelope to the sidebar', () => {
     title: '완료된 레퍼런스',
     sourceUrl: 'https://example.com/completed',
     memo: '검토 메모',
+    durationSec: 2,
     result: completedResult,
   })
 })
@@ -221,7 +223,7 @@ describe('ReferenceIntelligencePage submission', () => {
 
   it('renders the individual pending actions below loading in a responsive group', () => {
     mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
-    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null }
+    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null, durationSec: null }
     render(createElement(ReferenceIntelligencePage))
 
     expect(screen.getByTestId('analysis-loading-overlay')).toBeTruthy()
@@ -238,7 +240,7 @@ describe('ReferenceIntelligencePage submission', () => {
 
   it('hides only the pending overlay while the shared submission modal is open and restores it on cancel', () => {
     mocks.searchParams = new URLSearchParams('referenceAnalysisId=00000000-0000-4000-8000-000000000010')
-    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null }
+    mocks.referenceStatus = { status: 'QUEUED', failure: null, result: null, durationSec: null }
     render(createElement(ReferenceIntelligencePage))
 
     fireEvent.click(screen.getByRole('button', { name: '추가 레퍼런스 분석하기' }))
@@ -298,28 +300,20 @@ describe('ReferenceIntelligencePage submission', () => {
     expect(screen.getByText('같은 역할에서 발견한 패턴')).toBeTruthy()
   })
 
-  it('restores the existing retry draft through the shared form', () => {
+  it('does not offer a history retry action without detail-only fields', () => {
     mocks.historyItems = [{
       referenceAnalysisId: '00000000-0000-4000-8000-000000000011',
       sourceId: '00000000-0000-4000-8000-000000000012',
       title: '실패한 레퍼런스',
-      sourceUrl: 'https://example.com/failed-video',
       platform: 'YOUTUBE',
       status: 'FAILED',
-      failure: { code: 'INTERNAL', message: '분석 실패', retryable: false },
-      memo: null,
       platformVideoId: 'failed-video',
-      result: null,
       createdAt: '2026-08-01T00:00:00',
       updatedAt: '2026-08-01T00:01:00',
+      categoryIds: [],
     }]
     render(createElement(ReferenceIntelligencePage))
 
-    fireEvent.click(screen.getByRole('button', { name: '다시 분석하기' }))
-
-    expect(screen.getByDisplayValue('https://example.com/failed-video')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
-    expect(screen.getByDisplayValue('실패한 레퍼런스')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '카테고리' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '다시 분석하기' })).toBeNull()
   })
 })

@@ -63,6 +63,7 @@ const input = {
   title: '한국어 레퍼런스',
   sourceUrl: 'https://example.com/reference',
   memo: '검토 메모',
+  durationSec: 3,
   result,
 }
 
@@ -113,6 +114,13 @@ describe('createReferenceReportBlob', () => {
     await expect(createReferenceReportBlob({ ...input, title: '' })).resolves.toBeInstanceOf(Blob)
 
     expect(mocks.pdf).toHaveBeenCalledOnce()
+  })
+
+  it('fails closed without creating a Blob when duration is unavailable', async () => {
+    await expect(createReferenceReportBlob({ ...input, durationSec: null })).rejects.toMatchObject({ code: 'DURATION_REQUIRED' })
+
+    expect(mocks.pdf).not.toHaveBeenCalled()
+    expect(mocks.toBlob).not.toHaveBeenCalled()
   })
 
   it('splits report sections across pages with a repeated local-logo header', () => {

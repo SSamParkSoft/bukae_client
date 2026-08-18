@@ -111,7 +111,7 @@ export const ReferenceAnalysisResultSchema = z.object({
 }).strict()
 
 export const ReferenceAnalysisFailureSchema = z.object({
-  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'INTERNAL']),
+  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'REFERENCE_DURATION_CONTRACT_INVALID', 'INTERNAL']),
   message: z.string(),
   retryable: z.boolean(),
 }).strict()
@@ -123,6 +123,7 @@ export const ReferenceAnalysisResponseSchema = z.object({
   sourceUrl: z.string().url(),
   platform: ReferencePlatformSchema,
   platformVideoId: z.string().min(1),
+  durationSec: z.number().positive().max(180).nullable(),
   title: z.string().nullable(),
   memo: z.string().nullable(),
   status: ReferenceAnalysisStatusSchema,
@@ -131,6 +132,12 @@ export const ReferenceAnalysisResponseSchema = z.object({
   updatedAt: z.string(),
   result: ReferenceAnalysisResultSchema.nullable(),
 }).strict().superRefine((value, context) => {
+  if ((value.status === 'QUEUED' || value.status === 'METADATA_PENDING') && value.durationSec !== null) {
+    context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require null durationSec` })
+  }
+  if ((value.status === 'ANALYZING' || value.status === 'PERSISTING' || value.status === 'COMPLETED') && value.durationSec === null) {
+    context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require durationSec` })
+  }
   if (value.status === 'COMPLETED' && !value.result) {
     context.addIssue({ code: 'custom', path: ['result'], message: 'COMPLETED responses require result' })
   }
@@ -218,7 +225,17 @@ export const ReferencePromptResponseSchema = z.object({
   failure: ReferenceFailureSchema.nullable(),
 })
 
-export const ReferenceHistoryItemSchema = ReferenceAnalysisResponseSchema
+export const ReferenceHistoryItemSchema = z.object({
+  referenceAnalysisId: z.string().uuid(),
+  sourceId: z.string().uuid(),
+  title: z.string().nullable(),
+  platform: ReferencePlatformSchema,
+  platformVideoId: z.string().min(1),
+  status: ReferenceAnalysisStatusSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  categoryIds: z.array(z.string().uuid()),
+}).strict()
 export const ReferenceHistoryResponseSchema = z.object({
   items: z.array(ReferenceHistoryItemSchema),
   page: z.number().int().nonnegative(),

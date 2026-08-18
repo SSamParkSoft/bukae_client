@@ -9,6 +9,8 @@ import { ReferenceIndividualView } from './ReferenceIndividualView'
 const analysis: ReferenceAnalysisView = {
   platform: 'YOUTUBE',
   platformVideoId: 'video-1',
+  durationSec: 5,
+  timestampValidationError: null,
   result: {
     videoSummary: { content: 'content summary', flow: 'flow summary', threeLineSummary: ['one', 'two', 'three'] },
     transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 5, text: 'spoken transcript' }],
@@ -58,5 +60,15 @@ describe('ReferenceIndividualView', () => {
 
     expect(screen.queryByTitle('공식 플랫폼 레퍼런스 영상')).toBeNull()
     expect(screen.getByText('content summary')).toBeTruthy()
+  })
+
+  it('fails closed before displaying or seeking invalid timestamp data', () => {
+    render(createElement(ReferenceIndividualView, {
+      analysis: { ...analysis, timestampValidationError: 'invalid timestamp' },
+    }))
+
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.queryByText('content summary')).toBeNull()
+    expect(screen.queryByTitle('공식 플랫폼 레퍼런스 영상')).toBeNull()
   })
 })

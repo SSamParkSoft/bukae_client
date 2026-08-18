@@ -47,6 +47,7 @@ const reportInput: ReferenceReportInput = {
   title: '한국어 레퍼런스',
   sourceUrl: 'https://example.com/reference',
   memo: null,
+  durationSec: 5,
   result,
 }
 
@@ -141,7 +142,7 @@ describe('ReferenceActionSidebar report action', () => {
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('만들지 못했습니다'))
     expect(previewWindow.close).toHaveBeenCalledOnce()
-    expect((screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('keeps the ready URL for an explicit download when the popup is blocked', async () => {

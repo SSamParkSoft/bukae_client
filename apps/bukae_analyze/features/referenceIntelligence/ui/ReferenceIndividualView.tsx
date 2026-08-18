@@ -48,6 +48,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
   const [isFrameworkOpen, setIsFrameworkOpen] = useState(false)
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(false)
   const [isOverallStyleOpen, setIsOverallStyleOpen] = useState(false)
+  if (analysis.timestampValidationError) return <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석 결과의 타임스탬프를 검증하지 못했습니다.</p>
   if (!result) return null
 
   return (

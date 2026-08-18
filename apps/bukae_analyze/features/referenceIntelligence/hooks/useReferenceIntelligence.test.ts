@@ -30,6 +30,7 @@ function status(referenceAnalysisId: string, statusValue: 'QUEUED' | 'COMPLETED'
     sourceUrl: 'https://example.com/video',
     platform: 'YOUTUBE' as const,
     platformVideoId: 'video-1',
+    durationSec: statusValue === 'COMPLETED' ? 5 : null,
     title: '레퍼런스',
     memo: null,
     status: statusValue,
