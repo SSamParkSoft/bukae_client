@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   transcriptTimecode: {
-    width: 36,
+    width: 70,
     fontFamily: FONT_FAMILY,
     fontSize: 9,
     fontWeight: 700,

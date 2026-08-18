@@ -77,7 +77,7 @@ function nonEmpty(value: string): boolean {
 
 export function formatReferenceTime(seconds: number): string {
   const safeSeconds = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0
-  const minutes = Math.floor(safeSeconds / 60)
+  const minutes = String(Math.floor(safeSeconds / 60)).padStart(2, '0')
   const remainder = String(safeSeconds % 60).padStart(2, '0')
   return `${minutes}:${remainder}`
 }
