@@ -200,6 +200,10 @@ const styles = StyleSheet.create({
     padding: 9,
     backgroundColor: '#ffffff',
   },
+  overallStyleCard: {
+    width: '100%',
+    marginBottom: 9,
+  },
   styleLabel: {
     fontFamily: FONT_FAMILY,
     fontSize: 8,
@@ -318,10 +322,19 @@ function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) 
 }
 
 function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
+  const overallStyle = items.find((item) => item.label === '전체 스타일')
+  const stageStyles = items.filter((item) => item.label !== '전체 스타일')
+
   return (
     <ReportSection title="영상 스타일">
+      {overallStyle ? (
+        <View style={[styles.styleCard, styles.overallStyleCard]}>
+          <Text style={styles.styleLabel}>{overallStyle.label.toUpperCase()}</Text>
+          {overallStyle.values.map((value, index) => <Text key={`${value}-${index}`} style={styles.small}>{value}</Text>)}
+        </View>
+      ) : null}
       <View style={styles.styleGrid}>
-        {items.map((item, index) => (
+        {stageStyles.map((item, index) => (
           <View key={`${item.label}-${index}`} style={styles.styleCard}>
             <Text style={styles.styleLabel}>{item.label.toUpperCase()}</Text>
             {item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>{value}</Text>)}
