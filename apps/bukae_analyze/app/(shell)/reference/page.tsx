@@ -4,7 +4,7 @@ import { ReferenceIntelligencePage } from '@/features/referenceIntelligence/ui/R
 
 export const metadata: Metadata = {
   ...noIndexMetadata,
-  title: '레퍼런스 인텔리전스',
+  title: '레퍼런스 분석',
 }
 
 export default function ReferencePage() {

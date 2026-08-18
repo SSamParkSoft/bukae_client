@@ -10,6 +10,7 @@ import {
   DEFAULT_DESCRIPTION,
   DEFAULT_TITLE,
   OG_IMAGE_PATH,
+  PAGE_TITLE_SUFFIX,
   SITE_NAME,
   SITE_URL,
 } from '@/lib/seo'
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   title: {
     default: DEFAULT_TITLE,
-    template: `%s | ${SITE_NAME}`,
+    template: `%s | ${PAGE_TITLE_SUFFIX}`,
   },
   description: DEFAULT_DESCRIPTION,
   keywords: [
