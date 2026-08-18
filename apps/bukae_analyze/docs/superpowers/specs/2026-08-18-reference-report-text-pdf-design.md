@@ -34,6 +34,20 @@ PDF는 텍스트만 포함한다. 이미지, 썸네일, 영상·오디오 데이
 
 선택 섹션은 값이 없을 때 제목, 빈 목록, `기록 없음` 같은 대체 문구를 렌더링하지 않는다. 필수 메타데이터와 하나 이상의 분석 결과 텍스트가 있는 경우에만 유효한 PDF로 취급한다.
 
+## 한글 글꼴 및 자산 계약
+
+`@react-pdf/renderer`의 기본 글꼴은 한글 글리프를 제공하지 않으므로 PDF는 로컬 NanumGothic 자산을 등록해 사용한다. 런타임에 외부 글꼴을 내려받지 않는다.
+
+- 글꼴: `public/fonts/NanumGothic-Regular.ttf`
+- 원본: `https://raw.githubusercontent.com/google/fonts/e1118da94a8cb00cf6d06cdac9ef13eb1e5c6ab7/ofl/nanumgothic/NanumGothic-Regular.ttf`
+- 글꼴 SHA-256: `76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31`
+- 글꼴 크기: `2,054,744` bytes
+- 라이선스: `public/fonts/NanumGothic-OFL.txt`
+- 라이선스 원본: `https://raw.githubusercontent.com/google/fonts/e1118da94a8cb00cf6d06cdac9ef13eb1e5c6ab7/ofl/nanumgothic/OFL.txt`
+- 라이선스 SHA-256: `eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f`
+
+PDF 문서 모듈은 `Font.register({ family: 'NanumGothic', src: '/fonts/NanumGothic-Regular.ttf' })`를 한 번 등록하고, 문서의 모든 텍스트 스타일에 `fontFamily: 'NanumGothic'`을 적용한다. 글꼴 자산·라이선스·checksum/byte 검증 또는 글꼴 등록/렌더링이 실패하면 PDF 생성을 성공 처리하지 않고 명시적인 오류를 표시한다.
+
 ## 미리보기 및 다운로드
 
 `@react-pdf/renderer`가 생성한 Blob을 미리보기와 다운로드에 동일하게 사용한다. 미리보기는 Blob URL을 새 탭에서 열고, 다운로드는 명시적인 브라우저 다운로드 동작으로 제공한다. 다운로드 파일명은 `reference-report.pdf`로 한다.
@@ -52,6 +66,7 @@ PDF는 텍스트만 포함한다. 이미지, 썸네일, 영상·오디오 데이
 - 제목·URL·분석 결과가 누락되면 PDF가 생성되지 않고 오류가 표시된다.
 - 메모·전사·프레임워크·스타일·프롬프트 중 없는 값은 해당 섹션 전체가 숨겨진다.
 - 분석 결과 텍스트 없이 빈 PDF가 생성되지 않는다.
+- NanumGothic 로컬 자산과 OFL 라이선스의 pinned checksum/byte 검증이 통과하고, 모든 PDF 텍스트가 등록된 NanumGothic 글꼴로 렌더링된다.
 - 대상 액션은 `guide-generations` API와 Step 4 라우트를 사용하지 않는다.
 - 생성 중 중복 클릭이 차단되고, 팝업 차단·렌더링 실패가 조용히 성공 처리되지 않는다.
 - 대상 액션 외 촬영가이드 진입점은 영향을 받지 않는다.
@@ -59,6 +74,6 @@ PDF는 텍스트만 포함한다. 이미지, 썸네일, 영상·오디오 데이
 ## Self-review
 
 - Placeholder scan: PASS — 미완성 표식과 자리표시자를 남기지 않았다.
-- Contradiction scan: PASS — 브라우저 텍스트 Blob PDF만 사용하며 API, 영상, 프레임, FFmpeg 경계를 일관되게 제외했다.
+- Contradiction scan: PASS — 브라우저 텍스트 Blob PDF와 로컬 NanumGothic 글꼴만 사용하며 API, 영상, 프레임, FFmpeg 경계를 일관되게 제외했다.
 - Ambiguity scan: PASS — 필수 데이터, 선택 섹션 숨김, 빈 PDF 차단, 팝업 차단 및 다운로드 동작을 정의했다.
 - Scope scan: PASS — 승인된 설계 문서만 작성하며 제품 코드, 구현 계획, Backend·AI·Main 작업을 포함하지 않는다.

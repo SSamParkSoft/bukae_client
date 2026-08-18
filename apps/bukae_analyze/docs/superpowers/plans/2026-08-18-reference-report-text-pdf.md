@@ -26,7 +26,7 @@ Use the `superpowers:writing-plans` format: exact files and interfaces, bite-siz
 ## Architecture and ownership
 
 1. `features/referenceIntelligence/lib/referenceReport.ts` owns the browser-independent report input type, validation, normalization, time formatting, and optional-section mapping.
-2. `features/referenceIntelligence/ui/ReferenceReportDocument.tsx` owns only `@react-pdf/renderer` text primitives and document layout. It must not import media, fetch, API services, router utilities, or image primitives.
+2. `features/referenceIntelligence/ui/ReferenceReportDocument.tsx` owns only `@react-pdf/renderer` text primitives, the one local NanumGothic registration, and document layout. It must not import media, fetch, API services, router utilities, or image primitives.
 3. `features/referenceIntelligence/lib/referenceReportPdf.tsx` validates the input and calls `pdf(ReferenceReportDocument).toBlob()`. It is imported only by the client sidebar path.
 4. `ReferenceActionSidebar` owns the click-time temporary preview tab, loading/error state, Blob URL lifetime, preview navigation, and explicit download link. It does not own API calls or route navigation.
 5. `ReferenceIntelligencePage` passes the already-loaded metadata and domain result to the sidebar. The report action never refetches by `referenceAnalysisId`.
@@ -120,6 +120,17 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps):
 
 The document renders A4 text content in this order: title, source URL, optional memo, optional analysis summary, optional transcript, optional framework analysis, optional style analysis, and optional prompt/recommendation. It uses `Document`, `Page`, `View`, and `Text` only. It never renders `Image`, downloads an asset, or creates a fallback section. The document must contain title, URL, and at least one nonblank analysis item because validation runs before rendering.
 
+At module scope, register the vendored font exactly once:
+
+```ts
+Font.register({
+  family: 'NanumGothic',
+  src: '/fonts/NanumGothic-Regular.ttf',
+})
+```
+
+Set `fontFamily: 'NanumGothic'` on the page/text style base so every `Text` node uses the registered local font. Do not use a Latin-only react-pdf built-in font or a runtime remote font URL. The font and license files must match the pinned source, SHA-256, and byte count before the PDF implementation is enabled.
+
 Create `features/referenceIntelligence/lib/referenceReportPdf.tsx` with:
 
 ```ts
@@ -184,6 +195,8 @@ The sidebar lifecycle is:
 - `features/referenceIntelligence/ui/ReferenceReportDocument.tsx` — text-only `@react-pdf/renderer` document.
 - `features/referenceIntelligence/lib/referenceReportPdf.tsx` — validated Blob creation adapter.
 - `features/referenceIntelligence/lib/referenceReportPdf.test.tsx` — renderer invocation, Blob return, validation error propagation, and no network/media behavior.
+- `public/fonts/NanumGothic-Regular.ttf` — vendored NanumGothic Regular font at the pinned source and byte count.
+- `public/fonts/NanumGothic-OFL.txt` — vendored OFL license from the same pinned Google Fonts commit.
 
 ### Modify
 
@@ -223,6 +236,28 @@ pnpm --filter bukae_analyze add @react-pdf/renderer
 
 Expected result: only `apps/bukae_analyze/package.json` and `pnpm-lock.yaml` receive dependency metadata; no product source file changes occur in this command.
 
+Vendor the pinned font and license, then verify both before writing the renderer module:
+
+```sh
+cd /Users/phw/bukae_client/apps/bukae_analyze
+mkdir -p public/fonts
+curl --fail --location --silent --show-error \
+  --output public/fonts/NanumGothic-Regular.ttf \
+  https://raw.githubusercontent.com/google/fonts/e1118da94a8cb00cf6d06cdac9ef13eb1e5c6ab7/ofl/nanumgothic/NanumGothic-Regular.ttf
+curl --fail --location --silent --show-error \
+  --output public/fonts/NanumGothic-OFL.txt \
+  https://raw.githubusercontent.com/google/fonts/e1118da94a8cb00cf6d06cdac9ef13eb1e5c6ab7/ofl/nanumgothic/OFL.txt
+test "$(wc -c < public/fonts/NanumGothic-Regular.ttf | tr -d ' ')" = "2054744"
+printf '%s  %s\n' \
+  '76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31' \
+  'public/fonts/NanumGothic-Regular.ttf' | shasum -a 256 --check -
+printf '%s  %s\n' \
+  'eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f' \
+  'public/fonts/NanumGothic-OFL.txt' | shasum -a 256 --check -
+```
+
+Expected result: the font is exactly `2,054,744` bytes, both SHA-256 checks pass, and the OFL license is present beside the vendored asset. A mismatch blocks the implementation step; do not substitute another font, source commit, or license.
+
 Red tests in `features/referenceIntelligence/lib/referenceReport.test.ts`:
 
 1. A valid title, HTTP URL, memo, and populated result returns `ok: true` with trimmed title/URL/memo.
@@ -252,7 +287,13 @@ Red tests in `features/referenceIntelligence/lib/referenceReportPdf.test.tsx`:
 - Invalid input throws `ReferenceReportError` with the matching validation code and never calls `pdf`.
 - The document tree contains text data only; no media URL, image element, or fetch call is introduced.
 
-Implement `ReferenceReportDocument.tsx` with deterministic A4 styles and `referenceReportPdf.tsx` with the validated `pdf(...).toBlob()` call. Do not register a new font, add a remote asset, or add a second PDF library in this slice.
+Implement `ReferenceReportDocument.tsx` with deterministic A4 styles, the one exact `Font.register` call for `/fonts/NanumGothic-Regular.ttf`, and `fontFamily: 'NanumGothic'` on every PDF text style. Implement `referenceReportPdf.tsx` with the validated `pdf(...).toBlob()` call. Runtime font loading remains local; this slice adds no second PDF library or media asset.
+
+Add the focused Korean render smoke in `features/referenceIntelligence/lib/referenceReportPdf.test.tsx`:
+
+- Use Korean title, memo, summary, transcript, framework, style, and `exportPrompt` fixture text.
+- Assert the document module registers `family: 'NanumGothic'` exactly once with `src: '/fonts/NanumGothic-Regular.ttf'`.
+- Assert the renderer receives the Korean document and returns a nonzero Blob; assert no Latin-only font registration, image node, media URL, or fetch is used.
 
 Run:
 
@@ -338,6 +379,9 @@ pnpm lint
 cd /Users/phw/bukae_client
 pnpm --filter bukae_analyze exec next build --webpack
 cd /Users/phw/bukae_client/apps/bukae_analyze
+test "$(wc -c < public/fonts/NanumGothic-Regular.ttf | tr -d ' ')" = "2054744"
+printf '%s  %s\n' '76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31' 'public/fonts/NanumGothic-Regular.ttf' | shasum -a 256 --check -
+printf '%s  %s\n' 'eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f' 'public/fonts/NanumGothic-OFL.txt' | shasum -a 256 --check -
 git diff --check
 git status --short --branch
 ```
@@ -347,6 +391,7 @@ Expected results:
 - `pnpm typecheck` exits 0 with the full domain result and renderer types aligned.
 - `pnpm lint` exits 0 without new errors from the report slice.
 - The explicit Webpack build exits 0. Do not use the known-risk Turbopack `pnpm build:analyze` as the final gate.
+- The font byte count and both font/license SHA-256 checks pass again immediately before handoff.
 - `git diff --check` is clean and status contains only the planned implementation files plus the approved dependency lock changes.
 - No E2E, push, deploy, SQL, Backend, AI, or production operation is run.
 
@@ -362,6 +407,8 @@ apps/bukae_analyze/features/referenceIntelligence/lib/referenceReport.test.ts
 apps/bukae_analyze/features/referenceIntelligence/lib/referenceReportPdf.tsx
 apps/bukae_analyze/features/referenceIntelligence/lib/referenceReportPdf.test.tsx
 apps/bukae_analyze/features/referenceIntelligence/ui/ReferenceReportDocument.tsx
+apps/bukae_analyze/public/fonts/NanumGothic-Regular.ttf
+apps/bukae_analyze/public/fonts/NanumGothic-OFL.txt
 apps/bukae_analyze/features/referenceIntelligence/ui/ReferenceActionSidebar.tsx
 apps/bukae_analyze/features/referenceIntelligence/ui/ReferenceActionSidebar.test.tsx
 apps/bukae_analyze/features/referenceIntelligence/ui/ReferenceIntelligencePage.tsx
@@ -372,7 +419,7 @@ The current task commits only this plan document. A later execution task may use
 
 ## Self-review
 
-- Spec coverage: PASS — required title/URL/result validation, hidden optional sections, text-only sections, no-empty-PDF rule, loading/errors, new-tab preview, explicit download, object-URL cleanup, and target-only route/API replacement each have an interface, implementation step, and focused assertion.
+- Spec coverage: PASS — required title/URL/result validation, hidden optional sections, text-only sections, no-empty-PDF rule, NanumGothic registration, pinned asset/license checksum and byte verification, Korean render smoke, loading/errors, new-tab preview, explicit download, object-URL cleanup, and target-only route/API replacement each have an interface, implementation step, and focused assertion.
 - Incomplete-value scan: PASS — no unfinished marker, unresolved decision, or incomplete value is present.
-- Type consistency: PASS — report input uses the existing full `ReferenceAnalysisResult` domain type; the existing narrower prompt projection remains unchanged; page metadata handoff is explicit; renderer props and validation unions are closed.
-- Scope scan: PASS — only the Frontend app, its dependency metadata, focused tests, and the plan are in scope; no Backend, AI, API, FFmpeg, images, routes, E2E, or unrelated refactor is planned.
+- Type consistency: PASS — report input uses the existing full `ReferenceAnalysisResult` domain type; the existing narrower prompt projection remains unchanged; page metadata handoff is explicit; renderer props and validation unions are closed; the static font and license are explicit file-map entries.
+- Scope scan: PASS — only the Frontend app, its dependency metadata, the required static font/license assets, focused tests, and the plan are in scope; no Backend, AI, API, FFmpeg, images, routes, E2E, or unrelated refactor is planned.
