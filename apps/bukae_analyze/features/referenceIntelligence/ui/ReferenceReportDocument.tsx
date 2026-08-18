@@ -170,6 +170,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginBottom: 7,
+    borderWidth: 1,
+    borderColor: '#dce8e6',
     borderLeftWidth: 3,
     borderLeftColor: '#a8d8d2',
     paddingVertical: 7,
