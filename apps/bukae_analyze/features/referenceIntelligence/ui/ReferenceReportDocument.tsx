@@ -170,8 +170,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginBottom: 7,
-    borderWidth: 1,
-    borderColor: '#dce8e6',
     borderLeftWidth: 3,
     borderLeftColor: '#a8d8d2',
     paddingVertical: 7,
@@ -191,6 +189,9 @@ const styles = StyleSheet.create({
   frameworkContent: {
     flex: 1,
     minWidth: 0,
+  },
+  frameworkList: {
+    marginTop: 10,
   },
   styleGrid: {
     flexDirection: 'row',
@@ -329,17 +330,19 @@ function TranscriptSection({ items }: { items: ReferenceReportTranscriptItem[] }
 function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) {
   return (
     <ReportSection title="영상 프레임워크">
-      {items.map((item, index) => (
-        <View key={`${item.name}-${index}`} style={[styles.frameworkRow, index === 0 ? styles.frameworkPrimaryRow : undefined]}>
-          <Text style={styles.frameworkNumber}>{String(index + 1).padStart(2, '0')}</Text>
-          <View style={styles.frameworkContent}>
-            {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
-            {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
-            {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
-            {item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}
+      <View style={styles.frameworkList}>
+        {items.map((item, index) => (
+          <View key={`${item.name}-${index}`} style={[styles.frameworkRow, index === 0 ? styles.frameworkPrimaryRow : undefined]}>
+            <Text style={styles.frameworkNumber}>{String(index + 1).padStart(2, '0')}</Text>
+            <View style={styles.frameworkContent}>
+              {item.name ? <Text style={styles.cardTitle}>{item.name}</Text> : null}
+              {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
+              {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
+              {item.transcript.length > 0 ? <Text style={styles.small}><Text style={styles.label}>관련 대사: </Text>{item.transcript.join(' ')}</Text> : null}
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
     </ReportSection>
   )
 }
