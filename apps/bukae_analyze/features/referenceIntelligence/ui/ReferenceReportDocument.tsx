@@ -29,12 +29,6 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: '#111827',
   },
-  metadata: {
-    marginBottom: 4,
-    fontFamily: FONT_FAMILY,
-    fontSize: 9,
-    color: '#4b5563',
-  },
   url: {
     marginBottom: 16,
     fontFamily: FONT_FAMILY,
@@ -107,7 +101,6 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
     <Document title={`레퍼런스 리포트 - ${data.title}`} author="Bukae" creationDate={PDF_CREATION_DATE} modificationDate={PDF_CREATION_DATE}>
       <Page size="A4" style={styles.page} wrap>
         <Text style={styles.title}>{data.title}</Text>
-        <Text style={styles.metadata}>레퍼런스 리포트</Text>
         <Text style={styles.url}>{data.sourceUrl}</Text>
 
         {data.memo ? (
