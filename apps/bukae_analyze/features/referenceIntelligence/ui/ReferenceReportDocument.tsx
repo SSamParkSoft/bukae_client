@@ -99,10 +99,13 @@ const styles = StyleSheet.create({
     color: '#173a37',
   },
   summaryBullet: {
-    marginTop: 6,
+    marginTop: 4,
     fontFamily: FONT_FAMILY,
     fontSize: 10,
     color: '#3e625f',
+  },
+  summaryContent: {
+    marginTop: 10,
   },
   body: {
     fontFamily: FONT_FAMILY,
@@ -254,7 +257,9 @@ function SummarySection({ items }: { items: string[] }) {
     <View style={styles.summaryCard}>
       <Text style={styles.summaryEyebrow}>ANALYSIS SUMMARY</Text>
       <Text style={styles.summaryTitle}>분석 요약</Text>
-      {items.map((item, index) => <Text key={`${item}-${index}`} style={styles.summaryBullet}>• {item}</Text>)}
+      <View style={styles.summaryContent}>
+        {items.map((item, index) => <Text key={`${item}-${index}`} style={styles.summaryBullet}>• {item}</Text>)}
+      </View>
     </View>
   )
 }
