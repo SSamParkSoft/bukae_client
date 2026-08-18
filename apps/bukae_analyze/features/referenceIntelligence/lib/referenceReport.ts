@@ -46,7 +46,6 @@ export interface ReferenceReportSections {
   transcript: ReferenceReportTranscriptItem[]
   framework: ReferenceReportFrameworkItem[]
   style: ReferenceReportStyleItem[]
-  prompt: string | null
 }
 
 const OVERALL_STYLE_FIELDS = [
@@ -132,9 +131,7 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
     }
   }
 
-  const prompt = trimText(result.exportPrompt) || null
-
-  return { summary, transcript, framework, style, prompt }
+  return { summary, transcript, framework, style }
 }
 
 export function validateReferenceReportInput(input: ReferenceReportInput): ReferenceReportValidation {
@@ -160,7 +157,6 @@ export function validateReferenceReportInput(input: ReferenceReportInput): Refer
     || sections.transcript.length > 0
     || sections.framework.length > 0
     || sections.style.length > 0
-    || Boolean(sections.prompt)
   if (!hasRenderableContent) {
     return { ok: false, code: 'RESULT_CONTENT_REQUIRED', message: '표시할 분석 결과가 없어 PDF를 만들 수 없습니다.' }
   }

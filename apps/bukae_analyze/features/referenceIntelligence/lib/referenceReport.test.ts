@@ -83,7 +83,7 @@ describe('reference report contract', () => {
     expect(formatReferenceTime(Number.NaN)).toBe('0:00')
   })
 
-  it('maps summary, transcript, framework, styles, and prompt', () => {
+  it('maps summary, transcript, framework, and styles', () => {
     const sections = buildReferenceReportSections(result)
 
     expect(sections.summary).toEqual(['제품의 장점을 보여준다.', '문제에서 해결로 전환한다.', '첫째 요약', '둘째 요약', '셋째 요약'])
@@ -98,7 +98,6 @@ describe('reference report contract', () => {
       { label: '전체 스타일', values: ['전체 요약: 선명한 스타일', '시각적 톤: 밝은 톤', '편집 리듬: 빠른 리듬', '자막 전략: 짧은 자막', '사운드 전략: 효과음 중심', '감정 곡선: 호기심에서 확신으로'] },
       { label: '도입 스타일', values: ['클로즈업'] },
     ])
-    expect(sections.prompt).toBe('새로운 제품 소개 프롬프트')
   })
 
   it('hides legitimately absent optional sections and rejects a fully empty result', () => {
@@ -120,7 +119,6 @@ describe('reference report contract', () => {
     expect(sparseSections.transcript).toEqual([])
     expect(sparseSections.framework).toEqual([])
     expect(sparseSections.style).toEqual([])
-    expect(sparseSections.prompt).toBeNull()
 
     const emptyResult = {
       ...sparseResult,

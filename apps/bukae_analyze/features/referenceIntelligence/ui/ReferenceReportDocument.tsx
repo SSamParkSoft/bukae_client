@@ -119,7 +119,7 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
 
         {sections.transcript.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>트랜스크립트</Text>
+            <Text style={styles.sectionTitle}>전체 스크립트</Text>
             {sections.transcript.map((item) => (
               <View key={`${item.timecode}-${item.text}`} style={styles.card}>
                 <Text style={styles.label}>{item.timecode}</Text>
@@ -152,13 +152,6 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
                 {item.values.map((value, valueIndex) => <Text key={`${value}-${valueIndex}`} style={styles.small}>- {value}</Text>)}
               </View>
             ))}
-          </View>
-        ) : null}
-
-        {sections.prompt ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>프롬프트 / 추천사항</Text>
-            <Text style={styles.body}>{sections.prompt}</Text>
           </View>
         ) : null}
       </Page>
