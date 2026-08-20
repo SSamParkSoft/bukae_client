@@ -1,6 +1,6 @@
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
-import { formatReferenceStyleObservation } from './referenceStyle'
+import { hasReferenceStyleObservationContent } from './referenceStyle'
 
 export interface ReferenceReportInput {
   title: string | null
@@ -46,6 +46,14 @@ export interface ReferenceReportFrameworkItem {
 export interface ReferenceReportStyleItem {
   label: string
   values: string[]
+  observations?: ReferenceReportStyleObservation[]
+}
+
+export interface ReferenceReportStyleObservation {
+  timecode: string
+  choice: string
+  effect: string
+  pattern: string
 }
 
 export interface ReferenceReportSections {
@@ -134,10 +142,15 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
 
   for (const stage of result.frameworkStages) {
     const observations = STAGE_STYLE_FIELDS.flatMap(([key]) => stage.style[key])
-      .map((observation) => `${formatReferenceTime(observation.startSec)} - ${formatReferenceTime(observation.endSec)} · ${formatReferenceStyleObservation(observation)}`)
-      .filter(nonEmpty)
+      .filter(hasReferenceStyleObservationContent)
+      .map((observation) => ({
+        timecode: `${formatReferenceTime(observation.startSec)} - ${formatReferenceTime(observation.endSec)}`,
+        choice: trimText(observation.choice),
+        effect: trimText(observation.effect),
+        pattern: trimText(observation.pattern),
+      }))
     if (observations.length > 0) {
-      style.push({ label: `${trimText(stage.name) || '프레임워크 단계'} 스타일`, values: observations })
+      style.push({ label: `${trimText(stage.name) || '프레임워크 단계'} 스타일`, values: [], observations })
     }
   }
 

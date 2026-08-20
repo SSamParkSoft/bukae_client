@@ -81,6 +81,19 @@ function collectElements(node: ReactNode): ReactElement<Record<string, unknown>>
   return [element, ...collectElements(rendered)]
 }
 
+function textContent(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textContent).join('')
+  if (!isValidElement(node)) return ''
+  return textContent((node as ReactElement<{ children?: ReactNode }>).props.children)
+}
+
+function hasDirectTextChild(element: ReactElement<Record<string, unknown>>, expected: string): boolean {
+  const children = element.props.children
+  if (!Array.isArray(children)) return false
+  return children.some((child) => isValidElement(child) && textContent((child as ReactElement<{ children?: ReactNode }>).props.children) === expected)
+}
+
 describe('createReferenceReportBlob', () => {
   beforeEach(() => {
     mocks.pdf.mockReset()
@@ -115,10 +128,22 @@ describe('createReferenceReportBlob', () => {
   it('includes every V2 style observation field in the PDF document', () => {
     const elements = collectElements(ReferenceReportDocument({ data: input }))
     const text = JSON.stringify(elements.map((element) => element.props.children))
+    const observation = elements.find((element) => element.type === 'View'
+      && hasDirectTextChild(element, '00:00 - 00:01')
+      && hasDirectTextChild(element, '정면 구도'))
+    const observationText = textContent(observation?.props.children as ReactNode)
 
-    expect(text).toContain('선택: 정면 구도')
-    expect(text).toContain('효과: 안정감')
-    expect(text).toContain('패턴: 단일 피사체')
+    expect(observation).toBeTruthy()
+    expect(observationText).toContain('00:00 - 00:01')
+    expect(observationText).toContain('정면 구도')
+    expect(observationText).toContain('효과')
+    expect(observationText).toContain('안정감')
+    expect(observationText).toContain('패턴')
+    expect(observationText).toContain('단일 피사체')
+    expect(observationText).not.toContain('•')
+    expect(observationText).not.toContain('선택:')
+    expect(observationText).not.toContain('효과:')
+    expect(observationText).not.toContain('패턴:')
     expect(text).not.toContain('장면 ID:')
   })
 

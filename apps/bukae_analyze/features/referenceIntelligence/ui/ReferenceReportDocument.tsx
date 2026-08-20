@@ -243,18 +243,49 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: '#56847f',
   },
-  styleValueRow: {
-    flexDirection: 'row',
-    marginTop: 2,
+  styleObservation: {
+    marginTop: 4,
+    marginBottom: 5,
   },
-  styleValueMarker: {
-    width: 8,
+  styleObservationTimecode: {
+    marginBottom: 2,
+    fontFamily: FONT_FAMILY,
+    fontSize: 8,
+    fontWeight: 700,
+    color: '#357d77',
+  },
+  styleObservationChoice: {
+    marginBottom: 3,
     fontFamily: FONT_FAMILY,
     fontSize: 9,
-    color: '#4b5563',
+    fontWeight: 700,
+    color: '#202124',
   },
-  styleValue: {
+  styleObservationDetails: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 5,
+  },
+  styleObservationDetail: {
+    width: '48%',
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 3,
+  },
+  styleObservationDetailLabel: {
+    paddingHorizontal: 3,
+    paddingVertical: 1,
+    borderRadius: 2,
+    fontFamily: FONT_FAMILY,
+    fontSize: 8,
+    fontWeight: 700,
+    color: '#4b5563',
+    backgroundColor: '#f3f4f6',
+  },
+  styleObservationDetailValue: {
     flexGrow: 1,
+    minWidth: 0,
     fontFamily: FONT_FAMILY,
     fontSize: 9,
     color: '#4b5563',
@@ -415,10 +446,24 @@ function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
         {stageStyles.map((item, index) => (
           <View key={`${item.label}-${index}`} style={styles.styleCard}>
             <Text style={styles.styleLabel}>{item.label.toUpperCase()}</Text>
-            {item.values.map((value, valueIndex) => (
-              <View key={`${value}-${valueIndex}`} style={styles.styleValueRow}>
-                <Text style={styles.styleValueMarker}>•</Text>
-                <Text style={styles.styleValue}>{value}</Text>
+            {item.observations?.map((observation, observationIndex) => (
+              <View key={`${observation.timecode}-${observationIndex}`} style={styles.styleObservation}>
+                <Text style={styles.styleObservationTimecode}>{observation.timecode}</Text>
+                {observation.choice ? <Text style={styles.styleObservationChoice}>{observation.choice}</Text> : null}
+                <View style={styles.styleObservationDetails}>
+                  {observation.effect ? (
+                    <View style={styles.styleObservationDetail}>
+                      <Text style={styles.styleObservationDetailLabel}>효과</Text>
+                      <Text style={styles.styleObservationDetailValue}>{observation.effect}</Text>
+                    </View>
+                  ) : null}
+                  {observation.pattern ? (
+                    <View style={styles.styleObservationDetail}>
+                      <Text style={styles.styleObservationDetailLabel}>패턴</Text>
+                      <Text style={styles.styleObservationDetailValue}>{observation.pattern}</Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
             ))}
           </View>
