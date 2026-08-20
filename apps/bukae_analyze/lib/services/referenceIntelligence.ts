@@ -54,7 +54,7 @@ export async function createReferenceAnalysis(
 export async function getReferenceAnalysis(
   referenceAnalysisId: string
 ): Promise<ReferenceAnalysisStatusResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.analysis(referenceAnalysisId))
+  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.analysis(referenceAnalysisId), { cache: 'no-store' })
   await throwServiceResponseError(response, '레퍼런스 분석 상태 조회 실패')
   return ReferenceAnalysisStatusResponseSchema.parse(await response.json())
 }

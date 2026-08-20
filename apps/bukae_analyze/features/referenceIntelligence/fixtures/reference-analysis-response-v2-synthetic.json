@@ -73,5 +73,7 @@
       "emotionalArc": "Synthetic emotional arc"
     },
     "exportPrompt": "Synthetic export prompt"
-  }
+  },
+  "promptUnlocked": false,
+  "reportUnlocked": false
 }

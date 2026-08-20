@@ -13,7 +13,9 @@
     "failure": {"code": "INTERNAL", "message": "canonical validation failed", "retryable": false},
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:01Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   },
   {
     "schemaVersion": "reference-analysis-response.v2",
@@ -29,6 +31,8 @@
     "failure": {"code": "INTERNAL", "message": "analysis expired", "retryable": false},
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:02Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   }
 ]

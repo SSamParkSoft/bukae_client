@@ -13,11 +13,15 @@ const mocks = vi.hoisted(() => ({
   createCommonReferenceAnalysis: vi.fn(),
   getCommonReferenceAnalysis: vi.fn(),
   createReferencePrompt: vi.fn(),
+  invalidateCreditCaches: vi.fn(),
+  queryClient: vi.fn(),
 }))
 
 vi.mock('@/lib/services/referenceIntelligence', () => mocks)
+vi.mock('@/lib/services/creditQuery', () => ({ invalidateCreditCaches: mocks.invalidateCreditCaches }))
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => mocks.queryClient }))
 
-import { useCommonReferenceIntelligence, useReferenceIntelligence } from './useReferenceIntelligence'
+import { useCommonReferenceIntelligence, useReferenceIntelligence, useReferenceSubmission } from './useReferenceIntelligence'
 
 const referenceAnalysisId = '00000000-0000-4000-8000-000000000001'
 const sourceId = '00000000-0000-4000-8000-000000000002'
@@ -38,6 +42,8 @@ function status(referenceAnalysisId: string, statusValue: 'QUEUED' | 'COMPLETED'
     createdAt: '2026-08-01T00:00:00.000Z',
     updatedAt: '2026-08-01T00:00:00.000Z',
     result: null,
+    promptUnlocked: false,
+    reportUnlocked: false,
   }
 }
 
@@ -66,6 +72,41 @@ afterEach(() => {
 })
 
 describe('useReferenceIntelligence', () => {
+  it('updates the current analysis entitlements from a successful unlock response', async () => {
+    mocks.getReferenceAnalysis.mockResolvedValue(status(referenceAnalysisId, 'COMPLETED'))
+    const hook = renderHook(() => useReferenceIntelligence(referenceAnalysisId))
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    act(() => {
+      hook.result.current.updateEntitlements({
+        referenceAnalysisId,
+        artifactType: 'PROMPT',
+        unlocked: true,
+        chargedNow: true,
+        chargedCredits: 200,
+        remainingBalance: 800,
+        promptUnlocked: true,
+        reportUnlocked: false,
+        idempotentReplay: false,
+      })
+    })
+
+    expect(hook.result.current.status).toMatchObject({ promptUnlocked: true, reportUnlocked: false })
+  })
+
+  it('refreshes credit caches after a reference analysis is accepted', async () => {
+    mocks.createReferenceAnalysis.mockResolvedValue(status(referenceAnalysisId, 'QUEUED'))
+    const hook = renderHook(() => useReferenceSubmission())
+
+    await act(async () => {
+      await hook.result.current.submit({ sourceUrl: 'https://example.com/video' })
+    })
+
+    expect(mocks.invalidateCreditCaches).toHaveBeenCalledWith(mocks.queryClient)
+  })
+
   it('fetches immediately, polls after 2500ms, and stops at terminal status', async () => {
     mocks.getReferenceAnalysis
       .mockResolvedValueOnce(status(referenceAnalysisId, 'QUEUED'))

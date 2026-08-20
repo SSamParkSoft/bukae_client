@@ -68,5 +68,7 @@
       "emotionalArc": "관심에서 행동 의지로 이어진다."
     },
     "exportPrompt": "관찰된 제품 소개 구조를 참고하되 원본을 복제하지 않는 새 영상을 만든다."
-  }
+  },
+  "promptUnlocked": false,
+  "reportUnlocked": false
 }

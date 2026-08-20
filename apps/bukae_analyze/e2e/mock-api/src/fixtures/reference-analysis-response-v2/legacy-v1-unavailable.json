@@ -19,7 +19,9 @@
     },
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:01Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   },
   "history": {"included": false, "auditSurface": false},
   "artifacts": {"guide": false, "report": false, "pdf": false, "player": false},
