@@ -49,8 +49,9 @@ const result: ReferenceAnalysisResultView = {
 
 describe('reference prompt projection', () => {
   it('keeps every display field while stripping technical linkage fields', () => {
-    const projection = createReferencePromptProjection(result)
+    const projection = createReferencePromptProjection(result, 74)
 
+    expect(projection.durationSec).toBe(74)
     expect(projection.videoSummary).toEqual(result.videoSummary)
     expect(projection.transcriptSegments).toEqual([
       { timecode: '00:00 - 00:05', text: '첫 번째 분석 대사' },
@@ -72,15 +73,20 @@ describe('reference prompt projection', () => {
   })
 
   it('serializes the complete analysis and the interactive planning contract', () => {
-    const prompt = buildInteractiveReferencePrompt(createReferencePromptProjection(result))
+    const prompt = buildInteractiveReferencePrompt(createReferencePromptProjection(result, 74))
 
     expect(prompt.startsWith('# BUKAE 레퍼런스 기반 영상 기획 대화\n')).toBe(true)
     expect((prompt.match(/^\[ \]/gm) ?? []).length).toBe(8)
     for (const section of [
       '## Mission',
       '## Source-of-Truth Analysis',
+      '## Reference Topic Context',
+      '## Reference Context by Question',
+      '## Cumulative Requirements Checklist',
+      '## Conversation Welcome',
       '## Creative Decision Priority',
       '## Reference Application Scope',
+      '## Reference Scope Question Format',
       '## Application Strength',
       '## Conversation State',
       '## Turn-by-Turn Reasoning Protocol',
@@ -89,19 +95,38 @@ describe('reference prompt projection', () => {
       '## Korean Response Format',
       '## Completion Criteria',
       '## Final Synthesis Quality Bar',
+      '## Final Output Format',
+      '## Final Review Gate',
     ]) {
       expect(prompt).toContain(section)
     }
     expect(prompt).toContain('new video topic, reference application scope, application strength')
+    expect(prompt).toContain('Never render the `BUKAE 분석 근거`')
+    expect(prompt).toContain('one or more of these Korean options')
+    expect(prompt).toContain('레퍼런스 영상에서 우선적으로 참고하고 싶은 부분은 무엇인가요?')
+    expect(prompt).toContain('01:14')
     expect(prompt).toContain('one question at a time')
     expect(prompt).toContain('exactly one question')
     expect(prompt).toContain('natural Korean')
     expect(prompt).toContain('BUKAE 레퍼런스 인사이트')
-    expect(prompt).toContain('one or two reference scenes or time ranges')
-    expect(prompt).toContain('observed features')
-    expect(prompt).toContain('observed effects')
+    expect(prompt).toContain('Bukae(부캐)를 사용해주셔서 감사합니다.')
+    expect(prompt).toContain('진행은 총 5단계입니다.')
+    expect(prompt).toContain('이제 질문을 시작하겠습니다. 준비되셨을까요?')
+    expect(prompt).toContain('planning question after the first topic question')
+    expect(prompt).toContain('| 구간 | 핵심 관찰 | 기대 효과 |')
+    expect(prompt).toContain('## 현재까지 정해진 내용')
+    expect(prompt).toContain('레퍼런스 영상은')
+    expect(prompt).toContain('## First Planning Question')
+    expect(prompt).not.toContain('아이폰 17 Pro 사용 후기')
+    expect(prompt).toContain('새롭게 만들고 싶은 영상의 주제는 무엇인가요?')
+    expect(prompt).toContain('Directly below that question')
+    expect(prompt).toContain('one or two relevant scenes or time ranges')
+    expect(prompt).toContain('two to four observation fields')
+    expect(prompt).toContain('Evidence Selection by Decision')
+    expect(prompt).toContain('dialogue structure')
     expect(prompt).toContain('cumulative user requirements')
     expect(prompt).toContain('two to four concrete application directions')
+    expect(prompt).toContain('one option per line')
     expect(prompt).toContain('Markdown blockquote')
     expect(prompt).toContain('[x]')
     expect(prompt).toContain('영상 주제')
@@ -118,7 +143,6 @@ describe('reference prompt projection', () => {
       '촬영 방식과 구도',
       '편집·자막·사운드',
       '특정 장면이나 시간대',
-      '여러 항목 직접 선택',
       '원리만 참고',
       '구조는 유지하고 소재만 변경',
       '선택한 부분을 최대한 유사하게 적용',
@@ -140,6 +164,12 @@ describe('reference prompt projection', () => {
     expect(prompt).toContain('escalation')
     expect(prompt).toContain('payoff/exit bridge')
     expect(prompt).toContain('CTA')
+    expect(prompt).toContain('# 최종 영상 기획안')
+    expect(prompt).toContain('## 1. 한눈에 보기')
+    expect(prompt).toContain('## 4. 구간별 제작안')
+    expect(prompt).toContain('## 6. 촬영 체크리스트')
+    expect(prompt).toContain('최종 기획안에 추가로 반영하고 싶은 내용이 있나요?')
+    expect(prompt).toContain('explicitly confirms there are no additions')
     expect(prompt).toContain('00:00 - 00:07')
     expect(prompt).toContain('00:07 - 00:14')
     expect(prompt).toContain('00:00 - 00:05')

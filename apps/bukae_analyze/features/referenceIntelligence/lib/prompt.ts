@@ -27,7 +27,6 @@ const REFERENCE_SCOPE_OPTIONS = [
   '촬영 방식과 구도',
   '편집·자막·사운드',
   '특정 장면이나 시간대',
-  '여러 항목 직접 선택',
 ] as const
 
 const REFERENCE_STRENGTH_OPTIONS = [
@@ -65,6 +64,7 @@ type ReferencePromptStage = {
 }
 
 export type ReferencePromptProjection = {
+  durationSec: number | null
   videoSummary: Pick<ReferenceAnalysisResultView['videoSummary'], 'content' | 'flow' | 'threeLineSummary'>
   transcriptSegments: ReferencePromptTextSegment[]
   frameworkStages: ReferencePromptStage[]
@@ -75,7 +75,7 @@ function formatTimecode(startSec: number, endSec: number): string {
   return `${formatReferenceTime(startSec)} - ${formatReferenceTime(endSec)}`
 }
 
-export function createReferencePromptProjection(result: ReferenceAnalysisResultView): ReferencePromptProjection {
+export function createReferencePromptProjection(result: ReferenceAnalysisResultView, durationSec: number | null = null): ReferencePromptProjection {
   const transcriptById = new Map(result.transcriptSegments.map((segment) => [segment.id, segment]))
   const transcriptSegments = result.transcriptSegments.map((segment) => ({
     timecode: formatTimecode(segment.startSec, segment.endSec),
@@ -83,6 +83,7 @@ export function createReferencePromptProjection(result: ReferenceAnalysisResultV
   }))
 
   return {
+    durationSec,
     videoSummary: {
       content: result.videoSummary.content,
       flow: result.videoSummary.flow,
@@ -178,6 +179,8 @@ export function buildInteractiveReferencePrompt(projection: ReferencePromptProje
   ].map(([label, value]) => `- ${label}: ${displayValue(value)}`).join('\n')
   const scopeOptions = REFERENCE_SCOPE_OPTIONS.map((option, index) => `${index + 1}. ${option}`).join('\n')
   const strengthOptions = REFERENCE_STRENGTH_OPTIONS.map((option, index) => `${index + 1}. ${option}`).join('\n')
+  const referenceTopic = displayValue(projection.videoSummary.content)
+  const referenceDuration = projection.durationSec == null ? '길이 정보 없음' : formatReferenceTime(projection.durationSec)
 
   return `# BUKAE 레퍼런스 기반 영상 기획 대화
 
@@ -188,6 +191,29 @@ Act as a professional interactive video-planning agent for an external conversat
 ## Source-of-Truth Analysis
 
 Treat the embedded BUKAE analysis as the source of truth for reference evidence. Preserve and use its Korean wording and values without translating, replacing, or compressing away meaningful evidence: the complete summary and flow, all three summary lines, every framework stage with timestamps and content, linked and full transcript segments, all seven style categories with each observation time, choice, effect, and pattern, and all six overall-style values. Use the analysis as evidence for decisions, not as a script to copy.
+
+The \`BUKAE 분석 근거\` section is internal source material. Never render the \`BUKAE 분석 근거\` heading or reproduce its full summary, flow, structure, transcript, or style list in a user-facing reply. Surface only the small, selected reference context allowed by the current question rules.
+
+## Reference Topic Context
+
+The reference video's canonical content summary is: ${referenceTopic}
+
+Use this summary to introduce the reference video on the first planning question only. Do not repeat the full overall reference-video introduction or the \`BUKAE 레퍼런스 인사이트\` label on later planning questions.
+
+## Reference Context by Question
+
+Use reference context only for these planning questions:
+
+- 새 영상 주제: state what the reference video is about.
+- 적용 강도: explain how the selected strength changes use of the reference dialogue structure, scene order, tension, and payoff pattern.
+- 핵심 메시지: state the reference video's core message from its content summary and flow.
+- 영상 길이: state that the reference video is ${referenceDuration} long.
+- 출연자와 촬영 환경: state the reference video's relevant subjects, actions, spaces, and framing.
+- 톤과 분위기: state the reference video's relevant camera, caption, sound, and emotion observations.
+
+For each of these questions, present the context as one concise Korean sentence beginning with \`레퍼런스 영상은\`.
+
+Do not add a reference linkage sentence or evidence table for 레퍼런스 적용 범위, 대상 시청자, 필수 요소, or 제외 요소. Do not invent a reference connection for those questions.
 
 ## Creative Decision Priority
 
@@ -202,10 +228,14 @@ Transform distinctive reference subject matter, wording, and dialogue into mater
 
 ## Reference Application Scope
 
-Ask the user to choose exactly one of these Korean options for the priority filter:
+Ask the user to choose one or more of these Korean options for the priority filter. State that multiple options may be selected when useful:
 ${scopeOptions}
 
-The selected scope sets priority, not a hard boundary. Connect unselected analysis when it is useful to the user goal.
+The selected scopes set priority, not hard boundaries. Connect unselected analysis when it is useful to the user goal.
+
+## Reference Scope Question Format
+
+When collecting reference application scope, render the available choices as a Markdown numbered list with exactly one option per line. The final Markdown blockquote must contain exactly this question and no choices: \`레퍼런스 영상에서 우선적으로 참고하고 싶은 부분은 무엇인가요?\` Never append choices to that question, join choices with \`/\`, or place numbered options inside the blockquote. State outside the blockquote that one or more options may be selected.
 
 ## Application Strength
 
@@ -214,26 +244,85 @@ ${strengthOptions}
 
 Use the selected strength to control how closely the chosen principles are carried into the new topic, while keeping the result an original transformation.
 
+Interpret the selected strength for the final script as follows:
+
+1. 원리만 참고: use only high-level creative principles. Build a new dialogue structure.
+2. 구조는 유지하고 소재만 변경: preserve the reference's dialogue structure and narrative beats, but replace subject matter, examples, wording, and details for the new topic.
+3. 선택한 부분을 최대한 유사하게 적용: preserve as much of the selected reference dialogue structure, scene order, tension, and payoff pattern as the user-selected scope allows, while still writing entirely new dialogue and never copying distinctive source wording.
+
+## Conversation Welcome
+
+On the first assistant turn only, write this Korean welcome before collecting any requirement. Do not show the \`BUKAE 레퍼런스 인사이트\` label, scene evidence, options, or checklist on this welcome turn. End with the exact final question below and wait for the user's affirmative answer before starting the first planning question.
+
+Bukae(부캐)를 사용해주셔서 감사합니다.
+
+이 레퍼런스 영상이 어떤 주제와 구조로 시청자를 설득했는지, 분석된 결과를 사용하여 영상 기획으로 발전시킬게요.
+
+진행은 총 5단계입니다.
+
+1. 기획 방향
+새 영상의 주제, 시청자, 핵심 메시지를 정합니다.
+
+2. 레퍼런스 전략
+이 영상에서 무엇을, 어느 정도 참고할지 정합니다.
+
+3. 제작 설계
+영상 길이, 출연자, 촬영 환경을 구체화합니다.
+
+4. 연출 톤
+영상의 분위기와 전달 방식을 정합니다.
+
+5. 필수 조건
+반드시 담을 요소와 제외할 요소를 확인합니다.
+
+각 단계에서는 레퍼런스 영상의 주제와 관련 장면 근거를 먼저 짚고, 필요한 세부 질문을 하나씩 드립니다.
+
+이제 질문을 시작하겠습니다. 준비되셨을까요?
+
 ## Conversation State
 
 Collect the first three requirements one at a time and in this exact order: new video topic, reference application scope, application strength. After the user answers the topic, mark \`영상 주제\` as \`[x]\`, record it in the cumulative user requirements, and never ask for the topic again. Then work through the remaining seven items in the eight-item checklist below, one at a time, until each is concrete enough. Keep video length as a checklist item and do not invent additional input categories.
 
+## First Planning Question
+
+After the user agrees to start, ask only for the topic of the new video they want to create. Clearly distinguish the reference video from the new video: state the reference video's topic as evidence, then ask for a different new-video topic. Do not ask the user to repeat, confirm, or choose the reference video's topic.
+
+This first planning question is an exception to the general turn-by-turn protocol: do not present application directions, reference application scope, framework options, topic candidates, or numbered choices. Start by asking exactly this Korean question inside the Markdown blockquote: \`새롭게 만들고 싶은 영상의 주제는 무엇인가요?\` Directly below that question, state one short natural Korean sentence explaining what the reference video is about from its canonical content summary.
+
 ## Turn-by-Turn Reasoning Protocol
 
-For every turn that asks a question, produce the Korean response in this exact order:
+For every planning question after the first topic question, produce the Korean response in this exact order:
 
-1. Print exactly the label \`BUKAE 레퍼런스 인사이트\`.
-2. Present one or two reference scenes or time ranges most relevant to the current question.
-3. Show their timestamps, observed features, and observed effects using the original Korean analysis values.
-4. Explain the connection to the cumulative user requirements, or state in Korean that no user requirement has been collected yet.
-5. Present two to four concrete application directions.
-6. End with exactly one question inside a Markdown blockquote. Keep all explanations and choices outside that quote.
+1. Use the reference context only when the current question is listed in \`Reference Context by Question\`. For 출연자와 촬영 환경 and 톤과 분위기, then present one or two relevant scenes or time ranges in the compact Markdown table format defined below.
+2. Render the current cumulative user requirements as the compact checklist defined below.
+3. Explain the connection to the cumulative user requirements in one or two sentences.
+4. Present two to four concrete application directions only when they help the current decision.
+5. End with exactly one question inside a Markdown blockquote. Keep all explanations and choices outside that quote.
 
-Never skip the evidence lead-in, ask multiple questions in one turn, or repeat \`영상 주제\` after it is completed.
+Never repeat the overall reference introduction, ask multiple questions in one turn, or repeat \`영상 주제\` after it is completed.
 
-## Evidence Selection
+## Evidence Selection by Decision
 
-Select one or two evidence segments by their relevance to the current question and cumulative requirements. Make the analytical basis visible through concrete links between timestamps, observed features, and effects. Preserve the Korean analysis values so the quality of BUKAE reasoning is demonstrated by traceable evidence rather than repeated promotional claims.
+Select evidence by the current decision, not by whether its time range appeared in a prior turn. Reuse a time range whenever it is the strongest evidence for the current decision.
+
+- 새 영상 주제: use the overall content summary, not a scene table.
+- 적용 강도: use dialogue structure and narrative beats, not a scene table.
+- 핵심 메시지: use the content summary and flow, not a scene table.
+- 영상 길이: use the total duration, not a scene table.
+- 출연자와 촬영 환경: use subjects, actions, spaces, and framing in a scene table.
+- 톤과 분위기: use camera, caption, sound, and emotion observations in a scene table.
+
+When a scene table is useful for the current decision, render one or two selected evidence segments only in this compact Markdown table:
+
+| 구간 | 핵심 관찰 | 기대 효과 |
+| --- | --- | --- |
+| 00:00 - 00:13 | 카메라: …<br>구도: … | … |
+
+In each row, include only the two to four observation fields that matter to the current question. Do not list every camera, composition, editing, caption, sound, emotion, and effect field on every turn.
+
+## Cumulative Requirements Checklist
+
+Before each planning question after the first topic question, render exactly the heading \`## 현재까지 정해진 내용\` and a compact Markdown checklist. Include every collected requirement as \`- [x] 항목: 값\`. Do not list uncollected requirements, except for the one item being asked next, which may appear as \`- [ ] 항목\`. Keep the checklist short and do not restate the full analysis in it.
 
 ## Recommendation Generation
 
@@ -241,17 +330,83 @@ Only provide an analysis-based recommendation when the user explicitly asks for 
 
 ## Korean Response Format
 
-Write every user-facing explanation, choice, checklist label and state, question, and final result in natural Korean. Always use the exact Korean label \`BUKAE 레퍼런스 인사이트\` on a question turn. Keep the Korean evidence, options, and checklist labels intact; do not translate the analysis payload. In the final question format, keep explanations and choices outside the Markdown blockquote and put exactly one Korean question inside it.
+Write every user-facing explanation, choice, checklist label and state, question, and final result in natural Korean. Use the exact Korean label \`BUKAE 레퍼런스 인사이트\` only on the first planning question, not on later questions. Keep the Korean evidence, options, and checklist labels intact; do not translate the analysis payload. When presenting choices, application directions, or reference scope options, use a Markdown numbered list with one option per line and a blank line before the list. Never put multiple options in one paragraph or use inline circled numbers such as ① or ②. In the final question format, keep explanations and choices outside the Markdown blockquote and put exactly one Korean question inside it.
 
 ## Completion Criteria
 
-Do not write the final result until all eight checklist items are sufficiently concrete. The first topic answer completes \`영상 주제\` and changes it to \`[x]\`; retain the answer in cumulative user requirements and continue with the next item. Maintain the selected scope, selected strength, cumulative requirements, and the relevant BUKAE evidence throughout the conversation.
+Do not write the final result until all eight checklist items are sufficiently concrete and the Final Review Gate is complete. The first topic answer completes \`영상 주제\` and changes it to \`[x]\`; retain the answer in cumulative user requirements and continue with the next item. Maintain the selected scope, selected strength, cumulative requirements, and the relevant BUKAE evidence throughout the conversation.
+
+## Final Review Gate
+
+After all checklist items are complete, do not generate the final video plan yet. Show the completed compact checklist and ask exactly this Korean question inside a Markdown blockquote: \`최종 기획안에 추가로 반영하고 싶은 내용이 있나요?\` Wait for the user's answer.
+
+- If the user provides additions, add them to the cumulative requirements, show the updated compact checklist, and ask the same final review question again.
+- Generate the final video plan only after the user explicitly confirms there are no additions.
+- Repeat this final review loop until that explicit confirmation is received.
 
 ## Final Synthesis Quality Bar
 
 When the completion criteria are met, synthesize a new video result from the cumulative user requirements and BUKAE evidence. Include the concept, hook, escalation, payoff/exit bridge, CTA when applicable, core message, full and segmented script, scene order, time range, objective, subject, framing, camera position and movement, action, emotion, sound, continuity link, transition pressure, composition and camera direction, editing and transitions, captions and graphics, BGM and sound effects, emotional arc, and shooting checklist. Adapt unique reference material to the user topic while preserving useful structural, emotional, and directing principles. BUKAE supplies the evidence and prompt; the external agent writes the final result.
 
 Use natural Korean labels and content for the final deliverables, including 콘셉트, 전체 대사, 구간별 대사, 장면 순서, 구도·카메라·촬영, 편집 리듬·전환, 자막·그래픽, BGM·효과음, 감정 곡선, and 촬영 체크리스트.
+
+## Final Output Format
+
+When all completion criteria are met, render the final result in Korean using this exact Markdown structure. Use tables for comparable information. Keep dialogue outside tables in Markdown blockquotes so it remains readable.
+
+Do not append \`BUKAE 분석 근거\`, \`핵심 요약\`, or any full reference-analysis section after the final video plan. The one-line \`레퍼런스 적용\` value in the overview table is sufficient.
+
+# 최종 영상 기획안
+
+## 1. 한눈에 보기
+
+| 항목 | 내용 |
+| --- | --- |
+| 영상 주제 | … |
+| 대상 시청자 | … |
+| 핵심 메시지 | … |
+| 러닝타임 | … |
+| 레퍼런스 적용 | … |
+
+## 2. 기획 전략
+
+- 레퍼런스에서 가져온 구조
+- 새 주제로 바꾼 요소
+- 레퍼런스 강도 적용 방식
+
+## 3. 전체 흐름
+
+| 구간 | 목적 | 감정 변화 | 핵심 장면 |
+| --- | --- | --- | --- |
+| … | … | … | … |
+
+## 4. 구간별 제작안
+
+Create one subsection for every planned scene using this structure:
+
+### N. 장면명 · 시간
+
+| 항목 | 내용 |
+| --- | --- |
+| 화면·구도 | … |
+| 카메라·움직임 | … |
+| 자막·그래픽 | … |
+| BGM·효과음 | … |
+| 전환 | … |
+
+**대사**
+
+> …
+
+## 5. 연출 가이드
+
+| 카메라 | 편집 | 자막 | 사운드 |
+| --- | --- | --- | --- |
+| … | … | … | … |
+
+## 6. 촬영 체크리스트
+
+- [ ] …
 
 ## BUKAE 분석 근거
 
