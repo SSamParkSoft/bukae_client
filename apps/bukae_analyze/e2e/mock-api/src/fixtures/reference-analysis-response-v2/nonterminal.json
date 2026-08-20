@@ -13,7 +13,9 @@
     "failure": null,
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:00Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   },
   {
     "schemaVersion": "reference-analysis-response.v2",
@@ -29,7 +31,9 @@
     "failure": null,
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:00Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   },
   {
     "schemaVersion": "reference-analysis-response.v2",
@@ -45,7 +49,9 @@
     "failure": null,
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:01Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   },
   {
     "schemaVersion": "reference-analysis-response.v2",
@@ -61,6 +67,8 @@
     "failure": null,
     "createdAt": "2026-08-19T00:00:00Z",
     "updatedAt": "2026-08-19T00:00:01Z",
-    "result": null
+    "result": null,
+    "promptUnlocked": false,
+    "reportUnlocked": false
   }
 ]
