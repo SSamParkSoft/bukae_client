@@ -16,9 +16,9 @@ POST `/api/v1/reference-analyses`의 시작 응답에 포함된 `promptUnlocked`
 
 ## Brainstorming 결정 기록
 
-### 대안 A — 기존 status schema에 두 필드를 optional로 추가
+### 대안 A — 기존 공통 schema에 두 필드를 optional로 추가
 
-채택하지 않는다. GET polling 응답에서 두 필드가 없는 정상 payload도 계속 허용되므로 즉시 오류는 막을 수 있지만, POST 시작 응답에서 필드가 실제로 누락되어도 통과한다. 시작 응답의 계약을 정확히 고정하지 못한다.
+채택하지 않는다. 운영 GET와 POST 모두 두 필드가 계약에 포함되므로 optional로 만들 이유가 없다. optional은 필드 누락을 통과시켜 실제 계약을 약화한다.
 
 ### 대안 B — `.strict()` 제거 또는 `passthrough()` 적용
 
@@ -26,7 +26,11 @@ POST `/api/v1/reference-analyses`의 시작 응답에 포함된 `promptUnlocked`
 
 ### 대안 C — POST 전용 strict schema/type 추가
 
-채택한다. POST 시작 응답에는 기존 status envelope의 모든 필드와 필수 boolean 두 개를 명시하고, GET polling은 기존 strict schema를 그대로 사용한다. 계약 차이를 adapter 경계에서 드러내며 변경 파일을 3개로 제한한다.
+채택하지 않는다. 운영 GET 응답에도 두 필드가 포함되므로 POST와 GET을 서로 다른 envelope로 나누면 실제 공통 계약을 잘못 표현한다.
+
+### 대안 D — 공통 strict schema에 두 required boolean 추가
+
+채택한다. POST와 GET이 동일한 V2 envelope을 사용하므로 공통 `ReferenceAnalysisResponseSchema`에 두 필드를 required boolean으로 추가한다. 기존 service adapter parse 경로를 유지하고 변경 파일을 2개로 제한한다.
 
 ## 확정 계약
 
@@ -44,11 +48,11 @@ Endpoint는 `/api/v1/reference-analyses`이며 request body와 idempotency 동�
 - `reportUnlocked`: boolean, required, nullable 금지
 - unknown key: 거부
 
-기존 lifecycle, duration matrix, result/failure terminality, failure code와 retryability 검증은 POST에도 동일하게 유지한다. `createReferenceAnalysis`는 POST 전용 schema/type만 사용하고, 반환값에서 기존 `referenceAnalysisId`를 계속 소비한다. UI가 두 entitlement 값을 새로 표시하거나 unlock 흐름을 변경하지 않는다.
+기존 lifecycle, duration matrix, result/failure terminality, failure code와 retryability 검증은 POST와 GET 모두 동일하게 유지한다. `createReferenceAnalysis`와 `getReferenceAnalysis`는 공통 schema/type을 그대로 사용하고, 반환값에서 기존 `referenceAnalysisId`를 계속 소비한다. UI가 두 entitlement 값을 새로 표시하거나 unlock 흐름을 변경하지 않는다.
 
 ### GET polling 응답
 
-GET `/api/v1/reference-analyses/{referenceAnalysisId}`는 기존 14개 필드의 `ReferenceAnalysisResponseSchema`와 `ReferenceAnalysisStatusResponseSchema`를 유지한다. `promptUnlocked/reportUnlocked`를 요구하지 않으며, GET payload에 새 필드를 임의로 허용하지 않는다. 기존 polling, mapper, status/error UI는 변경하지 않는다.
+GET `/api/v1/reference-analyses/{referenceAnalysisId}`도 POST와 동일한 16개 field의 `ReferenceAnalysisResponseSchema`와 `ReferenceAnalysisStatusResponseSchema`를 사용한다. `promptUnlocked/reportUnlocked`는 required boolean이며, 기존 polling, mapper, status/error UI는 변경하지 않는다.
 
 ### Unlock 응답
 
@@ -56,29 +60,26 @@ GET `/api/v1/reference-analyses/{referenceAnalysisId}`는 기존 14개 필드의
 
 ## 데이터 흐름
 
-`ReferenceSubmissionForm` → `useReferenceSubmission.submit` → `createReferenceAnalysis` → POST 전용 strict parse → `referenceAnalysisId`로 `/reference` 이동. Parse가 성공하면 기존 제출 흐름을 유지하고, 실패하면 기존 오류 표시를 유지한다. GET polling은 별도의 기존 adapter/schema 경로를 사용한다.
+`ReferenceSubmissionForm` → `useReferenceSubmission.submit` → `createReferenceAnalysis` → 공통 strict parse → `referenceAnalysisId`로 `/reference` 이동. Parse가 성공하면 기존 제출 흐름을 유지하고, 실패하면 기존 오류 표시를 유지한다. GET polling도 동일한 공통 schema와 기존 adapter 경로를 사용한다.
 
 ## 최소 변경 범위
 
-구현 승인 후 변경 가능한 파일은 정확히 다음 3개다.
+구현 승인 후 변경 가능한 파일은 정확히 다음 2개다.
 
 1. `/Users/phw/bukae_client/apps/bukae_analyze/lib/types/api/referenceIntelligence.ts`
-   - POST 전용 response schema/type을 추가한다.
-   - 기존 GET status schema와 unlock schema는 보존한다.
-2. `/Users/phw/bukae_client/apps/bukae_analyze/lib/services/referenceIntelligence.ts`
-   - `createReferenceAnalysis`의 parse 대상만 POST 전용 schema로 교체한다.
-   - endpoint, request body, headers, error handling은 유지한다.
-3. `/Users/phw/bukae_client/apps/bukae_analyze/lib/services/referenceIntelligence.test.ts`
-   - 실제 POST shape를 가진 synthetic inline fixture와 GET shape fixture 회귀를 추가한다.
+   - 공통 response schema/type에 두 required boolean을 추가한다.
+   - 기존 GET status schema alias와 unlock schema는 보존한다.
+2. `/Users/phw/bukae_client/apps/bukae_analyze/lib/services/referenceIntelligence.test.ts`
+   - 동일한 두 필드를 포함한 POST/GET synthetic inline fixture와 strict 회귀를 추가한다.
 
-별도 JSON fixture, UI, hook, mapper, API endpoint, domain type, Backend/AI, DB, 환경 변수, 의존성 파일은 변경하지 않는다.
+service adapter는 기존 공통 schema parse를 유지하며, 별도 JSON fixture, UI, hook, mapper, API endpoint, domain type, Backend/AI, DB, 환경 변수, 의존성 파일은 변경하지 않는다.
 
 ## TDD 승인 기준
 
-- RED: POST mock response에 `promptUnlocked/reportUnlocked`를 포함하고 기존 adapter가 실패하는 회귀를 재현한다.
-- GREEN: POST 전용 schema를 적용한 뒤 동일 response가 parse되고 `referenceAnalysisId`와 response fields가 보존된다.
-- GET 보존: 두 필드가 없는 기존 QUEUED/COMPLETED status response가 계속 parse된다.
-- Strictness: POST unknown key와 nullable entitlement field는 거부된다.
+- RED: POST mock response에 `promptUnlocked/reportUnlocked`를 포함하고 기존 공통 schema가 실패하는 회귀를 재현한다.
+- GREEN: 공통 schema에 두 required boolean을 적용한 뒤 POST와 GET response가 모두 parse되고 response fields가 보존된다.
+- GET 보존: `METADATA_PENDING`의 `durationSec:null`과 두 entitlement boolean이 함께 parse된다.
+- Strictness: 누락/null/wrong-type/unknown key는 거부된다.
 - UI 불변: `ReferenceSubmissionForm`, `ReferenceSubmissionModal`, polling hook 파일이 변경 대상이 아니며 기존 submit/error 경로가 유지된다.
 
 ## 검증
@@ -98,13 +99,13 @@ pnpm exec next build --webpack
 git diff --check
 ```
 
-기대 결과는 POST 실제 shape parse, GET 기존 shape parse, strict rejection 모두 통과이며, typecheck/lint/Webpack/diff-check가 성공하는 것이다. 이 설계 단계에서는 제품 테스트를 실행하거나 제품 파일을 수정하지 않는다.
+기대 결과는 POST·GET 공통 shape parse, duration nullability, strict rejection 모두 통과이며, typecheck/lint/Webpack/diff-check가 성공하는 것이다. 이 설계 단계에서는 제품 테스트를 실행하거나 제품 파일을 수정하지 않는다.
 
 ## Self-review
 
 - Placeholder scan: PASS — TODO, 임시 endpoint, 미정 field가 없다.
-- Contract scan: PASS — POST 전용 16개 field 계약, GET 기존 14개 field 계약, unlock 9개 field 계약을 분리했다.
+- Contract scan: PASS — POST·GET 공통 16개 field 계약과 unlock 9개 field 계약을 분리했다.
 - Strictness scan: PASS — `.strict()` 제거, `passthrough`, optional entitlement field를 선택하지 않았다.
-- Scope scan: PASS — 구현 파일 3개로 고정했고 UI/hook/mapper/fixture 파일을 제외했다.
+- Scope scan: PASS — 구현 파일 2개로 고정했고 service adapter, UI/hook/mapper/fixture 파일을 제외했다.
 - TDD scan: PASS — 실제 POST shape RED/GREEN, GET shape 보존, unknown/null rejection을 명시했다.
-- Ambiguity scan: PASS — 두 필드는 POST 전용이며 UI unlock 표시를 추가하지 않는다고 명시했다.
+- Ambiguity scan: PASS — 두 필드는 POST·GET 공통이며 UI unlock 표시를 추가하지 않는다고 명시했다.
