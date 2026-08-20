@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { isMobileBrowser } from '@/lib/device/mobileBrowser'
 import type { ReferenceAnalysisStatus } from '@/lib/types/api/referenceIntelligence'
-import type { ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 import { useCommonReferenceIntelligence, useReferenceHistory, useReferenceIntelligence } from '../hooks/useReferenceIntelligence'
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 import { ReferenceHistorySelector } from './ReferenceHistorySelector'
@@ -14,9 +13,10 @@ import { ReferenceIndividualView } from './ReferenceIndividualView'
 import { ReferenceEmbed, type ReferenceSeekRequest } from './ReferenceEmbed'
 import { ReferenceCommonView } from './ReferenceCommonView'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
-import { ReferenceSubmissionForm, type ReferenceSubmissionInitialValues } from './ReferenceSubmissionForm'
+import { ReferenceSubmissionForm } from './ReferenceSubmissionForm'
 import { ReferenceSubmissionModal } from './ReferenceSubmissionModal'
 import { createReferencePromptProjection } from '../lib/prompt'
+import type { ReferenceReportInput } from '../lib/referenceReport'
 import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 
 const REFERENCE_IN_PROGRESS_STATUSES = new Set<ReferenceAnalysisStatus>([
@@ -119,17 +119,12 @@ export function ReferenceIntelligencePage() {
   const commonAnalysisId = searchParams.get('commonAnalysisId')
   const [selectedIds, setSelectedIds] = useState<string[]>(requestedId ? [requestedId] : [])
   const [plan] = useState<'BETA' | 'PRO'>('PRO')
-  const [retryAnalysisId, setRetryAnalysisId] = useState<string | null | undefined>(undefined)
-  const [retryDraft, setRetryDraft] = useState<ReferenceSubmissionInitialValues | undefined>(undefined)
-  const [formInstanceKey, setFormInstanceKey] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
   const [isSubmissionModalOpen, setIsSubmissionModalOpen] = useState(false)
   const [seekRequest, setSeekRequest] = useState<ReferenceSeekRequest | null>(null)
   const submissionTriggerRef = useRef<HTMLButtonElement>(null)
   const seekRequestIdRef = useRef(0)
-  const analysisId = retryAnalysisId !== undefined
-    ? retryAnalysisId
-    : requestedId
+  const analysisId = requestedId
   const { status, result, error } = useReferenceIntelligence(analysisId)
   const { status: commonStatus, result: commonResult, thumbnailMosaic, error: commonError } = useCommonReferenceIntelligence(commonAnalysisId)
   const { history, isLoading: isHistoryLoading } = useReferenceHistory()
@@ -142,12 +137,6 @@ export function ReferenceIntelligencePage() {
     return () => window.removeEventListener('resize', syncMobileState)
   }, [])
 
-  const handleRetry = (item: ReferenceHistoryItem) => {
-    setRetryAnalysisId(null)
-    setRetryDraft({ sourceUrl: item.sourceUrl, title: item.title, categoryIds: [], memo: '' })
-    setFormInstanceKey((current) => current + 1)
-  }
-
   const handleOpenSubmissionModal = useCallback(() => setIsSubmissionModalOpen(true), [])
   const handleSeek = useCallback((seconds: number) => {
     seekRequestIdRef.current += 1
@@ -156,8 +145,6 @@ export function ReferenceIntelligencePage() {
   const handleCloseSubmissionModal = useCallback(() => setIsSubmissionModalOpen(false), [])
   const handleSubmitted = useCallback((referenceAnalysisId: string) => {
     setIsSubmissionModalOpen(false)
-    setRetryAnalysisId(undefined)
-    setRetryDraft(undefined)
     router.push(`/reference?referenceAnalysisId=${encodeURIComponent(referenceAnalysisId)}`)
   }, [router])
 
@@ -165,16 +152,15 @@ export function ReferenceIntelligencePage() {
   const isCommonPolling = Boolean(commonStatus && ['QUEUED', 'ANALYZING', 'PERSISTING'].includes(commonStatus.status))
   const completedAnalysis = status?.status === 'COMPLETED' && status.result ? toReferenceAnalysisView(status) : null
   const completedResult = completedAnalysis?.result ?? null
-  const isDesktopCompleted = Boolean(completedResult && completedAnalysis && analysisId && !isMobile)
+  const completedReportInput: ReferenceReportInput | null = status?.status === 'COMPLETED' && status.result
+    ? { title: status.title, sourceUrl: status.sourceUrl, memo: status.memo, durationSec: status.durationSec, result: status.result }
+    : null
+  const isDesktopCompleted = Boolean(completedResult && completedAnalysis && !completedAnalysis.timestampValidationError && completedReportInput && analysisId && !isMobile)
 
   return (
     <div className={isDesktopCompleted ? 'h-full min-h-0 w-full overflow-hidden px-16 py-6' : 'w-full space-y-8 px-16 py-10'}>
       {!analysisId && !commonAnalysisId && (
-        <ReferenceSubmissionForm
-          key={formInstanceKey}
-          initialValues={retryDraft}
-          onSubmitted={handleSubmitted}
-        />
+        <ReferenceSubmissionForm onSubmitted={handleSubmitted} />
       )}
       {isPolling ? (
         <ReferenceAnalysisPendingPanel
@@ -203,18 +189,18 @@ export function ReferenceIntelligencePage() {
         </div>
       ) : null}
       {Boolean(error) && <p role="alert" className="font-14-rg text-red-200">분석 상태를 확인하지 못했습니다.</p>}
+      {completedAnalysis?.timestampValidationError ? <p role="alert" className="font-14-rg text-red-200">분석 결과의 타임스탬프를 검증하지 못했습니다.</p> : null}
       {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
-      {isDesktopCompleted && completedAnalysis && completedResult && analysisId ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar referenceAnalysisId={analysisId} projection={createReferencePromptProjection(completedResult)} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
+      {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
-          items={historyItems.map((item) => ({ ...item, title: item.title ?? '제목 없는 레퍼런스' }))}
+          items={historyItems}
           plan={plan}
           selectedIds={selectedIds}
           onChange={setSelectedIds}
-          onRetry={handleRetry}
         />
       )}
       <ReferenceSubmissionModal

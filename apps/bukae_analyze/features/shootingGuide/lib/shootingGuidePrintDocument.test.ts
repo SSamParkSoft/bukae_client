@@ -62,6 +62,8 @@ describe('buildShootingGuidePrintHtml', () => {
 
     const html = buildShootingGuidePrintHtml(sourceMarkdown, viewModel)
 
+    expect(html).toContain('<title>촬영가이드 & 스크립트</title>')
+    expect(html).not.toContain('<title>촬영가이드 & 스크립트 | Bukae(부캐)</title>')
     expect(html).toContain('원래 유지되어야 하는 섹션')
     expect(html).toContain('이 내용은 그대로 나와야 합니다.')
     expect(html).toContain('AI 추천 촬영가이드')

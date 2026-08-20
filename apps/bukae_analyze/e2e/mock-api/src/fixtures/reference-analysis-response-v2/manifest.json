@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "reference-analysis-fixture-bundle.v2",
+  "publicEnvelope": "reference-analysis-response.v2",
+  "nestedResult": "reference_analysis.v2",
+  "owner": "AI Lead / Task Owner",
+  "cases": [
+    "completed.json",
+    "nonterminal.json",
+    "failed-expired.json",
+    "legacy-v1-unavailable.json",
+    "invalid-linkage.json"
+  ],
+  "lifecycle": ["QUEUED", "METADATA_PENDING", "ANALYZING", "PERSISTING", "COMPLETED", "FAILED", "EXPIRED"],
+  "legacyFailureCode": "REFERENCE_ANALYSIS_VERSION_UNSUPPORTED",
+  "forbiddenAliases": ["LEGACY_V1_UNAVAILABLE", "REFERENCE_ANALYSIS_V2_UNAVAILABLE"],
+  "durationMatrix": {
+    "QUEUED": null,
+    "METADATA_PENDING": null,
+    "ANALYZING": "known-positive",
+    "PERSISTING": "known-positive",
+    "COMPLETED": "known-positive",
+    "FAILED": "known-positive-or-null",
+    "EXPIRED": "known-positive-or-null"
+  },
+  "mirrors": {
+    "backend": "/Users/phw/bukae-backend/.bukae-memory/cache/C49B3CC2-7E86-4B98-B3E9-7266181BD239/shared-fixtures/reference-analysis-response-v2/",
+    "frontend": "/Users/phw/bukae_client/apps/bukae_analyze/e2e/mock-api/src/fixtures/reference-analysis-response-v2/"
+  }
+}

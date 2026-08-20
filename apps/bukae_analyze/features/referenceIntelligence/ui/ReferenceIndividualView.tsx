@@ -48,6 +48,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
   const [isFrameworkOpen, setIsFrameworkOpen] = useState(false)
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(false)
   const [isOverallStyleOpen, setIsOverallStyleOpen] = useState(false)
+  if (analysis.timestampValidationError) return <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석 결과의 타임스탬프를 검증하지 못했습니다.</p>
   if (!result) return null
 
   return (
@@ -102,8 +103,28 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                     <h4 className="flex items-center gap-1.5 font-13-md">{Icon ? <Icon aria-hidden size={15} strokeWidth={1.8} className="text-highlight" /> : null}<span className="text-[#e8fff7]">{STYLE_LABELS[key] ?? key}</span></h4>
                     <ul className="mt-1 space-y-1 font-14-rg text-white/65">
                       {observations.length > 0 ? observations.map((observation) => (
-                        <li key={`${key}-${observation.startSec}-${observation.description}`}>
-                          {observation.description}
+                        <li key={`${key}-${observation.startSec}-${observation.endSec}-${observation.sceneIds.join('-')}`}>
+                          <ReferenceTimecode
+                            startTimeSec={observation.startSec}
+                            endTimeSec={observation.endSec}
+                            platform={analysis.platform}
+                            platformVideoId={analysis.platformVideoId}
+                            onSeek={onSeek}
+                            tooltipDirection="right"
+                          />
+                          <div className="mt-2 space-y-2">
+                            <p className="font-14-md text-white">{observation.choice}</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="rounded-sm border border-white/10 bg-white/10 px-1 py-0.5 font-12-md text-white/85">효과</span>
+                                <span className="font-12-rg text-white/70">{observation.effect}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="rounded-sm border border-white/10 bg-white/10 px-1 py-0.5 font-12-md text-white/85">패턴</span>
+                                <span className="font-12-rg text-white/70">{observation.pattern}</span>
+                              </span>
+                            </div>
+                          </div>
                         </li>
                       )) : <li>기록 없음</li>}
                     </ul>

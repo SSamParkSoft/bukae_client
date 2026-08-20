@@ -25,13 +25,11 @@ export function ReferenceHistorySelector({
   plan,
   selectedIds,
   onChange,
-  onRetry,
 }: {
   items: ReferenceHistoryItem[]
   plan: 'BETA' | 'PRO'
   selectedIds: string[]
   onChange: (ids: string[]) => void
-  onRetry?: (item: ReferenceHistoryItem) => void
 }) {
   const { min, max } = getSelectionLimit(plan)
   return (
@@ -47,7 +45,7 @@ export function ReferenceHistorySelector({
           const content = (
             <>
               <div className="flex items-start justify-between gap-3">
-                <span className="block font-14-md text-white">{item.title}</span>
+                <span className="block font-14-md text-white">{item.title ?? '제목 없는 레퍼런스'}</span>
                 <span
                   aria-label={`상태: ${STATUS_LABELS[item.status]}`}
                   className={IN_PROGRESS_STATUSES.has(item.status)
@@ -59,9 +57,7 @@ export function ReferenceHistorySelector({
                   {STATUS_LABELS[item.status]}
                 </span>
               </div>
-              <span className="mt-1 block truncate font-12-rg text-white/50">{item.sourceUrl}</span>
-              {item.result?.videoSummary.threeLineSummary[0] && <span className="mt-2 block font-12-rg text-white/65">{item.result.videoSummary.threeLineSummary[0]}</span>}
-              {item.failure && <span className="mt-2 block font-12-rg text-red-200/80">{item.failure.message}</span>}
+              <span className="mt-1 block truncate font-12-rg text-white/50">{item.platform} · {item.platformVideoId}</span>
             </>
           )
 
@@ -81,15 +77,6 @@ export function ReferenceHistorySelector({
                   {content}
                 </div>
               )}
-              {onRetry && (item.status === 'FAILED' || item.status === 'EXPIRED') ? (
-                <button
-                  type="button"
-                  onClick={() => onRetry(item)}
-                  className="ml-4 font-13-md text-highlight underline-offset-4 hover:underline"
-                >
-                  다시 분석하기
-                </button>
-              ) : null}
             </div>
           )
         })}

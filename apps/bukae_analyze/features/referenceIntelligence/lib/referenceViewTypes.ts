@@ -1,4 +1,6 @@
 import type { ReferenceAnalysisStatusResponseDto, ReferencePlatform } from '@/lib/types/api/referenceIntelligence'
+import type { ReferenceAnalysisResult, ReferenceObservation } from '@/lib/types/domain/referenceIntelligence'
+import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
 
 export type ReferenceAnalysisResultView = {
   videoSummary: { content: string; flow: string; threeLineSummary: [string, string, string] }
@@ -10,7 +12,7 @@ export type ReferenceAnalysisResultView = {
     endSec: number
     contentSummary: string
     transcriptSegmentIds: string[]
-    style: Record<string, Array<{ startSec: number; endSec: number; description: string }>>
+    style: Record<string, ReferenceObservation[]>
   }>
   overallStyle: {
     summary: string
@@ -25,23 +27,23 @@ export type ReferenceAnalysisResultView = {
 export type ReferenceAnalysisView = {
   platform: ReferencePlatform
   platformVideoId: string
+  durationSec: number | null
   result: ReferenceAnalysisResultView | null
-}
-
-type LegacyReferenceStatus = ReferenceAnalysisStatusResponseDto & {
-  platform?: ReferencePlatform
-  platformVideoId?: string
+  timestampValidationError: string | null
 }
 
 export function toReferenceAnalysisView(status: ReferenceAnalysisStatusResponseDto): ReferenceAnalysisView {
-  const rawStatus = status as LegacyReferenceStatus
-  const rawResult = status.result as unknown as (ReferenceAnalysisResultView & {
-    source?: { platform: ReferencePlatform; platformVideoId: string }
-  }) | null
+  const rawResult = status.result as unknown as ReferenceAnalysisResultView | null
+  const durationSec = status.durationSec
+  const timestampValidation = rawResult
+    ? validateReferenceAnalysisTimestamps(rawResult as unknown as ReferenceAnalysisResult, durationSec)
+    : { ok: true as const }
 
   return {
-    platform: rawStatus.platform ?? rawResult?.source?.platform ?? 'YOUTUBE',
-    platformVideoId: rawStatus.platformVideoId ?? rawResult?.source?.platformVideoId ?? '',
+    platform: status.platform,
+    platformVideoId: status.platformVideoId,
+    durationSec,
     result: rawResult,
+    timestampValidationError: timestampValidation.ok ? null : timestampValidation.message,
   }
 }

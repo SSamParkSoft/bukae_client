@@ -4,8 +4,10 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
-import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
+import { ReferenceAnalysisStatusResponseSchema, ReferenceArtifactUnlockResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { mapReferenceAnalysis } from './mappers/referenceIntelligenceMapper'
+import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceCategories, getReferenceHistory, unlockReferenceArtifact } from './referenceIntelligence'
+import syntheticPayload from '@/features/referenceIntelligence/fixtures/reference-analysis-response-v2-synthetic.json'
 
 const category = {
   categoryId: '00000000-0000-4000-8000-000000000001',
@@ -14,12 +16,13 @@ const category = {
 }
 
 const statusResponse = {
-  schemaVersion: 'reference-analysis-response.v1',
+  schemaVersion: 'reference-analysis-response.v2',
   referenceAnalysisId: '00000000-0000-4000-8000-000000000010',
   sourceId: '00000000-0000-4000-8000-000000000011',
   sourceUrl: 'https://example.com/video',
   platform: 'YOUTUBE',
   platformVideoId: 'example',
+  durationSec: null,
   title: '제품 소개 레퍼런스',
   memo: null,
   status: 'QUEUED',
@@ -42,9 +45,10 @@ const commonStatusResponse = {
 }
 
 const canonicalResult = {
-  schemaVersion: 'reference_analysis.v1' as const,
+  schemaVersion: 'reference_analysis.v2' as const,
   videoSummary: { content: 'content', flow: 'flow', threeLineSummary: ['one', 'two', 'three'] as [string, string, string] },
   transcriptSegments: [{ id: 'segment-1', startSec: 0, endSec: 1, text: 'spoken' }],
+  scenes: [],
   frameworkStages: [],
   overallStyle: { summary: 'summary', visualTone: 'visual', editingRhythm: 'rhythm', captionStrategy: 'caption', soundStrategy: 'sound', emotionalArc: 'arc' },
   exportPrompt: 'prompt',
@@ -121,15 +125,189 @@ describe('reference intelligence category and analysis services', () => {
     expect(apiFetch).toHaveBeenCalledWith(`/api/v1/history/common/${commonStatusResponse.commonAnalysisId}`)
   })
 
+  it('unlocks exactly one artifact and parses the closed entitlement response', async () => {
+    const unlockResponse = {
+      referenceAnalysisId: statusResponse.referenceAnalysisId,
+      artifactType: 'REPORT' as const,
+      unlocked: true,
+      chargedNow: true,
+      chargedCredits: 200,
+      remainingBalance: 800,
+      promptUnlocked: false,
+      reportUnlocked: true,
+      idempotentReplay: false,
+    }
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(unlockResponse), { status: 200 }))
+
+    await expect(unlockReferenceArtifact(statusResponse.referenceAnalysisId, 'REPORT', 'unlock-key')).resolves.toEqual(unlockResponse)
+
+    const [url, options] = apiFetch.mock.calls[0] as [string, RequestInit]
+    const headers = options.headers as Record<string, string>
+    expect(url).toBe(`/api/v1/reference-analyses/${statusResponse.referenceAnalysisId}/artifacts/unlock`)
+    expect(options.method).toBe('POST')
+    expect(headers['Content-Type']).toBe('application/json')
+    expect(headers['Idempotency-Key']).toBe('unlock-key')
+    expect(JSON.parse(String(options.body))).toEqual({ artifactType: 'REPORT' })
+  })
+
+  it('rejects nullable, unknown, and legacy fields in the entitlement response', () => {
+    const response = {
+      referenceAnalysisId: statusResponse.referenceAnalysisId,
+      artifactType: 'PROMPT' as const,
+      unlocked: true,
+      chargedNow: false,
+      chargedCredits: 0,
+      remainingBalance: 1_000,
+      promptUnlocked: true,
+      reportUnlocked: false,
+      idempotentReplay: true,
+    }
+
+    expect(ReferenceArtifactUnlockResponseSchema.parse(response)).toEqual(response)
+    expect(() => ReferenceArtifactUnlockResponseSchema.parse({ ...response, remainingBalance: null })).toThrow()
+    expect(() => ReferenceArtifactUnlockResponseSchema.parse({ ...response, schemaVersion: 'reference-artifact-unlock-response.v1' })).toThrow()
+  })
+
+  it('preserves the frozen P004 and U003 transport errors', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: 'P004', message: 'idempotency conflict' }), { status: 409 }))
+    await expect(unlockReferenceArtifact(statusResponse.referenceAnalysisId, 'PROMPT', 'reused-key')).rejects.toMatchObject({
+      status: 409,
+      body: expect.stringContaining('P004'),
+    })
+
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: 'U003', message: 'insufficient credit' }), { status: 402 }))
+    await expect(unlockReferenceArtifact(statusResponse.referenceAnalysisId, 'REPORT', 'credit-key')).rejects.toMatchObject({
+      status: 402,
+      body: expect.stringContaining('U003'),
+    })
+  })
+
   it('accepts only the canonical public envelope and enforces result terminality', () => {
     const completed = {
       ...statusResponse,
       status: 'COMPLETED' as const,
+      durationSec: 5,
       result: canonicalResult,
     }
-    expect(ReferenceAnalysisStatusResponseSchema.parse(completed).result?.schemaVersion).toBe('reference_analysis.v1')
-    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-individual.v1' })).toThrow()
+    expect(ReferenceAnalysisStatusResponseSchema.parse(completed).result?.schemaVersion).toBe('reference_analysis.v2')
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-analysis-response.v1' })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, result: canonicalResult })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...completed, failure: { code: 'INTERNAL', message: 'failed', retryable: false } })).toThrow()
+  })
+
+  it('parses a successful V2 detail response before mapping all style fields', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(syntheticPayload), { status: 200 }))
+
+    const parsed = await getReferenceAnalysis(syntheticPayload.referenceAnalysisId)
+    const mapped = mapReferenceAnalysis(parsed)
+
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${syntheticPayload.referenceAnalysisId}`)
+    expect(mapped.status).toBe('COMPLETED')
+    expect(mapped.result?.frameworkStages[0]?.style.soundEffects[0]).toMatchObject({
+      choice: 'sound effect choice',
+      effect: 'sound effect effect',
+      pattern: 'sound effect pattern',
+      sceneIds: ['scene-001'],
+    })
+  })
+
+  it('enforces detail duration nullability by status and accepts non-retryable duration failure', () => {
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'METADATA_PENDING', durationSec: null }).durationSec).toBeNull()
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'ANALYZING', durationSec: null })).toThrow()
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'ANALYZING', durationSec: 180 }).durationSec).toBe(180)
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'FAILED', durationSec: null, failure: { code: 'INTERNAL', message: 'failed', retryable: false } }).durationSec).toBeNull()
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'FAILED', durationSec: 84.123, failure: { code: 'INTERNAL', message: 'failed', retryable: false } }).durationSec).toBe(84.123)
+    expect(ReferenceAnalysisStatusResponseSchema.parse({
+      ...statusResponse,
+      status: 'FAILED',
+      failure: { code: 'REFERENCE_DURATION_CONTRACT_INVALID', message: 'invalid duration', retryable: false },
+    }).failure?.retryable).toBe(false)
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, status: 'COMPLETED', durationSec: 180.001, result: canonicalResult })).toThrow()
+  })
+
+  it('projects legacy V1 incompatibility as the canonical terminal V2 failure', () => {
+    const unavailable = ReferenceAnalysisStatusResponseSchema.parse({
+      ...statusResponse,
+      status: 'FAILED',
+      durationSec: 84.123,
+      failure: { code: 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', message: 'V1 result is unavailable in V2.', retryable: false },
+    })
+
+    expect(unavailable).toMatchObject({
+      schemaVersion: 'reference-analysis-response.v2',
+      status: 'FAILED',
+      durationSec: 84.123,
+      result: null,
+      failure: { code: 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', retryable: false },
+    })
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({
+      ...unavailable,
+      failure: { ...unavailable.failure!, retryable: true },
+    })).toThrow()
+  })
+
+  it('rejects unresolved transcript linkage before a V2 result can complete', () => {
+    const invalidResult = {
+      ...canonicalResult,
+      frameworkStages: [{
+        id: 'stage-1',
+        name: 'Hook',
+        startSec: 0,
+        endSec: 1,
+        role: 'HOOK',
+        contentSummary: 'summary',
+        sceneIds: [],
+        transcriptSegmentIds: ['missing-segment'],
+        style: {
+          camera: [],
+          composition: [],
+          editing: [],
+          caption: [],
+          bgm: [],
+          soundEffects: [],
+          emotion: [],
+        },
+      }],
+    }
+
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({
+      ...statusResponse,
+      status: 'COMPLETED',
+      durationSec: 5,
+      result: invalidResult,
+    })).toThrow()
+  })
+
+  it('keeps history as a strict independent contract', () => {
+    const historyItem = {
+      referenceAnalysisId: statusResponse.referenceAnalysisId,
+      sourceId: statusResponse.sourceId,
+      title: null,
+      platform: statusResponse.platform,
+      platformVideoId: statusResponse.platformVideoId,
+      status: 'COMPLETED' as const,
+      createdAt: statusResponse.createdAt,
+      updatedAt: statusResponse.updatedAt,
+      categoryIds: [],
+    }
+
+    expect(ReferenceHistoryResponseSchema.parse({
+      items: [historyItem],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }).items[0]).toEqual(historyItem)
+    expect(() => ReferenceHistoryResponseSchema.parse({
+      items: [{ ...historyItem, sourceUrl: statusResponse.sourceUrl }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })).toThrow()
   })
 })

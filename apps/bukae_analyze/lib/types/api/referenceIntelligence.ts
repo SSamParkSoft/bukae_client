@@ -44,9 +44,12 @@ const ImportantMomentSchema = z.object({
 const ReferenceObservationSchema = z.object({
   startSec: z.number().nonnegative(),
   endSec: z.number().nonnegative(),
-  description: z.string(),
   role: z.string(),
   intensity: z.enum(['low', 'medium', 'high']),
+  choice: z.string(),
+  effect: z.string(),
+  pattern: z.string(),
+  sceneIds: z.array(z.string().min(1)),
 }).strict().refine((value) => value.endSec > value.startSec, {
   message: 'endSec must be greater than startSec',
 })
@@ -67,6 +70,22 @@ const ReferenceTranscriptSegmentSchema = z.object({
 }).strict().refine((value) => value.endSec > value.startSec, {
   message: 'endSec must be greater than startSec',
 })
+const ReferenceSceneSchema = z.object({
+  id: z.string().min(1),
+  startSec: z.number().nonnegative(),
+  endSec: z.number().nonnegative(),
+  subject: z.string(),
+  action: z.string(),
+  camera: z.string(),
+  framing: z.string(),
+  composition: z.string(),
+  captionSignals: z.array(z.string()),
+  audioSignals: z.array(z.string()),
+  visibleContent: z.string(),
+  narrativeFunction: z.string(),
+}).strict().refine((value) => value.endSec > value.startSec, {
+  message: 'endSec must be greater than startSec',
+})
 const ReferenceFrameworkStageSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -74,6 +93,9 @@ const ReferenceFrameworkStageSchema = z.object({
   endSec: z.number().nonnegative(),
   role: z.string(),
   contentSummary: z.string(),
+  sceneIds: z.array(z.string().min(1)).refine((ids) => new Set(ids).size === ids.length, {
+    message: 'sceneIds must be unique',
+  }),
   transcriptSegmentIds: z.array(z.string().min(1)).refine((ids) => new Set(ids).size === ids.length, {
     message: 'transcriptSegmentIds must be unique',
   }),
@@ -83,7 +105,7 @@ const ReferenceFrameworkStageSchema = z.object({
 })
 
 export const ReferenceAnalysisResultSchema = z.object({
-  schemaVersion: z.literal('reference_analysis.v1'),
+  schemaVersion: z.literal('reference_analysis.v2'),
   videoSummary: z.object({
     content: z.string().min(1),
     flow: z.string().min(1),
@@ -96,6 +118,13 @@ export const ReferenceAnalysisResultSchema = z.object({
     .refine((segments) => segments.every((segment, index) => index === 0 || segment.startSec >= segments[index - 1]!.startSec), {
     message: 'transcriptSegments must be chronological',
   }),
+  scenes: z.array(ReferenceSceneSchema)
+    .refine((scenes) => new Set(scenes.map((scene) => scene.id)).size === scenes.length, {
+      message: 'scene ids must be unique',
+    })
+    .refine((scenes) => scenes.every((scene, index) => index === 0 || scene.startSec >= scenes[index - 1]!.startSec), {
+      message: 'scenes must be chronological',
+    }),
   frameworkStages: z.array(ReferenceFrameworkStageSchema).refine((stages) => new Set(stages.map((stage) => stage.id)).size === stages.length, {
     message: 'framework stage ids must be unique',
   }),
@@ -108,21 +137,45 @@ export const ReferenceAnalysisResultSchema = z.object({
     emotionalArc: z.string(),
   }).strict(),
   exportPrompt: z.string(),
-}).strict()
+}).strict().superRefine((value, context) => {
+  const transcriptIds = new Set(value.transcriptSegments.map((segment) => segment.id))
+  const sceneIds = new Set(value.scenes.map((scene) => scene.id))
+  value.frameworkStages.forEach((stage, stageIndex) => {
+    stage.sceneIds.forEach((sceneId, sceneIndex) => {
+      if (!sceneIds.has(sceneId)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['frameworkStages', stageIndex, 'sceneIds', sceneIndex],
+          message: `Framework stage ${stage.id} references an unknown scene`,
+        })
+      }
+    })
+    stage.transcriptSegmentIds.forEach((segmentId, segmentIndex) => {
+      if (!transcriptIds.has(segmentId)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['frameworkStages', stageIndex, 'transcriptSegmentIds', segmentIndex],
+          message: `Framework stage ${stage.id} references an unknown transcript segment`,
+        })
+      }
+    })
+  })
+})
 
 export const ReferenceAnalysisFailureSchema = z.object({
-  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'INTERNAL']),
+  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'REFERENCE_DURATION_CONTRACT_INVALID', 'EXPIRED', 'INTERNAL', 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED']),
   message: z.string(),
   retryable: z.boolean(),
 }).strict()
 
 export const ReferenceAnalysisResponseSchema = z.object({
-  schemaVersion: z.literal('reference-analysis-response.v1'),
+  schemaVersion: z.literal('reference-analysis-response.v2'),
   referenceAnalysisId: z.string().uuid(),
   sourceId: z.string().uuid(),
   sourceUrl: z.string().url(),
   platform: ReferencePlatformSchema,
   platformVideoId: z.string().min(1),
+  durationSec: z.number().positive().max(180).nullable(),
   title: z.string().nullable(),
   memo: z.string().nullable(),
   status: ReferenceAnalysisStatusSchema,
@@ -131,6 +184,12 @@ export const ReferenceAnalysisResponseSchema = z.object({
   updatedAt: z.string(),
   result: ReferenceAnalysisResultSchema.nullable(),
 }).strict().superRefine((value, context) => {
+  if ((value.status === 'QUEUED' || value.status === 'METADATA_PENDING') && value.durationSec !== null) {
+    context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require null durationSec` })
+  }
+  if ((value.status === 'ANALYZING' || value.status === 'PERSISTING' || value.status === 'COMPLETED') && value.durationSec === null) {
+    context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require durationSec` })
+  }
   if (value.status === 'COMPLETED' && !value.result) {
     context.addIssue({ code: 'custom', path: ['result'], message: 'COMPLETED responses require result' })
   }
@@ -143,9 +202,44 @@ export const ReferenceAnalysisResponseSchema = z.object({
   if (value.status !== 'FAILED' && value.status !== 'EXPIRED' && value.failure) {
     context.addIssue({ code: 'custom', path: ['failure'], message: 'Non-failed responses cannot contain failure' })
   }
+  if (value.failure?.code === 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED' && value.failure.retryable) {
+    context.addIssue({ code: 'custom', path: ['failure', 'retryable'], message: 'Version-unsupported failures are not retryable' })
+  }
+  if (value.result && value.durationSec !== null) {
+    const ranges = [
+      ...value.result.transcriptSegments.map((segment) => ({ startSec: segment.startSec, endSec: segment.endSec, label: `transcript ${segment.id}` })),
+      ...value.result.scenes.map((scene) => ({ startSec: scene.startSec, endSec: scene.endSec, label: `scene ${scene.id}` })),
+      ...value.result.frameworkStages.flatMap((stage) => [
+        { startSec: stage.startSec, endSec: stage.endSec, label: `framework ${stage.id}` },
+        ...Object.entries(stage.style).flatMap(([key, observations]) => observations.map((observation) => ({
+          startSec: observation.startSec,
+          endSec: observation.endSec,
+          label: `framework ${stage.id} ${key}`,
+        }))),
+      ]),
+    ]
+    ranges.forEach((range) => {
+      if (range.startSec < 0 || range.startSec >= range.endSec || range.endSec > value.durationSec!) {
+        context.addIssue({ code: 'custom', path: ['result'], message: `${range.label} timestamp must fit within durationSec` })
+      }
+    })
+  }
 })
 
 export const ReferenceAnalysisStatusResponseSchema = ReferenceAnalysisResponseSchema
+
+export const ReferenceArtifactTypeSchema = z.enum(['PROMPT', 'REPORT'])
+export const ReferenceArtifactUnlockResponseSchema = z.object({
+  referenceAnalysisId: z.string().uuid(),
+  artifactType: ReferenceArtifactTypeSchema,
+  unlocked: z.boolean(),
+  chargedNow: z.boolean(),
+  chargedCredits: z.number(),
+  remainingBalance: z.number(),
+  promptUnlocked: z.boolean(),
+  reportUnlocked: z.boolean(),
+  idempotentReplay: z.boolean(),
+}).strict()
 
 const FrameworkTreeNodeSchema = z.object({
   stepId: z.string(),
@@ -218,7 +312,17 @@ export const ReferencePromptResponseSchema = z.object({
   failure: ReferenceFailureSchema.nullable(),
 })
 
-export const ReferenceHistoryItemSchema = ReferenceAnalysisResponseSchema
+export const ReferenceHistoryItemSchema = z.object({
+  referenceAnalysisId: z.string().uuid(),
+  sourceId: z.string().uuid(),
+  title: z.string().nullable(),
+  platform: ReferencePlatformSchema,
+  platformVideoId: z.string().min(1),
+  status: ReferenceAnalysisStatusSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  categoryIds: z.array(z.string().uuid()),
+}).strict()
 export const ReferenceHistoryResponseSchema = z.object({
   items: z.array(ReferenceHistoryItemSchema),
   page: z.number().int().nonnegative(),
@@ -237,13 +341,16 @@ export const ReferenceCategorySchema = z.object({
 
 export type ReferencePlatform = z.infer<typeof ReferencePlatformSchema>
 export type ReferenceAnalysisStatus = z.infer<typeof ReferenceAnalysisStatusSchema>
+export type ReferenceArtifactType = z.infer<typeof ReferenceArtifactTypeSchema>
 export type CommonReferenceAnalysisStatus = z.infer<typeof CommonReferenceAnalysisStatusSchema>
 export type ReferenceFailure = z.infer<typeof ReferenceFailureSchema>
 export type ReferenceAnalysisFailure = z.infer<typeof ReferenceAnalysisFailureSchema>
 export type PromptPhase = z.infer<typeof PromptPhaseSchema>
 export type PromptStatus = z.infer<typeof PromptStatusSchema>
+export type ReferenceObservationDto = z.infer<typeof ReferenceObservationSchema>
 export type ReferenceAnalysisResultDto = z.infer<typeof ReferenceAnalysisResultSchema>
 export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisResponseSchema>
+export type ReferenceArtifactUnlockResponseDto = z.infer<typeof ReferenceArtifactUnlockResponseSchema>
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>
 export type CommonReferenceStatusResponseDto = z.infer<typeof CommonReferenceStatusResponseSchema>
 export type CommonThumbnailMosaicSlotDto = z.infer<typeof CommonThumbnailMosaicSlotSchema>
@@ -257,6 +364,10 @@ export interface CreateReferenceAnalysisRequestDto {
   title?: string | null
   categoryIds?: string[]
   memo?: string | null
+}
+
+export interface UnlockReferenceArtifactRequestDto {
+  artifactType: ReferenceArtifactType
 }
 
 export interface CreateCommonReferenceAnalysisRequestDto {

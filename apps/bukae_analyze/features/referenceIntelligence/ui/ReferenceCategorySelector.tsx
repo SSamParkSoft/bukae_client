@@ -95,6 +95,12 @@ export function ReferenceCategorySelector({
     setIsCreateOpen(true)
   }
 
+  const toggleOpen = () => {
+    const nextIsOpen = !isOpen
+    setIsOpen(nextIsOpen)
+    onOpenChange?.(nextIsOpen)
+  }
+
   return (
     <div>
       <div className="flex items-baseline gap-2">
@@ -107,11 +113,7 @@ export function ReferenceCategorySelector({
           type="button"
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen((open) => {
-            const nextIsOpen = !open
-            onOpenChange?.(nextIsOpen)
-            return nextIsOpen
-          })}
+          onClick={toggleOpen}
           className="flex min-h-11 w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 text-left text-white outline-none focus:border-highlight"
         >
           <span className={selectedCategoryIds.length === 0 ? 'text-white/50' : 'text-white'}>{triggerLabel}</span>

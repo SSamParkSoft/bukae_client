@@ -5,6 +5,7 @@ import type {
   ReferenceAnalysisResultDto,
   ReferenceAnalysisStatusResponseDto,
   ReferenceAnalysisStatus,
+  ReferenceObservationDto,
   ReferenceCategoryDto,
   ReferenceFailure,
   ReferenceHistoryItemDto,
@@ -27,6 +28,7 @@ export type {
 }
 
 export type ReferenceAnalysisResult = ReferenceAnalysisResultDto
+export type ReferenceObservation = ReferenceObservationDto
 export type ReferenceAnalysis = ReferenceAnalysisStatusResponseDto
 
 export type CommonThumbnailMosaicSlot = CommonThumbnailMosaicSlotDto
@@ -34,16 +36,13 @@ export type CommonThumbnailMosaicSlot = CommonThumbnailMosaicSlotDto
 export interface ReferenceHistoryItem {
   referenceAnalysisId: string
   sourceId: string
-  title: string
-  sourceUrl: string
+  title: string | null
   platform: ReferencePlatform
   platformVideoId: string
   status: ReferenceAnalysisStatus
-  memo: string | null
-  failure: ReferenceAnalysisFailure | null
-  result: ReferenceAnalysisResult | null
   createdAt: string
   updatedAt: string
+  categoryIds: string[]
 }
 
 export type ReferenceCategory = ReferenceCategoryDto
@@ -63,16 +62,13 @@ export function toReferenceHistoryItem(dto: ReferenceHistoryItemDto): ReferenceH
   return {
     referenceAnalysisId: dto.referenceAnalysisId,
     sourceId: dto.sourceId,
-    title: dto.title?.trim() || '제목 없는 레퍼런스',
-    sourceUrl: dto.sourceUrl,
-    platformVideoId: dto.platformVideoId,
+    title: dto.title,
     platform: dto.platform,
+    platformVideoId: dto.platformVideoId,
     status: dto.status,
-    failure: dto.failure,
-    memo: dto.memo,
-    result: dto.result,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
+    categoryIds: [...dto.categoryIds],
   }
 }
 
