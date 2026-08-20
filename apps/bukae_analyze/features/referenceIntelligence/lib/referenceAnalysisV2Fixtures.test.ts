@@ -72,7 +72,15 @@ describe('reference-analysis-response.v2 shared fixtures', () => {
     expect(buildReferenceReportSections(mapped.result!).style).toEqual(expect.arrayContaining([
       expect.objectContaining({
         label: 'Synthetic stage 스타일',
-        values: expect.arrayContaining(['00:00 - 00:01 · 선택: camera choice · 효과: camera effect · 패턴: camera pattern']),
+        observations: expect.arrayContaining([
+          expect.objectContaining({
+            categoryLabel: '카메라',
+            timecode: '00:00 - 00:01',
+            choice: 'camera choice',
+            effect: 'camera effect',
+            pattern: 'camera pattern',
+          }),
+        ]),
       }),
     ]))
   })
