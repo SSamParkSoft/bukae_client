@@ -119,7 +119,7 @@ describe('createReferenceReportBlob', () => {
     expect(text).toContain('선택: 정면 구도')
     expect(text).toContain('효과: 안정감')
     expect(text).toContain('패턴: 단일 피사체')
-    expect(text).toContain('장면 ID: scene-1')
+    expect(text).not.toContain('장면 ID:')
   })
 
   it('renders a PDF with the untitled fallback', async () => {

@@ -72,7 +72,7 @@ describe('reference-analysis-response.v2 shared fixtures', () => {
     expect(buildReferenceReportSections(mapped.result!).style).toEqual(expect.arrayContaining([
       expect.objectContaining({
         label: 'Synthetic stage 스타일',
-        values: expect.arrayContaining(['00:00 - 00:01 · 선택: camera choice · 효과: camera effect · 패턴: camera pattern · 장면 ID: scene-001']),
+        values: expect.arrayContaining(['00:00 - 00:01 · 선택: camera choice · 효과: camera effect · 패턴: camera pattern']),
       }),
     ]))
   })

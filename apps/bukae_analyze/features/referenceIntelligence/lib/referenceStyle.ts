@@ -5,7 +5,6 @@ export function formatReferenceStyleObservation(observation: ReferenceObservatio
     `선택: ${observation.choice}`,
     `효과: ${observation.effect}`,
     `패턴: ${observation.pattern}`,
-    `장면 ID: ${observation.sceneIds.join(', ')}`,
   ].join(' · ')
 }
 

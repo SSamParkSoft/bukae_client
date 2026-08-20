@@ -50,7 +50,7 @@ describe('ReferenceIndividualView', () => {
     render(createElement(ReferenceIndividualView, { analysis: exactAnalysis }))
     fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
 
-    expect(screen.getByText(/선택: camera choice · 효과: camera effect · 패턴: camera pattern · 장면 ID: scene-001/)).toBeTruthy()
+    expect(screen.getByText(/선택: camera choice · 효과: camera effect · 패턴: camera pattern/)).toBeTruthy()
   })
 
   it('keeps narrative display context while hiding technical fields and export prompt', () => {
@@ -62,7 +62,7 @@ describe('ReferenceIndividualView', () => {
     fireEvent.click(screen.getByRole('button', { name: '전체 스크립트' }))
     expect(screen.getAllByText('spoken transcript')).toHaveLength(2)
     expect(screen.getByText('Hook')).toBeTruthy()
-    expect(screen.getByText(/선택: close-up · 효과: focus · 패턴: single subject · 장면 ID: scene-1/)).toBeTruthy()
+    expect(screen.getByText(/선택: close-up · 효과: focus · 패턴: single subject/)).toBeTruthy()
     expect(screen.queryByText('attention')).toBeNull()
     expect(screen.queryByText('export prompt')).toBeNull()
     expect(screen.getAllByRole('link', { name: '타임스탬프 0:00–0:05' })[0]?.getAttribute('href')).toBe('https://www.youtube.com/embed/video-1?start=0')
