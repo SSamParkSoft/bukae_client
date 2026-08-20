@@ -247,43 +247,55 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 5,
   },
+  styleObservationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 5,
+    marginBottom: 4,
+  },
   styleObservationTimecode: {
-    marginBottom: 2,
     fontFamily: FONT_FAMILY,
     fontSize: 8,
     fontWeight: 700,
     color: '#357d77',
   },
   styleObservationChoice: {
-    marginBottom: 3,
+    marginBottom: 4,
     fontFamily: FONT_FAMILY,
     fontSize: 9,
     fontWeight: 700,
     color: '#202124',
   },
-  styleObservationDetails: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 5,
-  },
-  styleObservationDetail: {
-    width: '48%',
-    minWidth: 0,
+  styleObservationMetaRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 3,
+    marginBottom: 3,
   },
-  styleObservationDetailLabel: {
-    paddingHorizontal: 3,
-    paddingVertical: 1,
-    borderRadius: 2,
+  styleObservationCategoryLabel: {
     fontFamily: FONT_FAMILY,
     fontSize: 8,
     fontWeight: 700,
-    color: '#4b5563',
+    color: '#357d77',
+  },
+  styleObservationLabel: {
+    minWidth: 24,
+    paddingHorizontal: 3,
+    paddingVertical: 1,
+    borderRadius: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#f3f4f6',
   },
-  styleObservationDetailValue: {
+  styleObservationLabelText: {
+    fontFamily: FONT_FAMILY,
+    fontSize: 8,
+    fontWeight: 700,
+    textAlign: 'center',
+    color: '#4b5563',
+  },
+  styleObservationMetaValue: {
     flexGrow: 1,
     minWidth: 0,
     fontFamily: FONT_FAMILY,
@@ -448,22 +460,13 @@ function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
             <Text style={styles.styleLabel}>{item.label.toUpperCase()}</Text>
             {item.observations?.map((observation, observationIndex) => (
               <View key={`${observation.timecode}-${observationIndex}`} style={styles.styleObservation}>
-                <Text style={styles.styleObservationTimecode}>{observation.timecode}</Text>
-                {observation.choice ? <Text style={styles.styleObservationChoice}>{observation.choice}</Text> : null}
-                <View style={styles.styleObservationDetails}>
-                  {observation.effect ? (
-                    <View style={styles.styleObservationDetail}>
-                      <Text style={styles.styleObservationDetailLabel}>효과</Text>
-                      <Text style={styles.styleObservationDetailValue}>{observation.effect}</Text>
-                    </View>
-                  ) : null}
-                  {observation.pattern ? (
-                    <View style={styles.styleObservationDetail}>
-                      <Text style={styles.styleObservationDetailLabel}>패턴</Text>
-                      <Text style={styles.styleObservationDetailValue}>{observation.pattern}</Text>
-                    </View>
-                  ) : null}
+                <View style={styles.styleObservationHeader}>
+                  <Text style={styles.styleObservationCategoryLabel}>{observation.categoryLabel}</Text>
+                  <Text style={styles.styleObservationTimecode}>{observation.timecode}</Text>
                 </View>
+                {observation.choice ? <Text style={styles.styleObservationChoice}>{observation.choice}</Text> : null}
+                {observation.effect ? <View style={styles.styleObservationMetaRow}><View style={styles.styleObservationLabel}><Text style={styles.styleObservationLabelText}>효과</Text></View><Text style={styles.styleObservationMetaValue}>{observation.effect}</Text></View> : null}
+                {observation.pattern ? <View style={styles.styleObservationMetaRow}><View style={styles.styleObservationLabel}><Text style={styles.styleObservationLabelText}>패턴</Text></View><Text style={styles.styleObservationMetaValue}>{observation.pattern}</Text></View> : null}
               </View>
             ))}
           </View>

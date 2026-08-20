@@ -94,6 +94,12 @@ function hasDirectTextChild(element: ReactElement<Record<string, unknown>>, expe
   return children.some((child) => isValidElement(child) && textContent((child as ReactElement<{ children?: ReactNode }>).props.children) === expected)
 }
 
+function elementChildren(element: ReactElement<Record<string, unknown>> | undefined): ReactElement<Record<string, unknown>>[] {
+  const children = element?.props.children
+  if (Array.isArray(children)) return children.filter(isValidElement).map((child) => child as ReactElement<Record<string, unknown>>)
+  return isValidElement(children) ? [children as ReactElement<Record<string, unknown>>] : []
+}
+
 describe('createReferenceReportBlob', () => {
   beforeEach(() => {
     mocks.pdf.mockReset()
@@ -129,17 +135,49 @@ describe('createReferenceReportBlob', () => {
     const elements = collectElements(ReferenceReportDocument({ data: input }))
     const text = JSON.stringify(elements.map((element) => element.props.children))
     const observation = elements.find((element) => element.type === 'View'
-      && hasDirectTextChild(element, '00:00 - 00:01')
+      && textContent(element.props.children as ReactNode).includes('00:00 - 00:01')
       && hasDirectTextChild(element, '정면 구도'))
     const observationText = textContent(observation?.props.children as ReactNode)
+    const observationRows = elementChildren(observation)
 
     expect(observation).toBeTruthy()
+    expect(observationRows).toHaveLength(4)
+    expect(textContent(observationRows[0]?.props.children as ReactNode)).toContain('카메라')
+    expect(textContent(observationRows[0]?.props.children as ReactNode)).toContain('00:00 - 00:01')
+    const headerChildren = elementChildren(observationRows[0])
+    const effectRowChildren = elementChildren(observationRows[2])
+    expect(headerChildren[0]?.props.style).toMatchObject({
+      color: '#357d77',
+      fontWeight: 700,
+    })
+    expect(headerChildren[0]?.props.style).not.toHaveProperty('backgroundColor')
+    expect(headerChildren[0]?.props.style).not.toHaveProperty('borderColor')
+    expect(headerChildren[0]?.props.style).not.toHaveProperty('borderWidth')
+    expect(headerChildren[0]?.props.style).not.toHaveProperty('borderRadius')
+    expect(headerChildren[0]?.props.style).not.toHaveProperty('paddingHorizontal')
+    expect(headerChildren[0]?.props.style).not.toHaveProperty('paddingVertical')
+    expect(effectRowChildren[0]?.props.style).toMatchObject({
+      backgroundColor: '#f3f4f6',
+      minWidth: 24,
+      paddingHorizontal: 3,
+      paddingVertical: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    })
+    expect(effectRowChildren[0]?.type).toBe('View')
+    expect(effectRowChildren[0]?.props.style).not.toHaveProperty('lineHeight')
+    const effectLabelText = elementChildren(effectRowChildren[0])[0]
+    expect(effectLabelText?.type).toBe('Text')
+    expect(effectLabelText?.props.style).toMatchObject({ fontSize: 8, fontWeight: 700, textAlign: 'center' })
+    expect(effectLabelText?.props.style).not.toHaveProperty('lineHeight')
+    expect(textContent(observationRows[1]?.props.children as ReactNode)).toBe('정면 구도')
+    expect(textContent(observationRows[2]?.props.children as ReactNode)).toContain('효과')
+    expect(textContent(observationRows[2]?.props.children as ReactNode)).toContain('안정감')
+    expect(textContent(observationRows[3]?.props.children as ReactNode)).toContain('패턴')
+    expect(textContent(observationRows[3]?.props.children as ReactNode)).toContain('단일 피사체')
     expect(observationText).toContain('00:00 - 00:01')
+    expect(observationText).toContain('카메라')
     expect(observationText).toContain('정면 구도')
-    expect(observationText).toContain('효과')
-    expect(observationText).toContain('안정감')
-    expect(observationText).toContain('패턴')
-    expect(observationText).toContain('단일 피사체')
     expect(observationText).not.toContain('•')
     expect(observationText).not.toContain('선택:')
     expect(observationText).not.toContain('효과:')

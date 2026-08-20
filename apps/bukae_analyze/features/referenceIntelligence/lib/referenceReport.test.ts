@@ -107,7 +107,7 @@ describe('reference report contract', () => {
       {
         label: '도입 스타일',
         values: [],
-        observations: [{ timecode: '00:00 - 00:02', choice: '클로즈업', effect: '주제 강조', pattern: '인물 중심' }],
+        observations: [{ categoryLabel: '카메라', timecode: '00:00 - 00:02', choice: '클로즈업', effect: '주제 강조', pattern: '인물 중심' }],
       },
     ])
   })

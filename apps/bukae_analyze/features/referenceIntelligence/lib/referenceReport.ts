@@ -50,6 +50,7 @@ export interface ReferenceReportStyleItem {
 }
 
 export interface ReferenceReportStyleObservation {
+  categoryLabel: string
   timecode: string
   choice: string
   effect: string
@@ -141,9 +142,10 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
   }
 
   for (const stage of result.frameworkStages) {
-    const observations = STAGE_STYLE_FIELDS.flatMap(([key]) => stage.style[key])
-      .filter(hasReferenceStyleObservationContent)
-      .map((observation) => ({
+    const observations = STAGE_STYLE_FIELDS.flatMap(([key, categoryLabel]) => stage.style[key].map((observation) => ({ observation, categoryLabel })))
+      .filter(({ observation }) => hasReferenceStyleObservationContent(observation))
+      .map(({ observation, categoryLabel }) => ({
+        categoryLabel,
         timecode: `${formatReferenceTime(observation.startSec)} - ${formatReferenceTime(observation.endSec)}`,
         choice: trimText(observation.choice),
         effect: trimText(observation.effect),
