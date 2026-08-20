@@ -225,7 +225,7 @@ describe('reference intelligence category and analysis services', () => {
     const parsed = await getReferenceAnalysis(syntheticStatusPayload.referenceAnalysisId)
     const mapped = mapReferenceAnalysis(parsed)
 
-    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${syntheticStatusPayload.referenceAnalysisId}`)
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${syntheticStatusPayload.referenceAnalysisId}`, { cache: 'no-store' })
     expect(mapped.status).toBe('COMPLETED')
     expect(mapped.result?.frameworkStages[0]?.style.soundEffects[0]).toMatchObject({
       choice: 'sound effect choice',

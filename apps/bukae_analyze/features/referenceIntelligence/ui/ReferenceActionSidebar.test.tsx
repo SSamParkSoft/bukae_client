@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServiceResponseError } from '@/lib/services/apiError'
@@ -12,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   openSubmissionModal: vi.fn(),
   createReportBlob: vi.fn(),
   unlockArtifact: vi.fn(),
+  invalidateCreditCaches: vi.fn(),
+  onArtifactUnlocked: vi.fn(),
+  queryClient: {},
   buildPrompt: vi.fn(() => '준비 체크리스트\n[ ] 영상 주제'),
   copyPrompt: vi.fn(async () => true),
 }))
@@ -28,6 +32,14 @@ vi.mock('../lib/prompt', () => ({
 
 vi.mock('@/lib/services/referenceIntelligence', () => ({
   unlockReferenceArtifact: mocks.unlockArtifact,
+}))
+
+vi.mock('@/lib/services/creditQuery', () => ({
+  invalidateCreditCaches: mocks.invalidateCreditCaches,
+}))
+
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => mocks.queryClient,
 }))
 
 const result: ReferenceAnalysisResult = {
@@ -88,8 +100,23 @@ const projection: ReferencePromptProjection = {
   },
 }
 
-function renderSidebar(input: ReferenceReportInput = reportInput) {
-  return render(<ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000010" reportInput={input} projection={projection} onOpenSubmissionModal={mocks.openSubmissionModal} submissionTriggerRef={{ current: null }} />)
+function sidebar(
+  input: ReferenceReportInput = reportInput,
+  entitlements: { promptUnlocked: boolean; reportUnlocked: boolean } = { promptUnlocked: false, reportUnlocked: false }
+) {
+  return <ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000010" promptUnlocked={entitlements.promptUnlocked} reportUnlocked={entitlements.reportUnlocked} reportInput={input} projection={projection} onArtifactUnlocked={mocks.onArtifactUnlocked} onOpenSubmissionModal={mocks.openSubmissionModal} submissionTriggerRef={{ current: null }} />
+}
+
+function renderSidebar(
+  input: ReferenceReportInput = reportInput,
+  entitlements: { promptUnlocked: boolean; reportUnlocked: boolean } = { promptUnlocked: false, reportUnlocked: false }
+) {
+  return render(sidebar(input, entitlements))
+}
+
+function confirmReportGeneration() {
+  fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+  fireEvent.click(screen.getByRole('button', { name: '만들기' }))
 }
 
 function createPreviewWindow(closed = false) {
@@ -105,6 +132,8 @@ describe('ReferenceActionSidebar report action', () => {
     mocks.openSubmissionModal.mockClear()
     mocks.createReportBlob.mockReset()
     mocks.unlockArtifact.mockReset()
+    mocks.invalidateCreditCaches.mockReset()
+    mocks.onArtifactUnlocked.mockReset()
     mocks.buildPrompt.mockClear()
     mocks.copyPrompt.mockClear()
     mocks.createReportBlob.mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }))
@@ -113,12 +142,13 @@ describe('ReferenceActionSidebar report action', () => {
       artifactType,
       unlocked: true,
       chargedNow: true,
-      chargedCredits: 200,
+      chargedCredits: artifactType === 'PROMPT' ? 200 : 100,
       remainingBalance: 800,
       promptUnlocked: artifactType === 'PROMPT',
       reportUnlocked: artifactType === 'REPORT',
       idempotentReplay: false,
     }))
+    mocks.invalidateCreditCaches.mockResolvedValue(undefined)
     vi.spyOn(window, 'open').mockReturnValue(createPreviewWindow())
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:reference-report')
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
@@ -131,21 +161,38 @@ describe('ReferenceActionSidebar report action', () => {
   it('renders one report blob, previews it, and exposes the same URL for download', async () => {
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    confirmReportGeneration()
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     await waitFor(() => expect(mocks.createReportBlob).toHaveBeenCalledOnce())
     expect(mocks.createReportBlob).toHaveBeenCalledWith(reportInput)
     expect(mocks.unlockArtifact).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000010', 'REPORT')
+    expect(mocks.invalidateCreditCaches).toHaveBeenCalledWith(mocks.queryClient)
     expect(window.open).toHaveBeenCalledWith('', '_blank')
     expect(screen.getByRole('link', { name: 'PDF 다운로드' }).getAttribute('href')).toBe('blob:reference-report')
     expect(screen.getByRole('link', { name: 'PDF 다운로드' }).getAttribute('download')).toBe('reference-report.pdf')
   })
 
+  it('opens a report confirmation before unlocking and does not unlock when it is cancelled', () => {
+    renderSidebar()
+
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+
+    expect(screen.getByRole('dialog', { name: '리포트를 만들까요?' })).toBeTruthy()
+    expect(screen.getByText('진행하면 100 크레딧이 차감됩니다.')).toBeTruthy()
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+    expect(window.open).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '취소' }))
+
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: '리포트를 만들까요?' })).toBeNull()
+  })
+
   it('generates a report when its title is missing', async () => {
     renderSidebar({ ...reportInput, title: null })
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    confirmReportGeneration()
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     await waitFor(() => expect(mocks.createReportBlob).toHaveBeenCalledOnce())
@@ -155,7 +202,7 @@ describe('ReferenceActionSidebar report action', () => {
   it('fails closed without opening a popup or creating a Blob URL when the result is missing', async () => {
     renderSidebar({ ...reportInput, result: null })
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    confirmReportGeneration()
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('분석 결과가 없어'))
     expect(mocks.createReportBlob).not.toHaveBeenCalled()
@@ -169,27 +216,46 @@ describe('ReferenceActionSidebar report action', () => {
     renderSidebar()
 
     const button = screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' })
-    fireEvent.click(button)
+    confirmReportGeneration()
     fireEvent.click(button)
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(mocks.createReportBlob).toHaveBeenCalledOnce())
     expect(screen.getByRole('status').textContent).toContain('만드는 중')
+    expect(window.open).not.toHaveBeenCalled()
 
     resolveBlob(new Blob(['pdf'], { type: 'application/pdf' }))
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
   })
 
-  it('closes the owned preview and reports a renderer failure', async () => {
+  it('shows a report preparation status instead of an empty panel while confirmation is pending', async () => {
+    let resolveUnlock: (value: Awaited<ReturnType<typeof mocks.unlockArtifact>>) => void = () => undefined
+    mocks.unlockArtifact.mockReturnValue(new Promise((resolve) => { resolveUnlock = resolve }))
+    renderSidebar()
+
+    confirmReportGeneration()
+
+    expect(screen.getByRole('status').textContent).toContain('리포트를 준비')
+    expect(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기 모달 닫기' })).toHaveProperty('disabled', true)
+
+    resolveUnlock({
+      referenceAnalysisId: '00000000-0000-4000-8000-000000000010', artifactType: 'REPORT', unlocked: true,
+      chargedNow: true, chargedCredits: 100, remainingBalance: 900, promptUnlocked: false, reportUnlocked: true, idempotentReplay: false,
+    })
+    await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
+  })
+
+  it('reports a renderer failure without opening a blank preview', async () => {
     const previewWindow = createPreviewWindow()
     vi.mocked(window.open).mockReturnValue(previewWindow)
     mocks.createReportBlob.mockRejectedValue(new Error('render failed'))
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    confirmReportGeneration()
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('만들지 못했습니다'))
-    expect(previewWindow.close).toHaveBeenCalledOnce()
+    expect(window.open).not.toHaveBeenCalled()
+    expect(previewWindow.close).not.toHaveBeenCalled()
     expect((screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -197,7 +263,7 @@ describe('ReferenceActionSidebar report action', () => {
     vi.mocked(window.open).mockReturnValue(null)
     renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    confirmReportGeneration()
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     expect(screen.getByRole('status').textContent).toContain('미리보기 탭을 열지 못했습니다')
@@ -209,7 +275,7 @@ describe('ReferenceActionSidebar report action', () => {
     vi.mocked(window.open).mockReturnValue(previewWindow)
     const view = renderSidebar()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    confirmReportGeneration()
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
     view.unmount()
 
@@ -217,13 +283,22 @@ describe('ReferenceActionSidebar report action', () => {
     expect(previewWindow.close).toHaveBeenCalledOnce()
   })
 
-  it('unlocks and builds the local prompt before copying it', async () => {
+  it('opens a confirmation before unlocking and builds the local prompt only after confirmation', async () => {
     renderSidebar()
 
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
 
+    expect(screen.getByRole('dialog', { name: '프롬프트를 만들까요?' })).toBeTruthy()
+    expect(screen.getByText('진행하면 200 크레딧이 차감됩니다.')).toBeTruthy()
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+    expect(mocks.buildPrompt).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
+
     await waitFor(() => expect(mocks.buildPrompt).toHaveBeenCalledWith(projection))
     expect(mocks.unlockArtifact).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000010', 'PROMPT')
+    expect(mocks.onArtifactUnlocked).toHaveBeenCalledWith(expect.objectContaining({ promptUnlocked: true, reportUnlocked: false }))
+    expect(mocks.invalidateCreditCaches).toHaveBeenCalledWith(mocks.queryClient)
     expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
     expect(screen.getByText(/준비 체크리스트/)).toBeTruthy()
 
@@ -234,12 +309,54 @@ describe('ReferenceActionSidebar report action', () => {
     expect(screen.getByRole('link', { name: 'ChatGPT' })).toHaveProperty('href', 'https://chatgpt.com/')
   })
 
-  it('allows a free local retry after an entitlement succeeds', async () => {
-    mocks.createReportBlob.mockRejectedValueOnce(new Error('render failed')).mockResolvedValueOnce(new Blob(['pdf'], { type: 'application/pdf' }))
+  it('does not unlock when the prompt confirmation is cancelled', () => {
     renderSidebar()
 
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    fireEvent.click(screen.getByRole('button', { name: '취소' }))
+
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: '프롬프트를 만들까요?' })).toBeNull()
+  })
+
+  it('opens already unlocked artifacts immediately without requesting another unlock', async () => {
+    renderSidebar(reportInput, { promptUnlocked: true, reportUnlocked: true })
+
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+
+    await waitFor(() => expect(mocks.buildPrompt).toHaveBeenCalledWith(projection))
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+    expect(screen.queryByText('진행하면 200 크레딧이 차감됩니다.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기 모달 닫기' }))
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+
+    await waitFor(() => expect(mocks.createReportBlob).toHaveBeenCalledWith(reportInput))
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+    expect(screen.queryByText('진행하면 100 크레딧이 차감됩니다.')).toBeNull()
+  })
+
+  it('keeps already unlocked prompt and report actions available in Strict Mode', async () => {
+    render(<StrictMode>{sidebar(reportInput, { promptUnlocked: true, reportUnlocked: true })}</StrictMode>)
+
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기 모달 닫기' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
+    expect(mocks.unlockArtifact).not.toHaveBeenCalled()
+  })
+
+  it('allows a free local retry after an entitlement succeeds', async () => {
+    mocks.createReportBlob.mockRejectedValueOnce(new Error('render failed')).mockResolvedValueOnce(new Blob(['pdf'], { type: 'application/pdf' }))
+    const view = renderSidebar()
+
+    confirmReportGeneration()
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('만들지 못했습니다'))
+    expect(mocks.onArtifactUnlocked).toHaveBeenCalledWith(expect.objectContaining({ reportUnlocked: true }))
+
+    view.rerender(sidebar(reportInput, { promptUnlocked: false, reportUnlocked: true }))
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'PDF 다운로드' })).toBeTruthy())
@@ -247,14 +364,15 @@ describe('ReferenceActionSidebar report action', () => {
     expect(mocks.createReportBlob).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps the artifact action closed and exposes an unlock failure for retry', async () => {
+  it('keeps the final prompt closed and exposes an unlock failure for retry', async () => {
     mocks.unlockArtifact.mockRejectedValueOnce(new ServiceResponseError('unlock', 402, '{"code":"U003"}'))
     renderSidebar()
 
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('크레딧이 부족'))
-    expect(screen.queryByRole('dialog', { name: '프롬프트 만들기' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: '프롬프트를 만들까요?' })).toBeTruthy()
     expect(mocks.buildPrompt).not.toHaveBeenCalled()
   })
 

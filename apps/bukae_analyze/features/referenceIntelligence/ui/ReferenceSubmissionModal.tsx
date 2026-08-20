@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useCallback, useRef, useState, type RefObject } from 'react'
-import { X } from 'lucide-react'
+import { CircleHelp, X } from 'lucide-react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { ReferenceSubmissionForm } from './ReferenceSubmissionForm'
@@ -78,9 +78,31 @@ export function ReferenceSubmissionModal({
             >
               <div className="mb-5 flex items-start justify-between gap-3">
                 <div>
-                  <h2 id="reference-submission-dialog-title" className="font-22-md text-white">
-                    레퍼런스 분석 시작
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 id="reference-submission-dialog-title" className="font-22-md text-white">
+                      레퍼런스 분석 시작
+                    </h2>
+                    <div className="group relative mt-[6px]">
+                      <button
+                        type="button"
+                        aria-label="레퍼런스 분석 크레딧 안내"
+                        className="inline-flex size-5 items-center justify-center rounded-full text-white/45 transition-colors hover:text-highlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+                      >
+                        <CircleHelp aria-hidden size={17} strokeWidth={1.8} />
+                      </button>
+                      <div role="tooltip" className="pointer-events-none absolute left-0 top-full z-10 mt-2 w-64 rounded-xl border border-white/10 bg-[#202020] p-3 opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                        <p className="font-13-bd text-white">영상 길이별 분석 크레딧</p>
+                        <table className="mt-2 w-full text-left font-12-rg text-white/70">
+                          <tbody>
+                            <tr><th scope="row" className="py-1 font-12-rg">1분 이하</th><td className="py-1 text-right text-highlight">200 크레딧</td></tr>
+                            <tr><th scope="row" className="py-1 font-12-rg">2분 이하</th><td className="py-1 text-right text-highlight">250 크레딧</td></tr>
+                            <tr><th scope="row" className="py-1 font-12-rg">3분 이하</th><td className="py-1 text-right text-highlight">300 크레딧</td></tr>
+                          </tbody>
+                        </table>
+                        <p className="mt-2 border-t border-white/10 pt-2 font-12-rg text-white/55">3분 초과 영상은 분석할 수 없어요.</p>
+                      </div>
+                    </div>
+                  </div>
                   <p id="reference-submission-dialog-description" className="mt-2 font-13-rg text-white/60">
                     분석할 레퍼런스의 정보를 입력해주세요.
                   </p>

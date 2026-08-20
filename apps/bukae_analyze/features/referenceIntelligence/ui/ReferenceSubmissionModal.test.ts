@@ -82,6 +82,21 @@ describe('ReferenceSubmissionModal', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('레퍼런스 URL')))
   })
 
+  it('shows the duration-based credit table from the help control', () => {
+    renderModal()
+
+    const help = screen.getByRole('button', { name: '레퍼런스 분석 크레딧 안내' })
+    fireEvent.focus(help)
+
+    expect(screen.getByRole('tooltip').textContent).toContain('1분 이하')
+    expect(screen.getByRole('tooltip').textContent).toContain('200 크레딧')
+    expect(screen.getByRole('tooltip').textContent).toContain('2분 이하')
+    expect(screen.getByRole('tooltip').textContent).toContain('250 크레딧')
+    expect(screen.getByRole('tooltip').textContent).toContain('3분 이하')
+    expect(screen.getByRole('tooltip').textContent).toContain('300 크레딧')
+    expect(screen.getByRole('tooltip').textContent).toContain('3분 초과 영상은 분석할 수 없어요.')
+  })
+
   it('closes from Escape, X, and backdrop but not the panel', () => {
     const { onClose } = renderModal()
     const panel = screen.getByRole('dialog')
