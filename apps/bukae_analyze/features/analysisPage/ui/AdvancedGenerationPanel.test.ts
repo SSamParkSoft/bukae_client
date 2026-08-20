@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdvancedGenerationPanel } from './AdvancedGenerationPanel'
 
@@ -29,26 +29,14 @@ describe('AdvancedGenerationPanel', () => {
     })
   })
 
-  it('serializes only the approved benchmark source and opens direct output', async () => {
+  it('does not expose the removed benchmark direct-generation entry point', () => {
     render(createElement(AdvancedGenerationPanel, {
       projectId: 'project-a',
       benchmarkAnalysisId: 'benchmark-a',
     }))
 
-    fireEvent.click(screen.getByRole('button', { name: '고급 기능' }))
-    fireEvent.click(screen.getByRole('button', { name: '촬영가이드 생성하기' }))
-
-    await waitFor(() => expect(mocks.startDirectGeneration).toHaveBeenCalledWith(
-      'project-a',
-      {
-        sourceType: 'BENCHMARK',
-        benchmarkAnalysisId: 'benchmark-a',
-        outputProfile: 'SHOOTING_GUIDE_SCRIPT_V1',
-      },
-      'idempotency-a'
-    ))
-    expect(mocks.replace).toHaveBeenCalledWith(
-      '/shooting-guide?directGeneration=1&projectId=project-a&generationRequestId=generation-a'
-    )
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(mocks.startDirectGeneration).not.toHaveBeenCalled()
+    expect(mocks.replace).not.toHaveBeenCalled()
   })
 })

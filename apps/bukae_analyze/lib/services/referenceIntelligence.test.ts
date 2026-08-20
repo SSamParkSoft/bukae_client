@@ -4,9 +4,9 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { ReferenceAnalysisStatusResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { ReferenceAnalysisStatusResponseSchema, ReferenceArtifactUnlockResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { mapReferenceAnalysis } from './mappers/referenceIntelligenceMapper'
-import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
+import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceCategories, getReferenceHistory, unlockReferenceArtifact } from './referenceIntelligence'
 import syntheticPayload from '@/features/referenceIntelligence/fixtures/reference-analysis-response-v2-synthetic.json'
 
 const category = {
@@ -123,6 +123,63 @@ describe('reference intelligence category and analysis services', () => {
 
     await expect(getHistoryCommonAnalysis(commonStatusResponse.commonAnalysisId)).resolves.toMatchObject(commonStatusResponse)
     expect(apiFetch).toHaveBeenCalledWith(`/api/v1/history/common/${commonStatusResponse.commonAnalysisId}`)
+  })
+
+  it('unlocks exactly one artifact and parses the closed entitlement response', async () => {
+    const unlockResponse = {
+      referenceAnalysisId: statusResponse.referenceAnalysisId,
+      artifactType: 'REPORT' as const,
+      unlocked: true,
+      chargedNow: true,
+      chargedCredits: 200,
+      remainingBalance: 800,
+      promptUnlocked: false,
+      reportUnlocked: true,
+      idempotentReplay: false,
+    }
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(unlockResponse), { status: 200 }))
+
+    await expect(unlockReferenceArtifact(statusResponse.referenceAnalysisId, 'REPORT', 'unlock-key')).resolves.toEqual(unlockResponse)
+
+    const [url, options] = apiFetch.mock.calls[0] as [string, RequestInit]
+    const headers = options.headers as Record<string, string>
+    expect(url).toBe(`/api/v1/reference-analyses/${statusResponse.referenceAnalysisId}/artifacts/unlock`)
+    expect(options.method).toBe('POST')
+    expect(headers['Content-Type']).toBe('application/json')
+    expect(headers['Idempotency-Key']).toBe('unlock-key')
+    expect(JSON.parse(String(options.body))).toEqual({ artifactType: 'REPORT' })
+  })
+
+  it('rejects nullable, unknown, and legacy fields in the entitlement response', () => {
+    const response = {
+      referenceAnalysisId: statusResponse.referenceAnalysisId,
+      artifactType: 'PROMPT' as const,
+      unlocked: true,
+      chargedNow: false,
+      chargedCredits: 0,
+      remainingBalance: 1_000,
+      promptUnlocked: true,
+      reportUnlocked: false,
+      idempotentReplay: true,
+    }
+
+    expect(ReferenceArtifactUnlockResponseSchema.parse(response)).toEqual(response)
+    expect(() => ReferenceArtifactUnlockResponseSchema.parse({ ...response, remainingBalance: null })).toThrow()
+    expect(() => ReferenceArtifactUnlockResponseSchema.parse({ ...response, schemaVersion: 'reference-artifact-unlock-response.v1' })).toThrow()
+  })
+
+  it('preserves the frozen P004 and U003 transport errors', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: 'P004', message: 'idempotency conflict' }), { status: 409 }))
+    await expect(unlockReferenceArtifact(statusResponse.referenceAnalysisId, 'PROMPT', 'reused-key')).rejects.toMatchObject({
+      status: 409,
+      body: expect.stringContaining('P004'),
+    })
+
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: 'U003', message: 'insufficient credit' }), { status: 402 }))
+    await expect(unlockReferenceArtifact(statusResponse.referenceAnalysisId, 'REPORT', 'credit-key')).rejects.toMatchObject({
+      status: 402,
+      body: expect.stringContaining('U003'),
+    })
   })
 
   it('accepts only the canonical public envelope and enforces result terminality', () => {

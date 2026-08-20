@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   referenceStatus: null as { status: 'QUEUED' | 'COMPLETED' | 'FAILED'; failure: { code: string; message: string; retryable: boolean } | null; result: ReferenceAnalysisResult | null; title?: string | null; sourceUrl?: string; memo?: string | null; platform?: 'YOUTUBE'; platformVideoId?: string; durationSec?: number | null } | null,
   sidebarReportInput: null as ReferenceReportInput | null,
+  sidebarAnalysisId: null as string | null,
   historyItems: [] as ReferenceHistoryItem[],
   commonStatus: null as { status: 'QUEUED' | 'COMPLETED'; failure: null } | null,
   commonResult: null as {
@@ -59,8 +60,9 @@ vi.mock('./ReferenceSubmissionModal', () => ({
     : null,
 }))
 vi.mock('./ReferenceActionSidebar', () => ({
-  ReferenceActionSidebar: (props: { reportInput: ReferenceReportInput }) => {
+  ReferenceActionSidebar: (props: { referenceAnalysisId: string; reportInput: ReferenceReportInput }) => {
     mocks.sidebarReportInput = props.reportInput
+    mocks.sidebarAnalysisId = props.referenceAnalysisId
     return createElement('div', { 'data-testid': 'reference-action-sidebar' })
   },
 }))
@@ -89,6 +91,7 @@ afterEach(() => {
   mocks.push.mockClear()
   mocks.createCategory.mockClear()
   mocks.sidebarReportInput = null
+  mocks.sidebarAnalysisId = null
   mocks.searchParams = new URLSearchParams()
   mocks.referenceStatus = null
   mocks.historyItems = []
@@ -152,6 +155,7 @@ it('passes the loaded completed report envelope to the sidebar', () => {
   render(createElement(ReferenceIntelligencePage))
 
   expect(screen.getByTestId('reference-action-sidebar')).toBeTruthy()
+  expect(mocks.sidebarAnalysisId).toBe('00000000-0000-4000-8000-000000000010')
   expect(mocks.sidebarReportInput).toEqual({
     title: '완료된 레퍼런스',
     sourceUrl: 'https://example.com/completed',

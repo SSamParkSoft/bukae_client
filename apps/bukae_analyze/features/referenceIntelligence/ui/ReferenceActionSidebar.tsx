@@ -2,14 +2,19 @@
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ClipboardPenLine, FileText, Plus, X } from 'lucide-react'
+import { ServiceResponseError } from '@/lib/services/apiError'
+import { unlockReferenceArtifact } from '@/lib/services/referenceIntelligence'
+import type { ReferenceArtifactType } from '@/lib/types/api/referenceIntelligence'
 import { createReferenceReportBlob, ReferenceReportError } from '../lib/referenceReportPdf'
 import { buildInteractiveReferencePrompt, copyPromptText, type ReferencePromptProjection } from '../lib/prompt'
 import { validateReferenceReportInput, type ReferenceReportInput } from '../lib/referenceReport'
 
 type Panel = 'report' | null
 type ReportPanelState = 'idle' | 'generating' | 'ready' | 'error'
+type ArtifactUnlockState = 'idle' | 'unlocking' | 'unlocked' | 'error'
 
 export interface ReferenceActionSidebarProps {
+  referenceAnalysisId: string
   reportInput: ReferenceReportInput
   projection: ReferencePromptProjection
   onOpenSubmissionModal: () => void
@@ -17,6 +22,7 @@ export interface ReferenceActionSidebarProps {
 }
 
 export function ReferenceActionSidebar({
+  referenceAnalysisId,
   reportInput,
   projection,
   onOpenSubmissionModal,
@@ -28,10 +34,54 @@ export function ReferenceActionSidebar({
   const [isAgentPickerOpen, setIsAgentPickerOpen] = useState(false)
   const [reportState, setReportState] = useState<ReportPanelState>('idle')
   const [reportMessage, setReportMessage] = useState<string | null>(null)
+  const [promptUnlockState, setPromptUnlockState] = useState<ArtifactUnlockState>('idle')
+  const [reportUnlockState, setReportUnlockState] = useState<ArtifactUnlockState>('idle')
+  const [promptUnlockMessage, setPromptUnlockMessage] = useState<string | null>(null)
   const [reportObjectUrl, setReportObjectUrl] = useState<string | null>(null)
+  const currentReferenceAnalysisIdRef = useRef(referenceAnalysisId)
+  const isMountedRef = useRef(true)
   const reportObjectUrlRef = useRef<string | null>(null)
   const previewWindowRef = useRef<Window | null>(null)
   const isGeneratingRef = useRef(false)
+
+  const unlockArtifact = async (
+    artifactType: ReferenceArtifactType,
+    state: ArtifactUnlockState,
+    setState: (state: ArtifactUnlockState) => void,
+    setMessage: (message: string | null) => void,
+    label: string
+  ): Promise<boolean> => {
+    if (state === 'unlocked') return true
+    if (state === 'unlocking') return false
+
+    setState('unlocking')
+    setMessage(null)
+
+    try {
+      const entitlement = await unlockReferenceArtifact(referenceAnalysisId, artifactType)
+      if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return false
+
+      const artifactUnlocked = artifactType === 'PROMPT'
+        ? entitlement.promptUnlocked
+        : entitlement.reportUnlocked
+      if (
+        entitlement.referenceAnalysisId !== referenceAnalysisId ||
+        entitlement.artifactType !== artifactType ||
+        !entitlement.unlocked ||
+        !artifactUnlocked
+      ) {
+        throw new Error('The artifact entitlement response did not grant the requested artifact.')
+      }
+
+      setState('unlocked')
+      return true
+    } catch (error) {
+      if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return false
+      setState('error')
+      setMessage(getArtifactUnlockErrorMessage(error, label))
+      return false
+    }
+  }
 
   const releaseReportObjectUrl = () => {
     if (reportObjectUrlRef.current) {
@@ -49,11 +99,14 @@ export function ReferenceActionSidebar({
   }
 
   useEffect(() => () => {
+    isMountedRef.current = false
     releaseReportObjectUrl()
     closePreviewWindow()
   }, [])
 
-  const openPromptBuilder = () => {
+  const openPromptBuilder = async () => {
+    const unlocked = await unlockArtifact('PROMPT', promptUnlockState, setPromptUnlockState, setPromptUnlockMessage, '프롬프트')
+    if (!unlocked || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return
     setPromptText(buildInteractiveReferencePrompt(projection))
     setIsAgentPickerOpen(false)
     setIsPromptOpen(true)
@@ -77,16 +130,27 @@ export function ReferenceActionSidebar({
       return
     }
 
-    isGeneratingRef.current = true
     releaseReportObjectUrl()
     closePreviewWindow()
     const previewWindow = window.open('', '_blank')
     previewWindowRef.current = previewWindow
+    const unlocked = await unlockArtifact('REPORT', reportUnlockState, setReportUnlockState, setReportMessage, '레퍼런스 리포트')
+    if (!unlocked || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) {
+      closePreviewWindow()
+      return
+    }
+
+    isGeneratingRef.current = true
     setReportState('generating')
 
     try {
       const blob = await createReferenceReportBlob(reportInput)
       const objectUrl = URL.createObjectURL(blob)
+      if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) {
+        URL.revokeObjectURL(objectUrl)
+        closePreviewWindow()
+        return
+      }
       reportObjectUrlRef.current = objectUrl
       setReportObjectUrl(objectUrl)
       setReportState('ready')
@@ -99,6 +163,7 @@ export function ReferenceActionSidebar({
     } catch (error) {
       releaseReportObjectUrl()
       closePreviewWindow()
+      if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return
       setReportState('error')
       setReportMessage(error instanceof ReferenceReportError ? error.message : '레퍼런스 리포트를 만들지 못했습니다.')
     } finally {
@@ -117,9 +182,10 @@ export function ReferenceActionSidebar({
     <>
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="추가 레퍼런스 분석하기" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
-        <ActionIcon label="프롬프트 만들기" description="분석 결과를 바로 쓸 수 있는 프롬프트로 만듭니다." credit="200 크레딧" icon={<ClipboardPenLine aria-hidden size={20} />} onClick={openPromptBuilder} />
-        <ActionIcon label="레퍼런스 리포트 생성하기" description="분석결과를 PDF로 다운로드하세요." icon={<FileText aria-hidden size={20} />} onClick={startReportGeneration} disabled={isReportGenerating || reportState === 'error'} />
+        <ActionIcon label="프롬프트 만들기" description="분석 결과를 바로 쓸 수 있는 프롬프트로 만듭니다." credit="200 크레딧" icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => void openPromptBuilder()} disabled={promptUnlockState === 'unlocking'} />
+        <ActionIcon label="레퍼런스 리포트 생성하기" description="분석결과를 PDF로 다운로드하세요." icon={<FileText aria-hidden size={20} />} onClick={() => void startReportGeneration()} disabled={isReportGenerating || reportUnlockState === 'unlocking'} />
       </div>
+      {promptUnlockMessage ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUnlockMessage}</p> : null}
       <div className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition ${activePanel ? 'pointer-events-auto bg-black/50 opacity-100' : 'pointer-events-none bg-transparent opacity-0'}`} aria-hidden={!activePanel}>
         <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="작업 패널 닫기" onClick={closePanel} disabled={isReportGenerating} className="absolute inset-0 cursor-default disabled:cursor-wait" />
         <aside role="dialog" aria-modal="true" aria-label="레퍼런스 리포트 생성하기" className="relative w-full max-w-[420px] space-y-3 rounded-2xl border border-white/10 bg-[#171717] p-5 shadow-2xl">
@@ -133,6 +199,19 @@ export function ReferenceActionSidebar({
       {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><PromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
     </>
   )
+}
+
+function getArtifactUnlockErrorMessage(error: unknown, label: string): string {
+  const serviceError = error instanceof ServiceResponseError ? error : null
+  const status = serviceError?.status ?? null
+  const body = serviceError?.body ?? (error instanceof Error ? error.message : '')
+
+  if (status === 402 || body.includes('U003')) return '크레딧이 부족해 이 결과를 사용할 수 없습니다.'
+  if (status === 404) return `${label}을 사용할 수 있는 분석을 찾지 못했습니다.`
+  if (status === 409 && body.includes('P004')) return '같은 요청이 이미 처리되었습니다. 잠시 후 다시 시도해주세요.'
+  if (status === 409) return `${label}을 현재 사용할 수 없습니다.`
+  if (status === 400) return `${label} 요청을 확인해주세요.`
+  return `${label}을 준비하지 못했습니다. 잠시 후 다시 시도해주세요.`
 }
 
 function ActionIcon({ label, description, credit, icon, onClick, buttonRef, disabled = false }: { label: string; description: string; credit?: string; icon: ReactNode; onClick: () => void; buttonRef?: RefObject<HTMLButtonElement | null>; disabled?: boolean }) {

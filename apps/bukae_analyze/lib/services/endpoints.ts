@@ -78,6 +78,7 @@ export const API_ENDPOINTS = {
     analyses: `${BASE}/reference-analyses`,
     analysis: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}`,
     result: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/result`,
+    unlockArtifact: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/unlock`,
     history: `${BASE}/reference-analyses`,
     common: `${BASE}/reference-analyses/common`,
     commonAnalysis: (commonAnalysisId: string) => `${BASE}/reference-analyses/common/${commonAnalysisId}`,
