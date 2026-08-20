@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
+import { formatReferenceStyleObservation } from '../lib/referenceStyle'
 import { AudioLines, Camera, Captions, ChevronDown, ClipboardList, Frame, Gauge, Heart, Layers3, Music, Palette, ScrollText, Scissors, type LucideIcon } from 'lucide-react'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
 
@@ -103,8 +104,16 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                     <h4 className="flex items-center gap-1.5 font-13-md">{Icon ? <Icon aria-hidden size={15} strokeWidth={1.8} className="text-highlight" /> : null}<span className="text-[#e8fff7]">{STYLE_LABELS[key] ?? key}</span></h4>
                     <ul className="mt-1 space-y-1 font-14-rg text-white/65">
                       {observations.length > 0 ? observations.map((observation) => (
-                        <li key={`${key}-${observation.startSec}-${observation.description}`}>
-                          {observation.description}
+                        <li key={`${key}-${observation.startSec}-${observation.endSec}-${observation.sceneIds.join('-')}`}>
+                          <ReferenceTimecode
+                            startTimeSec={observation.startSec}
+                            endTimeSec={observation.endSec}
+                            platform={analysis.platform}
+                            platformVideoId={analysis.platformVideoId}
+                            onSeek={onSeek}
+                            tooltipDirection="right"
+                          />
+                          <p className="mt-1">{formatReferenceStyleObservation(observation)}</p>
                         </li>
                       )) : <li>기록 없음</li>}
                     </ul>

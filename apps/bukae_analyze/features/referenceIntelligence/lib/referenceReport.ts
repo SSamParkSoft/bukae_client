@@ -1,5 +1,6 @@
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
+import { formatReferenceStyleObservation } from './referenceStyle'
 
 export interface ReferenceReportInput {
   title: string | null
@@ -133,7 +134,7 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
 
   for (const stage of result.frameworkStages) {
     const observations = STAGE_STYLE_FIELDS.flatMap(([key]) => stage.style[key])
-      .map((observation) => trimText(observation.description))
+      .map((observation) => `${formatReferenceTime(observation.startSec)} - ${formatReferenceTime(observation.endSec)} · ${formatReferenceStyleObservation(observation)}`)
       .filter(nonEmpty)
     if (observations.length > 0) {
       style.push({ label: `${trimText(stage.name) || '프레임워크 단계'} 스타일`, values: observations })

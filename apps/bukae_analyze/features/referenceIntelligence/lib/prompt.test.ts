@@ -13,7 +13,7 @@ const result: ReferenceAnalysisResultView = {
     contentSummary: '관심을 여는 장면',
     transcriptSegmentIds: ['segment-1'],
     style: {
-      camera: [{ startSec: 0, endSec: 5, description: '원본 스타일 설명' }],
+      camera: [{ startSec: 0, endSec: 5, role: 'camera role', intensity: 'medium', choice: 'camera choice', effect: 'camera effect', pattern: 'camera pattern', sceneIds: ['scene-1'] }],
       composition: [],
       editing: [],
       caption: [],
@@ -55,7 +55,7 @@ describe('reference prompt projection', () => {
     expect(prompt).toContain('구간별 대사')
     expect(prompt).toContain('도입에서 결론으로 이어지는 흐름')
     expect(prompt).not.toContain('원본 대사에 포함하면 안 되는 문장')
-    expect(prompt).not.toContain('원본 스타일 설명')
+    expect(prompt).not.toContain('camera choice')
     expect(prompt).not.toContain('기술 프롬프트에 포함하면 안 되는 값')
     expect(prompt).not.toContain('HOOK')
     expect(prompt).not.toContain('FRAMING')

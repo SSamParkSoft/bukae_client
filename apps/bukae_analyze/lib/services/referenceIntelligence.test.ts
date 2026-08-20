@@ -5,7 +5,9 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('./apiClient', () => ({ apiFetch }))
 
 import { ReferenceAnalysisStatusResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
-import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
+import { mapReferenceAnalysis } from './mappers/referenceIntelligenceMapper'
+import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceCategories, getReferenceHistory } from './referenceIntelligence'
+import syntheticPayload from '@/features/referenceIntelligence/fixtures/reference-analysis-response-v2-synthetic.json'
 
 const category = {
   categoryId: '00000000-0000-4000-8000-000000000001',
@@ -134,6 +136,22 @@ describe('reference intelligence category and analysis services', () => {
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, schemaVersion: 'reference-analysis-response.v1' })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...statusResponse, result: canonicalResult })).toThrow()
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...completed, failure: { code: 'INTERNAL', message: 'failed', retryable: false } })).toThrow()
+  })
+
+  it('parses a successful V2 detail response before mapping all style fields', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(syntheticPayload), { status: 200 }))
+
+    const parsed = await getReferenceAnalysis(syntheticPayload.referenceAnalysisId)
+    const mapped = mapReferenceAnalysis(parsed)
+
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${syntheticPayload.referenceAnalysisId}`)
+    expect(mapped.status).toBe('COMPLETED')
+    expect(mapped.result?.frameworkStages[0]?.style.soundEffects[0]).toMatchObject({
+      choice: 'sound effect choice',
+      effect: 'sound effect effect',
+      pattern: 'sound effect pattern',
+      sceneIds: ['scene-001'],
+    })
   })
 
   it('enforces detail duration nullability by status and accepts non-retryable duration failure', () => {

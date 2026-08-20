@@ -116,7 +116,7 @@ const completedResult: ReferenceAnalysisResult = {
     sceneIds: [],
     transcriptSegmentIds: ['segment-1'],
     style: {
-      camera: [{ startSec: 0, endSec: 1, description: '정면', role: 'framing', intensity: 'medium' }],
+      camera: [{ startSec: 0, endSec: 1, role: 'framing', intensity: 'medium', choice: '정면', effect: '안정감', pattern: '단일 피사체', sceneIds: ['scene-1'] }],
       composition: [],
       editing: [],
       caption: [],

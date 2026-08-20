@@ -1,5 +1,5 @@
 import type { ReferenceAnalysisStatusResponseDto, ReferencePlatform } from '@/lib/types/api/referenceIntelligence'
-import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysisResult, ReferenceObservation } from '@/lib/types/domain/referenceIntelligence'
 import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
 
 export type ReferenceAnalysisResultView = {
@@ -12,7 +12,7 @@ export type ReferenceAnalysisResultView = {
     endSec: number
     contentSummary: string
     transcriptSegmentIds: string[]
-    style: Record<string, Array<{ startSec: number; endSec: number; description: string }>>
+    style: Record<string, ReferenceObservation[]>
   }>
   overallStyle: {
     summary: string

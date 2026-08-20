@@ -41,7 +41,7 @@ const result: ReferenceAnalysisResult = {
     sceneIds: [],
     transcriptSegmentIds: ['segment-1'],
     style: {
-      camera: [{ startSec: 0, endSec: 1, description: '정면 구도', role: 'framing', intensity: 'medium' }],
+      camera: [{ startSec: 0, endSec: 1, role: 'framing', intensity: 'medium', choice: '정면 구도', effect: '안정감', pattern: '단일 피사체', sceneIds: ['scene-1'] }],
       composition: [],
       editing: [],
       caption: [],
@@ -110,6 +110,16 @@ describe('createReferenceReportBlob', () => {
     expect(blob.type).toBe('application/pdf')
     expect(mocks.pdf).toHaveBeenCalledTimes(1)
     expect(mocks.toBlob).toHaveBeenCalledTimes(1)
+  })
+
+  it('includes every V2 style observation field in the PDF document', () => {
+    const elements = collectElements(ReferenceReportDocument({ data: input }))
+    const text = JSON.stringify(elements.map((element) => element.props.children))
+
+    expect(text).toContain('선택: 정면 구도')
+    expect(text).toContain('효과: 안정감')
+    expect(text).toContain('패턴: 단일 피사체')
+    expect(text).toContain('장면 ID: scene-1')
   })
 
   it('renders a PDF with the untitled fallback', async () => {

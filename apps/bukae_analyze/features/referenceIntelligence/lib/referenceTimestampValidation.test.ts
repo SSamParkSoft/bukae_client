@@ -53,9 +53,12 @@ describe('reference timestamp validation', () => {
       stage.style[key] = [{
         startSec: 0,
         endSec: 10,
-        description: `style-${index}`,
         role: 'style',
         intensity: 'medium',
+        choice: `choice-${index}`,
+        effect: `effect-${index}`,
+        pattern: `pattern-${index}`,
+        sceneIds: ['scene-1'],
       }]
     }
 
@@ -78,9 +81,12 @@ describe('reference timestamp validation', () => {
       result.frameworkStages[0]!.style[key] = [{
         startSec: 10.001,
         endSec: 10.002,
-        description: 'invalid style range',
         role: 'style',
         intensity: 'medium',
+        choice: 'invalid choice',
+        effect: 'invalid effect',
+        pattern: 'invalid pattern',
+        sceneIds: ['scene-1'],
       }]
 
       expect(validateReferenceAnalysisTimestamps(result, 10)).toMatchObject({

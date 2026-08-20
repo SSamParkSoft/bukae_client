@@ -3,7 +3,11 @@
 import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
 import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
+import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
+import syntheticPayload from '../fixtures/reference-analysis-response-v2-synthetic.json'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
 
 const analysis: ReferenceAnalysisView = {
@@ -22,7 +26,7 @@ const analysis: ReferenceAnalysisView = {
       contentSummary: 'stage summary',
       transcriptSegmentIds: ['segment-1'],
       style: {
-        camera: [{ startSec: 0, endSec: 5, description: 'close-up' }],
+        camera: [{ startSec: 0, endSec: 5, role: 'framing', intensity: 'medium', choice: 'close-up', effect: 'focus', pattern: 'single subject', sceneIds: ['scene-1'] }],
         composition: [],
         editing: [],
         caption: [],
@@ -38,6 +42,17 @@ const analysis: ReferenceAnalysisView = {
 afterEach(cleanup)
 
 describe('ReferenceIndividualView', () => {
+  it('renders the parsed synthetic V2 observation fields in the completed detail view', () => {
+    const parsed = ReferenceAnalysisStatusResponseSchema.parse(syntheticPayload)
+    const mapped = mapReferenceAnalysis(parsed)
+    const exactAnalysis = toReferenceAnalysisView(mapped)
+
+    render(createElement(ReferenceIndividualView, { analysis: exactAnalysis }))
+    fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
+
+    expect(screen.getByText(/선택: camera choice · 효과: camera effect · 패턴: camera pattern · 장면 ID: scene-001/)).toBeTruthy()
+  })
+
   it('keeps narrative display context while hiding technical fields and export prompt', () => {
     render(createElement(ReferenceIndividualView, { analysis }))
 
@@ -47,8 +62,7 @@ describe('ReferenceIndividualView', () => {
     fireEvent.click(screen.getByRole('button', { name: '전체 스크립트' }))
     expect(screen.getAllByText('spoken transcript')).toHaveLength(2)
     expect(screen.getByText('Hook')).toBeTruthy()
-    expect(screen.getByText('close-up')).toBeTruthy()
-    expect(screen.queryByText('close-up · framing · high')).toBeNull()
+    expect(screen.getByText(/선택: close-up · 효과: focus · 패턴: single subject · 장면 ID: scene-1/)).toBeTruthy()
     expect(screen.queryByText('attention')).toBeNull()
     expect(screen.queryByText('export prompt')).toBeNull()
     expect(screen.getAllByRole('link', { name: '타임스탬프 0:00–0:05' })[0]?.getAttribute('href')).toBe('https://www.youtube.com/embed/video-1?start=0')

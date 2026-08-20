@@ -21,7 +21,7 @@ const result: ReferenceAnalysisResult = {
     sceneIds: [],
     transcriptSegmentIds: ['segment-1'],
     style: {
-      camera: [{ startSec: 0, endSec: 2, description: '클로즈업', role: 'framing', intensity: 'high' }],
+      camera: [{ startSec: 0, endSec: 2, role: 'framing', intensity: 'high', choice: '클로즈업', effect: '주제 강조', pattern: '인물 중심', sceneIds: ['scene-1'] }],
       composition: [],
       editing: [],
       caption: [],
@@ -101,7 +101,7 @@ describe('reference report contract', () => {
     }])
     expect(sections.style).toEqual([
       { label: '전체 스타일', values: ['전체 요약: 선명한 스타일', '시각적 톤: 밝은 톤', '편집 리듬: 빠른 리듬', '자막 전략: 짧은 자막', '사운드 전략: 효과음 중심', '감정 곡선: 호기심에서 확신으로'] },
-      { label: '도입 스타일', values: ['클로즈업'] },
+      { label: '도입 스타일', values: ['00:00 - 00:02 · 선택: 클로즈업 · 효과: 주제 강조 · 패턴: 인물 중심 · 장면 ID: scene-1'] },
     ])
   })
 
@@ -136,7 +136,7 @@ describe('reference report contract', () => {
     expect(validateReferenceReportInput({ ...input, durationSec: null })).toMatchObject({ code: 'DURATION_REQUIRED' })
 
     const invalidStyleResult = structuredClone(result)
-    invalidStyleResult.frameworkStages[0]!.style.emotion = [{ startSec: 6.001, endSec: 6.002, description: 'invalid', role: 'style', intensity: 'medium' }]
+    invalidStyleResult.frameworkStages[0]!.style.emotion = [{ startSec: 6.001, endSec: 6.002, role: 'style', intensity: 'medium', choice: 'invalid', effect: 'invalid', pattern: 'invalid', sceneIds: ['scene-1'] }]
     expect(validateReferenceReportInput({ ...input, result: invalidStyleResult })).toMatchObject({ code: 'RESULT_TIMESTAMP_INVALID' })
   })
 })

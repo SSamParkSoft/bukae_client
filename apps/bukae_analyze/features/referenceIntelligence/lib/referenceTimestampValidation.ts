@@ -1,4 +1,5 @@
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
+import { hasReferenceStyleObservationContent } from './referenceStyle'
 
 export const REFERENCE_STYLE_KEYS = [
   'camera',
@@ -68,7 +69,7 @@ export function validateReferenceAnalysisTimestamps(
       for (const observation of stage.style[key]) {
         const observationRange = validateRange(observation.startSec, observation.endSec, durationSec, `Framework ${stage.id} ${key}`)
         if (!observationRange.ok) return observationRange
-        if (!observation.description.trim()) {
+        if (!hasReferenceStyleObservationContent(observation)) {
           return invalid('TIMESTAMP_CONTENT_INVALID', `Framework ${stage.id} ${key} has no referenced content.`)
         }
       }

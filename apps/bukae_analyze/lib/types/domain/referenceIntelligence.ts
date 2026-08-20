@@ -5,6 +5,7 @@ import type {
   ReferenceAnalysisResultDto,
   ReferenceAnalysisStatusResponseDto,
   ReferenceAnalysisStatus,
+  ReferenceObservationDto,
   ReferenceCategoryDto,
   ReferenceFailure,
   ReferenceHistoryItemDto,
@@ -27,6 +28,7 @@ export type {
 }
 
 export type ReferenceAnalysisResult = ReferenceAnalysisResultDto
+export type ReferenceObservation = ReferenceObservationDto
 export type ReferenceAnalysis = ReferenceAnalysisStatusResponseDto
 
 export type CommonThumbnailMosaicSlot = CommonThumbnailMosaicSlotDto

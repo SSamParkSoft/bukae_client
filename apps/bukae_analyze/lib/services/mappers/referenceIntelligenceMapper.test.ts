@@ -26,7 +26,7 @@ describe('reference intelligence mapper', () => {
         sceneIds: [],
         transcriptSegmentIds: ['segment-1'],
         style: {
-          camera: [{ startSec: 0, endSec: 5, description: 'close-up', role: 'framing', intensity: 'high' }],
+          camera: [{ startSec: 0, endSec: 5, role: 'framing', intensity: 'high', choice: 'close-up', effect: 'focus', pattern: 'single subject', sceneIds: ['scene-1'] }],
           composition: [],
           editing: [],
           caption: [],
@@ -49,6 +49,7 @@ describe('reference intelligence mapper', () => {
     expect(result.videoSummary.threeLineSummary).toEqual(['one', 'two', 'three'])
     expect(result.transcriptSegments[0]?.text).toBe('제품을 보여준다.')
     expect(result.frameworkStages[0]?.style.camera[0]?.intensity).toBe('high')
+    expect(result.frameworkStages[0]?.style.camera[0]).toMatchObject({ choice: 'close-up', effect: 'focus', pattern: 'single subject', sceneIds: ['scene-1'] })
     expect(result.overallStyle.visualTone).toBe('선명함')
   })
 

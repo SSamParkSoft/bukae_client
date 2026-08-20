@@ -44,9 +44,12 @@ const ImportantMomentSchema = z.object({
 const ReferenceObservationSchema = z.object({
   startSec: z.number().nonnegative(),
   endSec: z.number().nonnegative(),
-  description: z.string(),
   role: z.string(),
   intensity: z.enum(['low', 'medium', 'high']),
+  choice: z.string(),
+  effect: z.string(),
+  pattern: z.string(),
+  sceneIds: z.array(z.string().min(1)),
 }).strict().refine((value) => value.endSec > value.startSec, {
   message: 'endSec must be greater than startSec',
 })
@@ -330,6 +333,7 @@ export type ReferenceFailure = z.infer<typeof ReferenceFailureSchema>
 export type ReferenceAnalysisFailure = z.infer<typeof ReferenceAnalysisFailureSchema>
 export type PromptPhase = z.infer<typeof PromptPhaseSchema>
 export type PromptStatus = z.infer<typeof PromptStatusSchema>
+export type ReferenceObservationDto = z.infer<typeof ReferenceObservationSchema>
 export type ReferenceAnalysisResultDto = z.infer<typeof ReferenceAnalysisResultSchema>
 export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisResponseSchema>
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>

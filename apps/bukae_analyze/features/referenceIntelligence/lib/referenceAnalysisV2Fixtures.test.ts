@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ReferenceAnalysisResultSchema, ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
+import { buildReferenceReportSections } from './referenceReport'
 import { referenceAnalysisV2Fixtures } from '../../../e2e/mock-api/src/fixtures/reference-analysis-response-v2'
+import syntheticPayload from '../fixtures/reference-analysis-response-v2-synthetic.json'
 
 describe('reference-analysis-response.v2 shared fixtures', () => {
   it('accepts the completed, nonterminal, failed, expired, and legacy-unavailable cases', () => {
@@ -46,6 +49,31 @@ describe('reference-analysis-response.v2 shared fixtures', () => {
     if (parsed.success) return
     expect(parsed.error.issues).toEqual(expect.arrayContaining([
       expect.objectContaining({ path: ['frameworkStages', 0, 'sceneIds', 0] }),
+    ]))
+  })
+
+  it('accepts the synthetic V2 observation contract through mapping and report projection', () => {
+    const parsed = ReferenceAnalysisStatusResponseSchema.parse(syntheticPayload)
+    const mapped = mapReferenceAnalysis(parsed)
+    const observation = mapped.result?.frameworkStages[0]?.style.camera[0]
+    const observations = Object.values(mapped.result!.frameworkStages[0]!.style).flat()
+
+    expect(mapped.status).toBe('COMPLETED')
+    expect(observations).toHaveLength(7)
+    for (const item of observations) {
+      expect(Object.keys(item).sort()).toEqual(['choice', 'effect', 'endSec', 'intensity', 'pattern', 'role', 'sceneIds', 'startSec'])
+    }
+    expect(observation).toMatchObject({
+      choice: 'camera choice',
+      effect: 'camera effect',
+      pattern: 'camera pattern',
+      sceneIds: ['scene-001'],
+    })
+    expect(buildReferenceReportSections(mapped.result!).style).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        label: 'Synthetic stage 스타일',
+        values: expect.arrayContaining(['00:00 - 00:01 · 선택: camera choice · 효과: camera effect · 패턴: camera pattern · 장면 ID: scene-001']),
+      }),
     ]))
   })
 })
