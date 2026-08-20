@@ -4,10 +4,16 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { ReferenceAnalysisStatusResponseSchema, ReferenceArtifactUnlockResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { ReferenceAnalysisResponseSchema, ReferenceAnalysisStatusResponseSchema, ReferenceArtifactUnlockResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { mapReferenceAnalysis } from './mappers/referenceIntelligenceMapper'
 import { createReferenceAnalysis, createReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceCategories, getReferenceHistory, unlockReferenceArtifact } from './referenceIntelligence'
 import syntheticPayload from '@/features/referenceIntelligence/fixtures/reference-analysis-response-v2-synthetic.json'
+
+const syntheticStatusPayload = {
+  ...syntheticPayload,
+  promptUnlocked: false,
+  reportUnlocked: false,
+}
 
 const category = {
   categoryId: '00000000-0000-4000-8000-000000000001',
@@ -30,6 +36,8 @@ const statusResponse = {
   createdAt: '2026-08-01T00:00:00',
   updatedAt: '2026-08-01T00:00:00',
   result: null,
+  promptUnlocked: false,
+  reportUnlocked: false,
 }
 
 const commonStatusResponse = {
@@ -84,7 +92,7 @@ describe('reference intelligence category and analysis services', () => {
   })
 
   it('sends selected category UUIDs in the unchanged flat analysis body', async () => {
-    apiFetch.mockResolvedValue(new Response(JSON.stringify(statusResponse)))
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(statusResponse), { status: 202 }))
     const request = {
       sourceUrl: 'https://example.com/video',
       title: '제품 소개 레퍼런스',
@@ -100,6 +108,22 @@ describe('reference intelligence category and analysis services', () => {
     expect(headers['Content-Type']).toBe('application/json')
     expect(headers['Idempotency-Key']).toBe('reference-test-key')
     expect(JSON.parse(String(options.body))).toEqual(request)
+  })
+
+  it('preserves the GET status shape with entitlement fields', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(statusResponse)))
+
+    await expect(getReferenceAnalysis(statusResponse.referenceAnalysisId)).resolves.toEqual(statusResponse)
+  })
+
+  it('keeps entitlement fields required and the shared envelope strict', () => {
+    expect(ReferenceAnalysisResponseSchema.parse(statusResponse)).toEqual(statusResponse)
+    expect(ReferenceAnalysisResponseSchema.parse({ ...statusResponse, status: 'METADATA_PENDING' as const }).durationSec).toBeNull()
+    expect(() => ReferenceAnalysisResponseSchema.parse(Object.fromEntries(Object.entries(statusResponse).filter(([key]) => key !== 'promptUnlocked')))).toThrow()
+    expect(() => ReferenceAnalysisResponseSchema.parse({ ...statusResponse, promptUnlocked: null })).toThrow()
+    expect(() => ReferenceAnalysisResponseSchema.parse({ ...statusResponse, reportUnlocked: 'true' })).toThrow()
+    expect(() => ReferenceAnalysisResponseSchema.parse({ ...statusResponse, unexpected: true })).toThrow()
+    expect(ReferenceAnalysisStatusResponseSchema.parse(statusResponse)).toEqual(statusResponse)
   })
 
   it('requests all reference history statuses when status is omitted', async () => {
@@ -196,12 +220,12 @@ describe('reference intelligence category and analysis services', () => {
   })
 
   it('parses a successful V2 detail response before mapping all style fields', async () => {
-    apiFetch.mockResolvedValue(new Response(JSON.stringify(syntheticPayload), { status: 200 }))
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(syntheticStatusPayload), { status: 200 }))
 
-    const parsed = await getReferenceAnalysis(syntheticPayload.referenceAnalysisId)
+    const parsed = await getReferenceAnalysis(syntheticStatusPayload.referenceAnalysisId)
     const mapped = mapReferenceAnalysis(parsed)
 
-    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${syntheticPayload.referenceAnalysisId}`)
+    expect(apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${syntheticStatusPayload.referenceAnalysisId}`)
     expect(mapped.status).toBe('COMPLETED')
     expect(mapped.result?.frameworkStages[0]?.style.soundEffects[0]).toMatchObject({
       choice: 'sound effect choice',

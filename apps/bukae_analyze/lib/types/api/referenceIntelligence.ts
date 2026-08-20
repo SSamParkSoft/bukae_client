@@ -183,6 +183,8 @@ export const ReferenceAnalysisResponseSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   result: ReferenceAnalysisResultSchema.nullable(),
+  promptUnlocked: z.boolean(),
+  reportUnlocked: z.boolean(),
 }).strict().superRefine((value, context) => {
   if ((value.status === 'QUEUED' || value.status === 'METADATA_PENDING') && value.durationSec !== null) {
     context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require null durationSec` })
