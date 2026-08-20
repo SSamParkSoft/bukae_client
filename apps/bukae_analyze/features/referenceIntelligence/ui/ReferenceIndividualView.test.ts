@@ -52,8 +52,14 @@ describe('ReferenceIndividualView', () => {
 
     expect(screen.getAllByRole('link', { name: '타임스탬프 0:00–0:01' })).toHaveLength(7)
     expect(screen.getByText('camera choice')).toBeTruthy()
-    expect(screen.getByText('효과 camera effect')).toBeTruthy()
-    expect(screen.getByText('패턴 camera pattern')).toBeTruthy()
+    for (const label of ['효과 camera effect', '패턴 camera pattern']) {
+      const badge = screen.getByText(label)
+      expect(badge.className).toContain('rounded-md')
+      expect(badge.className).toContain('border-white/10')
+      expect(badge.className).toContain('bg-white/[0.04]')
+      expect(badge.className).not.toContain('rounded-full')
+      expect(badge.className).not.toContain('highlight')
+    }
     expect(screen.queryByText(/선택:/)).toBeNull()
     expect(screen.queryByText(/장면 ID/)).toBeNull()
   })

@@ -115,8 +115,8 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                           <div className="mt-2 space-y-2">
                             <p className="font-14-md text-white">{observation.choice}</p>
                             <div className="flex flex-wrap gap-1.5">
-                              <span className="rounded-full border border-highlight/25 bg-highlight/10 px-2 py-0.5 font-12-rg text-highlight">효과 {observation.effect}</span>
-                              <span className="rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 font-12-rg text-white/70">패턴 {observation.pattern}</span>
+                              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-12-rg text-white/70">효과 {observation.effect}</span>
+                              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-12-rg text-white/70">패턴 {observation.pattern}</span>
                             </div>
                           </div>
                         </li>
