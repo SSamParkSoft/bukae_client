@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferencePromptProjection } from '../lib/prompt'
 import type { ReferenceReportInput } from '../lib/referenceReport'
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 
@@ -52,9 +53,24 @@ const reportInput: ReferenceReportInput = {
   result,
 }
 
-const projection = {
+const projection: ReferencePromptProjection = {
   videoSummary: { content: '요약', flow: '흐름', threeLineSummary: ['하나', '둘', '셋'] as [string, string, string] },
-  frameworkStages: [{ name: '도입', contentSummary: '관심을 여는 단계' }],
+  transcriptSegments: [],
+  frameworkStages: [{
+    name: '도입',
+    timecode: '00:00 - 00:05',
+    contentSummary: '관심을 여는 단계',
+    transcript: [],
+    styles: [
+      { key: 'camera', label: '카메라', observations: [] },
+      { key: 'composition', label: '구도', observations: [] },
+      { key: 'editing', label: '편집', observations: [] },
+      { key: 'caption', label: '자막', observations: [] },
+      { key: 'bgm', label: '배경음악', observations: [] },
+      { key: 'soundEffects', label: '효과음', observations: [] },
+      { key: 'emotion', label: '감정', observations: [] },
+    ],
+  }],
   overallStyle: {
     summary: '요약',
     visualTone: '톤',
