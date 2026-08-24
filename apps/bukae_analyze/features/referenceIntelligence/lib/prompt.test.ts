@@ -79,9 +79,9 @@ describe('reference prompt projection', () => {
     expect((prompt.match(/^\[ \]/gm) ?? []).length).toBe(8)
     for (const section of [
       '## Mission',
+      '## Absolute Rules',
       '## Source-of-Truth Analysis',
-      '## Reference Topic Context',
-      '## Reference Context by Question',
+      '## Reference Insight Presentation Rule',
       '## Cumulative Requirements Checklist',
       '## Conversation Welcome',
       '## Creative Decision Priority',
@@ -119,11 +119,15 @@ describe('reference prompt projection', () => {
     expect(prompt).toContain('## First Planning Question')
     expect(prompt).not.toContain('아이폰 17 Pro 사용 후기')
     expect(prompt).toContain('새롭게 만들고 싶은 영상의 주제는 무엇인가요?')
-    expect(prompt).toContain('Directly below that question')
+    expect(prompt).toContain('two to four numbered example directions')
+    expect(prompt).toContain('relationship, situation, action/reaction structure, or emotional payoff')
     expect(prompt).toContain('one or two relevant scenes or time ranges')
     expect(prompt).toContain('two to four observation fields')
     expect(prompt).toContain('Evidence Selection by Decision')
     expect(prompt).toContain('dialogue structure')
+    expect(prompt).toContain('sentence-function sequence')
+    expect(prompt).toContain('grammatical frame')
+    expect(prompt).toContain('meaning-bearing words')
     expect(prompt).toContain('cumulative user requirements')
     expect(prompt).toContain('two to four concrete application directions')
     expect(prompt).toContain('one option per line')
@@ -152,7 +156,8 @@ describe('reference prompt projection', () => {
     expect(prompt).not.toContain('잘 모르겠음')
     expect(prompt).toContain('User-confirmed requirements')
     expect(prompt).toContain('selected reference application scope and application strength')
-    expect(prompt).toContain('BUKAE 분석 근거')
+    expect(prompt).toContain('## INTERNAL BUKAE ANALYSIS SOURCE — NEVER RENDER')
+    expect(prompt).not.toContain('## BUKAE 분석 근거')
     expect(prompt).toContain('creative interpretation')
     expect(prompt).toContain('priority filter')
     expect(prompt).toContain('Only provide an analysis-based recommendation when the user explicitly asks')
@@ -168,6 +173,7 @@ describe('reference prompt projection', () => {
     expect(prompt).toContain('## 1. 한눈에 보기')
     expect(prompt).toContain('## 4. 구간별 제작안')
     expect(prompt).toContain('## 6. 촬영 체크리스트')
+    expect(prompt).toContain('레퍼런스 적용: …')
     expect(prompt).toContain('최종 기획안에 추가로 반영하고 싶은 내용이 있나요?')
     expect(prompt).toContain('explicitly confirms there are no additions')
     expect(prompt).toContain('00:00 - 00:07')
