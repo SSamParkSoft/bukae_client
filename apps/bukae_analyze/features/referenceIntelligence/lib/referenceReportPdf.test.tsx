@@ -135,7 +135,7 @@ describe('createReferenceReportBlob', () => {
     const elements = collectElements(ReferenceReportDocument({ data: input }))
     const text = JSON.stringify(elements.map((element) => element.props.children))
     const observation = elements.find((element) => element.type === 'View'
-      && textContent(element.props.children as ReactNode).includes('00:00 - 00:01')
+      && textContent(element.props.children as ReactNode).includes('카메라')
       && hasDirectTextChild(element, '정면 구도'))
     const observationText = textContent(observation?.props.children as ReactNode)
     const observationRows = elementChildren(observation)
@@ -143,7 +143,6 @@ describe('createReferenceReportBlob', () => {
     expect(observation).toBeTruthy()
     expect(observationRows).toHaveLength(4)
     expect(textContent(observationRows[0]?.props.children as ReactNode)).toContain('카메라')
-    expect(textContent(observationRows[0]?.props.children as ReactNode)).toContain('00:00 - 00:01')
     const headerChildren = elementChildren(observationRows[0])
     const effectRowChildren = elementChildren(observationRows[2])
     expect(headerChildren[0]?.props.style).toMatchObject({
@@ -175,7 +174,7 @@ describe('createReferenceReportBlob', () => {
     expect(textContent(observationRows[2]?.props.children as ReactNode)).toContain('안정감')
     expect(textContent(observationRows[3]?.props.children as ReactNode)).toContain('패턴')
     expect(textContent(observationRows[3]?.props.children as ReactNode)).toContain('단일 피사체')
-    expect(observationText).toContain('00:00 - 00:01')
+    expect(observationText).not.toContain('00:00 - 00:01')
     expect(observationText).toContain('카메라')
     expect(observationText).toContain('정면 구도')
     expect(observationText).not.toContain('•')

@@ -250,15 +250,7 @@ const styles = StyleSheet.create({
   styleObservationHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 5,
     marginBottom: 4,
-  },
-  styleObservationTimecode: {
-    fontFamily: FONT_FAMILY,
-    fontSize: 8,
-    fontWeight: 700,
-    color: '#357d77',
   },
   styleObservationChoice: {
     marginBottom: 4,
@@ -462,7 +454,6 @@ function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
               <View key={`${observation.timecode}-${observationIndex}`} style={styles.styleObservation}>
                 <View style={styles.styleObservationHeader}>
                   <Text style={styles.styleObservationCategoryLabel}>{observation.categoryLabel}</Text>
-                  <Text style={styles.styleObservationTimecode}>{observation.timecode}</Text>
                 </View>
                 {observation.choice ? <Text style={styles.styleObservationChoice}>{observation.choice}</Text> : null}
                 {observation.effect ? <View style={styles.styleObservationMetaRow}><View style={styles.styleObservationLabel}><Text style={styles.styleObservationLabelText}>효과</Text></View><Text style={styles.styleObservationMetaValue}>{observation.effect}</Text></View> : null}
