@@ -43,11 +43,11 @@ export function PricingPage() {
   const checkoutMutation = useTossCheckout()
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('sixMonth')
   const account = accountQuery.viewModel
-  const isCurrentPro = account?.accountState === 'PRO_ACTIVE'
-    || account?.accountState === 'PRO_CANCEL_SCHEDULED'
+  const isCurrentPro = account?.membershipState === 'PRO'
+  const isRecoveryPending = account?.membershipState === 'RECOVERY_PENDING'
   const proActionLabel = isCurrentPro
     ? '이용 중'
-    : account?.accountState === 'PRO_RESTRICTED'
+    : isRecoveryPending
       ? '확인 중'
       : checkoutMutation.isPending
         ? '결제 처리 중'
@@ -132,7 +132,7 @@ export function PricingPage() {
                   '크레딧 소진 전까지 핵심 기능 이용',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
-                action={{ label: account.planLabel === 'beta' ? '이용 중' : 'Beta 플랜', disabled: true }}
+                action={{ label: account.membershipState === 'BETA' ? '이용 중' : 'Beta 플랜', disabled: true }}
               />
               <PricingPlanCard
                 plan="Pro"
@@ -159,7 +159,7 @@ export function PricingPage() {
                 action={{
                   label: proActionLabel,
                   disabled: isCurrentPro
-                    || account.accountState === 'PRO_RESTRICTED'
+                    || isRecoveryPending
                     || !account.purchaseEnabled
                     || checkoutMutation.isPending,
                   onClick: purchasePro,

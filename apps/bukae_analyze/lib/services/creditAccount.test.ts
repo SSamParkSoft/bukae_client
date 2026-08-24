@@ -14,6 +14,7 @@ describe('getCreditAccount', () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify({
       balance: 3_000,
       planName: 'beta',
+      membershipState: 'BETA',
       purchaseEnabled: false,
       topUpEligibility: { eligible: false, reason: 'PURCHASE_DISABLED' },
       currentSubscription: null,
@@ -41,9 +42,9 @@ describe('getCreditAccount', () => {
     await expect(getCreditAccount()).resolves.toMatchObject({
       balance: 3_000,
       planName: 'beta',
+      membershipState: 'BETA',
       currentSubscription: null,
     })
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/user/credit/account')
   })
 })
-

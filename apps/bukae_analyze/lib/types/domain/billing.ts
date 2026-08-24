@@ -1,4 +1,4 @@
-import type { ProductCode, SubscriptionStatus } from './credit'
+import type { MembershipState, ProductCode, SubscriptionStatus } from './credit'
 
 export type BillingProductCode = ProductCode | 'TOP_UP_7000'
 export type BillingProvider = 'TOSS'
@@ -78,6 +78,7 @@ export interface BillingSubscription {
   subscriptionId: string
   productCode: Exclude<BillingProductCode, 'TOP_UP_7000'>
   status: SubscriptionStatus
+  membershipState: MembershipState
   serviceEndAt: string
   nextBillingAt: string | null
   cancellationScheduled: boolean

@@ -10,7 +10,9 @@ export function createHeaderCreditViewModel(
   isLoading: boolean
 ): HeaderCreditViewModel {
   return {
-    planLabel: creditSummary?.planName ?? 'beta',
+    planLabel: creditSummary?.membershipState === 'RECOVERY_PENDING'
+      ? '확인 중'
+      : creditSummary?.planName ?? 'beta',
     creditsLabel: isLoading
       ? '불러오는 중'
       : creditSummary

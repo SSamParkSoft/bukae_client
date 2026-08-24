@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
   createReportBlob: vi.fn(),
   unlockArtifact: vi.fn(),
   invalidateCreditCaches: vi.fn(),
+  invalidateAccountRecoveryCaches: vi.fn(),
   onArtifactUnlocked: vi.fn(),
+  onArtifactRecovery: vi.fn(),
   queryClient: {},
   buildPrompt: vi.fn(() => '준비 체크리스트\n[ ] 영상 주제'),
   copyPrompt: vi.fn(async () => true),
@@ -36,6 +38,7 @@ vi.mock('@/lib/services/referenceIntelligence', () => ({
 
 vi.mock('@/lib/services/creditQuery', () => ({
   invalidateCreditCaches: mocks.invalidateCreditCaches,
+  invalidateAccountRecoveryCaches: mocks.invalidateAccountRecoveryCaches,
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -104,7 +107,7 @@ function sidebar(
   input: ReferenceReportInput = reportInput,
   entitlements: { promptUnlocked: boolean; reportUnlocked: boolean } = { promptUnlocked: false, reportUnlocked: false }
 ) {
-  return <ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000010" promptUnlocked={entitlements.promptUnlocked} reportUnlocked={entitlements.reportUnlocked} reportInput={input} projection={projection} onArtifactUnlocked={mocks.onArtifactUnlocked} onOpenSubmissionModal={mocks.openSubmissionModal} submissionTriggerRef={{ current: null }} />
+  return <ReferenceActionSidebar referenceAnalysisId="00000000-0000-4000-8000-000000000010" promptUnlocked={entitlements.promptUnlocked} reportUnlocked={entitlements.reportUnlocked} reportInput={input} projection={projection} onArtifactUnlocked={mocks.onArtifactUnlocked} onArtifactRecovery={mocks.onArtifactRecovery} onOpenSubmissionModal={mocks.openSubmissionModal} submissionTriggerRef={{ current: null }} />
 }
 
 function renderSidebar(
@@ -133,7 +136,9 @@ describe('ReferenceActionSidebar report action', () => {
     mocks.createReportBlob.mockReset()
     mocks.unlockArtifact.mockReset()
     mocks.invalidateCreditCaches.mockReset()
+    mocks.invalidateAccountRecoveryCaches.mockReset()
     mocks.onArtifactUnlocked.mockReset()
+    mocks.onArtifactRecovery.mockReset()
     mocks.buildPrompt.mockClear()
     mocks.copyPrompt.mockClear()
     mocks.createReportBlob.mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }))
@@ -375,6 +380,22 @@ describe('ReferenceActionSidebar report action', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('크레딧이 부족'))
     expect(screen.getByRole('dialog', { name: '프롬프트를 만들까요?' })).toBeTruthy()
     expect(mocks.buildPrompt).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [409, '{"code":"P007"}', '현재 상태를 확인하고 있어요.'],
+    [500, '{"code":"C500"}', '일시적인 문제가 발생했습니다.'],
+  ])('refetches state without reposting after %i', async (status, body, message) => {
+    mocks.unlockArtifact.mockRejectedValueOnce(new ServiceResponseError('unlock', status, body))
+    renderSidebar()
+
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(message))
+    expect(mocks.unlockArtifact).toHaveBeenCalledOnce()
+    expect(mocks.invalidateAccountRecoveryCaches).toHaveBeenCalledWith(mocks.queryClient)
+    expect(mocks.onArtifactRecovery).toHaveBeenCalledOnce()
   })
 
   it('opens another reference submission without routing', () => {

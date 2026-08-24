@@ -7,6 +7,7 @@ describe('creditMapper', () => {
     const dto = CreditSummarySchema.parse({
       balance: 3_000,
       planName: 'beta',
+      membershipState: 'BETA',
       planTotal: 10_000,
     })
 
@@ -14,6 +15,7 @@ describe('creditMapper', () => {
     expect(mapCreditSummary(dto)).toEqual({
       balance: 3_000,
       planName: 'beta',
+      membershipState: 'BETA',
     })
   })
 
