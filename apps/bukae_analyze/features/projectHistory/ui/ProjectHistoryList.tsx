@@ -211,15 +211,16 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
 
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-colors hover:border-highlight/50 focus-within:border-highlight/70">
-      {selectionMode ? (
-        <button type="button" aria-label={`${title} ${selected ? '선택 해제' : '선택'}`} onClick={onToggle} className="relative block min-h-[250px] w-full aspect-[9/16] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30 text-left">
-          {cardContent}
-        </button>
-      ) : (
-        <Link href={item.href} className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
-          {cardContent}
-        </Link>
-      )}
+      <Link
+        href={item.href}
+        onClick={selectionMode ? (event) => {
+          event.preventDefault()
+          onToggle()
+        } : undefined}
+        className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30"
+      >
+        {cardContent}
+      </Link>
       {selectionMode ? (
         <label className="absolute left-3 top-3 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/60 px-2 py-1.5 font-11-md text-white backdrop-blur-sm" onClick={(event) => event.stopPropagation()}>
           <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`${title} 선택`} className="sr-only" />
