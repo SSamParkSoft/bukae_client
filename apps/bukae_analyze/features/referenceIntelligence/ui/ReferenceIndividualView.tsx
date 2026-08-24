@@ -104,15 +104,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                     <ul className="mt-1 space-y-1 font-14-rg text-white/65">
                       {observations.length > 0 ? observations.map((observation) => (
                         <li key={`${key}-${observation.startSec}-${observation.endSec}-${observation.sceneIds.join('-')}`}>
-                          <ReferenceTimecode
-                            startTimeSec={observation.startSec}
-                            endTimeSec={observation.endSec}
-                            platform={analysis.platform}
-                            platformVideoId={analysis.platformVideoId}
-                            onSeek={onSeek}
-                            tooltipDirection="right"
-                          />
-                          <div className="mt-2 space-y-2">
+                          <div className="space-y-2">
                             <p className="font-14-md text-white">{observation.choice}</p>
                             <div className="flex flex-wrap gap-1.5">
                               <span className="inline-flex items-center gap-1.5">
