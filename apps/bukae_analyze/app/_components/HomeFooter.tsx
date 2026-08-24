@@ -20,8 +20,8 @@ const BUSINESS_INFO = [
 
 export function HomeFooter() {
   return (
-    <footer className="relative z-10 mt-32 w-full shrink-0 px-5 pb-8 pt-6 sm:mt-48 sm:px-8">
-      <div className="mx-auto w-full max-w-[1296px]">
+    <footer className="relative z-10 mt-32 w-full shrink-0 px-16 pb-8 pt-6 sm:mt-48">
+      <div className="w-full">
         <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <dl className="space-y-3 text-left">
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
