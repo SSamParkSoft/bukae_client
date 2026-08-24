@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function ProjectsPage() {
   return (
     <div className="flex min-h-full flex-col">
-      <div className="w-full min-h-dvh flex-1 space-y-8 px-8 pb-8 pt-10">
+      <div className="w-full min-h-dvh flex-1 space-y-8 px-16 pb-8 pt-10">
         <Suspense fallback={(
           <div className="relative min-h-[440px]">
             <AnalysisLoadingOverlay
