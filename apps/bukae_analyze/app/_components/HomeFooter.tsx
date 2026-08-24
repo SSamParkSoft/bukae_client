@@ -14,13 +14,14 @@ const BUSINESS_INFO = [
   { label: '상호', value: '주식회사 콘텐트럭' },
   { label: '대표자', value: '박종인' },
   { label: '사업자등록번호', value: '614-87-03791' },
+  { label: '통신판매업신고번호', value: '2026-경기안산-1651' },
   { label: '주소', value: '경기도 안산시 상록구 한양대학로 55, 제5공학관 지하1층 소프트웨어창업실 2호(사동)' },
 ] as const
 
 export function HomeFooter() {
   return (
-    <footer className="relative z-10 mt-32 w-full shrink-0 px-5 pb-8 pt-6 sm:mt-48 sm:px-8">
-      <div className="mx-auto w-full max-w-[1296px]">
+    <footer className="relative z-10 mt-32 w-full shrink-0 px-16 pb-8 pt-6 sm:mt-48">
+      <div className="w-full">
         <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <dl className="space-y-3 text-left">
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
@@ -31,7 +32,15 @@ export function HomeFooter() {
                 </div>
               ))}
             </div>
-            {BUSINESS_INFO.slice(2).map(({ label, value }) => (
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+              {BUSINESS_INFO.slice(2, 4).map(({ label, value }) => (
+                <div key={label} className="flex items-baseline gap-2">
+                  <dt className="font-12-md text-white/45">{label}</dt>
+                  <dd className="break-keep font-14-rg text-white/75">{value}</dd>
+                </div>
+              ))}
+            </div>
+            {BUSINESS_INFO.slice(4).map(({ label, value }) => (
               <div key={label}>
                 <dt className="font-12-md text-white/45">{label}</dt>
                 <dd className="mt-1 break-keep font-14-rg text-white/75">{value}</dd>

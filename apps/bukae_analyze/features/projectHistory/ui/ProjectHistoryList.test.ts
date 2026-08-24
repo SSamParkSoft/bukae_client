@@ -33,6 +33,12 @@ function referenceId(index: number): string {
   return `33333333-3333-4333-8333-${String(index).padStart(12, '0')}`
 }
 
+function cardLink(title: string): HTMLAnchorElement {
+  const link = screen.getByText(title).closest('a')
+  if (!(link instanceof HTMLAnchorElement)) throw new Error(`${title} 카드 링크를 찾을 수 없습니다.`)
+  return link
+}
+
 const project = {
   projectId,
   title: '완료 프로젝트',
@@ -504,11 +510,11 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByRole('button', { name: '삭제' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(cardLink('레퍼런스 1'))
     expect(screen.getByText('완료된 분석만 선택할 수 있어요')).toBeTruthy()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 2 선택' }))
+    fireEvent.click(cardLink('레퍼런스 2'))
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
@@ -524,13 +530,15 @@ describe('ProjectHistoryList', () => {
     }
 
     render(createElement(ProjectHistoryList))
-    const cardLink = screen.getByText('레퍼런스 1').closest('a') as HTMLAnchorElement
-    expect(cardLink.href).toContain(`/reference?referenceAnalysisId=${referenceId(1)}`)
+    const initialCardLink = cardLink('레퍼런스 1')
+    expect(initialCardLink.href).toContain(`/reference?referenceAnalysisId=${referenceId(1)}`)
     expect(router.push).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
     expect(screen.queryByText('전체 선택')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
+    const selectionCardLink = cardLink('레퍼런스 1')
+    expect(selectionCardLink).toBe(initialCardLink)
+    fireEvent.click(selectionCardLink)
 
     expect(router.push).not.toHaveBeenCalled()
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
@@ -550,9 +558,9 @@ describe('ProjectHistoryList', () => {
     render(createElement(ProjectHistoryList))
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
     expect(screen.queryByRole('button', { name: '전체 선택' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 2 선택' }))
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 2 선택 해제' }))
+    fireEvent.click(cardLink('레퍼런스 1'))
+    fireEvent.click(cardLink('레퍼런스 2'))
+    fireEvent.click(cardLink('레퍼런스 2'))
 
     expect((screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }) as HTMLInputElement).checked).toBe(false)
     expect((screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }) as HTMLInputElement).checked).toBe(false)
@@ -574,7 +582,7 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(cardLink('레퍼런스 1'))
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }))
 

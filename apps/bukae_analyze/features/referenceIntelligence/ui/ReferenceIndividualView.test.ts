@@ -50,7 +50,8 @@ describe('ReferenceIndividualView', () => {
     render(createElement(ReferenceIndividualView, { analysis: exactAnalysis }))
     fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
 
-    expect(screen.getAllByRole('link', { name: '타임스탬프 0:00–0:01' })).toHaveLength(7)
+    expect(screen.queryByRole('link', { name: '타임스탬프 0:00–0:01' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: '타임스탬프 0:00–0:04' })).toHaveLength(2)
     expect(screen.getByText('camera choice')).toBeTruthy()
     const effectLabels = screen.getAllByText('효과', { exact: true })
     const patternLabels = screen.getAllByText('패턴', { exact: true })

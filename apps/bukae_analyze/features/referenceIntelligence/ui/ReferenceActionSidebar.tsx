@@ -260,7 +260,6 @@ function ClaudeMark() {
 
 function PromptPanel({ promptText, isAgentPickerOpen, onCloseAgentPicker, onCopy }: { promptText: string; isAgentPickerOpen: boolean; onCloseAgentPicker: () => void; onCopy: () => void }) {
   return <>
-    <p className="py-2 font-12-md text-highlight">200 크레딧이 차감됩니다.</p>
     <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl bg-black/20 p-4 font-12-rg leading-relaxed text-white/80">{promptText}</pre>
     <div className="relative">
       <div className={`pointer-events-none absolute inset-x-0 bottom-full mb-2 origin-bottom transition-all duration-200 ${isAgentPickerOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
@@ -275,7 +274,7 @@ function PromptPanel({ promptText, isAgentPickerOpen, onCloseAgentPicker, onCopy
           </div>
         </div>
       </div>
-      <button type="button" onClick={onCopy} className="w-full rounded-xl bg-highlight px-4 py-3 font-13-bd text-black transition-colors hover:bg-white">복사하기</button>
+      <button type="button" onClick={onCopy} className={`w-full rounded-xl px-4 py-3 font-13-bd transition-colors ${isAgentPickerOpen ? 'bg-white text-black' : 'bg-highlight text-black hover:bg-white'}`}>{isAgentPickerOpen ? '복사 완료' : '복사하기'}</button>
     </div>
   </>
 }
