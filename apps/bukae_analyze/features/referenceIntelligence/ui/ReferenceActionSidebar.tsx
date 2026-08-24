@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ClipboardPenLine, FileText, Plus, X } from 'lucide-react'
 import { ServiceResponseError } from '@/lib/services/apiError'
 import { unlockReferenceArtifact } from '@/lib/services/referenceIntelligence'
-import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { invalidateAccountRecoveryCaches, invalidateCreditCaches } from '@/lib/services/creditQuery'
 import type { ReferenceArtifactType, ReferenceArtifactUnlockResponseDto } from '@/lib/types/api/referenceIntelligence'
 import { createReferenceReportBlob, ReferenceReportError } from '../lib/referenceReportPdf'
 import { buildInteractiveReferencePrompt, copyPromptText, type ReferencePromptProjection } from '../lib/prompt'
@@ -20,6 +20,7 @@ export interface ReferenceActionSidebarProps {
   promptUnlocked: boolean
   reportUnlocked: boolean
   onArtifactUnlocked: (entitlement: ReferenceArtifactUnlockResponseDto) => void
+  onArtifactRecovery: () => void
   reportInput: ReferenceReportInput
   projection: ReferencePromptProjection
   onOpenSubmissionModal: () => void
@@ -31,6 +32,7 @@ export function ReferenceActionSidebar({
   promptUnlocked,
   reportUnlocked,
   onArtifactUnlocked,
+  onArtifactRecovery,
   reportInput,
   projection,
   onOpenSubmissionModal,
@@ -91,6 +93,10 @@ export function ReferenceActionSidebar({
       if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return false
       setState('error')
       setMessage(getArtifactUnlockErrorMessage(error, label))
+      if (requiresArtifactRecovery(error)) {
+        void invalidateAccountRecoveryCaches(queryClient)
+        onArtifactRecovery()
+      }
       return false
     }
   }
@@ -226,12 +232,21 @@ function getArtifactUnlockErrorMessage(error: unknown, label: string): string {
   const status = serviceError?.status ?? null
   const body = serviceError?.body ?? (error instanceof Error ? error.message : '')
 
+  if (status === 409 && body.includes('P007')) return '현재 상태를 확인하고 있어요. 크레딧과 분석 결과를 새로 확인한 뒤 다시 진행해주세요.'
+  if (status === 500 && body.includes('C500')) return '일시적인 문제가 발생했습니다. 상태를 새로 확인한 뒤 다시 시도하거나 문의해주세요.'
   if (status === 402 || body.includes('U003')) return '크레딧이 부족해 이 결과를 사용할 수 없습니다.'
   if (status === 404) return `${label}을 사용할 수 있는 분석을 찾지 못했습니다.`
   if (status === 409 && body.includes('P004')) return '같은 요청이 이미 처리되었습니다. 잠시 후 다시 시도해주세요.'
   if (status === 409) return `${label}을 현재 사용할 수 없습니다.`
   if (status === 400) return `${label} 요청을 확인해주세요.`
   return `${label}을 준비하지 못했습니다. 잠시 후 다시 시도해주세요.`
+}
+
+function requiresArtifactRecovery(error: unknown): boolean {
+  const serviceError = error instanceof ServiceResponseError ? error : null
+  const body = serviceError?.body ?? (error instanceof Error ? error.message : '')
+  return (serviceError?.status === 409 && body.includes('P007'))
+    || (serviceError?.status === 500 && body.includes('C500'))
 }
 
 function ActionIcon({ label, description, credit, icon, onClick, buttonRef, disabled = false }: { label: string; description: string; credit?: string; icon: ReactNode; onClick: () => void; buttonRef?: RefObject<HTMLButtonElement | null>; disabled?: boolean }) {

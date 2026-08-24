@@ -5,6 +5,7 @@ export function mapCreditAccount(dto: CreditAccountDto): CreditAccount {
   return {
     balance: dto.balance,
     planName: dto.planName,
+    membershipState: dto.membershipState,
     purchaseEnabled: dto.purchaseEnabled,
     topUpEligibility: { ...dto.topUpEligibility },
     currentSubscription: dto.currentSubscription

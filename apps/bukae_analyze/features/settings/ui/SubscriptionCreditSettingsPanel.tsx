@@ -99,6 +99,7 @@ function SubscriptionSettingsCard({
     && subscription.paymentMethod !== null
     && subscription.paymentMethod.status !== 'DELETED'
   )
+  const isRecoveryPending = viewModel.membershipState === 'RECOVERY_PENDING'
   const refundEligible = Boolean(
     refundQuote?.eligible
     && refundQuote.amountKrw > 0
@@ -127,7 +128,7 @@ function SubscriptionSettingsCard({
       />
       <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
         <div className="flex flex-wrap items-center gap-2">
-          {subscription.cancellationScheduled ? (
+          {!isRecoveryPending && subscription.cancellationScheduled ? (
             <button
               type="button"
               disabled={isMutating}
@@ -136,7 +137,7 @@ function SubscriptionSettingsCard({
             >
               {isMutating ? '처리 중…' : '해지 철회'}
             </button>
-          ) : subscription.status === 'ACTIVE' ? (
+          ) : !isRecoveryPending && subscription.status === 'ACTIVE' ? (
             <button
               type="button"
               disabled={isMutating}
@@ -153,7 +154,8 @@ function SubscriptionSettingsCard({
           ) : null}
           {subscription.productCode === 'PRO_SIX_MONTH'
             && (subscription.status === 'ACTIVE' || subscription.status === 'CANCEL_SCHEDULED')
-            && refundEligible ? (
+            && refundEligible
+            && !isRecoveryPending ? (
             <button
               type="button"
               disabled={isMutating}

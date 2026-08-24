@@ -5,6 +5,7 @@ export function mapCreditSummary(dto: CreditSummaryDto): CreditSummary {
   return {
     balance: dto.balance,
     planName: dto.planName,
+    membershipState: dto.membershipState,
   }
 }
 

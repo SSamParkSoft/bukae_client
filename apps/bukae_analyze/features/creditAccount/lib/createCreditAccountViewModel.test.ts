@@ -6,6 +6,7 @@ function account(overrides: Partial<CreditAccount> = {}): CreditAccount {
   return {
     balance: 3_000,
     planName: 'beta',
+    membershipState: 'BETA',
     purchaseEnabled: false,
     topUpEligibility: { eligible: false, reason: 'PURCHASE_DISABLED' },
     currentSubscription: null,
@@ -47,6 +48,7 @@ describe('createCreditAccountViewModel', () => {
   it('models active and cancel-scheduled Pro independently', () => {
     const active = createCreditAccountViewModel(account({
       planName: 'pro',
+      membershipState: 'PRO',
       currentSubscription: {
         subscriptionId: 'sub', productCode: 'PRO_MONTHLY', status: 'ACTIVE', termMonths: 1,
         serviceStartAt: '2026-07-14T12:00:00', serviceEndAt: '2026-08-14T12:00:00',
@@ -60,6 +62,7 @@ describe('createCreditAccountViewModel', () => {
     }))
     const scheduled = createCreditAccountViewModel(account({
       planName: 'pro',
+      membershipState: 'PRO',
       currentSubscription: {
         subscriptionId: 'sub', productCode: 'PRO_SIX_MONTH', status: 'CANCEL_SCHEDULED', termMonths: 6,
         serviceStartAt: '2026-07-14T12:00:00', serviceEndAt: '2027-01-14T12:00:00',
@@ -92,6 +95,7 @@ describe('createCreditAccountViewModel', () => {
   it('enables top-up only when both server switches allow it', () => {
     const eligible = createCreditAccountViewModel(account({
       planName: 'pro',
+      membershipState: 'PRO',
       purchaseEnabled: true,
       topUpEligibility: { eligible: true, reason: 'ELIGIBLE' },
       currentSubscription: {
@@ -109,6 +113,7 @@ describe('createCreditAccountViewModel', () => {
   it('keeps top-up disabled when the purchase feature flag is off', () => {
     const accountWithFeatureOff = account({
       planName: 'pro',
+      membershipState: 'PRO',
       purchaseEnabled: false,
       topUpEligibility: { eligible: true, reason: 'ELIGIBLE' },
       currentSubscription: {
@@ -147,5 +152,19 @@ describe('createCreditAccountViewModel', () => {
     const viewModel = createCreditAccountViewModel(account())
 
     expect(viewModel.topUpAction).toBeNull()
+  })
+
+  it('uses recovery-pending membership as the only plan and top-up gate', () => {
+    const viewModel = createCreditAccountViewModel(account({
+      planName: 'pro',
+      membershipState: 'RECOVERY_PENDING',
+      purchaseEnabled: true,
+      topUpEligibility: { eligible: true, reason: 'ELIGIBLE' },
+    }))
+
+    expect(viewModel.accountState).toBe('PRO_RESTRICTED')
+    expect(viewModel.subscriptionDescription).toBe('구독 상태를 확인하고 있어요.')
+    expect(viewModel.topUpEnabled).toBe(false)
+    expect(viewModel.subscriptionAction).toBeNull()
   })
 })

@@ -75,6 +75,7 @@ describe('useBillingSubscription', () => {
       subscriptionId: '22222222-2222-4222-8222-222222222222',
       productCode: 'PRO_SIX_MONTH' as const,
       status: 'ACTIVE' as const,
+      membershipState: 'PRO',
       serviceEndAt: '2026-08-14T12:30:00',
       nextBillingAt: '2026-08-14T12:30:00',
       cancellationScheduled: false,

@@ -3,7 +3,7 @@ import { createHeaderCreditViewModel } from './createHeaderCreditViewModel'
 
 describe('createHeaderCreditViewModel', () => {
   it('formats only the remaining credit balance', () => {
-    expect(createHeaderCreditViewModel({ balance: 3_000, planName: 'beta' }, false)).toEqual({
+    expect(createHeaderCreditViewModel({ balance: 3_000, planName: 'beta', membershipState: 'BETA' }, false)).toEqual({
       planLabel: 'beta',
       creditsLabel: '3,000',
     })
