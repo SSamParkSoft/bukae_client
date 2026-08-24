@@ -30,9 +30,9 @@ const REFERENCE_SCOPE_OPTIONS = [
 ] as const
 
 const REFERENCE_STRENGTH_OPTIONS = [
-  '원리만 참고',
-  '구조는 유지하고 소재만 변경',
-  '선택한 부분을 최대한 유사하게 적용',
+  '낮음 — 레퍼런스의 핵심 원리만 참고',
+  '중간 — 흐름·문장 구조·연출 방식을 새 소재로 변주',
+  '높음 — 선택한 범위의 구조·문장 리듬·장면 순서를 최대한 활용',
 ] as const
 
 type ReferenceStyleKey = typeof REFERENCE_STYLE_FIELDS[number][0]
@@ -178,7 +178,7 @@ export function buildInteractiveReferencePrompt(projection: ReferencePromptProje
     ['감정 곡선', projection.overallStyle.emotionalArc],
   ].map(([label, value]) => `- ${label}: ${displayValue(value)}`).join('\n')
   const scopeOptions = REFERENCE_SCOPE_OPTIONS.map((option, index) => `${index + 1}. ${option}`).join('\n')
-  const strengthOptions = REFERENCE_STRENGTH_OPTIONS.map((option, index) => `${index + 1}. ${option}`).join('\n')
+  const strengthOptions = REFERENCE_STRENGTH_OPTIONS.map((option) => `- ${option}`).join('\n')
   const referenceTopic = displayValue(projection.videoSummary.content)
   const referenceDuration = projection.durationSec == null ? '길이 정보 없음' : formatReferenceTime(projection.durationSec)
 
@@ -246,16 +246,16 @@ When collecting reference application scope, render the available choices as a M
 
 ## Application Strength
 
-Ask the user to choose exactly one of these Korean options:
+Tell the user, \`레퍼런스를 새 영상에 어느 정도 적용할지 정해주세요.\` Then ask them to choose exactly one of these Korean options:
 ${strengthOptions}
 
 Use the selected strength to control how closely the chosen principles are carried into the new topic, while keeping the result an original transformation.
 
 Interpret the selected strength for the final script as follows:
 
-1. 원리만 참고: use only high-level creative principles and write a new dialogue structure.
-2. 구조는 유지하고 소재만 변경: preserve the reference's dialogue order, sentence-function sequence, grammatical frame, speech register, and narrative beats where useful; replace its subject matter, examples, meaning-bearing words, distinctive wording, and details for the new topic.
-3. 선택한 부분을 최대한 유사하게 적용: within the user-selected scope, preserve as much of the dialogue order, sentence length and rhythm, sentence structure, speech register, rhetorical devices, scene order, tension, and payoff pattern as possible. Still write entirely new dialogue: replace all distinctive source wording, named details, and meaning-bearing phrases.
+1. 낮음: use only high-level creative principles and write a new dialogue structure.
+2. 중간: preserve the reference's dialogue order, sentence-function sequence, grammatical frame, speech register, and narrative beats where useful; replace its subject matter, examples, meaning-bearing words, distinctive wording, and details for the new topic.
+3. 높음: within the user-selected scope, preserve as much of the dialogue order, sentence length and rhythm, sentence structure, speech register, rhetorical devices, scene order, tension, and payoff pattern as possible. Still write entirely new dialogue: replace all distinctive source wording, named details, and meaning-bearing phrases.
 
 ## Conversation Welcome
 

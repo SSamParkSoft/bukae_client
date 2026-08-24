@@ -147,9 +147,9 @@ describe('reference prompt projection', () => {
       '촬영 방식과 구도',
       '편집·자막·사운드',
       '특정 장면이나 시간대',
-      '원리만 참고',
-      '구조는 유지하고 소재만 변경',
-      '선택한 부분을 최대한 유사하게 적용',
+      '낮음 — 레퍼런스의 핵심 원리만 참고',
+      '중간 — 흐름·문장 구조·연출 방식을 새 소재로 변주',
+      '높음 — 선택한 범위의 구조·문장 리듬·장면 순서를 최대한 활용',
     ]) {
       expect(prompt).toContain(option)
     }
@@ -160,6 +160,7 @@ describe('reference prompt projection', () => {
     expect(prompt).not.toContain('## BUKAE 분석 근거')
     expect(prompt).toContain('creative interpretation')
     expect(prompt).toContain('priority filter')
+    expect(prompt).toContain('레퍼런스를 새 영상에 어느 정도 적용할지 정해주세요.')
     expect(prompt).toContain('Only provide an analysis-based recommendation when the user explicitly asks')
     expect(prompt).toContain('distinctive reference subject matter, wording, and dialogue')
     expect(prompt).toContain('new user topic')
