@@ -275,7 +275,7 @@ function PromptPanel({ promptText, isAgentPickerOpen, onCloseAgentPicker, onCopy
           </div>
         </div>
       </div>
-      <button type="button" onClick={onCopy} className="w-full rounded-xl bg-highlight px-4 py-3 font-13-bd text-black transition-colors hover:bg-white">복사하기</button>
+      <button type="button" onClick={onCopy} className={`w-full rounded-xl px-4 py-3 font-13-bd transition-colors ${isAgentPickerOpen ? 'bg-white text-black' : 'bg-highlight text-black hover:bg-white'}`}>{isAgentPickerOpen ? '복사 완료' : '복사하기'}</button>
     </div>
   </>
 }

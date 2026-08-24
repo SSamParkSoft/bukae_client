@@ -306,6 +306,7 @@ describe('ReferenceActionSidebar report action', () => {
     await waitFor(() => expect(mocks.copyPrompt).toHaveBeenCalledWith('준비 체크리스트\n[ ] 영상 주제'))
     expect(screen.queryByText('프롬프트를 복사했어요.')).toBeNull()
     expect(screen.getByText('복사한 프롬프트를 내 에이전트에 붙여넣어 보세요.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '복사 완료' }).className).toContain('bg-white')
     expect(screen.getByRole('link', { name: 'ChatGPT' })).toHaveProperty('href', 'https://chatgpt.com/')
   })
 
