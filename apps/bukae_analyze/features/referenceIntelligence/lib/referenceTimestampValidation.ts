@@ -1,15 +1,4 @@
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
-import { hasReferenceStyleObservationContent } from './referenceStyle'
-
-export const REFERENCE_STYLE_KEYS = [
-  'camera',
-  'composition',
-  'editing',
-  'caption',
-  'bgm',
-  'soundEffects',
-  'emotion',
-] as const
 
 export type ReferenceTimestampValidationCode =
   | 'DURATION_INVALID'
@@ -65,13 +54,14 @@ export function validateReferenceAnalysisTimestamps(
       }
     }
 
-    for (const key of REFERENCE_STYLE_KEYS) {
-      for (const observation of stage.style[key]) {
-        const observationRange = validateRange(observation.startSec, observation.endSec, durationSec, `Framework ${stage.id} ${key}`)
-        if (!observationRange.ok) return observationRange
-        if (!hasReferenceStyleObservationContent(observation)) {
-          return invalid('TIMESTAMP_CONTENT_INVALID', `Framework ${stage.id} ${key} has no referenced content.`)
-        }
+    if (!stage.integratedInterpretation.trim()) {
+      return invalid('TIMESTAMP_CONTENT_INVALID', `Framework ${stage.id} has no integrated interpretation.`)
+    }
+    for (const evidence of stage.videoEvidence) {
+      const evidenceRange = validateRange(evidence.startSec, evidence.endSec, durationSec, `Framework ${stage.id} evidence`)
+      if (!evidenceRange.ok) return evidenceRange
+      if (evidence.frameworkStageId !== stage.id || !evidence.observation.trim()) {
+        return invalid('TIMESTAMP_CONTENT_INVALID', `Framework ${stage.id} has invalid video evidence.`)
       }
     }
   }

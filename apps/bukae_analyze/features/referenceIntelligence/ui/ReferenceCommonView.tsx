@@ -38,17 +38,34 @@ export function ReferenceCommonView({
           </div>
         </section>
       ) : null}
-      <section className="space-y-3">
-        <h2 className="font-18-bd text-white">같은 역할에서 발견한 패턴</h2>
-        {result.patterns.map((pattern) => <article key={pattern.patternId} className="rounded-xl border border-white/10 bg-white/[0.04] p-4"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-15-md text-white">공통 패턴</h3><span className="font-12-md text-highlight">{pattern.frequency}개 레퍼런스</span></div><p className="mt-2 font-14-rg text-white/75">{pattern.sharedMeaning}</p><p className="mt-2 font-13-rg text-white/55">{pattern.effect}</p></article>)}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-18-bd text-white">다른 표현 방식</h2>
-        {result.alternatives.map((alternative, index) => <article key={`${alternative.expression}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.04] p-4"><h3 className="font-15-md text-white">표현 방식 {index + 1}</h3><p className="mt-2 font-14-rg text-white/75">{alternative.expression}</p><p className="mt-1 font-13-rg text-white/55">{alternative.difference}</p></article>)}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-18-bd text-white">레퍼런스별 확장</h2>
-        {result.sourceSummaries.map((summary, index) => <article key={summary.sourceId} className="rounded-xl border border-white/10 bg-white/[0.04] p-4"><h3 className="font-14-md text-white">레퍼런스 {index + 1}</h3><ol className="mt-2 space-y-1 font-13-rg text-white/70">{summary.summary3Lines.map((line, lineIndex) => <li key={`${lineIndex}-${line}`}>{lineIndex + 1}. {line}</li>)}</ol><div className="mt-3 space-y-2 border-l border-highlight/40 pl-3">{summary.frameworkTree.map((node) => <div key={node.stepId}><p className="font-13-md text-highlight">{node.title}</p></div>)}</div></article>)}
+      <section className="space-y-3" aria-labelledby="reference-common-insights-title">
+        <h2 id="reference-common-insights-title" className="font-18-bd text-white">공통 인사이트</h2>
+        {result.insights.length === 0 ? (
+          <p className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-rg text-white/65">이번 레퍼런스 조합에서 충분히 구체적인 공통 인사이트를 확보하지 못했습니다.</p>
+        ) : result.insights.map((insight, index) => (
+          <article key={`${index}-${insight.title}`} className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+            <h3 className="font-16-bd text-white">{insight.title}</h3>
+            <p className="mt-3 font-14-rg leading-relaxed text-white/80">{insight.concept}</p>
+            <dl className="mt-4 space-y-3">
+              <div><dt className="font-12-md text-highlight">추상화</dt><dd className="mt-1 font-13-rg leading-relaxed text-white/65">{insight.abstraction}</dd></div>
+              <div><dt className="font-12-md text-highlight">전이 방향</dt><dd className="mt-1 font-13-rg leading-relaxed text-white/65">{insight.transfer}</dd></div>
+            </dl>
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <h4 className="font-13-md text-[#e8fff7]">도출 근거</h4>
+              <ul className="mt-2 space-y-1 font-13-rg text-white/65">
+                {insight.lineage.map((lineage) => <li key={`${lineage.referenceAnalysisId}-${lineage.frameworkStageId}-${lineage.startSec}-${lineage.endSec}`}>{lineage.frameworkStageId} · {lineage.startSec.toFixed(1)}초–{lineage.endSec.toFixed(1)}초</li>)}
+              </ul>
+            </div>
+            {insight.externalEvidence ? (
+              <details className="mt-4 rounded-lg border border-white/10 bg-black/10 p-3">
+                <summary className="cursor-pointer font-13-md text-[#e8fff7]">근거와 출처</summary>
+                <ul className="mt-3 space-y-2">
+                  {insight.externalEvidence.map((evidence) => <li key={evidence.url} className="font-13-rg text-white/65"><p>{evidence.claim}</p><a href={evidence.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-highlight underline underline-offset-2">{evidence.sourceTitle} · {evidence.publisher}</a></li>)}
+                </ul>
+              </details>
+            ) : null}
+          </article>
+        ))}
       </section>
     </div>
   )
