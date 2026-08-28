@@ -440,13 +440,14 @@ describe('ProjectHistoryList', () => {
       hasNext: false,
     }
     createCommonHistory.mockResolvedValue({
-      schemaVersion: 'reference-common.v1',
+      schemaVersion: 'reference-common-response.v3',
       commonAnalysisId: commonId,
       sourceIds: [historyData.items[0].reference?.sourceId, historyData.items[1].reference?.sourceId],
+      title: null,
       status: 'QUEUED',
       failure: null,
-      createdAt: '2026-08-01T03:00:00.000Z',
-      updatedAt: '2026-08-01T03:00:00.000Z',
+      createdAt: null,
+      updatedAt: null,
       result: null,
       thumbnailMosaic: [],
     })

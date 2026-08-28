@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import basicCompleted from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 import basicFailed from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-failed.json'
-import commonCompleted from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/common-v2-public-completed.json'
-import commonFailed from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/common-v2-public-failed.json'
+import commonQueued from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/create-queued.json'
+import commonFailed from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-failed.json'
 import { CommonReferenceStatusResponseSchema, ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: vi.fn() }))
@@ -22,16 +22,16 @@ describe('reference intelligence transport', () => {
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...basicCompleted, contractVersion: 'v3' })).toThrow()
   })
 
-  it('strictly parses canonical public v2 common responses', () => {
-    expect(CommonReferenceStatusResponseSchema.parse(commonCompleted)).toEqual(commonCompleted)
+  it('strictly parses canonical public v3 common responses', () => {
+    expect(CommonReferenceStatusResponseSchema.parse(commonQueued)).toEqual(commonQueued)
     expect(CommonReferenceStatusResponseSchema.parse(commonFailed)).toEqual(commonFailed)
-    expect(() => CommonReferenceStatusResponseSchema.parse({ ...commonCompleted, commonAnalysisEligible: true })).toThrow()
+    expect(() => CommonReferenceStatusResponseSchema.parse({ ...commonQueued, commonAnalysisEligible: true })).toThrow()
   })
 
   it('uses strict detail transports for current Basic and Common records', async () => {
-    mocks.apiFetch.mockResolvedValueOnce(responseJson(basicCompleted)).mockResolvedValueOnce(responseJson(commonCompleted))
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(basicCompleted)).mockResolvedValueOnce(responseJson(commonQueued))
     await expect(getReferenceAnalysis(basicCompleted.referenceAnalysisId)).resolves.toEqual(basicCompleted)
-    await expect(getHistoryCommonAnalysis(commonCompleted.commonAnalysisId)).resolves.toEqual(commonCompleted)
+    await expect(getHistoryCommonAnalysis(commonQueued.commonAnalysisId)).resolves.toEqual(commonQueued)
   })
 
   it('unlocks a V3 prompt artifact through the retained backend contract', async () => {

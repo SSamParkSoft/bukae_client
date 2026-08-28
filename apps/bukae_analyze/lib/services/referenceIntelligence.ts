@@ -9,7 +9,6 @@ import {
   ReferenceCategorySchema,
   ReferenceHistoryResponseSchema,
   ReferenceArtifactUnlockResponseSchema,
-  type CreateCommonReferenceAnalysisRequestDto,
   type CreateReferenceAnalysisRequestDto,
   type ReferenceHistoryResponseDto,
   type ReferenceAnalysisStatusResponseDto,
@@ -100,25 +99,6 @@ export async function getReferenceHistory({
   const response = await apiFetch(`${API_ENDPOINTS.referenceIntelligence.history}?${params}`)
   await throwServiceResponseError(response, '레퍼런스 기록 조회 실패')
   return ReferenceHistoryResponseSchema.parse(await response.json())
-}
-
-export async function createCommonReferenceAnalysis(
-  request: CreateCommonReferenceAnalysisRequestDto,
-  idempotencyKey = createIdempotencyKey()
-): Promise<CommonReferenceStatusResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.common, {
-    method: 'POST',
-    headers: jsonHeaders(idempotencyKey),
-    body: JSON.stringify(request),
-  })
-  await throwServiceResponseError(response, '비교 분석 요청 실패')
-  return CommonReferenceStatusResponseSchema.parse(await response.json())
-}
-
-export async function getCommonReferenceAnalysis(commonAnalysisId: string): Promise<CommonReferenceStatusResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.commonAnalysis(commonAnalysisId))
-  await throwServiceResponseError(response, '비교 분석 결과 조회 실패')
-  return CommonReferenceStatusResponseSchema.parse(await response.json())
 }
 
 export async function getHistoryCommonAnalysis(commonAnalysisId: string): Promise<CommonReferenceStatusResponseDto> {

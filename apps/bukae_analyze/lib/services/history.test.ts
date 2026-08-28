@@ -129,8 +129,8 @@ describe('history service', () => {
       common: {
         commonAnalysisId,
         title: null,
-        sourceIds: [sourceId],
-        referenceAnalysisIds: [referenceAnalysisId],
+        sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
+        referenceAnalysisIds: [referenceAnalysisId, '77777777-7777-4777-8777-777777777777'],
         categoryIds: [],
         platforms: ['YOUTUBE'],
         status: 'QUEUED',
@@ -211,14 +211,14 @@ describe('history service', () => {
   it('sends Common admission using only selected history identities', async () => {
     const commonId = '55555555-5555-4555-8555-555555555555'
     apiFetch.mockResolvedValue(new Response(JSON.stringify({
-      schemaVersion: 'reference-common-response.v2',
+      schemaVersion: 'reference-common-response.v3',
       commonAnalysisId: commonId,
       sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
       title: null,
       status: 'QUEUED',
       failure: null,
-      createdAt: '2026-08-01T02:00:00',
-      updatedAt: '2026-08-01T02:00:00',
+      createdAt: null,
+      updatedAt: null,
       result: null,
       thumbnailMosaic: [],
     })))
@@ -226,7 +226,7 @@ describe('history service', () => {
     await expect(createCommonHistory({
       items: [
         { itemType: 'REFERENCE', itemId: referenceAnalysisId },
-        { itemType: 'PROJECT', itemId: projectId },
+        { itemType: 'REFERENCE', itemId: '66666666-6666-4666-8666-666666666666' },
       ],
       title: null,
     }, 'common-key')).resolves.toMatchObject({ commonAnalysisId: commonId, status: 'QUEUED' })
@@ -237,7 +237,7 @@ describe('history service', () => {
       body: JSON.stringify({
         items: [
           { itemType: 'REFERENCE', itemId: referenceAnalysisId },
-          { itemType: 'PROJECT', itemId: projectId },
+          { itemType: 'REFERENCE', itemId: '66666666-6666-4666-8666-666666666666' },
         ],
         title: null,
       }),

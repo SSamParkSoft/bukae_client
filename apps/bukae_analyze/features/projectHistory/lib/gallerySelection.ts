@@ -14,6 +14,7 @@ export function isCommonSelectionEligible(
 ): boolean {
   const selected = items.filter((item) => selectedIds.includes(item.itemId))
   if (selected.length < 2 || selected.length > 5) return false
+  if (selected.some((item) => item.itemType !== 'REFERENCE')) return false
   if (selected.some((item) => item.status !== 'COMPLETED')) return false
   if (plan === 'BETA') return selected.length === 2
   return selected.length >= 2 && selected.length <= 5
