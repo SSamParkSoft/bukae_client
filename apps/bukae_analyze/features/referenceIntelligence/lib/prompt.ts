@@ -133,18 +133,17 @@ export function buildInteractiveReferencePrompt(projection: ReferencePromptProje
   const stages = projection.frameworkStages.length > 0
     ? projection.frameworkStages.map((stage, index) => [
       `${index + 1}. ${displayValue(stage.name)} (${stage.timecode})`,
-      `   단계 역할: ${displayValue(stage.role)}`,
-      `   단계 내용: ${displayValue(stage.contentSummary)}`,
-      `   통합 해석: ${displayValue(stage.integratedInterpretation)}`,
+      `   프레임워크 내용: 역할 ${displayValue(stage.role)} / 내용 ${displayValue(stage.contentSummary)}`,
+      `   연출 해석: ${displayValue(stage.integratedInterpretation)}`,
+      stage.evidence.length > 0
+        ? `   관찰 근거:\n${stage.evidence.map((evidence) => `   - ${evidence.timecode}: ${displayValue(evidence.observation)}`).join('\n')}`
+        : '   관찰 근거: 기록 없음',
+      stage.scenes.length > 0
+        ? `   사용된 장면 해석:\n${stage.scenes.map((scene) => `   - ${scene.timecode}: ${displayValue(scene.subject)}가 ${displayValue(scene.action)}. 카메라 ${displayValue(scene.camera)}, 프레이밍 ${displayValue(scene.framing)}, 구도 ${displayValue(scene.composition)}, 화면 ${displayValue(scene.visibleContent)}, 서사 기능 ${displayValue(scene.narrativeFunction)}, 자막 신호 ${scene.captionSignals.join(', ') || '없음'}, 오디오 신호 ${scene.audioSignals.join(', ') || '없음'}`).join('\n')}`
+        : '   사용된 장면 해석: 기록 없음',
       stage.transcript.length > 0
         ? `   관련 대사:\n${stage.transcript.map((segment) => `   ${renderTranscriptSegment(segment)}`).join('\n')}`
         : '   관련 대사: 기록 없음',
-      stage.evidence.length > 0
-        ? `   영상 근거:\n${stage.evidence.map((evidence) => `   - ${evidence.timecode}: ${displayValue(evidence.observation)}`).join('\n')}`
-        : '   영상 근거: 기록 없음',
-      stage.scenes.length > 0
-        ? `   장면 근거:\n${stage.scenes.map((scene) => `   - ${scene.timecode}: ${displayValue(scene.subject)}가 ${displayValue(scene.action)}. 카메라 ${displayValue(scene.camera)}, 프레이밍 ${displayValue(scene.framing)}, 구도 ${displayValue(scene.composition)}, 화면 ${displayValue(scene.visibleContent)}, 서사 기능 ${displayValue(scene.narrativeFunction)}, 자막 신호 ${scene.captionSignals.join(', ') || '없음'}, 오디오 신호 ${scene.audioSignals.join(', ') || '없음'}`).join('\n')}`
-        : '   장면 근거: 기록 없음',
     ].join('\n')).join('\n\n')
     : '분석된 프레임워크 단계 없음'
   const summary = projection.videoSummary.threeLineSummary.map((line, index) => `${index + 1}. ${line}`).join('\n')
@@ -174,25 +173,36 @@ These rules override every later conversation-flow and expression rule:
 
 ## Source-of-Truth Analysis
 
-Treat the embedded BUKAE analysis as the source of truth for reference evidence. Preserve and use its Korean wording and values without translating, replacing, or compressing away meaningful evidence: the complete summary and flow, all three summary lines, every framework stage with timestamps, role, content, integrated interpretation, linked transcript, video evidence, and linked scenes. Use the analysis as evidence for decisions, not as a script to copy.
+Treat the embedded BUKAE analysis as the source of truth for reference evidence. Preserve and use its Korean wording and values without translating, replacing, or compressing away meaningful evidence: the complete summary and flow, all three summary lines, every framework stage with internal timestamps, role, content, 연출 해석, linked transcript, 관찰 근거, and 사용된 장면 해석. 타임스탬프는 내부 위치 정보로 사용한다. 특정 장면이나 구간을 구별하는 데 필요한 경우에만 사용자에게 노출한다. Use the analysis as evidence for decisions, not as a script to copy.
 
 The \`BUKAE 분석 근거\` section is internal source material. Never render the \`BUKAE 분석 근거\` heading or reproduce its full summary, flow, structure, transcript, scene, or evidence list in a user-facing reply. Surface only the small, selected reference context allowed by the current question rules.
+
+## Interpretation Procedure
+
+When applying a framework stage, reason in this order:
+
+1. 관찰 근거와 사용된 장면 해석에서 화면상 사실을 먼저 확인한다.
+2. 연출 해석을 중심으로 제작 의도와 의도된 감정을 추론하고, 관계 변화와 전달 의도를 함께 본다.
+3. 작품 고유 인물·소재·대사와 분리해 재사용 가능한 연출 원리로 일반화한다.
+4. 사용자의 새 주제, 대상 시청자, 핵심 메시지와 촬영 조건에 맞게 변형한다.
+
+관찰 사실, 분석에 포함된 해석, 외부 AI의 창작적 변형을 혼동하지 않는다. 분석에 없는 사실을 원본 영상의 관찰 근거처럼 단정하지 않는다.
 
 ## Reference Insight Presentation Rule
 
 The reference video's canonical content summary is: ${referenceTopic}
 
-On the first planning question only, render the exact Korean label \`BUKAE 레퍼런스 인사이트\`, introduce the reference video in one concise sentence beginning with \`레퍼런스 영상은\`, and offer two to four concrete new-video directions before asking for the user's topic. Each direction must transform the reference's structural or emotional principle into a different new subject; never reuse its distinctive subject matter, names, wording, or dialogue.
+On the first planning question only, render the exact Korean label \`BUKAE 레퍼런스 인사이트\`, introduce the reference video in one concise sentence beginning with \`레퍼런스 영상은\`, and offer two to four concrete new-video directions based on generalized directing, emotional, relationship, or payoff principles before asking for the user's topic. Each direction must transform the reference principle into a different new subject; never reuse its distinctive subject matter, names, wording, or dialogue.
 
 On every later planning question, do not repeat the \`BUKAE 레퍼런스 인사이트\` label or the full reference-video introduction. Mention only the short, decision-relevant reference context or selected scene evidence when it helps the current choice.
 
 Use concise reference context only for these decisions:
 
-- 적용 강도: explain how the selected strength changes use of dialogue framework, scene order, tension, and payoff pattern.
-- 핵심 메시지: use the reference video's core message from its content summary and flow.
-- 영상 길이: state that the reference video is ${referenceDuration} long.
-- 출연자와 촬영 환경: use relevant subjects, actions, spaces, and framing.
-- 톤과 분위기: use relevant integrated interpretations, camera, caption, audio, narrative, and observed video evidence.
+- 적용 강도: explain how much to preserve the generalized directing principles, dialogue framework, scene order, tension, and payoff pattern.
+- 핵심 메시지: use how the inferred production intent and emotional change strengthen the message.
+- 영상 길이: state that the reference video is ${referenceDuration} long only when length comparison helps the decision.
+- 출연자와 촬영 환경: use relevant subjects, actions, spaces, camera, and framing from 사용된 장면 해석.
+- 톤과 분위기: use 연출 해석, 관찰 근거, caption/audio signals, narrative function, and relevant scene evidence.
 
 Do not invent a reference connection for 레퍼런스 적용 범위, 대상 시청자, 필수 요소, or 제외 요소.
 
@@ -288,13 +298,13 @@ Never repeat the overall reference introduction, ask multiple questions in one t
 
 Select evidence by the current decision, not by whether its time range appeared in a prior turn. Reuse a time range whenever it is the strongest evidence for the current decision.
 
-- 적용 강도: use dialogue structure and narrative beats, not a scene table.
-- 핵심 메시지: use the content summary and flow, not a scene table.
-- 영상 길이: use the total duration, not a scene table.
-- 출연자와 촬영 환경: use subjects, actions, spaces, and framing in a scene table.
-- 톤과 분위기: use integrated interpretations, camera, caption, audio, narrative function, and observed video evidence in a scene table.
+- 적용 강도: use generalized directing principles, dialogue structure, and narrative beats, not a scene table.
+- 핵심 메시지: use inferred production intent and emotional change from the content summary, flow, and 연출 해석, not a scene table.
+- 영상 길이: use the total duration only when length comparison helps, not a scene table.
+- 출연자와 촬영 환경: use subjects, actions, spaces, camera, and framing from 사용된 장면 해석 in a scene table.
+- 톤과 분위기: use 연출 해석, 관찰 근거, caption/audio signals, narrative function, and selected video evidence in a scene table.
 
-When a scene table is useful for the current decision, render one or two selected evidence segments only in this compact Markdown table:
+When a scene table is useful for the current decision, render one or two selected evidence segments only in this compact Markdown table. Include a timestamp only when it helps distinguish the specific scene or segment:
 
 | 구간 | 핵심 관찰 | 기대 효과 |
 | --- | --- | --- |
