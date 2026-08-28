@@ -44,6 +44,14 @@ Expected: `장면 구성 1개`가 없어 FAIL
 
 `result.scenes`를 ID 맵으로 만들고 `stage.sceneIds` 순서대로 장면을 연결한다. `ScanEye`, `Camera`, `Captions`, `Volume2`, `Clapperboard`를 사용해 각 필드를 표시한다.
 
+```tsx
+const scenesById = new Map(result.scenes.map((scene) => [scene.id, scene]))
+const linkedScenes = stage.sceneIds.flatMap((sceneId) => {
+  const scene = scenesById.get(sceneId)
+  return scene ? [scene] : []
+})
+```
+
 - [ ] **Step 4: 최종 검증**
 
 Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts --exclude '.worktrees/**'`
