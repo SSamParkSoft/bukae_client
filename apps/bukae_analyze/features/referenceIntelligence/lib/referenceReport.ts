@@ -56,8 +56,14 @@ export interface ReferenceReportFrameworkItem {
   }>
 }
 
+export interface ReferenceReportSummary {
+  content: string
+  flow: string
+  points: string[]
+}
+
 export interface ReferenceReportSections {
-  summary: string[]
+  summary: ReferenceReportSummary
   transcript: ReferenceReportTranscriptItem[]
   framework: ReferenceReportFrameworkItem[]
 }
@@ -80,11 +86,11 @@ export function formatReferenceTime(seconds: number): string {
 }
 
 export function buildReferenceReportSections(result: ReferenceAnalysisResult): ReferenceReportSections {
-  const summary = [
-    result.videoSummary.content,
-    result.videoSummary.flow,
-    ...result.videoSummary.threeLineSummary,
-  ].map(trimText).filter(nonEmpty)
+  const summary = {
+    content: trimText(result.videoSummary.content),
+    flow: trimText(result.videoSummary.flow),
+    points: result.videoSummary.threeLineSummary.map(trimText).filter(nonEmpty),
+  }
 
   const transcriptById = new Map(result.transcriptSegments.map((segment) => [segment.id, segment]))
   const sceneById = new Map(result.scenes.map((scene) => [scene.id, scene]))
@@ -165,7 +171,12 @@ export function validateReferenceReportInput(input: ReferenceReportInput): Refer
   }
 
   const sections = buildReferenceReportSections(input.result)
-  const hasRenderableContent = sections.summary.length > 0
+  const hasRenderableSummary = Boolean(
+    sections.summary.content
+      || sections.summary.flow
+      || sections.summary.points.length
+  )
+  const hasRenderableContent = hasRenderableSummary
     || sections.transcript.length > 0
     || sections.framework.length > 0
   if (!hasRenderableContent) {
