@@ -13,12 +13,12 @@ vi.mock('@/lib/services/referenceIntelligence', async (importOriginal) => ({
 import { useReferenceIntelligence } from './useReferenceIntelligence'
 
 describe('useReferenceIntelligence', () => {
-  it('loads a current v3 completed result without entitlement state', async () => {
+  it('loads a current v3 completed result with retained entitlement state', async () => {
     mocks.getReferenceAnalysis.mockResolvedValue(basicResponse)
     const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
     await waitFor(() => expect(result.current.status?.status).toBe('COMPLETED'))
-    expect(result.current.status).not.toHaveProperty('promptUnlocked')
-    expect(result.current.status).not.toHaveProperty('reportUnlocked')
+    expect(result.current.status?.promptUnlocked).toBe(true)
+    expect(result.current.status?.reportUnlocked).toBe(false)
     await act(async () => {})
   })
 })
