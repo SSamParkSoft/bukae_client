@@ -32,18 +32,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
           const linkedTranscriptSegments = result.transcriptSegments.filter((segment) => stage.transcriptSegmentIds.includes(segment.id))
           return (
           <article key={stage.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-16-bd text-white">{stage.name}</h3>
-              </div>
-              <ReferenceTimecode
-                startTimeSec={stage.startSec}
-                endTimeSec={stage.endSec}
-                platform={analysis.platform}
-                platformVideoId={analysis.platformVideoId}
-                onSeek={onSeek}
-              />
-            </div>
+            <h3 className="font-16-bd text-white">{stage.name}</h3>
             <p className="mt-3 max-w-xl font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
             <p className="mt-4 max-w-2xl whitespace-pre-wrap font-14-rg leading-relaxed text-white">{stage.integratedInterpretation}</p>
             {linkedTranscriptSegments.length > 0 && (
@@ -51,19 +40,17 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                 <p className="font-13-md text-[#e8fff7]">사용된 스크립트</p>
                 {linkedTranscriptSegments.map((segment) => (
                   <div key={segment.id} className="border-l-2 border-highlight/50 pl-3">
-                    <ReferenceTimecode startTimeSec={segment.startSec} endTimeSec={segment.endSec} platform={analysis.platform} platformVideoId={analysis.platformVideoId} onSeek={onSeek} tooltipDirection="right" />
-                    <p className="mt-1 font-14-rg leading-relaxed text-white/70">{segment.text}</p>
+                    <p className="font-14-rg leading-relaxed text-white/70">{segment.text}</p>
                   </div>
                 ))}
               </div>
             )}
             <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
-              <h4 className="font-13-md text-[#e8fff7]">영상 근거</h4>
+              <h4 className="font-13-md text-[#e8fff7]">연출 해석 근거</h4>
               <ul className="space-y-3">
                 {stage.videoEvidence.map((evidence, index) => (
                   <li key={`${evidence.referenceAnalysisId}-${evidence.frameworkStageId}-${evidence.startSec}-${evidence.endSec}`} className="rounded-xl border border-white/10 bg-black/10 p-3">
-                    <ReferenceTimecode startTimeSec={evidence.startSec} endTimeSec={evidence.endSec} platform={analysis.platform} platformVideoId={analysis.platformVideoId} onSeek={onSeek} tooltipDirection="right" />
-                    <p className="mt-2 font-14-rg leading-relaxed text-white/75">{evidence.observation}</p>
+                    <p className="font-14-rg leading-relaxed text-white/75">{evidence.observation}</p>
                     <span className="sr-only">근거 {index + 1}</span>
                   </li>
                 ))}

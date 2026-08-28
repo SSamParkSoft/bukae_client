@@ -9,15 +9,20 @@ import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
 
 describe('ReferenceIndividualView', () => {
-  it('renders v3 interpretations and mandatory evidence without stale styles or export prompt', () => {
+  it('renders v3 interpretations and evidence without framework-card timecodes', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const analysis = toReferenceAnalysisView(response)
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
     fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
 
     expect(screen.getByText(analysis.result!.frameworkStages[0]!.integratedInterpretation)).toBeTruthy()
-    expect(screen.getByText('영상 근거')).toBeTruthy()
+    expect(screen.getByText('연출 해석 근거')).toBeTruthy()
+    expect(screen.queryByText('영상 근거')).toBeNull()
+    expect(screen.queryAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(0)
     expect(screen.queryByText('전체 스타일')).toBeNull()
     expect(screen.queryByText(/export prompt/i)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '전체 스크립트' }))
+    expect(screen.getAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(1)
   })
 })
