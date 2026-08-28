@@ -209,6 +209,19 @@ export const ReferenceAnalysisResponseSchema = z.object({
 
 export const ReferenceAnalysisStatusResponseSchema = ReferenceAnalysisResponseSchema
 
+export const ReferenceArtifactTypeSchema = z.enum(['PROMPT', 'REPORT'])
+export const ReferenceArtifactUnlockResponseSchema = z.object({
+  referenceAnalysisId: IdentifierSchema,
+  artifactType: ReferenceArtifactTypeSchema,
+  unlocked: z.boolean(),
+  chargedNow: z.boolean(),
+  chargedCredits: z.number(),
+  remainingBalance: z.number(),
+  promptUnlocked: z.boolean(),
+  reportUnlocked: z.boolean(),
+  idempotentReplay: z.boolean(),
+}).strict()
+
 export const CommonThumbnailMosaicSlotSchema = z.object({
   sourceId: IdentifierSchema,
   platform: ReferencePlatformSchema,
@@ -291,11 +304,13 @@ export const ReferenceCategorySchema = z.object({
 
 export type ReferencePlatform = z.infer<typeof ReferencePlatformSchema>
 export type ReferenceAnalysisStatus = z.infer<typeof ReferenceAnalysisStatusSchema>
+export type ReferenceArtifactType = z.infer<typeof ReferenceArtifactTypeSchema>
 export type CommonReferenceAnalysisStatus = z.infer<typeof CommonReferenceAnalysisStatusSchema>
 export type ReferenceFailure = z.infer<typeof ReferenceFailureSchema>
 export type ReferenceAnalysisFailure = z.infer<typeof ReferenceAnalysisFailureSchema>
 export type ReferenceAnalysisResultDto = z.infer<typeof ReferenceAnalysisResultSchema>
 export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisResponseSchema>
+export type ReferenceArtifactUnlockResponseDto = z.infer<typeof ReferenceArtifactUnlockResponseSchema>
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>
 export type CommonReferenceStatusResponseDto = z.infer<typeof CommonReferenceStatusResponseSchema>
 export type CommonThumbnailMosaicSlotDto = z.infer<typeof CommonThumbnailMosaicSlotSchema>
@@ -308,6 +323,10 @@ export interface CreateReferenceAnalysisRequestDto {
   title?: string | null
   categoryIds?: string[]
   memo?: string | null
+}
+
+export interface UnlockReferenceArtifactRequestDto {
+  artifactType: ReferenceArtifactType
 }
 
 export interface CreateCommonReferenceAnalysisRequestDto {

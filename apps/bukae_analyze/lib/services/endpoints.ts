@@ -82,6 +82,7 @@ export const API_ENDPOINTS = {
     common: `${BASE}/reference-analyses/common`,
     commonAnalysis: (commonAnalysisId: string) => `${BASE}/reference-analyses/common/${commonAnalysisId}`,
     categories: `${BASE}/reference-categories`,
+    artifactUnlock: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/unlock`,
     guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
     guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,
   },

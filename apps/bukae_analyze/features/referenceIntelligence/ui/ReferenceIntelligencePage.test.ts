@@ -11,8 +11,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }), use
 vi.mock('@/components/loading/AnalysisLoadingOverlay', () => ({ AnalysisLoadingOverlay: () => null }))
 vi.mock('./ReferenceSubmissionModal', () => ({ ReferenceSubmissionModal: () => null }))
 vi.mock('./ReferenceEmbed', () => ({ ReferenceEmbed: () => createElement('div') }))
+vi.mock('./ReferenceActionSidebar', () => ({
+  ReferenceActionSidebar: () => createElement('div', null,
+    createElement('button', { 'aria-label': '프롬프트 만들기' }),
+    createElement('button', { 'aria-label': '레퍼런스 리포트 생성하기' }))
+}))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
-  useReferenceIntelligence: () => ({ status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null }),
+  useReferenceIntelligence: () => ({ status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null, updateEntitlements: vi.fn() }),
   useCommonReferenceIntelligence: () => ({ status: null, result: null, thumbnailMosaic: [], error: null }),
   useReferenceHistory: () => ({ history: { items: [] }, isLoading: false }),
 }))
@@ -20,10 +25,10 @@ vi.mock('../hooks/useReferenceIntelligence', () => ({
 import { ReferenceIntelligencePage } from './ReferenceIntelligencePage'
 
 describe('ReferenceIntelligencePage', () => {
-  it('shows the v3 local-copy action and hides report/PDF artifact actions', () => {
+  it('keeps prompt and report artifact actions for V3 results', () => {
     mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
     render(createElement(ReferenceIntelligencePage))
-    expect(screen.getByLabelText('해석 복사하기')).toBeTruthy()
-    expect(screen.queryByLabelText('레퍼런스 리포트 생성하기')).toBeNull()
+    expect(screen.getByLabelText('프롬프트 만들기')).toBeTruthy()
+    expect(screen.getByLabelText('레퍼런스 리포트 생성하기')).toBeTruthy()
   })
 })

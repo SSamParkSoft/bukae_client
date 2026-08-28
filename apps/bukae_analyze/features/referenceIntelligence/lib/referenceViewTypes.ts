@@ -5,11 +5,26 @@ import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidat
 export type ReferenceAnalysisResultView = {
   videoSummary: { content: string; flow: string; threeLineSummary: [string, string, string] }
   transcriptSegments: Array<{ id: string; startSec: number; endSec: number; text: string }>
+  scenes: Array<{
+    id: string
+    startSec: number
+    endSec: number
+    subject: string
+    action: string
+    camera: string
+    framing: string
+    composition: string
+    captionSignals: string[]
+    audioSignals: string[]
+    visibleContent: string
+    narrativeFunction: string
+  }>
   frameworkStages: Array<{
     id: string
     name: string
     startSec: number
     endSec: number
+    role: string
     contentSummary: string
     sceneIds: string[]
     transcriptSegmentIds: string[]

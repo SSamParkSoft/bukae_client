@@ -182,9 +182,10 @@ describe('history service', () => {
   it('sends Common admission using only selected history identities', async () => {
     const commonId = '55555555-5555-4555-8555-555555555555'
     apiFetch.mockResolvedValue(new Response(JSON.stringify({
-      schemaVersion: 'reference-common.v1',
+      schemaVersion: 'reference-common-response.v2',
       commonAnalysisId: commonId,
       sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
+      title: null,
       status: 'QUEUED',
       failure: null,
       createdAt: '2026-08-01T02:00:00',

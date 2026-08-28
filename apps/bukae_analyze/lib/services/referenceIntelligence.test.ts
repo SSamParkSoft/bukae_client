@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: 
 vi.mock('./apiClient', () => ({ apiFetch: mocks.apiFetch }))
 vi.mock('./apiError', () => ({ throwServiceResponseError: mocks.throwServiceResponseError }))
 
-import { getHistoryCommonAnalysis, getReferenceAnalysis } from './referenceIntelligence'
+import { getHistoryCommonAnalysis, getReferenceAnalysis, unlockReferenceArtifact } from './referenceIntelligence'
 
 function responseJson(body: unknown) {
   return { json: vi.fn().mockResolvedValue(body) } as unknown as Response
@@ -32,5 +32,26 @@ describe('reference intelligence transport', () => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(basicCompleted)).mockResolvedValueOnce(responseJson(commonCompleted))
     await expect(getReferenceAnalysis(basicCompleted.referenceAnalysisId)).resolves.toEqual(basicCompleted)
     await expect(getHistoryCommonAnalysis(commonCompleted.commonAnalysisId)).resolves.toEqual(commonCompleted)
+  })
+
+  it('unlocks a V3 prompt artifact through the retained backend contract', async () => {
+    const entitlement = {
+      referenceAnalysisId: basicCompleted.referenceAnalysisId,
+      artifactType: 'PROMPT',
+      unlocked: true,
+      chargedNow: true,
+      chargedCredits: 200,
+      remainingBalance: 800,
+      promptUnlocked: true,
+      reportUnlocked: false,
+      idempotentReplay: false,
+    }
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(entitlement))
+
+    await expect(unlockReferenceArtifact(basicCompleted.referenceAnalysisId, 'PROMPT', 'prompt-unlock-1')).resolves.toEqual(entitlement)
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      `/api/v1/reference-analyses/${basicCompleted.referenceAnalysisId}/artifacts/unlock`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ artifactType: 'PROMPT' }) })
+    )
   })
 })
