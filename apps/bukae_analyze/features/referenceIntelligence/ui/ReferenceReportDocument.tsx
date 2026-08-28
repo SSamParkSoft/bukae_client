@@ -385,18 +385,14 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
           </View>
         </Page>
       ) : null}
-      {sections.framework.length > 0 ? (
-        <Page key="framework" size="A4" style={styles.page} wrap>
-          <ReportHeader data={data} pageId="framework" fixed />
+      {sections.framework.map((item, index) => (
+        <Page key={`${item.name}-${item.timecode}-${index}`} size="A4" style={styles.page} wrap>
+          <ReportHeader data={data} pageId={`framework-${index}`} fixed />
           <View style={styles.pageContent}>
-            {sections.framework.map((item, index) => (
-              <View key={`${item.name}-${item.timecode}-${index}`} {...(index > 0 ? { break: true } : {})}>
-                <FrameworkPage item={item} index={index} />
-              </View>
-            ))}
+            <FrameworkPage item={item} index={index} />
           </View>
         </Page>
-      ) : null}
+      ))}
       {sections.transcript.length > 0 ? (
         <Page key="transcript" size="A4" style={styles.page} wrap>
           <ReportHeader data={data} pageId="transcript" fixed />

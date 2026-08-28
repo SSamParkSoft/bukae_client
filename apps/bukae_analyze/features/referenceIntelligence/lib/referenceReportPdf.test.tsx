@@ -181,7 +181,7 @@ describe('V3 reference report PDF', () => {
     expect(pages.join('\n')).not.toContain('기록 없음')
   })
 
-  it('omits the break prop on the first framework block and adds it only to later blocks', () => {
+  it('renders every framework as an independent page with its own header', () => {
     const result = structuredClone(response.result!)
     const secondStage = {
       ...structuredClone(result.frameworkStages[0]!),
@@ -198,10 +198,12 @@ describe('V3 reference report PDF', () => {
       ...secondStage,
     })
 
-    const { tree } = renderReportPages(result)
-    const viewBreakProps = findAll(tree, 'View').map((node) => node.props.break)
+    const { tree, pageNodes, pages } = renderReportPages(result)
 
-    expect(viewBreakProps).not.toContain(false)
-    expect(viewBreakProps).toContain(true)
+    expect(pageNodes).toHaveLength(4)
+    expectNormalPageHeaders(tree, 4)
+    expect(pages[1]).toContain('FRAMEWORK 01')
+    expect(pages[1]).not.toContain('FRAMEWORK 02')
+    expect(pages[2]).toContain('FRAMEWORK 02')
   })
 })
