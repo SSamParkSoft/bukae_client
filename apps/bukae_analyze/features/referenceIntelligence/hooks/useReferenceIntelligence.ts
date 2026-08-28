@@ -6,7 +6,6 @@ import {
   createCommonReferenceAnalysis,
   createReferenceAnalysis,
   createReferenceCategory,
-  createReferencePrompt,
   getHistoryCommonAnalysis,
   getCommonReferenceAnalysis,
   getReferenceAnalysis,
@@ -21,8 +20,6 @@ import type {
   CreateReferenceAnalysisRequestDto,
   ReferenceHistoryResponseDto,
   ReferenceAnalysisStatusResponseDto,
-  ReferenceArtifactUnlockResponseDto,
-  PromptPhase,
 } from '@/lib/types/api/referenceIntelligence'
 import { toReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 import type { ReferenceAnalysis, ReferenceAnalysisResult, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
@@ -70,20 +67,6 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
     return mapped
   }, [referenceAnalysisId])
 
-  const updateEntitlements = useCallback((entitlement: ReferenceArtifactUnlockResponseDto) => {
-    setState((current) => {
-      if (current.referenceAnalysisId !== entitlement.referenceAnalysisId || !current.status) return current
-      return {
-        ...current,
-        status: {
-          ...current.status,
-          promptUnlocked: entitlement.promptUnlocked,
-          reportUnlocked: entitlement.reportUnlocked,
-        },
-      }
-    })
-  }, [])
-
   useEffect(() => {
     if (!referenceAnalysisId) return
     let cancelled = false
@@ -118,7 +101,7 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
     ? state
     : createEmptyReferenceIntelligenceState(referenceAnalysisId)
 
-  return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh, updateEntitlements }
+  return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh }
 }
 
 export function useCommonReferenceIntelligence(commonAnalysisId: string | null) {
@@ -235,10 +218,6 @@ export function useReferenceHistory() {
   }, [])
 
   return { history, isLoading, error }
-}
-
-export async function requestReferencePrompt(sourceType: 'INDIVIDUAL' | 'COMMON', sourceId: string, phase: PromptPhase) {
-  return createReferencePrompt({ sourceType, sourceId, phase, questionNumber: 1 })
 }
 
 export async function requestCommonReference(sourceIds: string[], title: string | null) {
