@@ -1,6 +1,7 @@
 import type {
   CreditAccount,
   CreditProduct,
+  MembershipState,
   SubscriptionStatus,
 } from '@/lib/types/domain'
 
@@ -28,6 +29,7 @@ export interface ProductViewModel {
 export interface CreditAccountViewModel {
   accountState: CreditAccountState
   planLabel: CreditAccount['planName']
+  membershipState: MembershipState
   purchaseEnabled: boolean
   balanceLabel: string
   balanceBreakdown: {
@@ -62,19 +64,23 @@ function formatLocalDate(value: string | null): string | null {
   return value.slice(0, 10).replaceAll('-', '.')
 }
 
-function accountState(status: SubscriptionStatus | undefined): CreditAccountState {
+function accountState(
+  membershipState: MembershipState,
+  status: SubscriptionStatus | undefined
+): CreditAccountState {
+  if (membershipState === 'BETA') return 'BETA_OR_NO_CURRENT'
+  if (membershipState === 'RECOVERY_PENDING') return 'PRO_RESTRICTED'
+
   switch (status) {
-    case undefined:
-    case 'ENDED':
-    case 'REFUNDED':
-      return 'BETA_OR_NO_CURRENT'
-    case 'ACTIVE':
-      return 'PRO_ACTIVE'
     case 'CANCEL_SCHEDULED':
       return 'PRO_CANCEL_SCHEDULED'
+    case undefined:
+    case 'ACTIVE':
     case 'REFUND_PENDING':
     case 'REVIEW_REQUIRED':
-      return 'PRO_RESTRICTED'
+    case 'ENDED':
+    case 'REFUNDED':
+      return 'PRO_ACTIVE'
   }
 }
 
@@ -109,7 +115,7 @@ function productViewModel(
 }
 
 export function createCreditAccountViewModel(account: CreditAccount): CreditAccountViewModel {
-  const state = accountState(account.currentSubscription?.status)
+  const state = accountState(account.membershipState, account.currentSubscription?.status)
   const subscriptionEnd = formatLocalDate(
     account.currentSubscription?.cancellationEffectiveAt
       ?? account.currentSubscription?.serviceEndAt
@@ -134,12 +140,14 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
   const discountRate = monthlyPriceForSixMonthTerm > 0
     ? Math.round((1 - account.catalog.proSixMonth.priceKrw / monthlyPriceForSixMonthTerm) * 100)
     : 0
-  const topUpEnabled = (
-    state === 'PRO_ACTIVE' || state === 'PRO_CANCEL_SCHEDULED'
-  ) && account.purchaseEnabled && account.topUpEligibility.eligible
+  const topUpEnabled = account.membershipState === 'PRO'
+    && (state === 'PRO_ACTIVE' || state === 'PRO_CANCEL_SCHEDULED')
+    && account.purchaseEnabled
+    && account.topUpEligibility.eligible
   return {
     accountState: state,
     planLabel: account.planName,
+    membershipState: account.membershipState,
     purchaseEnabled: account.purchaseEnabled,
     balanceLabel: account.balance.toLocaleString('ko-KR'),
     balanceBreakdown: {
@@ -155,12 +163,12 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
         : 'Beta',
     subscriptionDescription,
     currentPeriodLabel,
-    subscriptionAction: state === 'BETA_OR_NO_CURRENT' && account.purchaseEnabled
+    subscriptionAction: account.membershipState === 'BETA' && account.purchaseEnabled
       ? { href: '/pricing', label: 'Pro 구독하기' }
       : null,
     topUpAction: null,
     topUpEnabled,
-    topUpAvailabilityLabel: account.planName === 'pro' ? '충전 준비 중' : 'Pro 전용',
+    topUpAvailabilityLabel: account.membershipState === 'PRO' ? '충전 준비 중' : 'Pro 전용',
     products: {
       monthly: productViewModel(account.catalog.proMonthly),
       sixMonth: productViewModel(

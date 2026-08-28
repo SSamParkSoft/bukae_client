@@ -27,6 +27,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
   return {
     accountState: 'PRO_ACTIVE',
     planLabel: 'pro',
+    membershipState: 'PRO',
     purchaseEnabled: false,
     balanceLabel: '9,500',
     balanceBreakdown: { beta: '1,500', proPlan: '6,000', topUp: '2,000' },

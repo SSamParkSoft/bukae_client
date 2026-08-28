@@ -17,6 +17,7 @@ function account(balance: number): CreditAccount {
   return {
     balance,
     planName: 'beta',
+    membershipState: 'BETA',
     purchaseEnabled: false,
     topUpEligibility: { eligible: false, reason: 'PURCHASE_DISABLED' },
     currentSubscription: null,

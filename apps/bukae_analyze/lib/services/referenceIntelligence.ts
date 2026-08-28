@@ -6,15 +6,12 @@ import {
   CommonReferenceStatusResponseSchema,
   ReferenceAnalysisResultSchema,
   ReferenceAnalysisStatusResponseSchema,
-  ReferenceArtifactUnlockResponseSchema,
   ReferenceCategorySchema,
   ReferenceHistoryResponseSchema,
-  ReferencePromptResponseSchema,
+  ReferenceArtifactUnlockResponseSchema,
   type CreateCommonReferenceAnalysisRequestDto,
   type CreateReferenceAnalysisRequestDto,
-  type CreateReferencePromptRequestDto,
   type ReferenceHistoryResponseDto,
-  type ReferencePromptResponseDto,
   type ReferenceAnalysisStatusResponseDto,
   type CommonReferenceStatusResponseDto,
   type CommonReferenceResultDto,
@@ -23,7 +20,6 @@ import {
   type ReferenceAnalysisStatus,
   type ReferenceArtifactType,
   type ReferenceArtifactUnlockResponseDto,
-  type UnlockReferenceArtifactRequestDto,
 } from '@/lib/types/api/referenceIntelligence'
 
 function jsonHeaders(idempotencyKey?: string): HeadersInit {
@@ -72,11 +68,10 @@ export async function unlockReferenceArtifact(
   artifactType: ReferenceArtifactType,
   idempotencyKey = createIdempotencyKey()
 ): Promise<ReferenceArtifactUnlockResponseDto> {
-  const request: UnlockReferenceArtifactRequestDto = { artifactType }
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.unlockArtifact(referenceAnalysisId), {
+  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.artifactUnlock(referenceAnalysisId), {
     method: 'POST',
     headers: jsonHeaders(idempotencyKey),
-    body: JSON.stringify(request),
+    body: JSON.stringify({ artifactType }),
   })
   await throwServiceResponseError(response, '레퍼런스 결과 사용 권한 요청 실패')
   return ReferenceArtifactUnlockResponseSchema.parse(await response.json())
@@ -130,25 +125,6 @@ export async function getHistoryCommonAnalysis(commonAnalysisId: string): Promis
   const response = await apiFetch(API_ENDPOINTS.historyCommonItem(commonAnalysisId))
   await throwServiceResponseError(response, '공통 분석 결과 조회 실패')
   return CommonReferenceStatusResponseSchema.parse(await response.json())
-}
-
-export async function createReferencePrompt(
-  request: CreateReferencePromptRequestDto,
-  idempotencyKey = createIdempotencyKey()
-): Promise<ReferencePromptResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.prompts, {
-    method: 'POST',
-    headers: jsonHeaders(idempotencyKey),
-    body: JSON.stringify(request),
-  })
-  await throwServiceResponseError(response, '프롬프트 생성 실패')
-  return ReferencePromptResponseSchema.parse(await response.json())
-}
-
-export async function getReferencePrompt(promptId: string): Promise<ReferencePromptResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.prompt(promptId))
-  await throwServiceResponseError(response, '프롬프트 조회 실패')
-  return ReferencePromptResponseSchema.parse(await response.json())
 }
 
 export async function getReferenceCategories(): Promise<ReferenceCategoryDto[]> {

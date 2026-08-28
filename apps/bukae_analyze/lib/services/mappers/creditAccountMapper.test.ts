@@ -5,6 +5,7 @@ import { mapCreditAccount } from './creditAccountMapper'
 const accountFixture = {
   balance: 9_000,
   planName: 'pro',
+  membershipState: 'PRO',
   purchaseEnabled: false,
   topUpEligibility: { eligible: false, reason: 'PURCHASE_DISABLED' },
   currentSubscription: {
@@ -71,6 +72,7 @@ describe('creditAccountMapper', () => {
     const account = mapCreditAccount(CreditAccountSchema.parse({
       ...accountFixture,
       planName: 'beta',
+      membershipState: 'BETA',
       currentSubscription: null,
       nearestExpiry: null,
     }))
@@ -93,4 +95,3 @@ describe('creditAccountMapper', () => {
     })).toThrow()
   })
 })
-

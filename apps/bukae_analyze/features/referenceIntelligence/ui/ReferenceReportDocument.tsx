@@ -6,7 +6,6 @@ import {
   buildReferenceReportSections,
   type ReferenceReportData,
   type ReferenceReportFrameworkItem,
-  type ReferenceReportStyleItem,
   type ReferenceReportTranscriptItem,
 } from '../lib/referenceReport'
 
@@ -330,7 +329,6 @@ export function ReferenceReportDocument({ data }: ReferenceReportDocumentProps) 
     <Document title={`레퍼런스 리포트 - ${data.title}`} author="Bukae" creationDate={PDF_CREATION_DATE} modificationDate={PDF_CREATION_DATE}>
       <ReportPage data={data}>
         {sections.summary.length > 0 ? <SummarySection items={sections.summary} /> : null}
-        {sections.style.length > 0 ? <StyleSection items={sections.style} /> : null}
       </ReportPage>
       <ReportPage data={data}>
         {sections.framework.length > 0 ? <FrameworkSection items={sections.framework} /> : null}
@@ -349,6 +347,8 @@ function ReportPage({ data, children }: { data: ReferenceReportData; children: R
 function ReportHeader({ data }: { data: ReferenceReportData }) {
   return (
     <View fixed style={styles.header}>
+      {/* @react-pdf/renderer Image has no alt prop. */}
+      {/* eslint-disable-next-line jsx-a11y/alt-text */}
       <Image src="/logo.svg" style={styles.logo} />
       <View style={styles.headerMetadata}>
         <Text style={styles.headerTitle}>{data.title}</Text>
@@ -409,6 +409,29 @@ function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) 
               </View>
               {item.role ? <Text style={styles.small}><Text style={styles.label}>역할: </Text>{item.role}</Text> : null}
               {item.contentSummary ? <Text style={styles.small}><Text style={styles.label}>내용: </Text>{item.contentSummary}</Text> : null}
+              {item.integratedInterpretation ? <Text style={styles.small}><Text style={styles.label}>통합 해석: </Text>{item.integratedInterpretation}</Text> : null}
+              {item.evidence.length > 0 ? (
+                <View style={styles.relatedTranscript}>
+                  <Text style={styles.label}>영상 근거</Text>
+                  {item.evidence.map((evidence, evidenceIndex) => (
+                    <View key={`${evidence.timecode}-${evidenceIndex}`} style={styles.relatedTranscriptRow}>
+                      <Text style={styles.relatedTranscriptBullet}>•</Text>
+                      <Text style={styles.relatedTranscriptText}>{evidence.timecode} · {evidence.observation}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {item.scenes.length > 0 ? (
+                <View style={styles.relatedTranscript}>
+                  <Text style={styles.label}>장면 근거</Text>
+                  {item.scenes.map((scene, sceneIndex) => (
+                    <View key={`${scene.timecode}-${sceneIndex}`} style={styles.relatedTranscriptRow}>
+                      <Text style={styles.relatedTranscriptBullet}>•</Text>
+                      <Text style={styles.relatedTranscriptText}>{scene.timecode} · {scene.subject} · {scene.action} · 카메라 {scene.camera} · 프레이밍 {scene.framing} · 구도 {scene.composition} · 화면 {scene.visibleContent} · 서사 기능 {scene.narrativeFunction}{scene.captionSignals.length ? ` · 자막 ${scene.captionSignals.join(', ')}` : ''}{scene.audioSignals.length ? ` · 오디오 ${scene.audioSignals.join(', ')}` : ''}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {item.transcript.length > 0 ? (
                 <View style={styles.relatedTranscript}>
                   <Text style={styles.label}>관련 대사</Text>
@@ -421,45 +444,6 @@ function FrameworkSection({ items }: { items: ReferenceReportFrameworkItem[] }) 
                 </View>
               ) : null}
             </View>
-          </View>
-        ))}
-      </View>
-    </ReportSection>
-  )
-}
-
-function StyleSection({ items }: { items: ReferenceReportStyleItem[] }) {
-  const overallStyle = items.find((item) => item.label === '전체 스타일')
-  const stageStyles = items.filter((item) => item.label !== '전체 스타일')
-
-  return (
-    <ReportSection title="영상 스타일">
-      {overallStyle ? (
-        <View style={[styles.styleCard, styles.overallStyleCard]}>
-          <Text style={styles.styleLabel}>{overallStyle.label.toUpperCase()}</Text>
-          {overallStyle.values.map((value, index) => {
-            const separatorIndex = value.indexOf(': ')
-            const label = separatorIndex >= 0 ? value.slice(0, separatorIndex) : null
-            const description = separatorIndex >= 0 ? value.slice(separatorIndex + 2) : value
-
-            return <Text key={`${value}-${index}`} style={styles.small}>{label ? <Text style={styles.label}>{label}: </Text> : null}{description}</Text>
-          })}
-        </View>
-      ) : null}
-      <View style={styles.styleGrid}>
-        {stageStyles.map((item, index) => (
-          <View key={`${item.label}-${index}`} style={styles.styleCard}>
-            <Text style={styles.styleLabel}>{item.label.toUpperCase()}</Text>
-            {item.observations?.map((observation, observationIndex) => (
-              <View key={`${observation.timecode}-${observationIndex}`} style={styles.styleObservation}>
-                <View style={styles.styleObservationHeader}>
-                  <Text style={styles.styleObservationCategoryLabel}>{observation.categoryLabel}</Text>
-                </View>
-                {observation.choice ? <Text style={styles.styleObservationChoice}>{observation.choice}</Text> : null}
-                {observation.effect ? <View style={styles.styleObservationMetaRow}><View style={styles.styleObservationLabel}><Text style={styles.styleObservationLabelText}>효과</Text></View><Text style={styles.styleObservationMetaValue}>{observation.effect}</Text></View> : null}
-                {observation.pattern ? <View style={styles.styleObservationMetaRow}><View style={styles.styleObservationLabel}><Text style={styles.styleObservationLabelText}>패턴</Text></View><Text style={styles.styleObservationMetaValue}>{observation.pattern}</Text></View> : null}
-              </View>
-            ))}
           </View>
         ))}
       </View>

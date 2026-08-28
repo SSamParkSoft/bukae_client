@@ -7,7 +7,6 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 import { unlockReferenceArtifact } from '@/lib/services/referenceIntelligence'
 import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 import type { ReferenceArtifactType, ReferenceArtifactUnlockResponseDto } from '@/lib/types/api/referenceIntelligence'
-import { createReferenceReportBlob, ReferenceReportError } from '../lib/referenceReportPdf'
 import { buildInteractiveReferencePrompt, copyPromptText, type ReferencePromptProjection } from '../lib/prompt'
 import { validateReferenceReportInput, type ReferenceReportInput } from '../lib/referenceReport'
 
@@ -160,6 +159,7 @@ export function ReferenceActionSidebar({
     setReportState('generating')
 
     try {
+      const { createReferenceReportBlob } = await import('../lib/referenceReportPdf')
       const blob = await createReferenceReportBlob(reportInput)
       const objectUrl = URL.createObjectURL(blob)
       if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) {
@@ -183,7 +183,7 @@ export function ReferenceActionSidebar({
       closePreviewWindow()
       if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return
       setReportState('error')
-      setReportMessage(error instanceof ReferenceReportError ? error.message : '레퍼런스 리포트를 만들지 못했습니다.')
+      setReportMessage(error instanceof Error && error.name === 'ReferenceReportError' ? error.message : '레퍼런스 리포트를 만들지 못했습니다.')
     } finally {
       isGeneratingRef.current = false
     }

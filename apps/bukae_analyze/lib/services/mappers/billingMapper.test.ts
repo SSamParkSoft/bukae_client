@@ -41,6 +41,7 @@ describe('billingMapper', () => {
       subscriptionId: '11111111-1111-4111-8111-111111111111',
       productCode: 'PRO_SIX_MONTH',
       status: 'CANCEL_SCHEDULED',
+      membershipState: 'PRO',
       serviceEndAt: '2026-08-14T12:30:00',
       nextBillingAt: null,
       cancellationScheduled: true,

@@ -26,17 +26,8 @@ export function mapIndividualReferenceResult(dto: ReferenceAnalysisResultDto): R
       ...stage,
       sceneIds: [...stage.sceneIds],
       transcriptSegmentIds: [...stage.transcriptSegmentIds],
-      style: {
-        camera: stage.style.camera.map((observation) => ({ ...observation })),
-        composition: stage.style.composition.map((observation) => ({ ...observation })),
-        editing: stage.style.editing.map((observation) => ({ ...observation })),
-        caption: stage.style.caption.map((observation) => ({ ...observation })),
-        bgm: stage.style.bgm.map((observation) => ({ ...observation })),
-        soundEffects: stage.style.soundEffects.map((observation) => ({ ...observation })),
-        emotion: stage.style.emotion.map((observation) => ({ ...observation })),
-      },
+      videoEvidence: stage.videoEvidence.map((evidence) => ({ ...evidence })),
     })),
-    overallStyle: { ...dto.overallStyle },
   }
 }
 
@@ -52,21 +43,10 @@ export function mapCommonReferenceResult(dto: CommonReferenceResultDto): CommonR
   return {
     ...dto,
     sourceIds: [...dto.sourceIds],
-    patterns: dto.patterns.map((pattern) => ({
-      ...pattern,
-      sourceIds: [...pattern.sourceIds],
-      techniqueCombinations: [...pattern.techniqueCombinations],
-      contexts: [...pattern.contexts],
-    })),
-    alternatives: dto.alternatives.map((alternative) => ({
-      ...alternative,
-      sourceIds: [...alternative.sourceIds],
-      techniques: [...alternative.techniques],
-    })),
-    sourceSummaries: dto.sourceSummaries.map((summary) => ({
-      ...summary,
-      summary3Lines: [...summary.summary3Lines] as [string, string, string],
-      frameworkTree: summary.frameworkTree.map((node) => ({ ...node })),
+    insights: dto.insights.map((insight) => ({
+      ...insight,
+      lineage: insight.lineage.map((lineage) => ({ ...lineage })),
+      ...(insight.externalEvidence ? { externalEvidence: insight.externalEvidence.map((evidence) => ({ ...evidence })) } : {}),
     })),
   }
 }

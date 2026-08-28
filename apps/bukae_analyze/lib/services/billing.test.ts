@@ -197,6 +197,7 @@ describe('billing service', () => {
       subscriptionId: '22222222-2222-4222-8222-222222222222',
       productCode: 'PRO_MONTHLY',
       status: 'ACTIVE',
+      membershipState: 'PRO',
       serviceEndAt: '2026-08-14T12:30:00',
       nextBillingAt: '2026-08-14T12:30:00',
       cancellationScheduled: false,

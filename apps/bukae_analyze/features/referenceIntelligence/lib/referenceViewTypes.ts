@@ -1,27 +1,42 @@
 import type { ReferenceAnalysisStatusResponseDto, ReferencePlatform } from '@/lib/types/api/referenceIntelligence'
-import type { ReferenceAnalysisResult, ReferenceObservation } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
 
 export type ReferenceAnalysisResultView = {
   videoSummary: { content: string; flow: string; threeLineSummary: [string, string, string] }
   transcriptSegments: Array<{ id: string; startSec: number; endSec: number; text: string }>
+  scenes: Array<{
+    id: string
+    startSec: number
+    endSec: number
+    subject: string
+    action: string
+    camera: string
+    framing: string
+    composition: string
+    captionSignals: string[]
+    audioSignals: string[]
+    visibleContent: string
+    narrativeFunction: string
+  }>
   frameworkStages: Array<{
     id: string
     name: string
     startSec: number
     endSec: number
+    role: string
     contentSummary: string
+    sceneIds: string[]
     transcriptSegmentIds: string[]
-    style: Record<string, ReferenceObservation[]>
+    integratedInterpretation: string
+    videoEvidence: Array<{
+      referenceAnalysisId: string
+      frameworkStageId: string
+      startSec: number
+      endSec: number
+      observation: string
+    }>
   }>
-  overallStyle: {
-    summary: string
-    visualTone: string
-    editingRhythm: string
-    captionStrategy: string
-    soundStrategy: string
-    emotionalArc: string
-  }
 }
 
 export type ReferenceAnalysisView = {

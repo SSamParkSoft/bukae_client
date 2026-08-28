@@ -1,8 +1,11 @@
 import { z } from 'zod'
 
+export const MembershipStateSchema = z.enum(['BETA', 'PRO', 'RECOVERY_PENDING'])
+
 export const CreditSummarySchema = z.object({
   balance: z.number(),
   planName: z.string(),
+  membershipState: MembershipStateSchema,
 })
 
 export type CreditSummaryDto = z.infer<typeof CreditSummarySchema>
@@ -90,6 +93,7 @@ const SubscriptionSnapshotSchema = z.object({
 export const CreditAccountSchema = z.object({
   balance: z.number().int().nonnegative(),
   planName: CreditPlanNameSchema,
+  membershipState: MembershipStateSchema,
   purchaseEnabled: z.boolean(),
   topUpEligibility: z.object({
     eligible: z.boolean(),

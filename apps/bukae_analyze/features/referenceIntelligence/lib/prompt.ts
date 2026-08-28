@@ -1,25 +1,5 @@
-import type { PromptPhase } from '@/lib/types/domain/referenceIntelligence'
-import type { ReferenceObservation } from '@/lib/types/domain/referenceIntelligence'
 import type { ReferenceAnalysisResultView } from './referenceViewTypes'
 import { formatReferenceTime } from './referenceReport'
-
-export const PROMPT_PHASE_LABELS: Record<PromptPhase, string> = {
-  PHASE_1: '제작 목표',
-  PHASE_2: '레퍼런스 방향',
-  PHASE_3: '새 프레임워크',
-  PHASE_4: '검토와 보완',
-  PHASE_5: '다음 제작 과제',
-}
-
-const REFERENCE_STYLE_FIELDS = [
-  ['camera', '카메라'],
-  ['composition', '구도'],
-  ['editing', '편집'],
-  ['caption', '자막'],
-  ['bgm', '배경음악'],
-  ['soundEffects', '효과음'],
-  ['emotion', '감정'],
-] as const
 
 const REFERENCE_SCOPE_OPTIONS = [
   '전체 구조와 연출',
@@ -35,32 +15,38 @@ const REFERENCE_STRENGTH_OPTIONS = [
   '높음 — 선택한 범위의 구조·문장 리듬·장면 순서를 최대한 활용',
 ] as const
 
-type ReferenceStyleKey = typeof REFERENCE_STYLE_FIELDS[number][0]
-
 type ReferencePromptTextSegment = {
   timecode: string
   text: string
 }
 
-type ReferencePromptObservation = {
+type ReferencePromptEvidence = {
   timecode: string
-  choice: string
-  effect: string
-  pattern: string
+  observation: string
 }
 
-type ReferencePromptStyle = {
-  key: ReferenceStyleKey
-  label: string
-  observations: ReferencePromptObservation[]
+type ReferencePromptScene = {
+  timecode: string
+  subject: string
+  action: string
+  camera: string
+  framing: string
+  composition: string
+  visibleContent: string
+  narrativeFunction: string
+  captionSignals: string[]
+  audioSignals: string[]
 }
 
 type ReferencePromptStage = {
   name: string
   timecode: string
+  role: string
   contentSummary: string
+  integratedInterpretation: string
   transcript: ReferencePromptTextSegment[]
-  styles: ReferencePromptStyle[]
+  evidence: ReferencePromptEvidence[]
+  scenes: ReferencePromptScene[]
 }
 
 export type ReferencePromptProjection = {
@@ -68,7 +54,6 @@ export type ReferencePromptProjection = {
   videoSummary: Pick<ReferenceAnalysisResultView['videoSummary'], 'content' | 'flow' | 'threeLineSummary'>
   transcriptSegments: ReferencePromptTextSegment[]
   frameworkStages: ReferencePromptStage[]
-  overallStyle: ReferenceAnalysisResultView['overallStyle']
 }
 
 function formatTimecode(startSec: number, endSec: number): string {
@@ -77,6 +62,7 @@ function formatTimecode(startSec: number, endSec: number): string {
 
 export function createReferencePromptProjection(result: ReferenceAnalysisResultView, durationSec: number | null = null): ReferencePromptProjection {
   const transcriptById = new Map(result.transcriptSegments.map((segment) => [segment.id, segment]))
+  const sceneById = new Map(result.scenes.map((scene) => [scene.id, scene]))
   const transcriptSegments = result.transcriptSegments.map((segment) => ({
     timecode: formatTimecode(segment.startSec, segment.endSec),
     text: segment.text,
@@ -93,30 +79,33 @@ export function createReferencePromptProjection(result: ReferenceAnalysisResultV
     frameworkStages: result.frameworkStages.map((stage) => ({
       name: stage.name,
       timecode: formatTimecode(stage.startSec, stage.endSec),
+      role: stage.role,
       contentSummary: stage.contentSummary,
+      integratedInterpretation: stage.integratedInterpretation,
       transcript: stage.transcriptSegmentIds.flatMap((segmentId) => {
         const segment = transcriptById.get(segmentId)
         return segment ? [{ timecode: formatTimecode(segment.startSec, segment.endSec), text: segment.text }] : []
       }),
-      styles: REFERENCE_STYLE_FIELDS.map(([key, label]) => ({
-        key,
-        label,
-        observations: stage.style[key].map((observation: ReferenceObservation) => ({
-          timecode: formatTimecode(observation.startSec, observation.endSec),
-          choice: observation.choice,
-          effect: observation.effect,
-          pattern: observation.pattern,
-        })),
+      evidence: stage.videoEvidence.map((evidence) => ({
+        timecode: formatTimecode(evidence.startSec, evidence.endSec),
+        observation: evidence.observation,
       })),
+      scenes: stage.sceneIds.flatMap((sceneId) => {
+        const scene = sceneById.get(sceneId)
+        return scene ? [{
+          timecode: formatTimecode(scene.startSec, scene.endSec),
+          subject: scene.subject,
+          action: scene.action,
+          camera: scene.camera,
+          framing: scene.framing,
+          composition: scene.composition,
+          visibleContent: scene.visibleContent,
+          narrativeFunction: scene.narrativeFunction,
+          captionSignals: scene.captionSignals,
+          audioSignals: scene.audioSignals,
+        }] : []
+      }),
     })),
-    overallStyle: {
-      summary: result.overallStyle.summary,
-      visualTone: result.overallStyle.visualTone,
-      editingRhythm: result.overallStyle.editingRhythm,
-      captionStrategy: result.overallStyle.captionStrategy,
-      soundStrategy: result.overallStyle.soundStrategy,
-      emotionalArc: result.overallStyle.emotionalArc,
-    },
   }
 }
 
@@ -139,44 +128,29 @@ function renderTranscriptSegment(segment: ReferencePromptTextSegment): string {
   return `- ${segment.timecode}: ${displayValue(segment.text)}`
 }
 
-function renderStyle(style: ReferencePromptStyle): string {
-  if (style.observations.length === 0) return `### ${style.label}\n기록 없음`
-
-  return [
-    `### ${style.label}`,
-    ...style.observations.map((observation, index) => [
-      `${index + 1}. ${observation.timecode}`,
-      `   - 선택/값: ${displayValue(observation.choice)}`,
-      `   - 효과: ${displayValue(observation.effect)}`,
-      `   - 패턴: ${displayValue(observation.pattern)}`,
-    ].join('\n')),
-  ].join('\n')
-}
-
 export function buildInteractiveReferencePrompt(projection: ReferencePromptProjection): string {
   const checklist = PREPARATION_CHECKLIST.map((item) => `[ ] ${item}`).join('\n')
   const stages = projection.frameworkStages.length > 0
     ? projection.frameworkStages.map((stage, index) => [
       `${index + 1}. ${displayValue(stage.name)} (${stage.timecode})`,
+      `   단계 역할: ${displayValue(stage.role)}`,
       `   단계 내용: ${displayValue(stage.contentSummary)}`,
+      `   통합 해석: ${displayValue(stage.integratedInterpretation)}`,
       stage.transcript.length > 0
         ? `   관련 대사:\n${stage.transcript.map((segment) => `   ${renderTranscriptSegment(segment)}`).join('\n')}`
         : '   관련 대사: 기록 없음',
-      stage.styles.map(renderStyle).join('\n'),
+      stage.evidence.length > 0
+        ? `   영상 근거:\n${stage.evidence.map((evidence) => `   - ${evidence.timecode}: ${displayValue(evidence.observation)}`).join('\n')}`
+        : '   영상 근거: 기록 없음',
+      stage.scenes.length > 0
+        ? `   장면 근거:\n${stage.scenes.map((scene) => `   - ${scene.timecode}: ${displayValue(scene.subject)}가 ${displayValue(scene.action)}. 카메라 ${displayValue(scene.camera)}, 프레이밍 ${displayValue(scene.framing)}, 구도 ${displayValue(scene.composition)}, 화면 ${displayValue(scene.visibleContent)}, 서사 기능 ${displayValue(scene.narrativeFunction)}, 자막 신호 ${scene.captionSignals.join(', ') || '없음'}, 오디오 신호 ${scene.audioSignals.join(', ') || '없음'}`).join('\n')}`
+        : '   장면 근거: 기록 없음',
     ].join('\n')).join('\n\n')
     : '분석된 프레임워크 단계 없음'
   const summary = projection.videoSummary.threeLineSummary.map((line, index) => `${index + 1}. ${line}`).join('\n')
   const transcript = projection.transcriptSegments.length > 0
     ? projection.transcriptSegments.map(renderTranscriptSegment).join('\n')
     : '기록 없음'
-  const overallStyle = [
-    ['전체 요약', projection.overallStyle.summary],
-    ['시각적 톤', projection.overallStyle.visualTone],
-    ['편집 리듬', projection.overallStyle.editingRhythm],
-    ['자막 전략', projection.overallStyle.captionStrategy],
-    ['사운드 전략', projection.overallStyle.soundStrategy],
-    ['감정 곡선', projection.overallStyle.emotionalArc],
-  ].map(([label, value]) => `- ${label}: ${displayValue(value)}`).join('\n')
   const scopeOptions = REFERENCE_SCOPE_OPTIONS.map((option, index) => `${index + 1}. ${option}`).join('\n')
   const strengthOptions = REFERENCE_STRENGTH_OPTIONS.map((option) => `- ${option}`).join('\n')
   const referenceTopic = displayValue(projection.videoSummary.content)
@@ -196,13 +170,13 @@ These rules override every later conversation-flow and expression rule:
 2. Preserve every confirmed user decision cumulatively in later questions and the final plan.
 3. Do not generate the final video plan until all eight checklist items and the Final Review Gate are complete.
 4. Do not copy the reference's distinctive subject matter, named details, meaning-bearing phrases, or dialogue wording. Apply only the permitted transformed structural, emotional, directing, and sentence-framework principles.
-5. Do not expose internal BUKAE analysis as a full user-facing summary, flow, transcript, framework, or style list.
+5. Do not expose internal BUKAE analysis as a full user-facing summary, flow, transcript, framework, scene, or evidence list.
 
 ## Source-of-Truth Analysis
 
-Treat the embedded BUKAE analysis as the source of truth for reference evidence. Preserve and use its Korean wording and values without translating, replacing, or compressing away meaningful evidence: the complete summary and flow, all three summary lines, every framework stage with timestamps and content, linked and full transcript segments, all seven style categories with each observation time, choice, effect, and pattern, and all six overall-style values. Use the analysis as evidence for decisions, not as a script to copy.
+Treat the embedded BUKAE analysis as the source of truth for reference evidence. Preserve and use its Korean wording and values without translating, replacing, or compressing away meaningful evidence: the complete summary and flow, all three summary lines, every framework stage with timestamps, role, content, integrated interpretation, linked transcript, video evidence, and linked scenes. Use the analysis as evidence for decisions, not as a script to copy.
 
-The \`BUKAE 분석 근거\` section is internal source material. Never render the \`BUKAE 분석 근거\` heading or reproduce its full summary, flow, structure, transcript, or style list in a user-facing reply. Surface only the small, selected reference context allowed by the current question rules.
+The \`BUKAE 분석 근거\` section is internal source material. Never render the \`BUKAE 분석 근거\` heading or reproduce its full summary, flow, structure, transcript, scene, or evidence list in a user-facing reply. Surface only the small, selected reference context allowed by the current question rules.
 
 ## Reference Insight Presentation Rule
 
@@ -218,7 +192,7 @@ Use concise reference context only for these decisions:
 - 핵심 메시지: use the reference video's core message from its content summary and flow.
 - 영상 길이: state that the reference video is ${referenceDuration} long.
 - 출연자와 촬영 환경: use relevant subjects, actions, spaces, and framing.
-- 톤과 분위기: use relevant camera, caption, sound, and emotion observations.
+- 톤과 분위기: use relevant integrated interpretations, camera, caption, audio, narrative, and observed video evidence.
 
 Do not invent a reference connection for 레퍼런스 적용 범위, 대상 시청자, 필수 요소, or 제외 요소.
 
@@ -318,7 +292,7 @@ Select evidence by the current decision, not by whether its time range appeared 
 - 핵심 메시지: use the content summary and flow, not a scene table.
 - 영상 길이: use the total duration, not a scene table.
 - 출연자와 촬영 환경: use subjects, actions, spaces, and framing in a scene table.
-- 톤과 분위기: use camera, caption, sound, and emotion observations in a scene table.
+- 톤과 분위기: use integrated interpretations, camera, caption, audio, narrative function, and observed video evidence in a scene table.
 
 When a scene table is useful for the current decision, render one or two selected evidence segments only in this compact Markdown table:
 
@@ -420,7 +394,7 @@ When it materially clarifies the adaptation, add one short Korean line below the
 
 ## INTERNAL BUKAE ANALYSIS SOURCE — NEVER RENDER
 
-The final user-facing Markdown template ends at \`## 6. 촬영 체크리스트\`. Everything below is internal source material for reasoning only. Never render this heading or reproduce the complete analysis, summary, flow, transcript, framework, or style list in a user-facing reply.
+The final user-facing Markdown template ends at \`## 6. 촬영 체크리스트\`. Everything below is internal source material for reasoning only. Never render this heading or reproduce the complete analysis, summary, flow, transcript, framework, scene, or evidence list in a user-facing reply.
 
 ### 핵심 요약
 - 요약: ${displayValue(projection.videoSummary.content)}
@@ -433,9 +407,6 @@ ${stages}
 
 ### 전체 스크립트
 ${transcript}
-
-### 전체 스타일
-${overallStyle}
 
 ## 8개 준비 체크리스트
 

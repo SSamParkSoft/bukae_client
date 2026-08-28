@@ -17,3 +17,10 @@ export async function invalidateCreditCaches(queryClient: QueryClient): Promise<
     invalidateCreditAccount(queryClient),
   ])
 }
+
+export async function invalidateAccountRecoveryCaches(queryClient: QueryClient): Promise<void> {
+  await Promise.all([
+    invalidateCreditCaches(queryClient),
+    queryClient.invalidateQueries({ queryKey: ['billing-subscription'] }),
+  ])
+}

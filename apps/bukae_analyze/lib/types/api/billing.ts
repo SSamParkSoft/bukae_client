@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SubscriptionStatusSchema } from './credit'
+import { MembershipStateSchema, SubscriptionStatusSchema } from './credit'
 
 export const PaymentTransactionStatusSchema = z.enum([
   'CREATED',
@@ -64,6 +64,7 @@ export const BillingSubscriptionSchema = z.object({
   subscriptionId: z.string().uuid(),
   productCode: z.enum(['PRO_MONTHLY', 'PRO_SIX_MONTH']),
   status: SubscriptionStatusSchema,
+  membershipState: MembershipStateSchema,
   serviceEndAt: BillingDateTimeSchema,
   nextBillingAt: BillingDateTimeSchema.nullable(),
   cancellationScheduled: z.boolean(),

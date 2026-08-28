@@ -6,7 +6,6 @@ import {
   createCommonReferenceAnalysis,
   createReferenceAnalysis,
   createReferenceCategory,
-  createReferencePrompt,
   getHistoryCommonAnalysis,
   getCommonReferenceAnalysis,
   getReferenceAnalysis,
@@ -22,7 +21,6 @@ import type {
   ReferenceHistoryResponseDto,
   ReferenceAnalysisStatusResponseDto,
   ReferenceArtifactUnlockResponseDto,
-  PromptPhase,
 } from '@/lib/types/api/referenceIntelligence'
 import { toReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 import type { ReferenceAnalysis, ReferenceAnalysisResult, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
@@ -235,10 +233,6 @@ export function useReferenceHistory() {
   }, [])
 
   return { history, isLoading, error }
-}
-
-export async function requestReferencePrompt(sourceType: 'INDIVIDUAL' | 'COMMON', sourceId: string, phase: PromptPhase) {
-  return createReferencePrompt({ sourceType, sourceId, phase, questionNumber: 1 })
 }
 
 export async function requestCommonReference(sourceIds: string[], title: string | null) {

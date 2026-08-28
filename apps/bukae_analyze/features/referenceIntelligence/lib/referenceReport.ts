@@ -1,6 +1,5 @@
 import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
-import { hasReferenceStyleObservationContent } from './referenceStyle'
 
 export interface ReferenceReportInput {
   title: string | null
@@ -40,48 +39,28 @@ export interface ReferenceReportFrameworkItem {
   name: string
   role: string
   contentSummary: string
+  integratedInterpretation: string
   transcript: string[]
-}
-
-export interface ReferenceReportStyleItem {
-  label: string
-  values: string[]
-  observations?: ReferenceReportStyleObservation[]
-}
-
-export interface ReferenceReportStyleObservation {
-  categoryLabel: string
-  timecode: string
-  choice: string
-  effect: string
-  pattern: string
+  evidence: Array<{ timecode: string; observation: string }>
+  scenes: Array<{
+    timecode: string
+    subject: string
+    action: string
+    camera: string
+    framing: string
+    composition: string
+    visibleContent: string
+    narrativeFunction: string
+    captionSignals: string[]
+    audioSignals: string[]
+  }>
 }
 
 export interface ReferenceReportSections {
   summary: string[]
   transcript: ReferenceReportTranscriptItem[]
   framework: ReferenceReportFrameworkItem[]
-  style: ReferenceReportStyleItem[]
 }
-
-const OVERALL_STYLE_FIELDS = [
-  ['summary', '전체 요약'],
-  ['visualTone', '시각적 톤'],
-  ['editingRhythm', '편집 리듬'],
-  ['captionStrategy', '자막 전략'],
-  ['soundStrategy', '사운드 전략'],
-  ['emotionalArc', '감정 곡선'],
-] as const
-
-const STAGE_STYLE_FIELDS = [
-  ['camera', '카메라'],
-  ['composition', '구도'],
-  ['editing', '편집'],
-  ['caption', '자막'],
-  ['bgm', '배경음악'],
-  ['soundEffects', '효과음'],
-  ['emotion', '감정'],
-] as const
 
 function trimText(value: string | null | undefined): string {
   return value?.trim() ?? ''
@@ -108,6 +87,7 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
   ].map(trimText).filter(nonEmpty)
 
   const transcriptById = new Map(result.transcriptSegments.map((segment) => [segment.id, segment]))
+  const sceneById = new Map(result.scenes.map((scene) => [scene.id, scene]))
   const transcript = result.transcriptSegments
     .map((segment) => ({
       timecode: `${formatReferenceTime(segment.startSec)} - ${formatReferenceTime(segment.endSec)}`,
@@ -122,41 +102,39 @@ export function buildReferenceReportSections(result: ReferenceAnalysisResult): R
         name: trimText(stage.name),
         role: trimText(stage.role),
         contentSummary: trimText(stage.contentSummary),
+        integratedInterpretation: trimText(stage.integratedInterpretation),
         transcript: stage.transcriptSegmentIds
           .map((segmentId) => trimText(transcriptById.get(segmentId)?.text))
           .filter(nonEmpty),
+        evidence: stage.videoEvidence
+          .map((evidence) => ({
+            timecode: `${formatReferenceTime(evidence.startSec)} - ${formatReferenceTime(evidence.endSec)}`,
+            observation: trimText(evidence.observation),
+          }))
+          .filter((evidence) => nonEmpty(evidence.observation)),
+        scenes: stage.sceneIds.flatMap((sceneId) => {
+          const scene = sceneById.get(sceneId)
+          if (!scene) return []
+          return [{
+            timecode: `${formatReferenceTime(scene.startSec)} - ${formatReferenceTime(scene.endSec)}`,
+            subject: trimText(scene.subject),
+            action: trimText(scene.action),
+            camera: trimText(scene.camera),
+            framing: trimText(scene.framing),
+            composition: trimText(scene.composition),
+            visibleContent: trimText(scene.visibleContent),
+            narrativeFunction: trimText(scene.narrativeFunction),
+            captionSignals: scene.captionSignals.map(trimText).filter(nonEmpty),
+            audioSignals: scene.audioSignals.map(trimText).filter(nonEmpty),
+          }]
+        }),
       }
 
       return item
     })
-    .filter((stage) => Boolean(stage.name || stage.role || stage.contentSummary || stage.transcript.length))
+    .filter((stage) => Boolean(stage.name || stage.role || stage.contentSummary || stage.integratedInterpretation || stage.transcript.length || stage.evidence.length || stage.scenes.length))
 
-  const style: ReferenceReportStyleItem[] = []
-  const overallStyleValues = OVERALL_STYLE_FIELDS
-    .map(([key, label]) => ({ label, value: trimText(result.overallStyle[key]) }))
-    .filter((item) => nonEmpty(item.value))
-    .map((item) => `${item.label}: ${item.value}`)
-
-  if (overallStyleValues.length > 0) {
-    style.push({ label: '전체 스타일', values: overallStyleValues })
-  }
-
-  for (const stage of result.frameworkStages) {
-    const observations = STAGE_STYLE_FIELDS.flatMap(([key, categoryLabel]) => stage.style[key].map((observation) => ({ observation, categoryLabel })))
-      .filter(({ observation }) => hasReferenceStyleObservationContent(observation))
-      .map(({ observation, categoryLabel }) => ({
-        categoryLabel,
-        timecode: `${formatReferenceTime(observation.startSec)} - ${formatReferenceTime(observation.endSec)}`,
-        choice: trimText(observation.choice),
-        effect: trimText(observation.effect),
-        pattern: trimText(observation.pattern),
-      }))
-    if (observations.length > 0) {
-      style.push({ label: `${trimText(stage.name) || '프레임워크 단계'} 스타일`, values: [], observations })
-    }
-  }
-
-  return { summary, transcript, framework, style }
+  return { summary, transcript, framework }
 }
 
 export function validateReferenceReportInput(input: ReferenceReportInput): ReferenceReportValidation {
@@ -190,7 +168,6 @@ export function validateReferenceReportInput(input: ReferenceReportInput): Refer
   const hasRenderableContent = sections.summary.length > 0
     || sections.transcript.length > 0
     || sections.framework.length > 0
-    || sections.style.length > 0
   if (!hasRenderableContent) {
     return { ok: false, code: 'RESULT_CONTENT_REQUIRED', message: '표시할 분석 결과가 없어 PDF를 만들 수 없습니다.' }
   }

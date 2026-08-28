@@ -1,6 +1,7 @@
 export interface CreditSummary {
   balance: number
   planName: string
+  membershipState: MembershipState
 }
 
 export type CreditOperation = 'ANALYSIS' | 'GENERATION'
@@ -19,6 +20,7 @@ export interface CreditQuote {
 }
 
 export type CreditPlanName = 'beta' | 'pro'
+export type MembershipState = 'BETA' | 'PRO' | 'RECOVERY_PENDING'
 export type ProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH'
 export type SubscriptionStatus =
   | 'ACTIVE'
@@ -81,6 +83,7 @@ export interface CreditSubscription {
 export interface CreditAccount {
   balance: number
   planName: CreditPlanName
+  membershipState: MembershipState
   purchaseEnabled: boolean
   topUpEligibility: {
     eligible: boolean

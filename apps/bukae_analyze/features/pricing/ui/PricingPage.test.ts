@@ -15,9 +15,16 @@ vi.mock('@/features/billing/hooks/useTossCheckout', () => ({ useTossCheckout }))
 import { PricingPage } from './PricingPage'
 
 function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccountViewModel {
+  const membershipState = overrides.membershipState
+    ?? (overrides.accountState === 'PRO_RESTRICTED'
+      ? 'RECOVERY_PENDING'
+      : overrides.accountState === 'PRO_ACTIVE' || overrides.accountState === 'PRO_CANCEL_SCHEDULED'
+        ? 'PRO'
+        : 'BETA')
   return {
     accountState: 'BETA_OR_NO_CURRENT',
     planLabel: 'beta',
+    membershipState,
     purchaseEnabled: true,
     balanceLabel: '3,000',
     balanceBreakdown: { beta: '3,000', proPlan: '0', topUp: '0' },
