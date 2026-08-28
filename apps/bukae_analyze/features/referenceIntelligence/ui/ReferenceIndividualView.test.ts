@@ -15,7 +15,9 @@ describe('ReferenceIndividualView', () => {
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
     fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
 
-    expect(screen.getByText(analysis.result!.frameworkStages[0]!.integratedInterpretation)).toBeTruthy()
+    const integratedInterpretation = screen.getByText(analysis.result!.frameworkStages[0]!.integratedInterpretation)
+    expect(integratedInterpretation.classList.contains('max-w-none')).toBe(true)
+    expect(integratedInterpretation.classList.contains('max-w-2xl')).toBe(false)
     expect(screen.getByText('연출 해석 근거')).toBeTruthy()
     expect(screen.queryByText('영상 근거')).toBeNull()
     expect(screen.queryAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(0)

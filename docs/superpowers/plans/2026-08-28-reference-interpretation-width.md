@@ -37,7 +37,7 @@ expect(interpretation.classList.contains('max-w-2xl')).toBe(false)
 
 - [ ] **Step 2: 테스트가 실패하는지 확인**
 
-Run: `pnpm --filter bukae_analyze vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts`
+Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts`
 Expected: `max-w-none` 기대가 실패한다.
 
 - [ ] **Step 3: 최대 폭 클래스 교체**
@@ -50,7 +50,7 @@ Expected: `max-w-none` 기대가 실패한다.
 
 - [ ] **Step 4: 집중 테스트와 빌드 확인**
 
-Run: `pnpm --filter bukae_analyze vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts`
+Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts`
 Expected: PASS
 
 Run: `pnpm --filter bukae_analyze typecheck`
