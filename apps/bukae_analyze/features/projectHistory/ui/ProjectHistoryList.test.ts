@@ -402,7 +402,6 @@ describe('ProjectHistoryList', () => {
           sourceIds: ['88888888-8888-4888-8888-888888888888', '99999999-9999-4999-8999-999999999999'],
           referenceAnalysisIds: [],
           title: '공통 분석',
-          memo: null,
           categoryIds: [],
           platforms: ['YOUTUBE', 'INSTAGRAM'],
           failure: null,

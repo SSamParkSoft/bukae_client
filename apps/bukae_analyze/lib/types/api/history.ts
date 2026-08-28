@@ -63,7 +63,6 @@ const CommonHistoryUnionSchema = z.object({
     sourceIds: z.array(z.string().uuid()),
     referenceAnalysisIds: z.array(z.string().uuid()),
     title: z.string().nullable(),
-    memo: z.string().nullable(),
     categoryIds: z.array(z.string().uuid()),
     platforms: z.array(ReferencePlatformSchema),
     failure: ReferenceFailureSchema.nullable(),

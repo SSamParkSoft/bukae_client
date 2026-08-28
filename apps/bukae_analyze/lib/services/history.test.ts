@@ -10,6 +10,7 @@ const projectId = '11111111-1111-4111-8111-111111111111'
 const generationRequestId = '22222222-2222-4222-8222-222222222222'
 const referenceAnalysisId = '33333333-3333-4333-8333-333333333333'
 const sourceId = '44444444-4444-4444-8444-444444444444'
+const commonAnalysisId = '55555555-5555-4555-8555-555555555555'
 
 const project = {
   projectId,
@@ -114,6 +115,34 @@ describe('history service', () => {
     expect(result.items[0]).toMatchObject({
       itemType: 'REFERENCE',
       reference: { title: null },
+    })
+  })
+
+  it('accepts a Common history item without an unsupported memo field', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      itemType: 'COMMON',
+      itemId: commonAnalysisId,
+      status: 'QUEUED',
+      occurredAt: '2026-08-28T16:22:11',
+      project: null,
+      reference: null,
+      common: {
+        commonAnalysisId,
+        title: null,
+        sourceIds: [sourceId],
+        referenceAnalysisIds: [referenceAnalysisId],
+        categoryIds: [],
+        platforms: ['YOUTUBE'],
+        status: 'QUEUED',
+        failure: null,
+        createdAt: '2026-08-28T16:22:11',
+        updatedAt: '2026-08-28T16:22:11',
+        thumbnailMosaic: [],
+      },
+    }]))))
+
+    await expect(getHistory()).resolves.toMatchObject({
+      items: [{ itemType: 'COMMON', itemId: commonAnalysisId }],
     })
   })
 
