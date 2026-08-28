@@ -28,22 +28,22 @@
 - [ ] **Step 1: 렌더링 회귀 테스트 추가**
 
 ```ts
-expect(screen.getByText('근거 01')).toBeTruthy()
-expect(screen.getByTestId('reference-evidence-icon')).toBeTruthy()
+const evidenceLabel = screen.getByText('근거 01')
+expect(evidenceLabel.closest('li')?.querySelector('svg')).toBeTruthy()
 ```
 
 - [ ] **Step 2: 실패 확인**
 
-Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts`
+Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts --exclude '.worktrees/**'`
 Expected: 새 라벨이 없어 FAIL
 
 - [ ] **Step 3: 최소 UI 구현**
 
-`ScanEye`를 import하고 각 카드에 아이콘, 두 자리 번호 라벨, 민트 강조 스타일을 추가한다.
+`ScanEye`를 import하고 각 카드에 `근거 ${String(index + 1).padStart(2, '0')}` 라벨, 아이콘 박스, `border-highlight/20`과 `from-highlight/[0.07]` 강조 스타일을 추가한다.
 
 - [ ] **Step 4: 최종 검증**
 
-Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts`
+Run: `pnpm --dir apps/bukae_analyze exec vitest run features/referenceIntelligence/ui/ReferenceIndividualView.test.ts --exclude '.worktrees/**'`
 Expected: PASS
 
 Run: `pnpm --filter bukae_analyze typecheck`

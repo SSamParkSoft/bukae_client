@@ -19,6 +19,8 @@ describe('ReferenceIndividualView', () => {
     expect(integratedInterpretation.classList.contains('max-w-none')).toBe(true)
     expect(integratedInterpretation.classList.contains('max-w-2xl')).toBe(false)
     expect(screen.getByText('연출 해석 근거')).toBeTruthy()
+    const evidenceLabel = screen.getByText('근거 01')
+    expect(evidenceLabel.closest('li')?.querySelector('svg')).toBeTruthy()
     expect(screen.queryByText('영상 근거')).toBeNull()
     expect(screen.queryAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(0)
     expect(screen.queryByText('전체 스타일')).toBeNull()
