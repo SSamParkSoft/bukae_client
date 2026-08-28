@@ -45,8 +45,26 @@ export function mapCommonReferenceResult(dto: CommonReferenceResultDto): CommonR
     sourceIds: [...dto.sourceIds],
     insights: dto.insights.map((insight) => ({
       ...insight,
-      lineage: insight.lineage.map((lineage) => ({ ...lineage })),
-      ...(insight.externalEvidence ? { externalEvidence: insight.externalEvidence.map((evidence) => ({ ...evidence })) } : {}),
+      creativeRecombination: {
+        ...insight.creativeRecombination,
+        elements: insight.creativeRecombination.elements.map((element) => ({
+          ...element,
+          evidenceRef: { ...element.evidenceRef },
+        })),
+      },
+      evidence: insight.evidence.map((evidence) => ({
+        ...evidence,
+        evidenceRef: { ...evidence.evidenceRef },
+      })),
+      ...(insight.externalEvidence === undefined
+        ? {}
+        : { externalEvidence: insight.externalEvidence === null ? null : insight.externalEvidence.map((evidence) => ({
+          ...evidence,
+          grounding: {
+            ...evidence.grounding,
+            evidenceRefs: evidence.grounding.evidenceRefs.map((evidenceRef) => ({ ...evidenceRef })),
+          },
+        })) }),
     })),
   }
 }

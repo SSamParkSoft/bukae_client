@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
-import { ChevronDown, ClipboardList, Layers3, ScrollText } from 'lucide-react'
+import { Camera, Captions, ChevronDown, Clapperboard, ClipboardList, Layers3, ScanEye, ScrollText, SearchCheck, Volume2 } from 'lucide-react'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
 
 export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: { analysis: ReferenceAnalysisView; showEmbed?: boolean; onSeek?: (seconds: number) => void }) {
@@ -11,6 +11,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(false)
   if (analysis.timestampValidationError) return <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석 결과의 타임스탬프를 검증하지 못했습니다.</p>
   if (!result) return null
+  const scenesById = new Map(result.scenes.map((scene) => [scene.id, scene]))
 
   return (
     <div className="space-y-8">
@@ -30,11 +31,15 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
         </button>
         {isFrameworkOpen ? <div id="reference-framework-content" className="space-y-4">{result.frameworkStages.map((stage) => {
           const linkedTranscriptSegments = result.transcriptSegments.filter((segment) => stage.transcriptSegmentIds.includes(segment.id))
+          const linkedScenes = stage.sceneIds.flatMap((sceneId) => {
+            const scene = scenesById.get(sceneId)
+            return scene ? [scene] : []
+          })
           return (
           <article key={stage.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
             <h3 className="font-16-bd text-white">{stage.name}</h3>
             <p className="mt-3 max-w-xl font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
-            <p className="mt-4 max-w-2xl whitespace-pre-wrap font-14-rg leading-relaxed text-white">{stage.integratedInterpretation}</p>
+            <p className="mt-4 max-w-none whitespace-pre-wrap font-14-rg leading-relaxed text-white">{stage.integratedInterpretation}</p>
             {linkedTranscriptSegments.length > 0 && (
               <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-black/10 p-3">
                 <p className="font-13-md text-[#e8fff7]">사용된 스크립트</p>
@@ -45,17 +50,71 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                 ))}
               </div>
             )}
-            <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
-              <h4 className="font-13-md text-[#e8fff7]">연출 해석 근거</h4>
-              <ul className="space-y-3">
-                {stage.videoEvidence.map((evidence, index) => (
-                  <li key={`${evidence.referenceAnalysisId}-${evidence.frameworkStageId}-${evidence.startSec}-${evidence.endSec}`} className="rounded-xl border border-white/10 bg-black/10 p-3">
-                    <p className="font-14-rg leading-relaxed text-white/75">{evidence.observation}</p>
-                    <span className="sr-only">근거 {index + 1}</span>
+            <details className="group mt-5 space-y-3 border-t border-white/10 pt-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between font-13-md text-[#e8fff7] [&::-webkit-details-marker]:hidden">
+                <span>연출 해석</span>
+                <ChevronDown aria-hidden size={16} className="text-highlight transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="mt-3 space-y-3">
+                {stage.videoEvidence.map((evidence) => (
+                  <li key={`${evidence.referenceAnalysisId}-${evidence.frameworkStageId}-${evidence.startSec}-${evidence.endSec}`} className="rounded-xl border border-highlight/20 bg-gradient-to-br from-highlight/[0.07] to-black/10 p-4">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-highlight/20 bg-highlight/10 text-highlight">
+                        <SearchCheck aria-hidden size={16} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-14-rg leading-relaxed text-white/80">{evidence.observation}</p>
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
+            {linkedScenes.length > 0 && (
+              <details className="group mt-5 space-y-3 border-t border-white/10 pt-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between font-13-md text-[#e8fff7] [&::-webkit-details-marker]:hidden">
+                  <span>사용된 장면 해석</span>
+                  <ChevronDown aria-hidden size={16} className="text-highlight transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="mt-3 space-y-3">
+                  {linkedScenes.map((scene) => (
+                    <li key={scene.id} className="space-y-2 rounded-xl border border-white/10 bg-black/10 p-3">
+                      <div className="divide-y divide-white/10">
+                        <div className="grid grid-cols-[18px_64px_minmax(0,1fr)] gap-2 py-2">
+                          <ScanEye aria-hidden size={15} className="mt-0.5 text-highlight/75" />
+                          <span className="font-14-md text-white/45">장면 내용</span>
+                          <p className="font-14-rg leading-relaxed text-white/80">{scene.subject} · {scene.action} · {scene.visibleContent}</p>
+                        </div>
+                        <div className="grid grid-cols-[18px_64px_minmax(0,1fr)] gap-2 py-2">
+                          <Camera aria-hidden size={15} className="mt-0.5 text-highlight/75" />
+                          <span className="font-14-md text-white/45">촬영 방식</span>
+                          <p className="font-14-rg leading-relaxed text-white/75">{scene.camera} · {scene.framing} · {scene.composition}</p>
+                        </div>
+                        {scene.captionSignals.length > 0 && (
+                          <div className="grid grid-cols-[18px_64px_minmax(0,1fr)] gap-2 py-2">
+                            <Captions aria-hidden size={15} className="mt-0.5 text-highlight/75" />
+                            <span className="font-14-md text-white/45">자막</span>
+                            <p className="font-14-rg leading-relaxed text-white/75">{scene.captionSignals.join(' · ')}</p>
+                          </div>
+                        )}
+                        {scene.audioSignals.length > 0 && (
+                          <div className="grid grid-cols-[18px_64px_minmax(0,1fr)] gap-2 py-2">
+                            <Volume2 aria-hidden size={15} className="mt-0.5 text-highlight/75" />
+                            <span className="font-14-md text-white/45">오디오</span>
+                            <p className="font-14-rg leading-relaxed text-white/75">{scene.audioSignals.join(' · ')}</p>
+                          </div>
+                        )}
+                        <div className="grid grid-cols-[18px_64px_minmax(0,1fr)] gap-2 py-2">
+                          <Clapperboard aria-hidden size={15} className="mt-0.5 text-highlight/75" />
+                          <span className="font-14-md text-white/45">서사 역할</span>
+                          <p className="font-14-rg leading-relaxed text-white/75">{scene.narrativeFunction}</p>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </article>
           )
         })}</div> : null}

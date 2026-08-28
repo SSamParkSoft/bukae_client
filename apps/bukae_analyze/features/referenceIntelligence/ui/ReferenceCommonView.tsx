@@ -40,23 +40,23 @@ export function ReferenceCommonView({
       ) : null}
       <section className="space-y-3" aria-labelledby="reference-common-insights-title">
         <h2 id="reference-common-insights-title" className="font-18-bd text-white">공통 인사이트</h2>
-        {result.insights.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-rg text-white/65">이번 레퍼런스 조합에서 충분히 구체적인 공통 인사이트를 확보하지 못했습니다.</p>
-        ) : result.insights.map((insight, index) => (
+        {result.insights.map((insight, index) => (
           <article key={`${index}-${insight.title}`} className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
             <h3 className="font-16-bd text-white">{insight.title}</h3>
             <p className="mt-3 font-14-rg leading-relaxed text-white/80">{insight.concept}</p>
             <dl className="mt-4 space-y-3">
               <div><dt className="font-12-md text-highlight">추상화</dt><dd className="mt-1 font-13-rg leading-relaxed text-white/65">{insight.abstraction}</dd></div>
+              <div><dt className="font-12-md text-highlight">재구성 의도</dt><dd className="mt-1 font-13-rg leading-relaxed text-white/65">{insight.creativeRecombination.intent}</dd></div>
+              <div><dt className="font-12-md text-highlight">기대 효과</dt><dd className="mt-1 font-13-rg leading-relaxed text-white/65">{insight.creativeRecombination.expectedEffect}</dd></div>
               <div><dt className="font-12-md text-highlight">전이 방향</dt><dd className="mt-1 font-13-rg leading-relaxed text-white/65">{insight.transfer}</dd></div>
             </dl>
             <div className="mt-4 border-t border-white/10 pt-3">
               <h4 className="font-13-md text-[#e8fff7]">도출 근거</h4>
               <ul className="mt-2 space-y-1 font-13-rg text-white/65">
-                {insight.lineage.map((lineage) => <li key={`${lineage.referenceAnalysisId}-${lineage.frameworkStageId}-${lineage.startSec}-${lineage.endSec}`}>{lineage.frameworkStageId} · {lineage.startSec.toFixed(1)}초–{lineage.endSec.toFixed(1)}초</li>)}
+                {insight.evidence.map((evidence) => <li key={`${evidence.evidenceRef.referenceAnalysisId}-${evidence.evidenceRef.frameworkStageId}-${evidence.evidenceRef.observationSha256}`}><span>{evidence.evidenceRef.frameworkStageId} · {evidence.evidenceRef.startSec.toFixed(1)}초–{evidence.evidenceRef.endSec.toFixed(1)}초</span><span className="ml-2 text-white/45">{evidence.observation}</span></li>)}
               </ul>
             </div>
-            {insight.externalEvidence ? (
+            {insight.externalEvidence && insight.externalEvidence.length > 0 ? (
               <details className="mt-4 rounded-lg border border-white/10 bg-black/10 p-3">
                 <summary className="cursor-pointer font-13-md text-[#e8fff7]">근거와 출처</summary>
                 <ul className="mt-3 space-y-2">

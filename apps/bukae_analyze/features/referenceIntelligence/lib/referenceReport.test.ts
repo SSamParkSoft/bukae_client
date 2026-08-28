@@ -20,7 +20,11 @@ describe('V3 reference report', () => {
     })
 
     const sections = buildReferenceReportSections(response.result!)
-    expect(sections.summary).toContain(response.result!.videoSummary.content)
+    expect(sections.summary).toEqual({
+      content: response.result!.videoSummary.content,
+      flow: response.result!.videoSummary.flow,
+      points: response.result!.videoSummary.threeLineSummary,
+    })
     expect(sections.framework[0]).toMatchObject({
       integratedInterpretation: response.result!.frameworkStages[0]!.integratedInterpretation,
       evidence: [{ observation: response.result!.frameworkStages[0]!.videoEvidence[0]!.observation }],
@@ -35,5 +39,20 @@ describe('V3 reference report', () => {
     expect(validateReferenceReportInput({ ...input, durationSec: null })).toMatchObject({ code: 'DURATION_REQUIRED' })
     expect(validateReferenceReportInput({ ...input, result: null })).toMatchObject({ code: 'RESULT_REQUIRED' })
     expect(formatReferenceTime(65.4)).toBe('01:05.4')
+  })
+
+  it('fails when summary, framework, and transcript content are empty', () => {
+    const emptyResult = structuredClone(response.result!)
+    emptyResult.videoSummary.content = ''
+    emptyResult.videoSummary.flow = ''
+    emptyResult.videoSummary.threeLineSummary = ['', '', '']
+    emptyResult.transcriptSegments = []
+    emptyResult.scenes = []
+    emptyResult.frameworkStages = []
+
+    expect(validateReferenceReportInput({ ...input, result: emptyResult })).toMatchObject({
+      ok: false,
+      code: 'RESULT_CONTENT_REQUIRED',
+    })
   })
 })

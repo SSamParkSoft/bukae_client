@@ -402,7 +402,6 @@ describe('ProjectHistoryList', () => {
           sourceIds: ['88888888-8888-4888-8888-888888888888', '99999999-9999-4999-8999-999999999999'],
           referenceAnalysisIds: [],
           title: '공통 분석',
-          memo: null,
           categoryIds: [],
           platforms: ['YOUTUBE', 'INSTAGRAM'],
           failure: null,
@@ -441,13 +440,14 @@ describe('ProjectHistoryList', () => {
       hasNext: false,
     }
     createCommonHistory.mockResolvedValue({
-      schemaVersion: 'reference-common.v1',
+      schemaVersion: 'reference-common-response.v3',
       commonAnalysisId: commonId,
       sourceIds: [historyData.items[0].reference?.sourceId, historyData.items[1].reference?.sourceId],
+      title: null,
       status: 'QUEUED',
       failure: null,
-      createdAt: '2026-08-01T03:00:00.000Z',
-      updatedAt: '2026-08-01T03:00:00.000Z',
+      createdAt: null,
+      updatedAt: null,
       result: null,
       thumbnailMosaic: [],
     })

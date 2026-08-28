@@ -188,7 +188,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
         <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
           <div className="flex items-center justify-between gap-2 font-12-md text-white/70">
             <span>{platformLabel(platform)}</span>
-            <span>{formatDate(item.occurredAt)}</span>
+            <span>{item.occurredAt ? formatDate(item.occurredAt) : '날짜 없음'}</span>
           </div>
           {title ? <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3> : null}
           {duration ? <span className="font-12-rg text-white/60">{duration}</span> : null}
@@ -433,7 +433,9 @@ export function ProjectHistoryList() {
   const createCommon = async () => {
     if (!isCommonEligible) return
     const response = await createCommonHistory({
-      items: selectedItems.map((item) => ({ itemType: item.itemType, itemId: item.itemId })),
+      items: selectedItems
+        .filter((item): item is HistoryReferenceItem => item.itemType === 'REFERENCE')
+        .map((item) => ({ itemType: item.itemType, itemId: item.itemId })),
       title: null,
     })
     setSelectedIds([])

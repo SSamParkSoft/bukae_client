@@ -226,46 +226,69 @@ export const CommonThumbnailMosaicSlotSchema = z.object({
   sourceId: IdentifierSchema,
   platform: ReferencePlatformSchema,
   thumbnailUrl: z.string().url().nullable(),
-})
+}).strict()
+
+const CommonEvidenceRefSchema = z.object({
+  referenceAnalysisId: IdentifierSchema,
+  frameworkStageId: z.string().min(1),
+  startSec: z.number(),
+  endSec: z.number(),
+  observationSha256: z.string().regex(/^[0-9a-f]{64}$/),
+}).strict()
+
+const CommonEvidenceSchema = z.object({
+  evidenceRef: CommonEvidenceRefSchema,
+  observation: z.string().min(1),
+}).strict()
+
+const CommonCreativeComponentSchema = z.object({
+  evidenceRef: CommonEvidenceRefSchema,
+  observation: z.string().min(1),
+  structuralRole: z.string().min(1),
+}).strict()
+
+const CommonExternalEvidenceSchema = z.object({
+  claim: z.string().min(1),
+  sourceTitle: z.string().min(1),
+  publisher: z.string().min(1),
+  url: z.string().url(),
+  grounding: z.object({
+    evidenceRefs: z.array(CommonEvidenceRefSchema).min(1),
+    supportingExcerpt: z.string().min(1),
+  }).strict(),
+}).strict()
 
 export const CommonReferenceResultSchema = z.object({
-  schemaVersion: z.literal('reference-common.v2'),
-  sourceIds: z.array(IdentifierSchema),
+  schemaVersion: z.literal('reference-common.v3'),
+  sourceIds: z.array(IdentifierSchema).min(2).max(5).refine((ids) => new Set(ids).size === ids.length, {
+    message: 'sourceIds must be unique',
+  }),
   insights: z.array(z.object({
     title: z.string().min(1),
     concept: z.string().min(1),
     abstraction: z.string().min(1),
+    creativeRecombination: z.object({
+      intent: z.string().min(1),
+      elements: z.array(CommonCreativeComponentSchema).min(1),
+      expectedEffect: z.string().min(1),
+    }).strict(),
     transfer: z.string().min(1),
-    lineage: z.array(z.object({
-      referenceAnalysisId: IdentifierSchema,
-      frameworkStageId: z.string().min(1),
-      startSec: z.number().nonnegative(),
-      endSec: z.number().nonnegative(),
-    }).strict().refine((lineage) => lineage.endSec >= lineage.startSec, {
-      message: 'Lineage endSec must be greater than or equal to startSec',
-    })).min(2).refine((lineage) => new Set(lineage.map((item) => item.referenceAnalysisId)).size >= 2, {
-      message: 'Lineage must contain at least two reference analyses',
-    }),
-    externalEvidence: z.array(z.object({
-      claim: z.string().min(1),
-      sourceTitle: z.string().min(1),
-      publisher: z.string().min(1),
-      url: z.string().url().refine((url) => new URL(url).protocol === 'https:', {
-        message: 'External evidence URL must use HTTPS',
-      }),
-    }).strict()).min(1).optional(),
-  }).strict()).max(4),
+    evidence: z.array(CommonEvidenceSchema).min(1),
+    externalEvidence: z.array(CommonExternalEvidenceSchema).min(1).nullable().optional(),
+  }).strict()).min(3).max(4),
 }).strict()
 
 export const CommonReferenceStatusResponseSchema = z.object({
-  schemaVersion: z.literal('reference-common-response.v2'),
+  schemaVersion: z.literal('reference-common-response.v3'),
   commonAnalysisId: IdentifierSchema,
-  sourceIds: z.array(IdentifierSchema),
+  sourceIds: z.array(IdentifierSchema).min(2).max(5).refine((ids) => new Set(ids).size === ids.length, {
+    message: 'sourceIds must be unique',
+  }),
   title: z.string().nullable(),
   status: CommonReferenceAnalysisStatusSchema,
   failure: ReferenceAnalysisFailureSchema.nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
+  createdAt: z.string().nullable(),
+  updatedAt: z.string().nullable(),
   result: CommonReferenceResultSchema.nullable(),
   thumbnailMosaic: z.array(CommonThumbnailMosaicSlotSchema).max(5),
 }).strict().superRefine((value, context) => {
@@ -327,9 +350,4 @@ export interface CreateReferenceAnalysisRequestDto {
 
 export interface UnlockReferenceArtifactRequestDto {
   artifactType: ReferenceArtifactType
-}
-
-export interface CreateCommonReferenceAnalysisRequestDto {
-  sourceIds: string[]
-  title: string | null
 }

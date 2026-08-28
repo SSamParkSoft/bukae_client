@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  createCommonReferenceAnalysis,
   createReferenceAnalysis,
   createReferenceCategory,
   getHistoryCommonAnalysis,
-  getCommonReferenceAnalysis,
   getReferenceAnalysis,
   getReferenceCategories,
   getReferenceHistory,
@@ -233,10 +231,6 @@ export function useReferenceHistory() {
   }, [])
 
   return { history, isLoading, error }
-}
-
-export async function requestCommonReference(sourceIds: string[], title: string | null) {
-  return getCommonReferenceAnalysis(await createCommonReferenceAnalysis({ sourceIds, title }).then((response) => response.commonAnalysisId))
 }
 
 export function mapCommonResult(result: CommonReferenceResultDto) {

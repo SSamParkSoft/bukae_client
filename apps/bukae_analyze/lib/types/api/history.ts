@@ -54,24 +54,23 @@ const CommonHistoryUnionSchema = z.object({
   itemType: z.literal('COMMON'),
   itemId: z.string().uuid(),
   status: CommonReferenceAnalysisStatusSchema,
-  occurredAt: z.string(),
-  project: z.null().optional(),
-  reference: z.null().optional(),
+  occurredAt: z.string().nullable(),
+  project: z.null(),
+  reference: z.null(),
   common: z.object({
     commonAnalysisId: z.string().uuid(),
     status: CommonReferenceAnalysisStatusSchema,
-    sourceIds: z.array(z.string().uuid()),
-    referenceAnalysisIds: z.array(z.string().uuid()),
+    sourceIds: z.array(z.string().uuid()).min(2).max(5),
+    referenceAnalysisIds: z.array(z.string().uuid()).min(2).max(5),
     title: z.string().nullable(),
-    memo: z.string().nullable(),
     categoryIds: z.array(z.string().uuid()),
     platforms: z.array(ReferencePlatformSchema),
-    failure: ReferenceFailureSchema.nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
+    failure: z.string().nullable(),
+    createdAt: z.string().nullable(),
+    updatedAt: z.string().nullable(),
     thumbnailMosaic: z.array(CommonThumbnailMosaicSlotSchema).max(5),
-  }),
-})
+  }).strict(),
+}).strict()
 
 const HistoryItemSchemaBase = z.discriminatedUnion('itemType', [
   ProjectHistoryUnionSchema,
@@ -163,7 +162,25 @@ export interface HistoryBatchVisibilityRequestDto {
   visibility: HistoryVisibility
 }
 
-export interface CreateCommonHistoryRequestDto {
-  items: HistoryMutationItemDto[]
-  title: string | null
-}
+export const CreateCommonHistoryRequestSchema = z.object({
+  items: z.array(z.object({
+    itemType: z.literal('REFERENCE'),
+    itemId: z.string().uuid(),
+  }).strict()).min(2).max(5).refine((items) => new Set(items.map((item) => item.itemId)).size === items.length, {
+    message: 'Common history items must be unique',
+  }),
+  title: z.string().max(200).nullable().optional(),
+}).strict()
+
+export type CreateCommonHistoryRequestDto = z.infer<typeof CreateCommonHistoryRequestSchema>
+
+export const CommonHistoryErrorSchema = z.object({
+  timestamp: z.string(),
+  status: z.number().int(),
+  code: z.string(),
+  error: z.string(),
+  message: z.string(),
+  path: z.string().optional(),
+  traceId: z.string().optional(),
+  validationErrors: z.record(z.string(), z.string()).optional(),
+}).strict()
