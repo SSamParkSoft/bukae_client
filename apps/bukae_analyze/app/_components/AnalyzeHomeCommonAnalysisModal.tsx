@@ -79,7 +79,6 @@ function CommonAnalysisDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="home-common-analysis-dialog-title"
-        aria-describedby="home-common-analysis-dialog-description"
         className="flex max-h-[calc(100dvh-3rem)] w-full max-w-[720px] flex-col overflow-y-auto rounded-2xl border border-white/10 bg-brand/95 p-5 text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-glass-strong sm:max-h-[calc(100vh-4rem)] sm:p-6"
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -89,7 +88,6 @@ function CommonAnalysisDialog({
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">공통 분석 시작</h2>
-            <p id="home-common-analysis-dialog-description" className="mt-2 font-14-rg text-white/60">완료된 레퍼런스 분석을 2~5개 선택해주세요.</p>
           </div>
           <button
             ref={closeButtonRef}
