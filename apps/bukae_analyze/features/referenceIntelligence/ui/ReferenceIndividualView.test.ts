@@ -29,7 +29,7 @@ describe('ReferenceIndividualView', () => {
     expect(interpretationDetails).toBeTruthy()
     expect(stageHeader.children).toHaveLength(2)
     expect(stageHeader.children[1]?.textContent).toBe(stageRole)
-    expect(stageHeader.children[1]?.classList.contains('font-13-rg')).toBe(true)
+    expect(stageHeader.children[1]?.classList.contains('font-14-rg')).toBe(true)
     expect(stageHeader.children[1]?.classList.contains('text-white/55')).toBe(true)
     expect(sceneDetails).toBeTruthy()
     expect(interpretationDetails).not.toBe(sceneDetails)
