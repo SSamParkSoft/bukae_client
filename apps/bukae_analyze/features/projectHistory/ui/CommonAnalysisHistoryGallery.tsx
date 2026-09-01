@@ -115,26 +115,20 @@ export function CommonAnalysisHistoryGallery({ selectedIds, onSelectionChange }:
   if (historyQuery.isError) return <p role="alert" className="font-14-rg text-red-200">레퍼런스 분석 기록을 불러오지 못했습니다.</p>
 
   return (
-    <section aria-labelledby="common-history-gallery-title" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="common-history-gallery-title" className="font-18-bd text-white">비교할 레퍼런스 선택</h2>
-          <p className="mt-1 font-14-rg text-white/60">완료된 레퍼런스 분석을 2~5개 선택하세요.</p>
-        </div>
-        <div className="flex flex-wrap gap-2" aria-label="레퍼런스 기록 필터">
-          <label className="sr-only" htmlFor="common-history-platform">플랫폼</label>
-          <select id="common-history-platform" aria-label="플랫폼" value={platform ?? 'ALL'} onChange={(event) => { setPlatform(event.target.value === 'ALL' ? null : event.target.value as ProjectPlatform); resetSelectionForFilter() }} className="h-9 rounded-lg border border-white/10 bg-[#202020] px-2 font-12-md text-white">
-            {PLATFORM_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="common-history-category">카테고리</label>
-          <select id="common-history-category" aria-label="카테고리" value={categoryId ?? 'ALL'} disabled={isCategoriesLoading} onChange={(event) => { setCategoryId(event.target.value === 'ALL' ? null : event.target.value); resetSelectionForFilter() }} className="h-9 rounded-lg border border-white/10 bg-[#202020] px-2 font-12-md text-white disabled:opacity-50">
-            <option value="ALL">전체 카테고리</option>
-            {categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}
-          </select>
-          <button type="button" aria-label="분석 기록 정렬" onClick={() => { setSort((value) => value === 'NEWEST' ? 'OLDEST' : 'NEWEST'); resetSelectionForFilter() }} className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 px-3 font-12-md text-white/75">
-            {sort === 'NEWEST' ? '최신순' : '오래된순'}<ChevronDown aria-hidden size={14} />
-          </button>
-        </div>
+    <section className="space-y-4">
+      <div className="flex flex-wrap gap-2" aria-label="레퍼런스 기록 필터">
+        <label className="sr-only" htmlFor="common-history-platform">플랫폼</label>
+        <select id="common-history-platform" aria-label="플랫폼" value={platform ?? 'ALL'} onChange={(event) => { setPlatform(event.target.value === 'ALL' ? null : event.target.value as ProjectPlatform); resetSelectionForFilter() }} className="h-9 rounded-lg border border-white/10 bg-[#202020] px-2 font-12-md text-white">
+          {PLATFORM_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <label className="sr-only" htmlFor="common-history-category">카테고리</label>
+        <select id="common-history-category" aria-label="카테고리" value={categoryId ?? 'ALL'} disabled={isCategoriesLoading} onChange={(event) => { setCategoryId(event.target.value === 'ALL' ? null : event.target.value); resetSelectionForFilter() }} className="h-9 rounded-lg border border-white/10 bg-[#202020] px-2 font-12-md text-white disabled:opacity-50">
+          <option value="ALL">전체 카테고리</option>
+          {categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}
+        </select>
+        <button type="button" aria-label="분석 기록 정렬" onClick={() => { setSort((value) => value === 'NEWEST' ? 'OLDEST' : 'NEWEST'); resetSelectionForFilter() }} className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 px-3 font-12-md text-white/75">
+          {sort === 'NEWEST' ? '최신순' : '오래된순'}<ChevronDown aria-hidden size={14} />
+        </button>
       </div>
       {!candidates.length ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-rg text-white/60">현재 필터에 해당하는 완료된 레퍼런스 분석이 아직 없어요.</p> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">{candidates.map((item) => <StaticReferenceCard key={item.itemId} item={item} selected={selectedIds.includes(item.itemId)} onToggle={() => handleToggle(item)} />)}</div>}
       {hasNextPage ? <div ref={sentinelRef} className="min-h-8">{isFetchingNextPage ? <p role="status" className="font-14-rg text-white/60">추가 분석 기록을 불러오는 중입니다.</p> : null}</div> : null}

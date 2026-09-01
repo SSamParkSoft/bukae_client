@@ -18,7 +18,6 @@ vi.mock('@/features/projectHistory/ui/CommonAnalysisHistoryGallery', () => ({
     if (mocks.galleryMode === 'loading') return createElement('p', { role: 'status' }, '불러오는 중')
     if (mocks.galleryMode === 'error') return createElement('p', { role: 'alert' }, '기록을 불러오지 못했습니다')
     return createElement(Fragment, null,
-      createElement('p', null, '완료된 레퍼런스 분석을 2~5개 선택하세요.'),
       createElement('button', { type: 'button', onClick: () => onSelectionChange([firstId, secondId], true) }, 'gallery select two'),
     )
   },
@@ -34,13 +33,14 @@ function renderModal(onSubmitted = vi.fn()) {
 }
 
 describe('AnalyzeHomeCommonAnalysisModal', () => {
-  it('keeps one gallery selection instruction and the dialog accessible name without a stale description reference', () => {
+  it('keeps one dialog selection instruction with a valid accessible description', () => {
     renderModal()
     const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
 
-    expect(screen.getAllByText('완료된 레퍼런스 분석을 2~5개 선택하세요.')).toHaveLength(1)
+    expect(screen.getAllByText('완료된 레퍼런스 분석을 2~5개 선택해 주세요.')).toHaveLength(1)
     expect(dialog.getAttribute('aria-labelledby')).toBe('home-common-analysis-dialog-title')
-    expect(dialog.hasAttribute('aria-describedby')).toBe(false)
+    expect(dialog.getAttribute('aria-describedby')).toBe('home-common-analysis-dialog-description')
+    expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 분석을 2~5개 선택해 주세요.')
   })
 
   it('uses gallery History itemIds for the existing Common payload only after eligible selection', async () => {

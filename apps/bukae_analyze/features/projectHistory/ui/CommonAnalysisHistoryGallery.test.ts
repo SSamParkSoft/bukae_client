@@ -47,6 +47,11 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(screen.getByText('레퍼런스 1').closest('article')?.className).toContain('border-white/10')
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(document.querySelector('.grid')?.className).toContain('xl:grid-cols-4')
+    expect(screen.queryByText('비교할 레퍼런스 선택')).toBeNull()
+    expect(screen.queryByText('완료된 레퍼런스 분석을 2~5개 선택하세요.')).toBeNull()
+    expect(screen.getByLabelText('플랫폼')).toBeTruthy()
+    expect(screen.getByLabelText('카테고리')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '분석 기록 정렬' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
     expect(onSelectionChange).toHaveBeenCalledWith([historyData.items[0]!.itemId], false)
