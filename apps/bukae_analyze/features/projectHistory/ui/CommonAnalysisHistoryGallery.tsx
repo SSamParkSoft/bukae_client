@@ -9,6 +9,7 @@ import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
+import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { isCommonSelectionEligible, toggleGallerySelection } from '../lib/gallerySelection'
 
 export interface CommonAnalysisHistoryGalleryProps {
@@ -31,33 +32,43 @@ function platformLabel(platform: HistoryReferenceItem['reference']['platform']):
   return 'TikTok'
 }
 
-function StaticReferenceCard({ item, selected, onToggle }: { item: HistoryReferenceItem; selected: boolean; onToggle: () => void }) {
-  const [imageFailed, setImageFailed] = useState(false)
-  const thumbnailUrl = item.reference.thumbnailUrl
-  const showThumbnail = Boolean(thumbnailUrl && !imageFailed)
-  const title = item.reference.title || '제목 없는 레퍼런스'
+function EmbeddedReferencePreview({ item }: { item: HistoryReferenceItem }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [shouldLoad, setShouldLoad] = useState(false)
+  const embedUrl = getTentativeEmbedUrl(item.reference.platform, item.reference.platformVideoId)
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !embedUrl || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      setShouldLoad(true)
+      observer.disconnect()
+    }, { rootMargin: '300px 0px' })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [embedUrl])
 
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onToggle}
-      className={`group relative overflow-hidden rounded-2xl border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight ${selected ? 'border-highlight bg-highlight/10' : 'border-white/10 bg-white/[0.04] hover:border-highlight/50'}`}
-    >
-      <div className="aspect-[9/16] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
-        {showThumbnail ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbnailUrl!} alt={`${title} 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
-        ) : (
-          <div className="flex h-full items-center justify-center px-3 text-center font-12-md text-white/55">{platformLabel(item.reference.platform)} 미리보기 없음</div>
-        )}
-      </div>
+    <div ref={containerRef} aria-hidden="true" className="absolute inset-0 bg-black">
+      {embedUrl ? <iframe title={`${platformLabel(item.reference.platform)} 미리보기`} src={shouldLoad ? embedUrl : undefined} className="pointer-events-none h-full w-full border-0" tabIndex={-1} scrolling="no" allow="encrypted-media; picture-in-picture" /> : <div className="flex h-full items-center justify-center px-3 text-center font-12-md text-white/55">{platformLabel(item.reference.platform)} 미리보기 없음</div>}
+    </div>
+  )
+}
+
+function StaticReferenceCard({ item, selected, onToggle }: { item: HistoryReferenceItem; selected: boolean; onToggle: () => void }) {
+  const title = item.reference.title.trim()
+
+  return (
+    <article className={`group relative aspect-[9/16] overflow-hidden rounded-2xl border transition-colors ${selected ? 'border-highlight bg-highlight/10' : 'border-white/10 bg-white/[0.04] hover:border-highlight/50'}`}>
+      <EmbeddedReferencePreview item={item} />
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
-        <p className="truncate font-14-md text-white">{title}</p>
-        <p className="mt-1 font-12-md text-white/60">{platformLabel(item.reference.platform)}</p>
+        {title ? <p className="truncate font-14-md text-white">{title}</p> : null}
+        <p className={`${title ? 'mt-1 ' : ''}font-12-md text-white/60`}>{platformLabel(item.reference.platform)}</p>
       </div>
       {selected ? <span aria-label="선택됨" className="absolute right-3 top-3 inline-flex size-6 items-center justify-center rounded-full bg-highlight text-black"><Check aria-hidden size={15} strokeWidth={3} /></span> : null}
-    </button>
+      <button type="button" aria-label={`${title || platformLabel(item.reference.platform)} 선택`} aria-pressed={selected} onClick={onToggle} className="absolute inset-0 z-10 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight" />
+    </article>
   )
 }
 

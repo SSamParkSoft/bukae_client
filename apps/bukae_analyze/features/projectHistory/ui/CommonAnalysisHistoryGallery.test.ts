@@ -32,7 +32,7 @@ import { CommonAnalysisHistoryGallery } from './CommonAnalysisHistoryGallery'
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); queryOptions.length = 0; fetchNextPage.mockReset(); historyData = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false }; queryState = { isPending: false, isError: false, hasNextPage: false, isFetchingNextPage: false } })
 
 describe('CommonAnalysisHistoryGallery', () => {
-  it('renders completed Reference thumbnail cards only and toggles History itemIds', () => {
+  it('renders completed Reference lazy embed cards only and toggles History itemIds', () => {
     historyData = { ...historyData, items: [item(1, 'COMPLETED', 'REFERENCE', 'https://example.com/one.jpg'), item(2, 'FAILED'), item(3, 'COMPLETED', 'PROJECT')] }
     const onSelectionChange = vi.fn()
     render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange }))
@@ -40,23 +40,26 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(screen.getByText('레퍼런스 1')).toBeTruthy()
     expect(screen.queryByText('레퍼런스 2')).toBeNull()
     expect(screen.queryByText('프로젝트')).toBeNull()
-    expect(screen.getByAltText('레퍼런스 1 썸네일')).toBeTruthy()
-    expect(screen.getByText('레퍼런스 1').closest('button')?.className).toContain('border-white/10')
+    const preview = screen.getByTitle('YouTube Shorts 미리보기') as HTMLIFrameElement
+    expect(preview.getAttribute('src')).toBeNull()
+    expect(preview.className).toContain('pointer-events-none')
+    expect(preview.tabIndex).toBe(-1)
+    expect(screen.getByText('레퍼런스 1').closest('article')?.className).toContain('border-white/10')
     expect(screen.queryByRole('checkbox')).toBeNull()
-    expect(document.querySelector('iframe')).toBeNull()
     expect(document.querySelector('.grid')?.className).toContain('xl:grid-cols-4')
 
-    fireEvent.click(screen.getByText('레퍼런스 1'))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
     expect(onSelectionChange).toHaveBeenCalledWith([historyData.items[0]!.itemId], false)
   })
 
-  it('uses the neutral fallback for missing and failed thumbnails and retains project filters', () => {
-    historyData = { ...historyData, items: [item(1), item(2, 'COMPLETED', 'REFERENCE', 'https://example.com/broken.jpg')] }
+  it('hides an empty title row while retaining platform information and filters', () => {
+    const untitled = item(1) as Extract<HistoryPageResponseDto['items'][number], { itemType: 'REFERENCE' }>
+    untitled.reference.title = ''
+    historyData = { ...historyData, items: [untitled] }
     render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
 
-    expect(screen.getByText('YouTube Shorts 미리보기 없음')).toBeTruthy()
-    fireEvent.error(screen.getByAltText('레퍼런스 2 썸네일'))
-    expect(screen.getAllByText('YouTube Shorts 미리보기 없음')).toHaveLength(2)
+    expect(screen.queryByText('레퍼런스 1')).toBeNull()
+    expect(screen.getAllByText('YouTube Shorts').at(-1)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('플랫폼'), { target: { value: 'INSTAGRAM' } })
     expect(queryOptions.at(-1)?.queryKey).toEqual(['project-history', '99999999-9999-4999-8999-999999999999', 'INSTAGRAM', null, 'NEWEST'])
   })
