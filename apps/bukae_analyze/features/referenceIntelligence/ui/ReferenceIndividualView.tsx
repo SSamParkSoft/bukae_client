@@ -33,7 +33,8 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
           <span id="reference-framework-title" className="flex items-center gap-2"><Layers3 aria-hidden size={20} className="text-highlight" />영상 프레임워크</span>
           <ChevronDown aria-hidden size={20} className={`transition-transform ${isFrameworkOpen ? 'rotate-180' : ''}`} />
         </button>
-        {isFrameworkOpen ? <div id="reference-framework-content" className="space-y-4">{result.frameworkStages.map((stage) => {
+        <AnimatePresence initial={false}>
+          {isFrameworkOpen ? <motion.div id="reference-framework-content" initial={shouldReduceMotion ? false : { height: 0, opacity: 0, y: -4 }} animate={{ height: 'auto', opacity: 1, y: 0 }} exit={shouldReduceMotion ? undefined : { height: 0, opacity: 0, y: -4 }} transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }} className="space-y-4 overflow-hidden">{result.frameworkStages.map((stage) => {
           const linkedTranscriptSegments = result.transcriptSegments.filter((segment) => stage.transcriptSegmentIds.includes(segment.id))
           const linkedScenes = stage.sceneIds.flatMap((sceneId) => {
             const scene = scenesById.get(sceneId)
@@ -134,26 +135,29 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
             )}
           </article>
           )
-        })}</div> : null}
+          })}</motion.div> : null}
+        </AnimatePresence>
       </section>
       <section aria-labelledby="reference-transcript-title" className="space-y-3 border-b border-white/20 py-3">
         <button type="button" aria-expanded={isTranscriptOpen} aria-controls="reference-transcript-content" onClick={() => setIsTranscriptOpen((open) => !open)} className="flex w-full items-center justify-between text-left font-20-bd text-white">
           <span id="reference-transcript-title" className="flex items-center gap-2"><ScrollText aria-hidden size={20} className="text-highlight" />전체 스크립트</span>
           <ChevronDown aria-hidden size={20} className={`transition-transform ${isTranscriptOpen ? 'rotate-180' : ''}`} />
         </button>
-        {isTranscriptOpen ? <div id="reference-transcript-content" className="space-y-3">{result.transcriptSegments.map((segment) => (
-          <article key={segment.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <ReferenceTimecode
-              startTimeSec={segment.startSec}
-              endTimeSec={segment.endSec}
-              platform={analysis.platform}
-              platformVideoId={analysis.platformVideoId}
-              onSeek={onSeek}
-              tooltipDirection="right"
-            />
-            <p className="mt-2 font-14-rg leading-relaxed text-white/80">{segment.text}</p>
-          </article>
-        ))}</div> : null}
+        <AnimatePresence initial={false}>
+          {isTranscriptOpen ? <motion.div id="reference-transcript-content" initial={shouldReduceMotion ? false : { height: 0, opacity: 0, y: -4 }} animate={{ height: 'auto', opacity: 1, y: 0 }} exit={shouldReduceMotion ? undefined : { height: 0, opacity: 0, y: -4 }} transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }} className="space-y-3 overflow-hidden">{result.transcriptSegments.map((segment) => (
+            <article key={segment.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <ReferenceTimecode
+                startTimeSec={segment.startSec}
+                endTimeSec={segment.endSec}
+                platform={analysis.platform}
+                platformVideoId={analysis.platformVideoId}
+                onSeek={onSeek}
+                tooltipDirection="right"
+              />
+              <p className="mt-2 font-14-rg leading-relaxed text-white/80">{segment.text}</p>
+            </article>
+          ))}</motion.div> : null}
+        </AnimatePresence>
       </section>
     </div>
   )

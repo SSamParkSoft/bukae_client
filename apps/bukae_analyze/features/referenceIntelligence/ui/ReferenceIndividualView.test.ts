@@ -35,7 +35,25 @@ describe('ReferenceIndividualView', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const analysis = toReferenceAnalysisView(response)
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
-    fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
+    const frameworkButton = screen.getByRole('button', { name: '영상 프레임워크' })
+    const transcriptButton = screen.getByRole('button', { name: '전체 스크립트' })
+
+    expect(frameworkButton.getAttribute('aria-expanded')).toBe('false')
+    expect(transcriptButton.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById('reference-framework-content')).toBeNull()
+    expect(document.getElementById('reference-transcript-content')).toBeNull()
+
+    fireEvent.click(frameworkButton)
+    expect(frameworkButton.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById('reference-framework-content')).toBeTruthy()
+    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
+      id: 'reference-framework-content',
+      className: 'space-y-4 overflow-hidden',
+      initial: { height: 0, opacity: 0, y: -4 },
+      animate: { height: 'auto', opacity: 1, y: 0 },
+      exit: { height: 0, opacity: 0, y: -4 },
+      transition: { duration: 0.2, ease: 'easeOut' },
+    }))
 
     const stageName = screen.getByRole('heading', { name: '도입' })
     const stageHeader = stageName.parentElement!
@@ -117,8 +135,25 @@ describe('ReferenceIndividualView', () => {
     expect(sceneButton.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('장면 내용')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '전체 스크립트' }))
+    fireEvent.click(transcriptButton)
+    expect(transcriptButton.getAttribute('aria-expanded')).toBe('true')
+    expect(frameworkButton.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById('reference-transcript-content')).toBeTruthy()
+    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
+      id: 'reference-transcript-content',
+      className: 'space-y-3 overflow-hidden',
+      initial: { height: 0, opacity: 0, y: -4 },
+      animate: { height: 'auto', opacity: 1, y: 0 },
+      exit: { height: 0, opacity: 0, y: -4 },
+      transition: { duration: 0.2, ease: 'easeOut' },
+    }))
     expect(screen.getAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(1)
+
+    fireEvent.click(frameworkButton)
+    expect(frameworkButton.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById('reference-framework-content')).toBeNull()
+    expect(transcriptButton.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById('reference-transcript-content')).toBeTruthy()
   })
 
   it('uses zero-duration motion when reduced motion is requested', () => {
@@ -126,14 +161,29 @@ describe('ReferenceIndividualView', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const analysis = toReferenceAnalysisView(response)
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
-    fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
+    const frameworkButton = screen.getByRole('button', { name: '영상 프레임워크' })
+    const transcriptButton = screen.getByRole('button', { name: '전체 스크립트' })
+    fireEvent.click(frameworkButton)
     const directingButton = screen.getByRole('button', { name: '연출 해석' })
     const directingId = directingButton.getAttribute('aria-controls')!
 
     fireEvent.click(directingButton)
+    fireEvent.click(transcriptButton)
 
     expect(mocks.motionProps).toContainEqual(expect.objectContaining({
+      id: 'reference-framework-content',
+      initial: false,
+      exit: undefined,
+      transition: { duration: 0, ease: 'easeOut' },
+    }))
+    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
       id: directingId,
+      initial: false,
+      exit: undefined,
+      transition: { duration: 0, ease: 'easeOut' },
+    }))
+    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
+      id: 'reference-transcript-content',
       initial: false,
       exit: undefined,
       transition: { duration: 0, ease: 'easeOut' },
