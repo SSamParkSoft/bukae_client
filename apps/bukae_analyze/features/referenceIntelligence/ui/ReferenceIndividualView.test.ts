@@ -11,30 +11,40 @@ import { ReferenceIndividualView } from './ReferenceIndividualView'
 afterEach(cleanup)
 
 describe('ReferenceIndividualView', () => {
-  it('renders v3 integrated interpretations without video evidence observations', () => {
+  it('renders v3 integrated interpretations in a closed directing-interpretation disclosure without video evidence observations', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const analysis = toReferenceAnalysisView(response)
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
     fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
 
+    const frameworkContent = screen.getByRole('heading', { name: '도입' }).closest('article')!
+    const interpretationSummary = screen.getByText('연출 해석')
+    const sceneSummary = screen.getByText('사용된 장면 해석')
+    const interpretationDetails = interpretationSummary.closest('details')!
+    const sceneDetails = sceneSummary.closest('details')!
+
+    expect(interpretationDetails).toBeTruthy()
+    expect(sceneDetails).toBeTruthy()
+    expect(interpretationDetails).not.toBe(sceneDetails)
+    expect(interpretationDetails.open).toBe(false)
+    expect(sceneDetails.open).toBe(false)
+    expect(
+      Boolean(interpretationDetails.compareDocumentPosition(sceneDetails) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true)
+    expect(interpretationSummary.closest('summary')?.querySelector('svg')).toBeTruthy()
+    expect(sceneSummary.closest('summary')?.querySelector('svg')).toBeTruthy()
+    expect(frameworkContent.querySelectorAll('details')).toHaveLength(2)
+    expect(screen.queryByText('장면 구성 1개')).toBeNull()
+    expect(screen.queryByText(/근거\s+0\d/)).toBeNull()
+    const linkedTranscript = analysis.result!.transcriptSegments.find((segment) => analysis.result!.frameworkStages[0]!.transcriptSegmentIds.includes(segment.id))!
+    expect(screen.getByText(linkedTranscript.text)).toBeTruthy()
+
+    fireEvent.click(interpretationSummary)
+    expect(interpretationDetails.open).toBe(true)
     const integratedInterpretation = screen.getByText(analysis.result!.frameworkStages[0]!.integratedInterpretation)
     expect(integratedInterpretation.classList.contains('max-w-none')).toBe(true)
     expect(integratedInterpretation.classList.contains('max-w-2xl')).toBe(false)
-    const frameworkContent = screen.getByRole('heading', { name: '도입' }).closest('article')!
-    const interpretationHeading = screen.getByRole('heading', { name: '연출 해석' })
-    const sceneSummary = screen.getByText('사용된 장면 해석')
-    const sceneDetails = sceneSummary.closest('details')!
-
-    expect(interpretationHeading.closest('section')?.textContent).toContain(analysis.result!.frameworkStages[0]!.integratedInterpretation)
-    expect(sceneDetails).toBeTruthy()
-    expect(sceneDetails.open).toBe(false)
-    expect(sceneSummary.closest('summary')?.querySelector('svg')).toBeTruthy()
-    expect(frameworkContent.querySelectorAll('details')).toHaveLength(1)
-    expect(screen.queryByText('장면 구성 1개')).toBeNull()
-    expect(screen.queryByText(/근거\s+0\d/)).toBeNull()
     expect(screen.queryByText(analysis.result!.frameworkStages[0]!.videoEvidence[0]!.observation)).toBeNull()
-    const linkedTranscript = analysis.result!.transcriptSegments.find((segment) => analysis.result!.frameworkStages[0]!.transcriptSegmentIds.includes(segment.id))!
-    expect(screen.getByText(linkedTranscript.text)).toBeTruthy()
 
     fireEvent.click(sceneSummary)
     expect(sceneDetails.open).toBe(true)

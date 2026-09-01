@@ -39,10 +39,6 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
           <article key={stage.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
             <h3 className="font-16-bd text-white">{stage.name}</h3>
             <p className="mt-3 max-w-xl font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
-            <section aria-labelledby={`reference-directing-interpretation-${stage.id}`} className="mt-4 rounded-xl border border-highlight/20 bg-highlight/[0.07] p-4">
-              <h4 id={`reference-directing-interpretation-${stage.id}`} className="font-13-md text-[#e8fff7]">연출 해석</h4>
-              <p className="mt-2 max-w-none whitespace-pre-wrap font-14-rg leading-relaxed text-white">{stage.integratedInterpretation}</p>
-            </section>
             {linkedTranscriptSegments.length > 0 && (
               <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-black/10 p-3">
                 <p className="font-13-md text-[#e8fff7]">사용된 스크립트</p>
@@ -53,6 +49,13 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                 ))}
               </div>
             )}
+            <details className="group mt-5 space-y-3 border-t border-white/10 pt-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between font-13-md text-[#e8fff7] [&::-webkit-details-marker]:hidden">
+                <span>연출 해석</span>
+                <ChevronDown aria-hidden size={16} className="text-highlight transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="mt-3 max-w-none whitespace-pre-wrap font-14-rg leading-relaxed text-white">{stage.integratedInterpretation}</p>
+            </details>
             {linkedScenes.length > 0 && (
               <details className="group mt-5 space-y-3 border-t border-white/10 pt-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between font-13-md text-[#e8fff7] [&::-webkit-details-marker]:hidden">
