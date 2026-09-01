@@ -11,7 +11,7 @@ import { ReferenceIndividualView } from './ReferenceIndividualView'
 afterEach(cleanup)
 
 describe('ReferenceIndividualView', () => {
-  it('renders v3 interpretations and evidence without framework-card timecodes', () => {
+  it('renders v3 integrated interpretations without video evidence observations', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const analysis = toReferenceAnalysisView(response)
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
@@ -21,35 +21,22 @@ describe('ReferenceIndividualView', () => {
     expect(integratedInterpretation.classList.contains('max-w-none')).toBe(true)
     expect(integratedInterpretation.classList.contains('max-w-2xl')).toBe(false)
     const frameworkContent = screen.getByRole('heading', { name: '도입' }).closest('article')!
-    const evidenceSummary = screen.getByText('연출 해석')
+    const interpretationHeading = screen.getByRole('heading', { name: '연출 해석' })
     const sceneSummary = screen.getByText('사용된 장면 해석')
-    const evidenceDetails = evidenceSummary.closest('details')!
     const sceneDetails = sceneSummary.closest('details')!
 
-    expect(evidenceDetails).toBeTruthy()
+    expect(interpretationHeading.closest('section')?.textContent).toContain(analysis.result!.frameworkStages[0]!.integratedInterpretation)
     expect(sceneDetails).toBeTruthy()
-    expect(evidenceDetails).not.toBe(sceneDetails)
-    expect(evidenceDetails.open).toBe(false)
     expect(sceneDetails.open).toBe(false)
-    expect(
-      Boolean(evidenceDetails.compareDocumentPosition(sceneDetails) & Node.DOCUMENT_POSITION_FOLLOWING)
-    ).toBe(true)
-    expect(evidenceSummary.closest('summary')?.querySelector('svg')).toBeTruthy()
     expect(sceneSummary.closest('summary')?.querySelector('svg')).toBeTruthy()
-    expect(frameworkContent.querySelectorAll('details')).toHaveLength(2)
+    expect(frameworkContent.querySelectorAll('details')).toHaveLength(1)
     expect(screen.queryByText('장면 구성 1개')).toBeNull()
-
-    fireEvent.click(evidenceSummary)
-    expect(evidenceDetails.open).toBe(true)
-    expect(sceneDetails.open).toBe(false)
     expect(screen.queryByText(/근거\s+0\d/)).toBeNull()
-    const evidenceObservation = screen.getByText(analysis.result!.frameworkStages[0]!.videoEvidence[0]!.observation)
-    const evidenceItem = evidenceObservation.closest('li')!
-    expect(evidenceItem.querySelector('.lucide-search-check')).toBeTruthy()
-    expect(evidenceItem.querySelector('.lucide-scan-eye')).toBeNull()
+    expect(screen.queryByText(analysis.result!.frameworkStages[0]!.videoEvidence[0]!.observation)).toBeNull()
+    const linkedTranscript = analysis.result!.transcriptSegments.find((segment) => analysis.result!.frameworkStages[0]!.transcriptSegmentIds.includes(segment.id))!
+    expect(screen.getByText(linkedTranscript.text)).toBeTruthy()
 
     fireEvent.click(sceneSummary)
-    expect(evidenceDetails.open).toBe(true)
     expect(sceneDetails.open).toBe(true)
     expect(screen.queryByText(/장면\s+0\d/)).toBeNull()
     expect(screen.getByText('장면 내용')).toBeTruthy()
