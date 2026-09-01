@@ -43,11 +43,14 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 분석을 2~5개 선택해 주세요.')
   })
 
-  it('keeps the header and CTA fixed around a shrinkable gallery host', () => {
+  it('keeps the header and CTA fixed around a shrinkable gallery host with a non-interactive fade', () => {
     renderModal()
     const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
     const galleryHost = screen.getByRole('button', { name: 'gallery select two' }).parentElement
-    const footer = screen.getByRole('button', { name: '공통 분석 시작하기' }).parentElement
+    const submit = screen.getByRole('button', { name: '공통 분석 시작하기' })
+    const footer = submit.closest('div.mt-6')
+    const fadeLayer = footer?.querySelector('[aria-hidden="true"]')
+    const ctaContent = submit.parentElement
 
     expect(dialog.className).toContain('flex')
     expect(dialog.className).toContain('flex-col')
@@ -58,7 +61,19 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(galleryHost?.className).toContain('min-h-0')
     expect(galleryHost?.className).toContain('flex-1')
     expect(footer?.className).toContain('shrink-0')
-    expect(footer?.className).toContain('bg-black/20')
+    expect(footer?.className).toContain('relative')
+    expect(footer?.className).not.toContain('bg-black/20')
+    expect(footer?.className).not.toContain('border')
+    expect(fadeLayer?.className).toContain('pointer-events-none')
+    expect(fadeLayer?.className).toContain('absolute')
+    expect(fadeLayer?.className).toContain('-top-8')
+    expect(fadeLayer?.className).toContain('bg-gradient-to-b')
+    expect(fadeLayer?.className).toContain('from-transparent')
+    expect(fadeLayer?.className).toContain('to-black/20')
+    expect(fadeLayer?.className).toContain('backdrop-blur-sm')
+    expect(fadeLayer?.className).toContain('[mask-image:linear-gradient(to_bottom,transparent,black_35%,black)]')
+    expect(ctaContent?.className).toContain('relative')
+    expect(ctaContent?.className).toContain('z-10')
   })
 
   it('uses gallery History itemIds for the existing Common payload only after eligible selection', async () => {

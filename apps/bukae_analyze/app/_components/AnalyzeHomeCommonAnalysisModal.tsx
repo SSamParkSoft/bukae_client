@@ -113,15 +113,18 @@ function CommonAnalysisDialog({
           />
         </div>
         {submitError ? <p role="alert" className="mt-4 font-14-rg text-red-200">공통 분석을 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
-        <div className="mt-6 shrink-0 bg-black/20 pt-4 flex justify-end">
-          <button
-            type="button"
-            disabled={!isSelectionEligible || isSubmitting}
-            onClick={() => void handleSubmit()}
-            className="rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 font-14-md text-highlight transition-colors hover:bg-highlight/20 disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            {isSubmitting ? '공통 분석 시작 중' : '공통 분석 시작하기'}
-          </button>
+        <div className="relative mt-6 shrink-0">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-8 inset-x-0 h-[calc(100%+2rem)] bg-gradient-to-b from-transparent via-black/10 to-black/20 backdrop-blur-sm [mask-image:linear-gradient(to_bottom,transparent,black_35%,black)]" />
+          <div className="relative z-10 flex justify-end pt-4">
+            <button
+              type="button"
+              disabled={!isSelectionEligible || isSubmitting}
+              onClick={() => void handleSubmit()}
+              className="rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 font-14-md text-highlight transition-colors hover:bg-highlight/20 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              {isSubmitting ? '공통 분석 시작 중' : '공통 분석 시작하기'}
+            </button>
+          </div>
         </div>
       </motion.section>
     </motion.div>
