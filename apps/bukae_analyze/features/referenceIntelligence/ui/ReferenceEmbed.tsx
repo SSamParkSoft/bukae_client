@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Clock3 } from 'lucide-react'
 import type { ReferencePlatform } from '@/lib/types/domain/referenceIntelligence'
 import { formatTimecode, getTentativeEmbedUrl } from '../lib/embed'
 
 export type ReferenceSeekRequest = { seconds: number; requestId: number }
 
-export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false, seekRequest }: { platform: ReferencePlatform; platformVideoId: string; fitViewport?: boolean; seekRequest?: ReferenceSeekRequest | null }) {
+export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false, seekRequest, fallback }: { platform: ReferencePlatform; platformVideoId: string; fitViewport?: boolean; seekRequest?: ReferenceSeekRequest | null; fallback?: ReactNode }) {
   const [blocked, setBlocked] = useState(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
@@ -22,6 +22,7 @@ export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false,
   }, [platform, seekRequest])
 
   if (!embedUrl || blocked) {
+    if (fallback) return fallback
     return (
       <div role="status" className="flex h-[360px] items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center">
         <div>

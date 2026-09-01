@@ -129,7 +129,7 @@ export function useCommonReferenceIntelligence(commonAnalysisId: string | null) 
 
     const poll = async () => {
       try {
-        const next = await getHistoryCommonAnalysis(commonAnalysisId)
+        const next = await getHistoryCommonAnalysis(commonAnalysisId, { includeSelectedReferences: true })
         if (cancelled) return
         setStatus(next)
         if (next.result) setResult(mapCommonReferenceResult(next.result))
@@ -150,6 +150,7 @@ export function useCommonReferenceIntelligence(commonAnalysisId: string | null) 
     status,
     result,
     thumbnailMosaic: status?.thumbnailMosaic ?? [],
+    selectedReferences: status?.selectedReferences,
     error,
   }
 }

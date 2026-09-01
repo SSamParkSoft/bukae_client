@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import basicCompleted from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 import basicFailed from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-failed.json'
 import commonQueued from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/create-queued.json'
 import commonFailed from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-failed.json'
+import commonCompleted from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/get-response-completed.json'
+import selectedReferencesCompleted from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/get-response-completed-selected-references.json'
+import selectedReferencesAnalyzing from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/get-response-analyzing-selected-references.json'
+import malformedSelectedReferences from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/negative-opt-in-response-malformed-selected-references.json'
 import { CommonReferenceStatusResponseSchema, ReferenceAnalysisStatusResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: vi.fn() }))
@@ -38,6 +42,8 @@ const referenceHistoryResponse = {
 }
 
 describe('reference intelligence transport', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('strictly parses canonical public v3 basic responses', () => {
     expect(ReferenceAnalysisStatusResponseSchema.parse(basicCompleted)).toEqual(basicCompleted)
     expect(ReferenceAnalysisStatusResponseSchema.parse(basicFailed)).toEqual(basicFailed)
@@ -50,10 +56,33 @@ describe('reference intelligence transport', () => {
     expect(() => CommonReferenceStatusResponseSchema.parse({ ...commonQueued, commonAnalysisEligible: true })).toThrow()
   })
 
+  it('accepts absent selectedReferences as legacy V3 fallback and fail-stops present invalid opt-in metadata', () => {
+    const selected = selectedReferencesCompleted.selectedReferences
+    expect(CommonReferenceStatusResponseSchema.parse(commonCompleted)).toEqual(commonCompleted)
+    expect(CommonReferenceStatusResponseSchema.parse({ ...commonCompleted, selectedReferences: selected })).toMatchObject({ selectedReferences: selected })
+    expect(CommonReferenceStatusResponseSchema.parse({ ...commonQueued, selectedReferences: selectedReferencesAnalyzing.selectedReferences })).toMatchObject({ selectedReferences: null })
+    expect(() => CommonReferenceStatusResponseSchema.parse({ ...commonCompleted, selectedReferences: malformedSelectedReferences.selectedReferences })).toThrow()
+    expect(() => CommonReferenceStatusResponseSchema.parse({ ...commonCompleted, selectedReferences: [...selected].reverse() })).toThrow()
+    expect(() => CommonReferenceStatusResponseSchema.parse({ ...commonCompleted, selectedReferences: selected.map((reference, index) => index === 0 ? { ...reference, platformVideoId: '   ' } : reference) })).toThrow()
+  })
+
   it('uses strict detail transports for current Basic and Common records', async () => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(basicCompleted)).mockResolvedValueOnce(responseJson(commonQueued))
     await expect(getReferenceAnalysis(basicCompleted.referenceAnalysisId)).resolves.toEqual(basicCompleted)
     await expect(getHistoryCommonAnalysis(commonQueued.commonAnalysisId)).resolves.toEqual(commonQueued)
+  })
+
+  it('omits the opt-in query by default and sends it only when explicitly requested', async () => {
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(commonQueued)).mockResolvedValueOnce(responseJson({
+      ...commonCompleted,
+      selectedReferences: selectedReferencesCompleted.selectedReferences,
+    }))
+
+    await expect(getHistoryCommonAnalysis(commonQueued.commonAnalysisId)).resolves.toEqual(commonQueued)
+    await expect(getHistoryCommonAnalysis(commonCompleted.commonAnalysisId, { includeSelectedReferences: true })).resolves.toMatchObject({ selectedReferences: selectedReferencesCompleted.selectedReferences })
+
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(1, `/api/v1/history/common/${commonQueued.commonAnalysisId}`)
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(2, `/api/v1/history/common/${commonCompleted.commonAnalysisId}?includeSelectedReferences=true`)
   })
 
   it('parses the current paginated Reference history response and rejects unrelated item keys', async () => {
