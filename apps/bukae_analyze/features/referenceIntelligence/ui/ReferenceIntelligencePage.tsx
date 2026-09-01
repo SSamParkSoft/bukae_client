@@ -102,7 +102,7 @@ function ReferenceAnalysisPendingPanel({
 
 function ReferenceCommonPendingPanel({ stageLabel }: { stageLabel: string }) {
   return (
-    <div className="relative min-h-[360px]">
+    <div className="relative min-h-[520px]">
       <AnalysisLoadingOverlay
         visible
         label="공통 레퍼런스 분석을 진행하고 있어요."
