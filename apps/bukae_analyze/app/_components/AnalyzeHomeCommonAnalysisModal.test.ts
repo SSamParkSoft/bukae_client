@@ -48,7 +48,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
     const galleryHost = screen.getByRole('button', { name: 'gallery select two' }).parentElement
     const submit = screen.getByRole('button', { name: '공통 분석 시작하기' })
-    const footer = submit.closest('div.mt-6')
+    const footer = submit.closest('div.mt-2')
     const fadeLayer = footer?.querySelector('[aria-hidden="true"]')
     const ctaContent = submit.parentElement
 
@@ -66,16 +66,17 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(footer?.className).not.toContain('border')
     expect(fadeLayer?.className).toContain('pointer-events-none')
     expect(fadeLayer?.className).toContain('absolute')
-    expect(fadeLayer?.className).toContain('-top-24')
+    expect(fadeLayer?.className).toContain('-top-16')
     expect(fadeLayer?.className).toContain('bg-gradient-to-b')
     expect(fadeLayer?.className).toContain('from-transparent')
     expect(fadeLayer?.className).toContain('via-brand/55')
     expect(fadeLayer?.className).toContain('to-brand/95')
-    expect(fadeLayer?.className).toContain('backdrop-blur-sm')
+    expect(fadeLayer?.className).toContain('backdrop-blur-[2px]')
     expect(fadeLayer?.className).toContain('[mask-image:linear-gradient(to_bottom,transparent_0%,black_50%,black_100%)]')
     expect(fadeLayer?.className).toContain('[-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_50%,black_100%)]')
     expect(ctaContent?.className).toContain('relative')
     expect(ctaContent?.className).toContain('z-10')
+    expect(ctaContent?.className).toContain('pt-2')
   })
 
   it('uses gallery History itemIds for the existing Common payload only after eligible selection', async () => {
