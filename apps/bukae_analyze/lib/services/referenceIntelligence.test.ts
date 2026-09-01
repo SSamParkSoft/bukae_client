@@ -3,16 +3,38 @@ import basicCompleted from '@/e2e/mock-api/src/fixtures/reference-analysis-commo
 import basicFailed from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-failed.json'
 import commonQueued from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/create-queued.json'
 import commonFailed from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-failed.json'
-import { CommonReferenceStatusResponseSchema, ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { CommonReferenceStatusResponseSchema, ReferenceAnalysisStatusResponseSchema, ReferenceHistoryResponseSchema } from '@/lib/types/api/referenceIntelligence'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: vi.fn() }))
 vi.mock('./apiClient', () => ({ apiFetch: mocks.apiFetch }))
 vi.mock('./apiError', () => ({ throwServiceResponseError: mocks.throwServiceResponseError }))
 
-import { getHistoryCommonAnalysis, getReferenceAnalysis, unlockReferenceArtifact } from './referenceIntelligence'
+import { getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, unlockReferenceArtifact } from './referenceIntelligence'
 
 function responseJson(body: unknown) {
   return { json: vi.fn().mockResolvedValue(body) } as unknown as Response
+}
+
+const referenceHistoryResponse = {
+  items: [{
+    referenceAnalysisId: '00000000-0000-4000-8000-000000000001',
+    sourceId: '00000000-0000-4000-8000-000000000011',
+    title: null,
+    platform: 'YOUTUBE',
+    platformVideoId: 'history-video',
+    status: 'COMPLETED',
+    createdAt: '2026-09-01T00:00:00.000Z',
+    updatedAt: '2026-09-01T00:00:00.000Z',
+    categoryIds: [],
+    promptUnlocked: true,
+    reportUnlocked: false,
+  }],
+  page: 0,
+  size: 20,
+  totalElements: 33,
+  totalPages: 2,
+  hasNext: true,
+  hasPrevious: false,
 }
 
 describe('reference intelligence transport', () => {
@@ -32,6 +54,17 @@ describe('reference intelligence transport', () => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(basicCompleted)).mockResolvedValueOnce(responseJson(commonQueued))
     await expect(getReferenceAnalysis(basicCompleted.referenceAnalysisId)).resolves.toEqual(basicCompleted)
     await expect(getHistoryCommonAnalysis(commonQueued.commonAnalysisId)).resolves.toEqual(commonQueued)
+  })
+
+  it('parses the current paginated Reference history response and rejects unrelated item keys', async () => {
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(referenceHistoryResponse))
+
+    await expect(getReferenceHistory()).resolves.toEqual(referenceHistoryResponse)
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?page=0&size=20&sort=CREATED_AT_DESC')
+    expect(() => ReferenceHistoryResponseSchema.parse({
+      ...referenceHistoryResponse,
+      items: [{ ...referenceHistoryResponse.items[0], unexpected: true }],
+    })).toThrow()
   })
 
   it('unlocks a V3 prompt artifact through the retained backend contract', async () => {

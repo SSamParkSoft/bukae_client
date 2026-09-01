@@ -308,6 +308,8 @@ export const ReferenceHistoryItemSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   categoryIds: z.array(IdentifierSchema),
+  promptUnlocked: z.boolean(),
+  reportUnlocked: z.boolean(),
 }).strict()
 export const ReferenceHistoryResponseSchema = z.object({
   items: z.array(ReferenceHistoryItemSchema),
