@@ -114,7 +114,7 @@ function CommonAnalysisDialog({
         </div>
         {submitError ? <p role="alert" className="mt-4 font-14-rg text-red-200">공통 분석을 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
         <div className="relative mt-6 shrink-0">
-          <div aria-hidden="true" className="pointer-events-none absolute -top-8 inset-x-0 h-[calc(100%+2rem)] bg-gradient-to-b from-transparent via-black/10 to-black/20 backdrop-blur-sm [mask-image:linear-gradient(to_bottom,transparent,black_35%,black)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 inset-x-0 h-[calc(100%+6rem)] bg-gradient-to-b from-transparent via-brand/55 to-brand/95 backdrop-blur-sm [mask-image:linear-gradient(to_bottom,transparent_0%,black_50%,black_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_50%,black_100%)]" />
           <div className="relative z-10 flex justify-end pt-4">
             <button
               type="button"
