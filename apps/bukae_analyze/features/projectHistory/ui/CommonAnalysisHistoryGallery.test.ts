@@ -29,7 +29,7 @@ vi.mock('@/lib/services/history', () => ({ getHistory: vi.fn() }))
 
 import { CommonAnalysisHistoryGallery } from './CommonAnalysisHistoryGallery'
 
-afterEach(() => { cleanup(); queryOptions.length = 0; fetchNextPage.mockReset(); historyData = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false }; queryState = { isPending: false, isError: false, hasNextPage: false, isFetchingNextPage: false } })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); queryOptions.length = 0; fetchNextPage.mockReset(); historyData = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false }; queryState = { isPending: false, isError: false, hasNextPage: false, isFetchingNextPage: false } })
 
 describe('CommonAnalysisHistoryGallery', () => {
   it('renders completed Reference thumbnail cards only and toggles History itemIds', () => {
@@ -59,5 +59,21 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(screen.getAllByText('YouTube Shorts 미리보기 없음')).toHaveLength(2)
     fireEvent.change(screen.getByLabelText('플랫폼'), { target: { value: 'INSTAGRAM' } })
     expect(queryOptions.at(-1)?.queryKey).toEqual(['project-history', '99999999-9999-4999-8999-999999999999', 'INSTAGRAM', null, 'NEWEST'])
+  })
+
+  it('loads the next History page from the gallery sentinel', () => {
+    let callback: ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(nextCallback: (entries: Array<{ isIntersecting: boolean }>) => void) { callback = nextCallback }
+      observe() {}
+      disconnect() {}
+    })
+    historyData = { ...historyData, items: [item(1)] }
+    queryState = { ...queryState, hasNextPage: true }
+    render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
+
+    const observedCallback = callback as unknown as (entries: Array<{ isIntersecting: boolean }>) => void
+    observedCallback([{ isIntersecting: true }])
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 })

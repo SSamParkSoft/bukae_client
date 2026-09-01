@@ -80,18 +80,18 @@ export function CommonAnalysisHistoryGallery({ selectedIds, onSelectionChange }:
     gcTime: 10 * 60 * 1000,
     refetchOnMount: 'always',
   })
-  const pages = historyQuery.data?.pages ?? []
-  const candidates = useMemo(() => pages.flatMap((page) => page.items).filter((item): item is HistoryReferenceItem => item.itemType === 'REFERENCE' && item.status === 'COMPLETED'), [pages])
+  const candidates = useMemo(() => (historyQuery.data?.pages ?? []).flatMap((page) => page.items).filter((item): item is HistoryReferenceItem => item.itemType === 'REFERENCE' && item.status === 'COMPLETED'), [historyQuery.data])
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = historyQuery
 
   useEffect(() => {
     const sentinel = sentinelRef.current
-    if (!sentinel || !historyQuery.hasNextPage || historyQuery.isFetchingNextPage || typeof IntersectionObserver === 'undefined') return
+    if (!sentinel || !hasNextPage || isFetchingNextPage || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) void historyQuery.fetchNextPage()
+      if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage()
     }, { rootMargin: '320px' })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [historyQuery.fetchNextPage, historyQuery.hasNextPage, historyQuery.isFetchingNextPage])
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
 
   const resetSelectionForFilter = () => onSelectionChange([], false)
   const handleToggle = (item: HistoryReferenceItem) => {
@@ -126,7 +126,7 @@ export function CommonAnalysisHistoryGallery({ selectedIds, onSelectionChange }:
         </div>
       </div>
       {!candidates.length ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-rg text-white/60">현재 필터에 해당하는 완료된 레퍼런스 분석이 아직 없어요.</p> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">{candidates.map((item) => <StaticReferenceCard key={item.itemId} item={item} selected={selectedIds.includes(item.itemId)} onToggle={() => handleToggle(item)} />)}</div>}
-      {historyQuery.hasNextPage ? <div ref={sentinelRef} className="min-h-8">{historyQuery.isFetchingNextPage ? <p role="status" className="font-14-rg text-white/60">추가 분석 기록을 불러오는 중입니다.</p> : null}</div> : null}
+      {hasNextPage ? <div ref={sentinelRef} className="min-h-8">{isFetchingNextPage ? <p role="status" className="font-14-rg text-white/60">추가 분석 기록을 불러오는 중입니다.</p> : null}</div> : null}
     </section>
   )
 }

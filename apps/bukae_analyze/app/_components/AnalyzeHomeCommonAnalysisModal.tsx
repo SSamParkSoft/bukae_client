@@ -2,12 +2,10 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
-import { useReferenceHistory } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
-import { isValidCommonSelection } from '@/features/referenceIntelligence/lib/selection'
-import { ReferenceHistorySelector } from '@/features/referenceIntelligence/ui/ReferenceHistorySelector'
+import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/CommonAnalysisHistoryGallery'
 import { createCommonHistory } from '@/lib/services/history'
 
 export interface AnalyzeHomeCommonAnalysisModalProps {
@@ -24,17 +22,12 @@ function CommonAnalysisDialog({
   onClose,
   onSubmitted,
 }: Omit<AnalyzeHomeCommonAnalysisModalProps, 'open'>) {
-  const { history, isLoading, error: historyError } = useReferenceHistory()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [isSelectionEligible, setIsSelectionEligible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion() === true
-  const completedItems = useMemo(
-    () => (history?.items ?? []).filter((item) => item.status === 'COMPLETED'),
-    [history],
-  )
-  const canSubmit = isValidCommonSelection(selectedIds.length, 'PRO')
 
   const handleClose = useCallback(() => {
     if (!isSubmitting) onClose()
@@ -48,7 +41,7 @@ function CommonAnalysisDialog({
   })
 
   const handleSubmit = async () => {
-    if (!canSubmit || isSubmitting) return
+    if (!isSelectionEligible || isSubmitting) return
     setIsSubmitting(true)
     setSubmitError(null)
     try {
@@ -110,22 +103,18 @@ function CommonAnalysisDialog({
           </button>
         </div>
 
-        {isLoading ? <p role="status" className="font-14-rg text-white/60">완료된 레퍼런스 분석을 불러오는 중입니다.</p> : null}
-        {!isLoading && historyError ? <p role="alert" className="font-14-rg text-red-200">레퍼런스 분석 기록을 불러오지 못했습니다.</p> : null}
-        {!isLoading && !historyError && completedItems.length === 0 ? <p role="status" className="font-14-rg text-white/60">공통 분석에 사용할 완료된 레퍼런스 분석이 아직 없어요.</p> : null}
-        {!isLoading && !historyError && completedItems.length > 0 ? (
-          <ReferenceHistorySelector
-            items={completedItems}
-            plan="PRO"
-            selectedIds={selectedIds}
-            onChange={setSelectedIds}
-          />
-        ) : null}
+        <CommonAnalysisHistoryGallery
+          selectedIds={selectedIds}
+          onSelectionChange={(nextIds, eligible) => {
+            setSelectedIds(nextIds)
+            setIsSelectionEligible(eligible)
+          }}
+        />
         {submitError ? <p role="alert" className="mt-4 font-14-rg text-red-200">공통 분석을 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
         <div className="mt-6 flex justify-end">
           <button
             type="button"
-            disabled={!canSubmit || isSubmitting}
+            disabled={!isSelectionEligible || isSubmitting}
             onClick={() => void handleSubmit()}
             className="rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 font-14-md text-highlight transition-colors hover:bg-highlight/20 disabled:cursor-not-allowed disabled:opacity-35"
           >
