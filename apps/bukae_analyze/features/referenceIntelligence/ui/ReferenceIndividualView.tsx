@@ -37,7 +37,10 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
           })
           return (
           <article key={stage.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <h3 className="font-16-bd text-white">{stage.name}</h3>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h3 className="font-16-bd text-white">{stage.name}</h3>
+              <span className="font-13-rg text-white/55">{stage.role}</span>
+            </div>
             <p className="mt-3 max-w-xl font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
             {linkedTranscriptSegments.length > 0 && (
               <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-black/10 p-3">

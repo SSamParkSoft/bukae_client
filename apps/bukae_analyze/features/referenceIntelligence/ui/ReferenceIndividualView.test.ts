@@ -18,12 +18,19 @@ describe('ReferenceIndividualView', () => {
     fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
 
     const frameworkContent = screen.getByRole('heading', { name: '도입' }).closest('article')!
+    const stageName = screen.getByRole('heading', { name: '도입' })
+    const stageHeader = stageName.parentElement!
+    const stageRole = analysis.result!.frameworkStages[0]!.role
     const interpretationSummary = screen.getByText('연출 해석')
     const sceneSummary = screen.getByText('사용된 장면 해석')
     const interpretationDetails = interpretationSummary.closest('details')!
     const sceneDetails = sceneSummary.closest('details')!
 
     expect(interpretationDetails).toBeTruthy()
+    expect(stageHeader.children).toHaveLength(2)
+    expect(stageHeader.children[1]?.textContent).toBe(stageRole)
+    expect(stageHeader.children[1]?.classList.contains('font-13-rg')).toBe(true)
+    expect(stageHeader.children[1]?.classList.contains('text-white/55')).toBe(true)
     expect(sceneDetails).toBeTruthy()
     expect(interpretationDetails).not.toBe(sceneDetails)
     expect(interpretationDetails.open).toBe(false)
