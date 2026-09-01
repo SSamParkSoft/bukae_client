@@ -115,7 +115,7 @@ export function CommonAnalysisHistoryGallery({ selectedIds, onSelectionChange }:
   if (historyQuery.isError) return <p role="alert" className="font-14-rg text-red-200">레퍼런스 분석 기록을 불러오지 못했습니다.</p>
 
   return (
-    <section className="space-y-4">
+    <section className="min-h-0 flex flex-1 flex-col">
       <div className="flex flex-wrap gap-2" aria-label="레퍼런스 기록 필터">
         <label className="sr-only" htmlFor="common-history-platform">플랫폼</label>
         <select id="common-history-platform" aria-label="플랫폼" value={platform ?? 'ALL'} onChange={(event) => { setPlatform(event.target.value === 'ALL' ? null : event.target.value as ProjectPlatform); resetSelectionForFilter() }} className="h-9 rounded-lg border border-white/10 bg-[#202020] px-2 font-12-md text-white">
@@ -130,8 +130,10 @@ export function CommonAnalysisHistoryGallery({ selectedIds, onSelectionChange }:
           {sort === 'NEWEST' ? '최신순' : '오래된순'}<ChevronDown aria-hidden size={14} />
         </button>
       </div>
-      {!candidates.length ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-rg text-white/60">현재 필터에 해당하는 완료된 레퍼런스 분석이 아직 없어요.</p> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">{candidates.map((item) => <StaticReferenceCard key={item.itemId} item={item} selected={selectedIds.includes(item.itemId)} onToggle={() => handleToggle(item)} />)}</div>}
-      {hasNextPage ? <div ref={sentinelRef} className="min-h-8">{isFetchingNextPage ? <p role="status" className="font-14-rg text-white/60">추가 분석 기록을 불러오는 중입니다.</p> : null}</div> : null}
+      <div className="min-h-0 flex-1 overflow-y-auto pt-4">
+        {!candidates.length ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-rg text-white/60">현재 필터에 해당하는 완료된 레퍼런스 분석이 아직 없어요.</p> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">{candidates.map((item) => <StaticReferenceCard key={item.itemId} item={item} selected={selectedIds.includes(item.itemId)} onToggle={() => handleToggle(item)} />)}</div>}
+        {hasNextPage ? <div ref={sentinelRef} className="min-h-8">{isFetchingNextPage ? <p role="status" className="font-14-rg text-white/60">추가 분석 기록을 불러오는 중입니다.</p> : null}</div> : null}
+      </div>
     </section>
   )
 }

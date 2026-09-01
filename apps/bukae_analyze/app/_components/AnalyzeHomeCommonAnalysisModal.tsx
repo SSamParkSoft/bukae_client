@@ -80,7 +80,7 @@ function CommonAnalysisDialog({
         aria-modal="true"
         aria-labelledby="home-common-analysis-dialog-title"
         aria-describedby="home-common-analysis-dialog-description"
-        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-[720px] flex-col overflow-y-auto rounded-2xl border border-white/10 bg-brand/95 p-5 text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-glass-strong sm:max-h-[calc(100vh-4rem)] sm:p-6"
+        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-[720px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-brand/95 p-5 text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-glass-strong sm:max-h-[calc(100vh-4rem)] sm:p-6"
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -103,15 +103,17 @@ function CommonAnalysisDialog({
           </button>
         </div>
 
-        <CommonAnalysisHistoryGallery
-          selectedIds={selectedIds}
-          onSelectionChange={(nextIds, eligible) => {
-            setSelectedIds(nextIds)
-            setIsSelectionEligible(eligible)
-          }}
-        />
+        <div className="min-h-0 flex flex-1 flex-col">
+          <CommonAnalysisHistoryGallery
+            selectedIds={selectedIds}
+            onSelectionChange={(nextIds, eligible) => {
+              setSelectedIds(nextIds)
+              setIsSelectionEligible(eligible)
+            }}
+          />
+        </div>
         {submitError ? <p role="alert" className="mt-4 font-14-rg text-red-200">공통 분석을 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 shrink-0 bg-black/20 pt-4 flex justify-end">
           <button
             type="button"
             disabled={!isSelectionEligible || isSubmitting}

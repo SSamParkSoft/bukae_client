@@ -43,6 +43,24 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 분석을 2~5개 선택해 주세요.')
   })
 
+  it('keeps the header and CTA fixed around a shrinkable gallery host', () => {
+    renderModal()
+    const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
+    const galleryHost = screen.getByRole('button', { name: 'gallery select two' }).parentElement
+    const footer = screen.getByRole('button', { name: '공통 분석 시작하기' }).parentElement
+
+    expect(dialog.className).toContain('flex')
+    expect(dialog.className).toContain('flex-col')
+    expect(dialog.className).toContain('max-h-[calc(100dvh-3rem)]')
+    expect(dialog.className).toContain('overflow-hidden')
+    expect(dialog.className).not.toContain('overflow-y-auto')
+    expect(screen.getByText('공통 분석 시작').compareDocumentPosition(galleryHost as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(galleryHost?.className).toContain('min-h-0')
+    expect(galleryHost?.className).toContain('flex-1')
+    expect(footer?.className).toContain('shrink-0')
+    expect(footer?.className).toContain('bg-black/20')
+  })
+
   it('uses gallery History itemIds for the existing Common payload only after eligible selection', async () => {
     mocks.createCommonHistory.mockResolvedValue({ commonAnalysisId: '00000000-0000-4000-8000-000000000099' })
     const { onSubmitted } = renderModal()

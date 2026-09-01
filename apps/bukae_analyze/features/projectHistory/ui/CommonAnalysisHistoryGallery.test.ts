@@ -52,6 +52,17 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(screen.getByLabelText('플랫폼')).toBeTruthy()
     expect(screen.getByLabelText('카테고리')).toBeTruthy()
     expect(screen.getByRole('button', { name: '분석 기록 정렬' })).toBeTruthy()
+    const filters = screen.getByLabelText('레퍼런스 기록 필터')
+    const root = filters.parentElement
+    const scrollRegion = document.querySelector('.grid')?.parentElement
+    expect(root?.className).toContain('min-h-0')
+    expect(root?.className).toContain('flex-1')
+    expect(root?.className).toContain('flex')
+    expect(root?.className).toContain('flex-col')
+    expect(root?.className).not.toContain('overflow-y-auto')
+    expect(scrollRegion?.className).toContain('min-h-0')
+    expect(scrollRegion?.className).toContain('flex-1')
+    expect(scrollRegion?.className).toContain('overflow-y-auto')
 
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
     expect(onSelectionChange).toHaveBeenCalledWith([historyData.items[0]!.itemId], false)
@@ -83,5 +94,6 @@ describe('CommonAnalysisHistoryGallery', () => {
     const observedCallback = callback as unknown as (entries: Array<{ isIntersecting: boolean }>) => void
     observedCallback([{ isIntersecting: true }])
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('.min-h-8')?.parentElement?.className).toContain('overflow-y-auto')
   })
 })
