@@ -4,18 +4,26 @@ import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { ReferenceSubmissionModal } from '@/features/referenceIntelligence/ui/ReferenceSubmissionModal'
+import { AnalyzeHomeCommonAnalysisModal } from './AnalyzeHomeCommonAnalysisModal'
 
 const platformCardClassName = 'flex h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] font-13-md text-white/75 transition-all hover:border-highlight/50 hover:bg-highlight/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight'
 
 export function AnalyzeHomeBenchmarkSubmission() {
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
+  const [isCommonOpen, setIsCommonOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const commonTriggerRef = useRef<HTMLButtonElement>(null)
 
   const handleClose = useCallback(() => setIsOpen(false), [])
   const handleSubmitted = useCallback((referenceAnalysisId: string) => {
     setIsOpen(false)
     router.push(`/reference?referenceAnalysisId=${encodeURIComponent(referenceAnalysisId)}`)
+  }, [router])
+  const handleCommonClose = useCallback(() => setIsCommonOpen(false), [])
+  const handleCommonSubmitted = useCallback((commonAnalysisId: string) => {
+    setIsCommonOpen(false)
+    router.push(`/reference?commonAnalysisId=${encodeURIComponent(commonAnalysisId)}`)
   }, [router])
 
   return (
@@ -32,10 +40,12 @@ export function AnalyzeHomeBenchmarkSubmission() {
           레퍼런스 분석 시작하기
         </button>
         <button
+          ref={commonTriggerRef}
           type="button"
-          disabled
-          aria-label="공통 분석 시작하기 준비 중"
-          className="cursor-not-allowed rounded-2xl border border-white/15 bg-white/[0.04] px-5 py-4 text-center font-14-bd text-white/40"
+          aria-haspopup="dialog"
+          aria-expanded={isCommonOpen}
+          onClick={() => setIsCommonOpen(true)}
+          className="rounded-2xl border border-highlight/40 bg-highlight/10 px-5 py-4 text-center font-14-bd text-highlight transition-colors hover:bg-highlight/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
         >
           공통 분석 시작하기
         </button>
@@ -62,6 +72,12 @@ export function AnalyzeHomeBenchmarkSubmission() {
         returnFocusRef={triggerRef}
         onClose={handleClose}
         onSubmitted={handleSubmitted}
+      />
+      <AnalyzeHomeCommonAnalysisModal
+        open={isCommonOpen}
+        returnFocusRef={commonTriggerRef}
+        onClose={handleCommonClose}
+        onSubmitted={handleCommonSubmitted}
       />
     </>
   )
