@@ -77,6 +77,11 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(ctaContent?.className).toContain('relative')
     expect(ctaContent?.className).toContain('z-10')
     expect(ctaContent?.className).toContain('pt-2')
+    expect(ctaContent?.className).toContain('justify-between')
+    expect(screen.getByText('0개 선택됨').className).toContain('font-14-md')
+    expect(screen.getByText('0개 선택됨').className).toContain('text-white/60')
+    fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
+    expect(screen.getByText('2개 선택됨')).toBeTruthy()
   })
 
   it('uses gallery History itemIds for the existing Common payload only after eligible selection', async () => {
