@@ -39,7 +39,6 @@ export function ReferenceCommonView({
     <div className="space-y-5">
       {thumbnailMosaic.length > 0 ? (
         <section className="space-y-3" aria-label="공통 분석 레퍼런스 미리보기">
-          <h2 className="font-18-bd text-white">분석한 레퍼런스</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {thumbnailMosaic.map((slot) => {
               const selectedReference = selectedReferences?.find((reference) => reference.sourceId === slot.sourceId)
