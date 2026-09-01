@@ -60,6 +60,8 @@ describe('ReferenceIndividualView', () => {
     expect(evidenceCards[0]?.textContent).toContain('근거 1')
     expect(evidenceCards[0]?.textContent).toContain('[00:00 ~ 00:01]')
     expect(evidenceCards[0]?.textContent).toContain(analysis.result!.frameworkStages[0]!.videoEvidence[0]!.observation)
+    expect(evidenceCards[0]?.firstElementChild?.classList.contains('font-11-md')).toBe(true)
+    expect(evidenceCards[0]?.firstElementChild?.classList.contains('font-13-md')).toBe(false)
     expect(evidenceCards[0]?.parentElement?.classList.contains('flex')).toBe(true)
     expect(evidenceCards[0]?.parentElement?.classList.contains('flex-col')).toBe(true)
     expect(screen.queryByText('영상 근거')).toBeNull()

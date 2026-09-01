@@ -62,7 +62,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
               <div className="mt-3 flex flex-col gap-2">
                 {stage.videoEvidence.map((evidence, index) => (
                   <article key={`${evidence.referenceAnalysisId}-${evidence.frameworkStageId}-${evidence.startSec}-${evidence.endSec}`} className="rounded-xl border border-highlight/20 bg-highlight/[0.07] p-3">
-                    <p className="font-13-md text-[#e8fff7]">근거 {index + 1} <span className="text-white/65">[{formatReferenceTime(evidence.startSec)} ~ {formatReferenceTime(evidence.endSec)}]</span></p>
+                    <p className="font-11-md text-[#e8fff7]">근거 {index + 1} <span className="text-white/65">[{formatReferenceTime(evidence.startSec)} ~ {formatReferenceTime(evidence.endSec)}]</span></p>
                     <p className="mt-2 font-14-rg leading-relaxed text-white/80">{evidence.observation}</p>
                   </article>
                 ))}
