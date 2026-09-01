@@ -102,6 +102,11 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     fireEvent.click(screen.getByRole('button', { name: '공통 분석 시작하기' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('공통 분석을 시작하지 못했습니다'))
+    const count = screen.getByText('2개 선택됨')
+    const error = screen.getByRole('alert')
+    expect(count.compareDocumentPosition(error)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(error.parentElement).toBe(count.parentElement)
+    expect(error.parentElement?.className).toContain('flex-col')
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
