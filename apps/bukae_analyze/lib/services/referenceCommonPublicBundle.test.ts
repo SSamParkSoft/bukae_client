@@ -37,7 +37,7 @@ describe('reference Common public V3 bundle', () => {
     expect(manifest.bundleVersion).toBe('reference-common-public-v3')
     expect(manifest.responseVersion).toBe('reference-common-response.v3')
     expect(manifest.resultVersion).toBe('reference-common.v3')
-    expect(manifest.inventory).toHaveLength(27)
+    expect(manifest.inventory).toHaveLength(29)
     expect(new Set(manifest.inventory).size).toBe(manifest.inventory.length)
     expect((await filesUnder(fixtureRoot)).sort()).toEqual([...manifest.inventory].sort())
     expect(sha256Sums.subarray(-1).toString()).toBe('\n')
@@ -77,7 +77,7 @@ describe('reference Common public V3 bundle', () => {
     await expect(Promise.resolve({ ...analyzing, selectedReferences: selectedAnalyzing.selectedReferences }).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
     await expect(Promise.resolve({ ...completed, selectedReferences: malformedSelected.selectedReferences }).then((value) => CommonReferenceStatusResponseSchema.parse(value))).rejects.toThrow()
     await expect(Promise.resolve(completed).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
-    for (const filename of ['history-common-item-completed.json', 'history-common-item-failed.json']) {
+    for (const filename of ['history-common-item-completed.json', 'history-common-item-completed-selected-references.json', 'history-common-item-completed-selected-references-null.json', 'history-common-item-failed.json']) {
       await expect(json(filename).then((value) => HistoryItemSchema.parse(value))).resolves.toBeTruthy()
     }
     for (const filename of ['error-common-selection-cardinality.json', 'error-common-item-not-found.json']) {

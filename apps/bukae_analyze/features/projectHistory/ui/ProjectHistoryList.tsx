@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { getHistory, createCommonHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
-import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
+import type { HistoryCommonItem, HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
@@ -106,13 +106,16 @@ function ReferenceEmbedBackground({
   title,
   platform,
   platformVideoId,
+  fallback,
 }: {
   title: string
   platform: HistoryReferenceItem['reference']['platform']
   platformVideoId: string
+  fallback?: ReactNode
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
 
   useEffect(() => {
@@ -128,7 +131,7 @@ function ReferenceEmbedBackground({
     return () => observer.disconnect()
   }, [embedUrl])
 
-  if (!embedUrl) return null
+  if (!embedUrl || blocked) return fallback ?? null
 
   return (
     <div ref={containerRef} className="absolute inset-0 bg-black">
@@ -139,7 +142,19 @@ function ReferenceEmbedBackground({
         tabIndex={-1}
         scrolling="no"
         allow="encrypted-media; picture-in-picture"
+        onError={() => setBlocked(true)}
       />
+    </div>
+  )
+}
+
+function CommonMosaicSlot({ slot }: { slot: HistoryCommonItem['common']['thumbnailMosaic'][number] }) {
+  return (
+    <div className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+      {slot.thumbnailUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 공통 분석 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+      ) : <div className="flex h-full items-center justify-center px-2 text-center font-11-rg text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>}
     </div>
   )
 }
@@ -168,14 +183,13 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
           />
         ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
           <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
-            {item.common.thumbnailMosaic.map((slot) => (
-              <div key={slot.sourceId} className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
-                {slot.thumbnailUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 공통 분석 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-                ) : <div className="flex h-full items-center justify-center px-2 text-center font-11-rg text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>}
-              </div>
-            ))}
+            {item.common.thumbnailMosaic.map((slot) => {
+              const selectedReference = item.common.selectedReferences?.find((reference) => reference.sourceId === slot.sourceId)
+              const fallback = <CommonMosaicSlot slot={slot} />
+              return selectedReference?.platformVideoId ? (
+                <ReferenceEmbedBackground key={slot.sourceId} title={`${platformLabel(selectedReference.platform)} 공통 분석`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
+              ) : <div key={slot.sourceId}>{fallback}</div>
+            })}
           </div>
         ) : thumbnail ? (
           // eslint-disable-next-line @next/next/no-img-element

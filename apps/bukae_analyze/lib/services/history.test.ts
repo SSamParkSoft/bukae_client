@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import completedHistorySelectedReferences from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references.json'
+import completedHistorySelectedReferencesNull from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references-null.json'
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
@@ -144,6 +146,32 @@ describe('history service', () => {
     await expect(getHistory()).resolves.toMatchObject({
       items: [{ itemType: 'COMMON', itemId: commonAnalysisId }],
     })
+  })
+
+  it('accepts legacy omitted/null Common metadata and a valid source-aligned selectedReferences list', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([
+      completedHistorySelectedReferences,
+      completedHistorySelectedReferencesNull,
+    ]))))
+
+    const result = await getHistory()
+
+    const [selectedItem, nullItem] = result.items
+    if (selectedItem?.itemType !== 'COMMON' || nullItem?.itemType !== 'COMMON') throw new Error('Expected Common history items')
+    expect(selectedItem.common.selectedReferences).toEqual(expect.arrayContaining([expect.objectContaining({ platformVideoId: 'yt-history-1' })]))
+    expect(nullItem.common.selectedReferences).toBeNull()
+  })
+
+  it('rejects a present Common selectedReferences list with a parent source-order mismatch', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      ...completedHistorySelectedReferences,
+      common: {
+        ...completedHistorySelectedReferences.common,
+        selectedReferences: [...completedHistorySelectedReferences.common.selectedReferences].reverse(),
+      },
+    }]))))
+
+    await expect(getHistory()).rejects.toThrow()
   })
 
   it('rejects a union row whose item identity does not match its nested branch', async () => {

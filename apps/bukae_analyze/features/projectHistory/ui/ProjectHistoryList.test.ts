@@ -4,6 +4,9 @@ import { createElement, type MouseEventHandler, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
+import { HistoryItemSchema } from '@/lib/types/api/history'
+import completedHistorySelectedReferences from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references.json'
+import completedHistorySelectedReferencesNull from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references-null.json'
 
 const authState = { user: { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' } as { id: string; email: string } | null }
 const queryKeys: unknown[][] = []
@@ -426,6 +429,39 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
     expect(screen.getAllByText('공통 분석').length).toBeGreaterThan(0)
+  })
+
+  it('lazy-loads valid Common selected references and retains mosaic fallback for null video metadata', async () => {
+    const validCommon = HistoryItemSchema.parse({
+      ...completedHistorySelectedReferences,
+      common: {
+        ...completedHistorySelectedReferences.common,
+        thumbnailMosaic: [
+          { sourceId: '11111111-1111-4111-8111-111111111111', platform: 'YOUTUBE', thumbnailUrl: 'https://cdn.example.com/common-embed.jpg' },
+          { sourceId: '22222222-2222-4222-8222-222222222222', platform: 'INSTAGRAM', thumbnailUrl: 'https://cdn.example.com/common-fallback.jpg' },
+        ],
+      },
+    })
+    const nullCommon = HistoryItemSchema.parse({
+      ...completedHistorySelectedReferencesNull,
+      common: {
+        ...completedHistorySelectedReferencesNull.common,
+        thumbnailMosaic: [
+          { sourceId: '11111111-1111-4111-8111-111111111111', platform: 'YOUTUBE', thumbnailUrl: 'https://cdn.example.com/common-null.jpg' },
+          { sourceId: '22222222-2222-4222-8222-222222222222', platform: 'INSTAGRAM', thumbnailUrl: null },
+        ],
+      },
+    })
+    historyData = { items: [validCommon, nullCommon], page: 0, size: 20, totalElements: 2, totalPages: 1, hasPrevious: false, hasNext: false }
+
+    render(createElement(ProjectHistoryList))
+
+    const player = screen.getByTitle('YouTube Shorts 공통 분석 공식 플레이어') as HTMLIFrameElement
+    expect(player.getAttribute('src')).toBeNull()
+    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
+    await waitFor(() => expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/yt-history-1'))
+    expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
+    expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
   })
 
   it('sends selected card identities and follows the canonical Common status route', async () => {
