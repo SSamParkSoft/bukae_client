@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { formatReferenceTime } from '../lib/referenceReport'
 import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { Camera, Captions, ChevronDown, Clapperboard, ClipboardList, Layers3, ScanEye, ScrollText, Volume2 } from 'lucide-react'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
@@ -58,6 +59,14 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                 <ChevronDown aria-hidden size={16} className="text-highlight transition-transform group-open:rotate-180" />
               </summary>
               <p className="mt-3 max-w-none whitespace-pre-wrap font-14-rg leading-relaxed text-white">{stage.integratedInterpretation}</p>
+              <div className="mt-3 flex flex-col gap-2">
+                {stage.videoEvidence.map((evidence, index) => (
+                  <article key={`${evidence.referenceAnalysisId}-${evidence.frameworkStageId}-${evidence.startSec}-${evidence.endSec}`} className="rounded-xl border border-highlight/20 bg-highlight/[0.07] p-3">
+                    <p className="font-13-md text-[#e8fff7]">근거 {index + 1} <span className="text-white/65">[{formatReferenceTime(evidence.startSec)} ~ {formatReferenceTime(evidence.endSec)}]</span></p>
+                    <p className="mt-2 font-14-rg leading-relaxed text-white/80">{evidence.observation}</p>
+                  </article>
+                ))}
+              </div>
             </details>
             {linkedScenes.length > 0 && (
               <details className="group mt-5 space-y-3 border-t border-white/10 pt-4">
