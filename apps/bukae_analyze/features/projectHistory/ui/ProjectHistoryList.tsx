@@ -172,6 +172,9 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
   const title = itemTitle(item)
   const duration = item.itemType === 'PROJECT' ? formatDuration(item.durationSeconds) : null
   const status = statusPresentation(item)
+  const commonGridColumns = item.itemType === 'COMMON' && (item.common.thumbnailMosaic.length === 3 || item.common.thumbnailMosaic.length === 5)
+    ? 'grid-cols-3'
+    : 'grid-cols-2'
 
   const cardContent = (
     <>
@@ -182,13 +185,17 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
             platformVideoId={item.reference.platformVideoId}
           />
         ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
-          <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
+          <div className={`grid h-full ${commonGridColumns} gap-0.5 bg-black/30`}>
             {item.common.thumbnailMosaic.map((slot) => {
               const selectedReference = item.common.selectedReferences?.find((reference) => reference.sourceId === slot.sourceId)
               const fallback = <CommonMosaicSlot slot={slot} />
-              return selectedReference?.platformVideoId ? (
-                <ReferenceEmbedBackground key={slot.sourceId} title={`${platformLabel(selectedReference.platform)} 공통 분석`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
-              ) : <div key={slot.sourceId}>{fallback}</div>
+              return (
+                <div key={slot.sourceId} className="relative min-h-0">
+                  {selectedReference?.platformVideoId ? (
+                    <ReferenceEmbedBackground title={`${platformLabel(selectedReference.platform)} 공통 분석`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
+                  ) : fallback}
+                </div>
+              )
             })}
           </div>
         ) : thumbnail ? (

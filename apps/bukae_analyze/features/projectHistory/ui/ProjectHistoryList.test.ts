@@ -464,6 +464,72 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
   })
 
+  it('keeps two Common embeds in independent half-width grid cells', async () => {
+    const commonWithTwoEmbeds = HistoryItemSchema.parse({
+      ...completedHistorySelectedReferences,
+      common: {
+        ...completedHistorySelectedReferences.common,
+        thumbnailMosaic: [
+          { sourceId: '11111111-1111-4111-8111-111111111111', platform: 'YOUTUBE', thumbnailUrl: 'https://cdn.example.com/common-youtube.jpg' },
+          { sourceId: '22222222-2222-4222-8222-222222222222', platform: 'TIKTOK', thumbnailUrl: 'https://cdn.example.com/common-tiktok.jpg' },
+        ],
+        selectedReferences: [
+          completedHistorySelectedReferences.common.selectedReferences[0],
+          {
+            ...completedHistorySelectedReferences.common.selectedReferences[1],
+            platform: 'TIKTOK',
+            platformVideoId: '7675757408563563796',
+            sourceUrl: 'https://www.tiktok.com/@bukae/video/7675757408563563796',
+          },
+        ],
+      },
+    })
+    historyData = { items: [commonWithTwoEmbeds], page: 0, size: 20, totalElements: 1, totalPages: 1, hasPrevious: false, hasNext: false }
+
+    render(createElement(ProjectHistoryList))
+
+    const youtubePlayer = screen.getByTitle('YouTube Shorts 공통 분석 공식 플레이어') as HTMLIFrameElement
+    const tiktokPlayer = screen.getByTitle('TikTok 공통 분석 공식 플레이어') as HTMLIFrameElement
+    const youtubeCell = youtubePlayer.parentElement?.parentElement
+    const tiktokCell = tiktokPlayer.parentElement?.parentElement
+    expect(youtubeCell).not.toBe(tiktokCell)
+    expect(youtubeCell?.className).toContain('relative')
+    expect(youtubeCell?.className).toContain('min-h-0')
+    expect(tiktokCell?.className).toContain('relative')
+    expect(tiktokCell?.className).toContain('min-h-0')
+    expect(youtubeCell?.parentElement?.className).toContain('grid-cols-2')
+
+    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
+    await waitFor(() => expect(youtubePlayer.getAttribute('src')).toBe('https://www.youtube.com/embed/yt-history-1'))
+    await waitFor(() => expect(tiktokPlayer.getAttribute('src')).toBe('https://www.tiktok.com/player/v1/7675757408563563796'))
+  })
+
+  it.each([
+    [2, 'grid-cols-2'],
+    [3, 'grid-cols-3'],
+    [4, 'grid-cols-2'],
+    [5, 'grid-cols-3'],
+  ])('uses %s Common mosaic slots with %s', (slotCount, gridClass) => {
+    const sourceIds = Array.from({ length: slotCount }, (_, index) => `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`)
+    const commonWithSlots = HistoryItemSchema.parse({
+      ...completedHistorySelectedReferences,
+      common: {
+        ...completedHistorySelectedReferences.common,
+        sourceIds,
+        referenceAnalysisIds: Array.from({ length: slotCount }, (_, index) => `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`),
+        thumbnailMosaic: sourceIds.map((sourceId, index) => ({ sourceId, platform: 'YOUTUBE' as const, thumbnailUrl: index === 0 ? 'https://cdn.example.com/common-grid.jpg' : null })),
+        selectedReferences: null,
+      },
+    })
+    historyData = { items: [commonWithSlots], page: 0, size: 20, totalElements: 1, totalPages: 1, hasPrevious: false, hasNext: false }
+
+    const { container } = render(createElement(ProjectHistoryList))
+
+    const grid = container.querySelector('a > div.grid')
+    expect(grid?.className).toContain(gridClass)
+    expect(grid?.children).toHaveLength(slotCount)
+  })
+
   it('sends selected card identities and follows the canonical Common status route', async () => {
     const commonId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     historyData = {
