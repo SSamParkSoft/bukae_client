@@ -102,7 +102,7 @@ function ReferenceAnalysisPendingPanel({
 
 function ReferenceCommonPendingPanel({ stageLabel }: { stageLabel: string }) {
   return (
-    <div className="relative min-h-[360px]">
+    <div className="relative min-h-[520px]">
       <AnalysisLoadingOverlay
         visible
         label="공통 레퍼런스 분석을 진행하고 있어요."
@@ -126,7 +126,7 @@ export function ReferenceIntelligencePage() {
   const seekRequestIdRef = useRef(0)
   const analysisId = requestedId
   const { status, result, error, updateEntitlements } = useReferenceIntelligence(analysisId)
-  const { status: commonStatus, result: commonResult, thumbnailMosaic, error: commonError } = useCommonReferenceIntelligence(commonAnalysisId)
+  const { status: commonStatus, result: commonResult, thumbnailMosaic, selectedReferences, error: commonError } = useCommonReferenceIntelligence(commonAnalysisId)
   const { history, isLoading: isHistoryLoading } = useReferenceHistory()
   const historyItems = useMemo(() => history?.items ?? [], [history])
 
@@ -192,7 +192,7 @@ export function ReferenceIntelligencePage() {
       {completedAnalysis?.timestampValidationError ? <p role="alert" className="font-14-rg text-red-200">분석 결과의 타임스탬프를 검증하지 못했습니다.</p> : null}
       {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
-      {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} /> : null}
+      {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
       {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId && status ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} promptUnlocked={status.promptUnlocked} reportUnlocked={status.reportUnlocked} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onArtifactUnlocked={updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (

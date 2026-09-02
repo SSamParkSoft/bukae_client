@@ -101,8 +101,14 @@ export async function getReferenceHistory({
   return ReferenceHistoryResponseSchema.parse(await response.json())
 }
 
-export async function getHistoryCommonAnalysis(commonAnalysisId: string): Promise<CommonReferenceStatusResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.historyCommonItem(commonAnalysisId))
+export async function getHistoryCommonAnalysis(
+  commonAnalysisId: string,
+  { includeSelectedReferences = false }: { includeSelectedReferences?: boolean } = {}
+): Promise<CommonReferenceStatusResponseDto> {
+  const endpoint = includeSelectedReferences
+    ? `${API_ENDPOINTS.historyCommonItem(commonAnalysisId)}?includeSelectedReferences=true`
+    : API_ENDPOINTS.historyCommonItem(commonAnalysisId)
+  const response = await apiFetch(endpoint)
   await throwServiceResponseError(response, '공통 분석 결과 조회 실패')
   return CommonReferenceStatusResponseSchema.parse(await response.json())
 }

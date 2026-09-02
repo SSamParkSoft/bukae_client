@@ -7,6 +7,7 @@ import {
 } from './project'
 import {
   CommonReferenceAnalysisStatusSchema,
+  CommonSelectedReferenceEmbedSchema,
   CommonThumbnailMosaicSlotSchema,
   ReferenceAnalysisStatusSchema,
   ReferenceFailureSchema,
@@ -69,6 +70,7 @@ const CommonHistoryUnionSchema = z.object({
     createdAt: z.string().nullable(),
     updatedAt: z.string().nullable(),
     thumbnailMosaic: z.array(CommonThumbnailMosaicSlotSchema).max(5),
+    selectedReferences: z.array(CommonSelectedReferenceEmbedSchema).min(2).max(5).nullable().optional(),
   }).strict(),
 }).strict()
 
@@ -117,6 +119,17 @@ export const HistoryItemSchema = HistoryItemSchemaBase.superRefine((item, contex
       code: z.ZodIssueCode.custom,
       path: ['status'],
       message: 'Common history status does not match its nested analysis',
+    })
+  }
+
+  if (item.itemType === 'COMMON' && item.common.selectedReferences) {
+    const { selectedReferences, sourceIds } = item.common
+    if (item.status !== 'COMPLETED') context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'Only completed Common history items may contain selectedReferences' })
+    if (selectedReferences.length !== sourceIds.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'selectedReferences must match sourceIds cardinality' })
+    if (new Set(selectedReferences.map((reference) => reference.sourceId)).size !== selectedReferences.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'selectedReferences sourceIds must be unique' })
+    if (new Set(selectedReferences.map((reference) => reference.referenceAnalysisId)).size !== selectedReferences.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'selectedReferences referenceAnalysisIds must be unique' })
+    selectedReferences.forEach((reference, index) => {
+      if (reference.sourceId !== sourceIds[index]) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences', index, 'sourceId'], message: 'selectedReferences must preserve sourceIds order' })
     })
   }
 })

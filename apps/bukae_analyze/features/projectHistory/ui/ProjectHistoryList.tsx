@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { getHistory, createCommonHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
-import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
+import type { HistoryCommonItem, HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
@@ -82,6 +82,12 @@ function itemPlatform(item: HistoryItem): ProjectPlatform | null {
   return item.common.platforms[0] ?? null
 }
 
+function itemPlatformLabel(item: HistoryItem): string {
+  if (item.itemType !== 'COMMON') return platformLabel(itemPlatform(item))
+  const labels = [...new Set(item.common.platforms)].map(platformLabel)
+  return labels.join(' · ') || platformLabel(null)
+}
+
 function itemTitle(item: HistoryItem): string {
   if (item.itemType === 'PROJECT') return item.title
   if (item.itemType === 'REFERENCE') return item.reference.title ?? ''
@@ -106,13 +112,16 @@ function ReferenceEmbedBackground({
   title,
   platform,
   platformVideoId,
+  fallback,
 }: {
   title: string
   platform: HistoryReferenceItem['reference']['platform']
   platformVideoId: string
+  fallback?: ReactNode
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
 
   useEffect(() => {
@@ -128,7 +137,7 @@ function ReferenceEmbedBackground({
     return () => observer.disconnect()
   }, [embedUrl])
 
-  if (!embedUrl) return null
+  if (!embedUrl || blocked) return fallback ?? null
 
   return (
     <div ref={containerRef} className="absolute inset-0 bg-black">
@@ -139,7 +148,19 @@ function ReferenceEmbedBackground({
         tabIndex={-1}
         scrolling="no"
         allow="encrypted-media; picture-in-picture"
+        onError={() => setBlocked(true)}
       />
+    </div>
+  )
+}
+
+function CommonMosaicSlot({ slot }: { slot: HistoryCommonItem['common']['thumbnailMosaic'][number] }) {
+  return (
+    <div className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+      {slot.thumbnailUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 공통 분석 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+      ) : <div className="flex h-full items-center justify-center px-2 text-center font-11-rg text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>}
     </div>
   )
 }
@@ -152,11 +173,14 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
 }
 
 function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; onToggle: () => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
-  const platform = itemPlatform(item)
+  const platform = itemPlatformLabel(item)
   const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
   const duration = item.itemType === 'PROJECT' ? formatDuration(item.durationSeconds) : null
   const status = statusPresentation(item)
+  const commonGridColumns = item.itemType === 'COMMON' && (item.common.thumbnailMosaic.length === 3 || item.common.thumbnailMosaic.length === 5)
+    ? 'grid-cols-3'
+    : 'grid-cols-2'
 
   const cardContent = (
     <>
@@ -167,15 +191,18 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
             platformVideoId={item.reference.platformVideoId}
           />
         ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
-          <div className="grid h-full grid-cols-2 gap-0.5 bg-black/30">
-            {item.common.thumbnailMosaic.map((slot) => (
-              <div key={slot.sourceId} className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
-                {slot.thumbnailUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 공통 분석 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-                ) : <div className="flex h-full items-center justify-center px-2 text-center font-11-rg text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>}
-              </div>
-            ))}
+          <div className={`grid h-full ${commonGridColumns} gap-0.5 bg-black/30`}>
+            {item.common.thumbnailMosaic.map((slot) => {
+              const selectedReference = item.common.selectedReferences?.find((reference) => reference.sourceId === slot.sourceId)
+              const fallback = <CommonMosaicSlot slot={slot} />
+              return (
+                <div key={slot.sourceId} className="relative min-h-0">
+                  {selectedReference?.platformVideoId ? (
+                    <ReferenceEmbedBackground title={`${platformLabel(selectedReference.platform)} 공통 분석`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
+                  ) : fallback}
+                </div>
+              )
+            })}
           </div>
         ) : thumbnail ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -187,7 +214,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
         )}
         <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
           <div className="flex items-center justify-between gap-2 font-12-md text-white/70">
-            <span>{platformLabel(platform)}</span>
+            <span>{platform}</span>
             <span>{item.occurredAt ? formatDate(item.occurredAt) : '날짜 없음'}</span>
           </div>
           {title ? <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3> : null}

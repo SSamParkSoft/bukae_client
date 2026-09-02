@@ -228,6 +228,14 @@ export const CommonThumbnailMosaicSlotSchema = z.object({
   thumbnailUrl: z.string().url().nullable(),
 }).strict()
 
+export const CommonSelectedReferenceEmbedSchema = z.object({
+  sourceId: IdentifierSchema,
+  referenceAnalysisId: IdentifierSchema,
+  platform: ReferencePlatformSchema,
+  platformVideoId: z.string().trim().min(1).nullable(),
+  sourceUrl: z.string().url().nullable(),
+}).strict()
+
 const CommonEvidenceRefSchema = z.object({
   referenceAnalysisId: IdentifierSchema,
   frameworkStageId: z.string().min(1),
@@ -291,11 +299,27 @@ export const CommonReferenceStatusResponseSchema = z.object({
   updatedAt: z.string().nullable(),
   result: CommonReferenceResultSchema.nullable(),
   thumbnailMosaic: z.array(CommonThumbnailMosaicSlotSchema).max(5),
+  selectedReferences: z.array(CommonSelectedReferenceEmbedSchema).min(2).max(5).nullable().optional(),
 }).strict().superRefine((value, context) => {
   if (value.status === 'COMPLETED' && !value.result) context.addIssue({ code: 'custom', path: ['result'], message: 'COMPLETED responses require result' })
   if (value.status !== 'COMPLETED' && value.result) context.addIssue({ code: 'custom', path: ['result'], message: 'Only COMPLETED responses may contain result' })
   if ((value.status === 'FAILED' || value.status === 'EXPIRED') && !value.failure) context.addIssue({ code: 'custom', path: ['failure'], message: 'Failed responses require failure' })
   if (value.status !== 'FAILED' && value.status !== 'EXPIRED' && value.failure) context.addIssue({ code: 'custom', path: ['failure'], message: 'Non-failed responses cannot contain failure' })
+  if (value.selectedReferences === undefined) return
+  if (value.status !== 'COMPLETED') {
+    if (value.selectedReferences !== null) context.addIssue({ code: 'custom', path: ['selectedReferences'], message: 'Non-completed opt-in responses require selectedReferences to be null' })
+    return
+  }
+  if (value.selectedReferences === null) {
+    context.addIssue({ code: 'custom', path: ['selectedReferences'], message: 'Completed opt-in responses require selectedReferences' })
+    return
+  }
+  if (value.selectedReferences.length !== value.sourceIds.length) context.addIssue({ code: 'custom', path: ['selectedReferences'], message: 'selectedReferences must match sourceIds cardinality' })
+  if (new Set(value.selectedReferences.map((reference) => reference.sourceId)).size !== value.selectedReferences.length) context.addIssue({ code: 'custom', path: ['selectedReferences'], message: 'selectedReferences sourceIds must be unique' })
+  if (new Set(value.selectedReferences.map((reference) => reference.referenceAnalysisId)).size !== value.selectedReferences.length) context.addIssue({ code: 'custom', path: ['selectedReferences'], message: 'selectedReferences referenceAnalysisIds must be unique' })
+  value.selectedReferences.forEach((reference, index) => {
+    if (reference.sourceId !== value.sourceIds[index]) context.addIssue({ code: 'custom', path: ['selectedReferences', index, 'sourceId'], message: 'selectedReferences must preserve sourceIds order' })
+  })
 })
 
 export const ReferenceHistoryItemSchema = z.object({
@@ -308,6 +332,8 @@ export const ReferenceHistoryItemSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   categoryIds: z.array(IdentifierSchema),
+  promptUnlocked: z.boolean(),
+  reportUnlocked: z.boolean(),
 }).strict()
 export const ReferenceHistoryResponseSchema = z.object({
   items: z.array(ReferenceHistoryItemSchema),
@@ -337,6 +363,7 @@ export type ReferenceArtifactUnlockResponseDto = z.infer<typeof ReferenceArtifac
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>
 export type CommonReferenceStatusResponseDto = z.infer<typeof CommonReferenceStatusResponseSchema>
 export type CommonThumbnailMosaicSlotDto = z.infer<typeof CommonThumbnailMosaicSlotSchema>
+export type CommonSelectedReferenceEmbedDto = z.infer<typeof CommonSelectedReferenceEmbedSchema>
 export type ReferenceHistoryItemDto = z.infer<typeof ReferenceHistoryItemSchema>
 export type ReferenceHistoryResponseDto = z.infer<typeof ReferenceHistoryResponseSchema>
 export type ReferenceCategoryDto = z.infer<typeof ReferenceCategorySchema>

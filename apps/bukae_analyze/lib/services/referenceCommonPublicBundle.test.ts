@@ -37,7 +37,7 @@ describe('reference Common public V3 bundle', () => {
     expect(manifest.bundleVersion).toBe('reference-common-public-v3')
     expect(manifest.responseVersion).toBe('reference-common-response.v3')
     expect(manifest.resultVersion).toBe('reference-common.v3')
-    expect(manifest.inventory).toHaveLength(21)
+    expect(manifest.inventory).toHaveLength(29)
     expect(new Set(manifest.inventory).size).toBe(manifest.inventory.length)
     expect((await filesUnder(fixtureRoot)).sort()).toEqual([...manifest.inventory].sort())
     expect(sha256Sums.subarray(-1).toString()).toBe('\n')
@@ -65,7 +65,19 @@ describe('reference Common public V3 bundle', () => {
     for (const filename of ['create-queued.json', 'get-response-analyzing.json', 'get-response-persisting.json', 'get-response-completed.json', 'history-failed.json', 'get-response-expired.json']) {
       await expect(json(filename).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
     }
-    for (const filename of ['history-common-item-completed.json', 'history-common-item-failed.json']) {
+    const completed = await json('get-response-completed.json') as Record<string, unknown>
+    const analyzing = await json('get-response-analyzing.json') as Record<string, unknown>
+    const selectedCompleted = await json('get-response-completed-selected-references.json') as { selectedReferences: unknown }
+    const selectedNullVideoId = await json('get-response-completed-selected-references-null-video-id.json') as { selectedReferences: unknown }
+    const selectedAnalyzing = await json('get-response-analyzing-selected-references.json') as { selectedReferences: unknown }
+    const malformedSelected = await json('negative-opt-in-response-malformed-selected-references.json') as { selectedReferences: unknown }
+
+    await expect(Promise.resolve({ ...completed, selectedReferences: selectedCompleted.selectedReferences }).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
+    await expect(Promise.resolve({ ...completed, selectedReferences: selectedNullVideoId.selectedReferences }).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
+    await expect(Promise.resolve({ ...analyzing, selectedReferences: selectedAnalyzing.selectedReferences }).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
+    await expect(Promise.resolve({ ...completed, selectedReferences: malformedSelected.selectedReferences }).then((value) => CommonReferenceStatusResponseSchema.parse(value))).rejects.toThrow()
+    await expect(Promise.resolve(completed).then((value) => CommonReferenceStatusResponseSchema.parse(value))).resolves.toBeTruthy()
+    for (const filename of ['history-common-item-completed.json', 'history-common-item-completed-selected-references.json', 'history-common-item-completed-selected-references-null.json', 'history-common-item-failed.json']) {
       await expect(json(filename).then((value) => HistoryItemSchema.parse(value))).resolves.toBeTruthy()
     }
     for (const filename of ['error-common-selection-cardinality.json', 'error-common-item-not-found.json']) {
