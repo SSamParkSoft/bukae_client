@@ -406,7 +406,7 @@ describe('ProjectHistoryList', () => {
           referenceAnalysisIds: [],
           title: '공통 분석',
           categoryIds: [],
-          platforms: ['YOUTUBE', 'INSTAGRAM'],
+          platforms: ['INSTAGRAM', 'TIKTOK', 'YOUTUBE', 'TIKTOK'],
           failure: null,
           createdAt: '2026-08-01T03:00:00.000Z',
           updatedAt: '2026-08-01T03:00:00.000Z',
@@ -428,7 +428,24 @@ describe('ProjectHistoryList', () => {
 
     expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
+    expect(screen.getByText('Instagram · TikTok · YouTube Shorts')).toBeTruthy()
     expect(screen.getAllByText('공통 분석').length).toBeGreaterThan(0)
+  })
+
+  it('keeps the empty Common platform fallback label', () => {
+    const commonWithoutPlatforms = HistoryItemSchema.parse({
+      ...completedHistorySelectedReferencesNull,
+      common: {
+        ...completedHistorySelectedReferencesNull.common,
+        platforms: [],
+        thumbnailMosaic: [],
+      },
+    })
+    historyData = { items: [commonWithoutPlatforms], page: 0, size: 20, totalElements: 1, totalPages: 1, hasPrevious: false, hasNext: false }
+
+    render(createElement(ProjectHistoryList))
+
+    expect(screen.getByText('플랫폼 정보 없음')).toBeTruthy()
   })
 
   it('lazy-loads valid Common selected references and retains mosaic fallback for null video metadata', async () => {

@@ -82,6 +82,12 @@ function itemPlatform(item: HistoryItem): ProjectPlatform | null {
   return item.common.platforms[0] ?? null
 }
 
+function itemPlatformLabel(item: HistoryItem): string {
+  if (item.itemType !== 'COMMON') return platformLabel(itemPlatform(item))
+  const labels = [...new Set(item.common.platforms)].map(platformLabel)
+  return labels.join(' · ') || platformLabel(null)
+}
+
 function itemTitle(item: HistoryItem): string {
   if (item.itemType === 'PROJECT') return item.title
   if (item.itemType === 'REFERENCE') return item.reference.title ?? ''
@@ -167,7 +173,7 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
 }
 
 function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; onToggle: () => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
-  const platform = itemPlatform(item)
+  const platform = itemPlatformLabel(item)
   const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
   const duration = item.itemType === 'PROJECT' ? formatDuration(item.durationSeconds) : null
@@ -208,7 +214,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
         )}
         <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
           <div className="flex items-center justify-between gap-2 font-12-md text-white/70">
-            <span>{platformLabel(platform)}</span>
+            <span>{platform}</span>
             <span>{item.occurredAt ? formatDate(item.occurredAt) : '날짜 없음'}</span>
           </div>
           {title ? <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3> : null}
