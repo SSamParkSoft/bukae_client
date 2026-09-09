@@ -1,12 +1,44 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, Film } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { ArrowUpRight, ChevronDown, Film } from 'lucide-react'
 import type { ReferenceIdeation, ReferenceIdeationSource } from '@/lib/types/domain/referenceIdeation'
 import { getTentativeEmbedUrl } from '../lib/embed'
 
 const bodyClass = 'whitespace-pre-wrap break-words font-14-rg leading-7 text-white/75'
+
+function IdeaDetails({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const contentId = useId()
+  const reduceMotion = useReducedMotion()
+
+  return (
+    <div>
+      <div id={contentId} aria-hidden={!open} inert={!open}>
+        <AnimatePresence initial={false}>
+          {open ? (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.25, ease: 'easeInOut' }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-6 pb-2">{children}</div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+      <div className="flex justify-end">
+        <button type="button" aria-expanded={open} aria-controls={contentId} onClick={() => setOpen((current) => !current)} className="inline-flex min-h-6 items-center gap-1 rounded-md px-1 font-12-md text-highlight/40 transition-colors hover:text-highlight/80 focus-visible:text-highlight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight">
+          {open ? '접기' : '자세히 보기'}
+          <motion.span aria-hidden animate={{ rotate: open ? 180 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.25 }}><ChevronDown size={16} /></motion.span>
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function IdeaField({ label, children }: { label: string; children: ReactNode }) {
   return <div className="space-y-2"><h4 className="font-13-md text-white/45">{label}</h4><div className={bodyClass}>{children}</div></div>
@@ -98,37 +130,43 @@ export function ReferenceIdeationView({ ideation }: { ideation: ReferenceIdeatio
           </div>
         </section>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-6 pb-[8vh]">
           <section aria-label="선택한 레퍼런스 기획" className="rounded-2xl border border-highlight/20 bg-white/[0.04] p-5 sm:p-7">
             {transfer?.type === 'TOPIC_STYLE_TRANSFER' ? (
-              <motion.article key={selectedSourceId} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
+              <motion.article key={selectedSourceId} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-3">
                 <IdeaHeading label={`${selectedLabel} 주제 × ${selectedLabel === 'A' ? 'B' : 'A'} 표현 방식`} title={transfer.title} direction={transfer.direction} />
-                <IdeaField label="기획 설명">{transfer.explanation}</IdeaField>
-                <IdeaField label="제작 예시">{transfer.productionExample}</IdeaField>
-                <div className="rounded-xl border-l-2 border-highlight bg-highlight/[0.06] p-4"><IdeaField label="후킹 문구">{transfer.hookExample}</IdeaField></div>
-                <IdeaField label="도출 요약">{transfer.derivationSummary}</IdeaField>
+                <IdeaDetails>
+                  <IdeaField label="기획 설명">{transfer.explanation}</IdeaField>
+                  <IdeaField label="제작 예시">{transfer.productionExample}</IdeaField>
+                  <div className="rounded-xl border-l-2 border-highlight bg-highlight/[0.06] p-4"><IdeaField label="후킹 문구">{transfer.hookExample}</IdeaField></div>
+                  <IdeaField label="도출 요약">{transfer.derivationSummary}</IdeaField>
+                </IdeaDetails>
               </motion.article>
             ) : null}
           </section>
 
           <section aria-label="공통 원리로 확장한 기획" className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/[0.04] px-5 sm:px-7">
-            <article className="space-y-6 py-7">
+            <article className="space-y-3 py-7">
               <IdeaHeading label="공통 프레임워크 활용" title={framework.title} direction={framework.direction} />
               <IdeaField label="공통 프레임워크">{framework.frameworkExplanation}</IdeaField>
-              <div className="grid gap-4 sm:grid-cols-2"><IdeaField label="레퍼런스 A에서의 적용">{framework.sourceApplications.a}</IdeaField><IdeaField label="레퍼런스 B에서의 적용">{framework.sourceApplications.b}</IdeaField></div>
-              <IdeaField label="새로운 소재로 확장">{framework.expansionExplanation}</IdeaField>
-              <IdeaField label="확장 예시">{framework.expansionExample}</IdeaField>
-              <div className="space-y-3 rounded-xl border border-white/10 bg-black/10 p-4"><h4 className="font-13-md text-highlight">콘텐츠 예시</h4><p className="font-16-bd text-white">{framework.contentExample.title}</p><p className={bodyClass}>{framework.contentExample.developmentExplanation}</p></div>
-              <IdeaField label="도출 요약">{framework.derivationSummary}</IdeaField>
+              <IdeaDetails>
+                <div className="grid gap-4 sm:grid-cols-2"><IdeaField label="레퍼런스 A에서의 적용">{framework.sourceApplications.a}</IdeaField><IdeaField label="레퍼런스 B에서의 적용">{framework.sourceApplications.b}</IdeaField></div>
+                <IdeaField label="새로운 소재로 확장">{framework.expansionExplanation}</IdeaField>
+                <IdeaField label="확장 예시">{framework.expansionExample}</IdeaField>
+                <div className="space-y-3 rounded-xl border border-white/10 bg-black/10 p-4"><h4 className="font-13-md text-highlight">콘텐츠 예시</h4><p className="font-16-bd text-white">{framework.contentExample.title}</p><p className={bodyClass}>{framework.contentExample.developmentExplanation}</p></div>
+                <IdeaField label="도출 요약">{framework.derivationSummary}</IdeaField>
+              </IdeaDetails>
             </article>
-            <article className="space-y-6 py-7">
+            <article className="space-y-3 py-7">
               <IdeaHeading label="새로운 포맷 제안" title={format.title} direction={format.direction} />
               <IdeaField label="레퍼런스에서 발견한 원리">{format.sourcePrincipleExplanation}</IdeaField>
-              <IdeaField label="새로운 포맷">{format.newFormatExplanation}</IdeaField>
-              <IdeaField label="적용 예시"><ol className="space-y-3">{format.applicationExamples.map((example, index) => <li key={index} className="flex gap-3"><span className="shrink-0 text-highlight/70">{index + 1}.</span><span>{example}</span></li>)}</ol></IdeaField>
-              <IdeaField label="공통 전개 방식">{format.sharedDevelopmentExplanation}</IdeaField>
-              <div className="rounded-xl border-l-2 border-highlight bg-highlight/[0.06] p-4"><IdeaField label="후킹 문구">{format.hookExample}</IdeaField></div>
-              <IdeaField label="도출 요약">{format.derivationSummary}</IdeaField>
+              <IdeaDetails>
+                <IdeaField label="새로운 포맷">{format.newFormatExplanation}</IdeaField>
+                <IdeaField label="적용 예시"><ol className="space-y-3">{format.applicationExamples.map((example, index) => <li key={index} className="flex gap-3"><span className="shrink-0 text-highlight/70">{index + 1}.</span><span>{example}</span></li>)}</ol></IdeaField>
+                <IdeaField label="공통 전개 방식">{format.sharedDevelopmentExplanation}</IdeaField>
+                <div className="rounded-xl border-l-2 border-highlight bg-highlight/[0.06] p-4"><IdeaField label="후킹 문구">{format.hookExample}</IdeaField></div>
+                <IdeaField label="도출 요약">{format.derivationSummary}</IdeaField>
+              </IdeaDetails>
             </article>
           </section>
         </div>
