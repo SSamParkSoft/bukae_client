@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
 import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
 import { PageErrorState } from '@/components/errors/PageErrorState'
+import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
 import { useGenerationOperationalTracking } from '@/features/shootingGuide/hooks/state/useGenerationOperationalTracking'
@@ -158,26 +159,28 @@ export function ShootingGuidePageClient({
   if (pageError) {
     return (
       <InsufficientCreditErrorGate error={pageError}>
-        <PageErrorState
-          title={pageError.title}
-          description={pageError.message}
-          icon={FileWarning}
-          className="min-h-[520px]"
-          actions={getShootingGuideErrorActions(pageError, () => router.refresh())}
-        />
+        <PageState>
+          <PageErrorState
+            title={pageError.title}
+            description={pageError.message}
+            icon={FileWarning}
+            actions={getShootingGuideErrorActions(pageError, () => router.refresh())}
+          />
+        </PageState>
       </InsufficientCreditErrorGate>
     )
   }
 
   if (generationFailureMessage) {
     return (
-      <PageErrorState
-        title={generationFailureMessage}
-        detail={generationFailureDetail}
-        icon={FileWarning}
-        className="min-h-[520px]"
-        actions={generationFailureActions}
-      />
+      <PageState>
+        <PageErrorState
+          title={generationFailureMessage}
+          detail={generationFailureDetail}
+          icon={FileWarning}
+          actions={generationFailureActions}
+        />
+      </PageState>
     )
   }
 

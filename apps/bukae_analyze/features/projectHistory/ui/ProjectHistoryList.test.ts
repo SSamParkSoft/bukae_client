@@ -18,6 +18,8 @@ const { createReferenceIdeation, updateHistoryItem, updateHistoryItems } = vi.ho
 const fetchNextPage = vi.fn()
 const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
 let currentSearchParams = new URLSearchParams()
+let historyIsPending = false
+let historyIsError = false
 let categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
 let historyData: HistoryPageResponseDto = {
   items: [],
@@ -102,8 +104,8 @@ vi.mock('@tanstack/react-query', () => ({
     const rawData = { pages: [historyData], pageParams: [0] }
     return {
       data: select ? select(rawData) : rawData,
-      isPending: false,
-      isError: false,
+      isPending: historyIsPending,
+      isError: historyIsError,
       hasNextPage: historyData.hasNext,
       isFetchingNextPage: false,
       fetchNextPage,
@@ -142,6 +144,8 @@ afterEach(() => {
   queryKeys.length = 0
   queryOptions.length = 0
   currentSearchParams = new URLSearchParams()
+  historyIsPending = false
+  historyIsError = false
   historyData = {
     items: [],
     page: 0,
@@ -165,6 +169,30 @@ afterEach(() => {
 })
 
 describe('ProjectHistoryList', () => {
+  it('centers initial loading in the shell viewport while keeping filters outside the state', () => {
+    historyIsPending = true
+    render(createElement(ProjectHistoryList))
+
+    const state = screen.getByText('분석 기록을 불러오는 중입니다').closest('[data-page-state]')
+    expect(state).not.toBeNull()
+    expect(state?.contains(screen.getByRole('button', { name: '카테고리' }))).toBe(false)
+    expect(state?.parentElement?.className).not.toContain('relative')
+    expect(screen.getByText('잠시만 기다려 주세요.')).toBeTruthy()
+  })
+
+  it('centers the initial error panel while preserving filter controls', () => {
+    historyIsError = true
+    render(createElement(ProjectHistoryList))
+
+    const state = screen.getByRole('alert').closest('[data-page-state]')
+    expect(state).not.toBeNull()
+    expect(state?.contains(screen.getByRole('button', { name: '카테고리' }))).toBe(false)
+    expect(state?.parentElement?.className).not.toContain('relative')
+    expect(screen.getByRole('alert').textContent).toBe('분석 기록을 불러오지 못했습니다.')
+    expect(screen.getByRole('alert').classList.contains('mx-auto')).toBe(true)
+    expect(screen.getByRole('alert').classList.contains('text-center')).toBe(true)
+  })
+
   it('scopes history query keys to the authenticated user', () => {
     const view = render(createElement(ProjectHistoryList))
 

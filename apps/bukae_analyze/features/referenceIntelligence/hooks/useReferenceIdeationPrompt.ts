@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
-import { isReferenceIdeationArtifactUnlockEnabled } from '@/lib/config/referenceIdeationArtifacts'
 import { getReferenceIdeation, unlockReferenceIdeationArtifact } from '@/lib/services/referenceIdeation'
 import { getReferenceIdeationPromptSources } from '@/lib/services/referenceIdeationPrompt'
 import { invalidateCreditCaches } from '@/lib/services/creditQuery'
@@ -11,6 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { buildReferenceIdeationPrompt } from '../lib/referenceIdeationPrompt'
 import { copyPromptText } from '../lib/prompt'
 import { getReferenceIdeationArtifactErrorMessage } from '../lib/referenceIdeationArtifactError'
+import { getReferenceIdeationPurchaseKey } from '../lib/referenceIdeationPurchaseKey'
 
 type Phase = 'idle' | 'preparing' | 'confirm' | 'unlocking' | 'ready' | 'error'
 type Entitlements = Pick<ReferenceIdeation, 'referenceIdeationId' | 'promptUnlocked' | 'reportUnlocked'>
@@ -26,25 +26,9 @@ type State = {
 
 const emptyState: Omit<State, 'identity'> = { phase: 'idle', promptText: null, error: null, retryStep: 'prepare', copied: false, copyError: null }
 
-function getPromptPurchaseKey(identity: string): string | null {
-  // Persist only the request key, never prompt content or entitlement claims.
-  // Same-tab navigation/reload must not turn an uncertain request into a new one.
-  try {
-    const scope = `bukae_analyze:ideation-artifact:${identity}:PROMPT`
-    const existing = window.sessionStorage.getItem(scope)
-    if (existing !== null) return existing.trim() === existing && existing.length > 0 && existing.length <= 128 ? existing : null
-    const key = crypto.randomUUID()
-    window.sessionStorage.setItem(scope, key)
-    return key
-  } catch {
-    return null
-  }
-}
-
 export function useReferenceIdeationPrompt(
   ideation: ReferenceIdeation,
   onEntitlements: (entitlement: Entitlements) => void,
-  enabled = isReferenceIdeationArtifactUnlockEnabled(),
 ) {
   const queryClient = useQueryClient()
   const owner = useAuthStore((state) => state.user?.id ?? null)
@@ -67,7 +51,7 @@ export function useReferenceIdeationPrompt(
   }
 
   async function start() {
-    if (!owner || busyRef.current || (!enabled && !ideation.promptUnlocked)) return
+    if (!owner || busyRef.current) return
     busyRef.current = true
     const epoch = ++epochRef.current
     preparedRef.current = null
@@ -85,10 +69,8 @@ export function useReferenceIdeationPrompt(
       preparedRef.current = { identity, prompt }
       if (latest.promptUnlocked) {
         setState({ identity, ...emptyState, phase: 'ready', promptText: prompt })
-      } else if (enabled) {
-        setState({ identity, ...emptyState, phase: 'confirm' })
       } else {
-        setState({ identity, ...emptyState, phase: 'error', error: '프롬프트 구매 기능을 준비 중입니다.' })
+        setState({ identity, ...emptyState, phase: 'confirm' })
       }
     } catch (error) {
       if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', error: getReferenceIdeationArtifactErrorMessage(error, true) })
@@ -99,12 +81,12 @@ export function useReferenceIdeationPrompt(
 
   async function confirm() {
     const prepared = preparedRef.current
-    if (!owner || !enabled || busyRef.current || prepared?.identity !== identity || (visible.phase !== 'confirm' && !(visible.phase === 'error' && visible.retryStep === 'unlock'))) return
+    if (!owner || busyRef.current || prepared?.identity !== identity || (visible.phase !== 'confirm' && !(visible.phase === 'error' && visible.retryStep === 'unlock'))) return
     busyRef.current = true
     const epoch = epochRef.current
     setState({ identity, ...emptyState, phase: 'unlocking' })
     try {
-      const key = getPromptPurchaseKey(identity)
+      const key = getReferenceIdeationPurchaseKey(identity, 'PROMPT')
       if (!key) {
         setState({ identity, ...emptyState, phase: 'error', retryStep: 'unlock', error: '안전한 구매를 위해 브라우저 저장공간을 허용한 뒤 다시 시도해주세요. 구매 요청은 전송되지 않았습니다.' })
         return
@@ -140,5 +122,5 @@ export function useReferenceIdeationPrompt(
     setState({ identity, ...emptyState })
   }, [identity, state.identity, state.phase])
 
-  return { ...visible, enabled, start, confirm, copy, close, retry: visible.retryStep === 'unlock' ? confirm : start }
+  return { ...visible, start, confirm, copy, close, retry: visible.retryStep === 'unlock' ? confirm : start }
 }

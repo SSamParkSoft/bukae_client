@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
+import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { getServerAccessToken } from '@/lib/server/authSession'
 import { fetchGenerationBootstrap } from '@/lib/server/generationBootstrap'
@@ -41,12 +41,7 @@ const SHOOTING_GUIDE_FEEDBACK_PROMPT: FeedbackPromptContent = {
 
 function ShootingGuideContentLoading() {
   return (
-    <div className="relative min-h-[640px]">
-      <AnalysisLoadingOverlay
-        visible
-        label="촬영가이드와 스크립트를 불러오는 중입니다."
-      />
-    </div>
+    <PageLoadingState label="촬영가이드와 스크립트를 불러오는 중입니다." />
   )
 }
 

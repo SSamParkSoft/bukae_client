@@ -7,6 +7,8 @@ import { REFERENCE_IDEATION_ARTIFACT_COSTS } from '@/lib/config/referenceIdeatio
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { useReferenceIdeationPrompt } from '../hooks/useReferenceIdeationPrompt'
+import { useReferenceIdeationReport } from '../hooks/useReferenceIdeationReport'
+import { ReferenceIdeationReportDialog } from './ReferenceIdeationReportDialog'
 
 export function ReferenceIdeationActionSidebar({
   ideation,
@@ -21,12 +23,14 @@ export function ReferenceIdeationActionSidebar({
 }) {
   const tooltipId = useId()
   const promptTriggerRef = useRef<HTMLButtonElement>(null)
+  const reportTriggerRef = useRef<HTMLButtonElement>(null)
   const prompt = useReferenceIdeationPrompt(ideation, onArtifactUnlocked)
-  const busy = prompt.phase === 'preparing' || prompt.phase === 'unlocking'
+  const report = useReferenceIdeationReport(ideation, onArtifactUnlocked)
+  const busy = prompt.phase !== 'idle' || report.phase !== 'idle'
   const actions = [
     { label: '추가 레퍼런스 분석하기', description: '새 레퍼런스 영상을 분석합니다.', Icon: Plus, pending: false, triggerRef: submissionTriggerRef, onClick: onOpenSubmissionModal },
-    { label: '프롬프트 만들기', description: ideation.promptUnlocked ? '잠금 해제됨 · 프롬프트를 다시 확인하고 복사합니다.' : prompt.enabled ? `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧으로 프롬프트를 만듭니다.` : '잠김 · 프롬프트 구매 기능을 준비 중입니다.', Icon: ClipboardPenLine, pending: busy || (!prompt.enabled && !ideation.promptUnlocked), locked: !ideation.promptUnlocked, triggerRef: promptTriggerRef, onClick: () => void prompt.start() },
-    { label: '레퍼런스 리포트 생성하기', description: `${ideation.reportUnlocked ? '잠금 해제됨' : '잠김'} · 레퍼런스 기획 PDF는 준비 중입니다.`, Icon: FileText, pending: true, locked: !ideation.reportUnlocked },
+    { label: '프롬프트 만들기', description: ideation.promptUnlocked ? '잠금 해제됨 · 프롬프트를 다시 확인하고 복사합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧으로 프롬프트를 만듭니다.`, Icon: ClipboardPenLine, pending: busy, locked: !ideation.promptUnlocked, triggerRef: promptTriggerRef, onClick: () => void prompt.start() },
+    { label: '레퍼런스 리포트 생성하기', description: ideation.reportUnlocked ? '잠금 해제됨 · PDF를 다시 생성하고 다운로드합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.REPORT} 크레딧으로 PDF를 만듭니다.`, Icon: FileText, pending: busy, locked: !ideation.reportUnlocked, triggerRef: reportTriggerRef, onClick: () => void report.start() },
   ]
 
   return (
@@ -54,6 +58,7 @@ export function ReferenceIdeationActionSidebar({
       ))}
     </div>
     <IdeationPromptDialog prompt={prompt} triggerRef={promptTriggerRef} />
+    <ReferenceIdeationReportDialog report={report} triggerRef={reportTriggerRef} />
     </>
   )
 }

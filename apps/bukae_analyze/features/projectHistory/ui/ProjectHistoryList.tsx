@@ -7,7 +7,8 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, Check, ChevronDown, EllipsisVertical, ListFilter, RotateCcw, X } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
-import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
+import { PageState } from '@/components/layout/PageState'
+import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { getHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
@@ -567,11 +568,11 @@ export function ProjectHistoryList() {
   )
 
   if (historyQuery.isPending) {
-    return <div className="relative min-h-[440px]">{filterControls}{showExpiredNotice ? <div role="alert" className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}<AnalysisLoadingOverlay visible contentClassName="translate-y-[6vh]" label="분석 기록을 불러오는 중입니다" stageLabel="잠시만 기다려 주세요." /></div>
+    return <div>{filterControls}{showExpiredNotice ? <div role="alert" className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}<PageLoadingState label="분석 기록을 불러오는 중입니다" stageLabel="잠시만 기다려 주세요." /></div>
   }
 
   if (historyQuery.isError && !items.length) {
-    return <div className="space-y-5">{showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}{filterControls}<div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-6 font-15-md text-red-100">분석 기록을 불러오지 못했습니다.</div></div>
+    return <div className="space-y-5">{showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}{filterControls}<PageState><div role="alert" className="mx-auto w-fit max-w-full rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center font-15-md text-red-100">분석 기록을 불러오지 못했습니다.</div></PageState></div>
   }
 
   return (

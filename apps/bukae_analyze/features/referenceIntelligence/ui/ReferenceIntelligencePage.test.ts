@@ -10,7 +10,7 @@ import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import type { useReferenceIdeation } from '../hooks/useReferenceIdeation'
 import type { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar'
 
-const mocks = vi.hoisted(() => ({ searchParams: new URLSearchParams(), push: vi.fn(), ideation: vi.fn<() => ReturnType<typeof useReferenceIdeation>>(() => ({ status: null, result: null, error: null, isPolling: false, updateEntitlements: vi.fn() })), sidebar: vi.fn<(props: ComponentProps<typeof ReferenceIdeationActionSidebar>) => null>(() => null) }))
+const mocks = vi.hoisted(() => ({ searchParams: new URLSearchParams(), push: vi.fn(), individualPollingError: false, ideation: vi.fn<() => ReturnType<typeof useReferenceIdeation>>(() => ({ status: null, result: null, error: null, isPolling: false, updateEntitlements: vi.fn() })), sidebar: vi.fn<(props: ComponentProps<typeof ReferenceIdeationActionSidebar>) => null>(() => null) }))
 vi.mock('../hooks/useReferenceIdeation', () => ({ useReferenceIdeation: mocks.ideation }))
 vi.mock('./ReferenceIdeationActionSidebar', () => ({ ReferenceIdeationActionSidebar: mocks.sidebar }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }), useSearchParams: () => mocks.searchParams }))
@@ -23,7 +23,9 @@ vi.mock('./ReferenceActionSidebar', () => ({
     createElement('button', { 'aria-label': '레퍼런스 리포트 생성하기' }))
 }))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
-  useReferenceIntelligence: () => ({ status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null, updateEntitlements: vi.fn() }),
+  useReferenceIntelligence: () => mocks.individualPollingError
+    ? { status: { ...ReferenceAnalysisStatusResponseSchema.parse(basicResponse), status: 'ANALYZING', result: null }, result: null, error: new Error('poll failed'), updateEntitlements: vi.fn() }
+    : { status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null, updateEntitlements: vi.fn() },
   useCommonReferenceIntelligence: () => ({ status: null, result: null, thumbnailMosaic: [], error: null }),
   useReferenceHistory: () => ({ history: { items: [] }, isLoading: false }),
 }))
@@ -35,6 +37,7 @@ afterEach(() => {
   mocks.ideation.mockReset()
   mocks.ideation.mockReturnValue({ status: null, result: null, error: null, isPolling: false, updateEntitlements: vi.fn() })
   mocks.sidebar.mockClear()
+  mocks.individualPollingError = false
   vi.restoreAllMocks()
 })
 
@@ -64,5 +67,32 @@ describe('ReferenceIntelligencePage', () => {
     rerender(createElement(ReferenceIntelligencePage))
     expect(mocks.sidebar.mock.calls[0]?.[0]).toMatchObject({ ideation: item, onArtifactUnlocked: updateEntitlements })
     expect(consoleError.mock.calls.filter((args) => args.some((value) => String(value).includes('Encountered two children with the same key')))).toEqual([])
+  })
+
+  it.each(['query-error', 'FAILED', 'EXPIRED'])('centers the %s ideation error in the shared page frame', (failure) => {
+    const item = { ...completedIdeation, status: failure, result: null } as ReferenceIdeation
+    mocks.ideation.mockReturnValue({ status: failure === 'query-error' ? null : item, result: null, error: failure === 'query-error' ? new Error('network') : null, isPolling: false, updateEntitlements: vi.fn() })
+    mocks.searchParams = new URLSearchParams(`referenceIdeationId=${completedIdeation.referenceIdeationId}`)
+    render(createElement(ReferenceIntelligencePage))
+    expect(screen.getByRole('alert').closest('[data-page-state]')).not.toBeNull()
+  })
+
+  it('keeps the analysis polling panel outside the new page-state layout', () => {
+    const item = { ...completedIdeation, status: 'ANALYZING', result: null } as ReferenceIdeation
+    mocks.ideation.mockReturnValue({ status: item, result: null, error: null, isPolling: true, updateEntitlements: vi.fn() })
+    mocks.searchParams = new URLSearchParams(`referenceIdeationId=${item.referenceIdeationId}`)
+    const { container } = render(createElement(ReferenceIntelligencePage))
+    expect(container.querySelector('[data-page-state]')).toBeNull()
+    expect(container.querySelector('.relative.min-h-\\[520px\\]')).not.toBeNull()
+  })
+
+  it('does not cover the centered error with a stale polling panel after a failed lookup', () => {
+    mocks.individualPollingError = true
+    mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
+    const { container } = render(createElement(ReferenceIntelligencePage))
+    expect(screen.getByRole('alert').closest('[data-page-state]')).not.toBeNull()
+    expect(container.querySelector('.relative.min-h-\\[520px\\]')).toBeNull()
+    expect(screen.getByRole('button', { name: '추가 레퍼런스 분석하기' }).closest('[data-page-state]')).not.toBeNull()
+    expect(screen.getByRole('link', { name: '내 프로젝트 보기' }).getAttribute('href')).toBe('/projects')
   })
 })

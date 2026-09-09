@@ -36,16 +36,19 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 describe('useReferenceIdeationPrompt', () => {
-  it('defaults new purchases off when the rollout environment variable is absent', async () => {
+  it('prepares for consent without a rollout environment variable or automatic purchase', async () => {
     vi.stubEnv('NEXT_PUBLIC_REFERENCE_IDEATION_ARTIFACT_UNLOCK_ENABLED', undefined)
     const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
-    expect(result.current.enabled).toBe(false)
-    expect(mocks.detail).not.toHaveBeenCalled()
+    expect(result.current.phase).toBe('confirm')
+    expect(result.current.promptText).toBeNull()
+    expect(mocks.detail).toHaveBeenCalledWith(ideation.referenceIdeationId)
+    expect(mocks.unlock).not.toHaveBeenCalled()
   })
 
-  it('does nothing while the backend rollout flag is off', async () => {
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), false))
+  it('does not prepare or purchase without an authenticated owner', async () => {
+    mocks.owner = null
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     expect(mocks.detail).not.toHaveBeenCalled()
@@ -54,7 +57,7 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('prepares before consent, keeps content hidden, and reflects both entitlements after purchase', async () => {
     const update = vi.fn()
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, update, true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, update))
     await act(() => result.current.start())
     expect(result.current.phase).toBe('confirm')
     expect(result.current.promptText).toBeNull()
@@ -73,7 +76,7 @@ describe('useReferenceIdeationPrompt', () => {
   it.each(['sources', 'build'] as const)('never purchases when %s preparation fails', async (step) => {
     if (step === 'sources') mocks.sources.mockRejectedValueOnce(new Error('deleted'))
     else mocks.build.mockImplementationOnce(() => { throw new Error('invalid') })
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     expect(result.current.phase).toBe('error')
@@ -83,7 +86,7 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('deduplicates clicks and retries an uncertain unlock with the same key', async () => {
     mocks.unlock.mockRejectedValueOnce(new TypeError('network'))
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(async () => { await Promise.all([result.current.confirm(), result.current.confirm()]) })
     expect(mocks.unlock).toHaveBeenCalledTimes(1)
@@ -97,11 +100,11 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('retains an uncertain purchase key after leaving and remounting the screen', async () => {
     mocks.unlock.mockRejectedValueOnce(new TypeError('response lost'))
-    const first = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const first = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => first.result.current.start())
     await act(() => first.result.current.confirm())
     first.unmount()
-    const second = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const second = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => second.result.current.start())
     await act(() => second.result.current.confirm())
     expect(mocks.unlock.mock.calls[1][2]).toBe(mocks.unlock.mock.calls[0][2])
@@ -110,7 +113,7 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('recovers paid state and refreshes credits after losing the unlock reply', async () => {
     mocks.unlock.mockRejectedValueOnce(new TypeError('response lost'))
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     act(() => result.current.close())
@@ -123,7 +126,7 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('does not purchase if the retry key cannot be safely stored', async () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('storage blocked') })
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     expect(mocks.unlock).not.toHaveBeenCalled()
@@ -135,7 +138,7 @@ describe('useReferenceIdeationPrompt', () => {
     const update = vi.fn()
     let finish!: (value: unknown) => void
     mocks.unlock.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
-    const { result, unmount } = renderHook(() => useReferenceIdeationPrompt(ideation, update, true))
+    const { result, unmount } = renderHook(() => useReferenceIdeationPrompt(ideation, update))
     await act(() => result.current.start())
     let purchase!: Promise<void>
     act(() => { purchase = result.current.confirm() })
@@ -151,7 +154,7 @@ describe('useReferenceIdeationPrompt', () => {
     mocks.detail.mockResolvedValue(paid)
     mocks.build.mockImplementationOnce(() => { throw new Error('generation failed') })
     const update = vi.fn()
-    const { result } = renderHook(() => useReferenceIdeationPrompt(paid, update, false))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(paid, update))
     await act(() => result.current.start())
     expect(result.current.phase).toBe('error')
     expect(update).toHaveBeenCalledWith(paid)
@@ -167,7 +170,7 @@ describe('useReferenceIdeationPrompt', () => {
     { ...unlocked, promptUnlocked: false },
   ])('does not expose content for a mismatched or ungranted response', async (response) => {
     mocks.unlock.mockResolvedValueOnce(response)
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     expect(result.current.phase).toBe('error')
@@ -177,7 +180,7 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('uses the error code and does not interpret translated error text', async () => {
     mocks.unlock.mockRejectedValueOnce(new ServiceResponseError('unlock', 402, JSON.stringify({ code: 'U003', message: 'anything' })))
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     expect(result.current.error).toContain('크레딧이 부족')
@@ -185,7 +188,7 @@ describe('useReferenceIdeationPrompt', () => {
 
   it('uses separate keys for separate ideations and rejects late replies after owner change', async () => {
     const update = vi.fn()
-    const { result, rerender } = renderHook(({ item }) => useReferenceIdeationPrompt(item, update, true), { initialProps: { item: ideation } })
+    const { result, rerender } = renderHook(({ item }) => useReferenceIdeationPrompt(item, update), { initialProps: { item: ideation } })
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     const other = { ...ideation, referenceIdeationId: '44444444-4444-4444-8444-444444444444' }
@@ -208,7 +211,7 @@ describe('useReferenceIdeationPrompt', () => {
   it('does not turn a clipboard failure into a purchase failure', async () => {
     mocks.detail.mockResolvedValue({ ...ideation, promptUnlocked: true })
     mocks.copy.mockResolvedValueOnce(false)
-    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn(), true))
+    const { result } = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()))
     await act(() => result.current.start())
     await act(() => result.current.copy())
     expect(result.current.phase).toBe('ready')

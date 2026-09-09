@@ -1,4 +1,5 @@
 import { ServiceResponseError } from '@/lib/services/apiError'
+import type { ReferenceIdeationArtifactType } from '@/lib/types/domain/referenceIdeation'
 
 const messages: Record<string, string> = {
   COMMON_IDEMPOTENCY_KEY_REQUIRED: '구매 요청 정보를 확인하지 못했습니다. 다시 시도해주세요.',
@@ -13,7 +14,7 @@ const messages: Record<string, string> = {
   U003: '크레딧이 부족합니다. 충전 후 다시 시도해주세요.',
 }
 
-export function getReferenceIdeationArtifactErrorMessage(error: unknown, preparing: boolean): string {
+export function getReferenceIdeationArtifactErrorMessage(error: unknown, preparing: boolean, artifactType: ReferenceIdeationArtifactType = 'PROMPT'): string {
   if (error instanceof ServiceResponseError) {
     try {
       const body: unknown = JSON.parse(error.body)
@@ -22,6 +23,6 @@ export function getReferenceIdeationArtifactErrorMessage(error: unknown, prepari
     if (preparing && error.status === 404) return '원본 분석을 찾을 수 없습니다. 삭제되었거나 접근할 수 없는 영상입니다.'
   }
   return preparing
-    ? '원본 분석을 불러오거나 프롬프트를 준비하지 못했습니다. 다시 시도해주세요.'
+    ? `원본 분석을 불러오거나 ${artifactType === 'REPORT' ? 'PDF' : '프롬프트'}를 준비하지 못했습니다. 다시 시도해주세요.`
     : '구매 결과를 확인하지 못했습니다. 다시 시도하면 동일한 요청으로 구매 상태를 확인합니다.'
 }
