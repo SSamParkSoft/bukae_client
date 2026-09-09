@@ -60,6 +60,7 @@ const CommonHistoryUnionSchema = z.object({
   reference: z.null(),
   common: z.object({
     commonAnalysisId: z.string().uuid(),
+    contractVersion: z.literal('reference-ideation.v1').optional(),
     status: CommonReferenceAnalysisStatusSchema,
     sourceIds: z.array(z.string().uuid()).min(2).max(5),
     referenceAnalysisIds: z.array(z.string().uuid()).min(2).max(5),
