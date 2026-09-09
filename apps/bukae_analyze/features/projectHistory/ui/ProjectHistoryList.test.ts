@@ -14,10 +14,12 @@ const queryOptions: Array<Record<string, unknown>> = []
 const router = { push: vi.fn(), replace: vi.fn() }
 const prefetchQuery = vi.fn()
 const invalidateQueries = vi.fn()
-const { createCommonHistory, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createCommonHistory: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
+const { createReferenceIdeation, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createReferenceIdeation: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
 const fetchNextPage = vi.fn()
 const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
 let currentSearchParams = new URLSearchParams()
+let historyIsPending = false
+let historyIsError = false
 let categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
 let historyData: HistoryPageResponseDto = {
   items: [],
@@ -102,8 +104,8 @@ vi.mock('@tanstack/react-query', () => ({
     const rawData = { pages: [historyData], pageParams: [0] }
     return {
       data: select ? select(rawData) : rawData,
-      isPending: false,
-      isError: false,
+      isPending: historyIsPending,
+      isError: historyIsError,
       hasNextPage: historyData.hasNext,
       isFetchingNextPage: false,
       fetchNextPage,
@@ -119,10 +121,10 @@ vi.mock('@/features/referenceIntelligence/hooks/useReferenceIntelligence', () =>
 }))
 vi.mock('@/lib/services/history', () => ({
   getHistory: vi.fn(),
-  createCommonHistory,
   updateHistoryItem,
   updateHistoryItems,
 }))
+vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation }))
 
 class MockIntersectionObserver {
   constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
@@ -142,6 +144,8 @@ afterEach(() => {
   queryKeys.length = 0
   queryOptions.length = 0
   currentSearchParams = new URLSearchParams()
+  historyIsPending = false
+  historyIsError = false
   historyData = {
     items: [],
     page: 0,
@@ -155,7 +159,7 @@ afterEach(() => {
   router.replace.mockReset()
   prefetchQuery.mockReset()
   invalidateQueries.mockReset()
-  createCommonHistory.mockReset()
+  createReferenceIdeation.mockReset()
   updateHistoryItem.mockReset()
   updateHistoryItems.mockReset()
   fetchNextPage.mockReset()
@@ -165,6 +169,30 @@ afterEach(() => {
 })
 
 describe('ProjectHistoryList', () => {
+  it('centers initial loading in the shell viewport while keeping filters outside the state', () => {
+    historyIsPending = true
+    render(createElement(ProjectHistoryList))
+
+    const state = screen.getByText('분석 기록을 불러오는 중입니다').closest('[data-page-state]')
+    expect(state).not.toBeNull()
+    expect(state?.contains(screen.getByRole('button', { name: '카테고리' }))).toBe(false)
+    expect(state?.parentElement?.className).not.toContain('relative')
+    expect(screen.getByText('잠시만 기다려 주세요.')).toBeTruthy()
+  })
+
+  it('centers the initial error panel while preserving filter controls', () => {
+    historyIsError = true
+    render(createElement(ProjectHistoryList))
+
+    const state = screen.getByRole('alert').closest('[data-page-state]')
+    expect(state).not.toBeNull()
+    expect(state?.contains(screen.getByRole('button', { name: '카테고리' }))).toBe(false)
+    expect(state?.parentElement?.className).not.toContain('relative')
+    expect(screen.getByRole('alert').textContent).toBe('분석 기록을 불러오지 못했습니다.')
+    expect(screen.getByRole('alert').classList.contains('mx-auto')).toBe(true)
+    expect(screen.getByRole('alert').classList.contains('text-center')).toBe(true)
+  })
+
   it('scopes history query keys to the authenticated user', () => {
     const view = render(createElement(ProjectHistoryList))
 
@@ -558,18 +586,7 @@ describe('ProjectHistoryList', () => {
       hasPrevious: false,
       hasNext: false,
     }
-    createCommonHistory.mockResolvedValue({
-      schemaVersion: 'reference-common-response.v3',
-      commonAnalysisId: commonId,
-      sourceIds: [historyData.items[0].reference?.sourceId, historyData.items[1].reference?.sourceId],
-      title: null,
-      status: 'QUEUED',
-      failure: null,
-      createdAt: null,
-      updatedAt: null,
-      result: null,
-      thumbnailMosaic: [],
-    })
+    createReferenceIdeation.mockResolvedValue({ referenceIdeationId: commonId })
 
     render(createElement(ProjectHistoryList))
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
@@ -577,14 +594,46 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
     fireEvent.click(screen.getByRole('button', { name: '공통 분석' }))
 
-    await waitFor(() => expect(createCommonHistory).toHaveBeenCalledWith({
-      items: [
-        { itemType: 'REFERENCE', itemId: referenceId(1) },
-        { itemType: 'REFERENCE', itemId: referenceId(2) },
+    await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledWith({
+      sources: [
+        { sourceId: '44444444-4444-4444-8444-000000000001', referenceAnalysisId: referenceId(1) },
+        { sourceId: '44444444-4444-4444-8444-000000000002', referenceAnalysisId: referenceId(2) },
       ],
-      title: null,
-    }))
-    expect(router.push).toHaveBeenLastCalledWith(`/reference?commonAnalysisId=${commonId}`)
+    }, expect.any(String)))
+    expect(router.push).toHaveBeenLastCalledWith(`/reference?referenceIdeationId=${commonId}`)
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credit-summary'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credit-account'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['project-history', authState.user?.id] })
+  })
+
+  it('guards duplicate history submissions and reuses key after failure retry', async () => {
+    let rejectRequest: ((reason?: unknown) => void) | undefined
+    createReferenceIdeation.mockImplementationOnce(() => new Promise((_, reject) => { rejectRequest = reject }))
+    createReferenceIdeation.mockResolvedValue({ referenceIdeationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' })
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1), createReferenceItem('COMPLETED', 2)],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    const submit = screen.getByRole('button', { name: '공통 분석' })
+    fireEvent.click(submit)
+    fireEvent.click(submit)
+    await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledTimes(1))
+    const firstKey = createReferenceIdeation.mock.calls[0]?.[1]
+    rejectRequest?.(new Error('unavailable'))
+    await waitFor(() => expect(screen.getByText('공통 분석을 시작하지 못했어요. 다시 시도해주세요')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '공통 분석' }))
+    await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledTimes(2))
+    expect(createReferenceIdeation.mock.calls[1]?.[1]).toBe(firstKey)
   })
 
   it('keeps Common admission disabled when any selected card is non-terminal', () => {
@@ -604,7 +653,7 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
 
     expect((screen.getByRole('button', { name: '공통 분석' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(createCommonHistory).not.toHaveBeenCalled()
+    expect(createReferenceIdeation).not.toHaveBeenCalled()
   })
 
   it('opens selection mode with the requested floating actions and rejects non-completed cards', () => {

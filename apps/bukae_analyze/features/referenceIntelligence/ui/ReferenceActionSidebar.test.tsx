@@ -19,7 +19,36 @@ import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 
 afterEach(cleanup)
 
+function renderSidebar(promptUnlocked: boolean, reportUnlocked: boolean) {
+  const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
+  const result = toReferenceAnalysisView(response).result!
+  return render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ReferenceActionSidebar, {
+    referenceAnalysisId: response.referenceAnalysisId,
+    promptUnlocked,
+    reportUnlocked,
+    onArtifactUnlocked: vi.fn(),
+    reportInput: response,
+    projection: createReferencePromptProjection(result, response.durationSec),
+    onOpenSubmissionModal: vi.fn(),
+    submissionTriggerRef: { current: null },
+  })))
+}
+
 describe('ReferenceActionSidebar', () => {
+  it.each([[false, false], [true, false], [false, true], [true, true]])('uses common-analysis badges and descriptions for prompt=%s, report=%s', (promptUnlocked, reportUnlocked) => {
+    renderSidebar(promptUnlocked, reportUnlocked)
+    for (const [label, unlocked, description] of [
+      ['프롬프트 만들기', promptUnlocked, promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : '잠김 · 200 크레딧으로 프롬프트를 만듭니다.'],
+      ['레퍼런스 리포트 생성하기', reportUnlocked, reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : '잠김 · 100 크레딧으로 PDF를 만듭니다.'],
+    ] as const) {
+      const button = screen.getByRole('button', { name: label })
+      expect(Boolean(button.querySelector('.lucide-lock-keyhole'))).toBe(!unlocked)
+      const tooltip = document.getElementById(button.getAttribute('aria-describedby')!)
+      expect(tooltip?.querySelector('p:last-child')?.textContent).toBe(description)
+    }
+    expect(screen.queryByText(/잠금 해제됨/)).toBeNull()
+  })
+
   it('keeps prompt and report actions for V3 analyses', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const result = toReferenceAnalysisView(response).result!
@@ -47,5 +76,7 @@ describe('ReferenceActionSidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
     expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
     expect(document.querySelector('pre')?.textContent).toContain('# BUKAE 레퍼런스 기반 영상 기획 대화')
+    expect(screen.getByRole('button', { name: '복사하기' }).classList.contains('w-full')).toBe(true)
+    expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
   })
 })

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { FileWarning, RefreshCw } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
+import { PageState } from '@/components/layout/PageState'
 import type { ResolvedAppError } from '@/lib/errors/appError'
 import type { AnalysisResourceErrorType } from '@/lib/utils/analysisResource'
 
@@ -74,11 +75,13 @@ export function AnalysisErrorView({ errorType, errorMessage, appError }: Props) 
   const description = appError?.message ?? getErrorDescription(errorType, errorMessage)
 
   return (
-    <PageErrorState
-      title={title}
-      description={description}
-      icon={icon}
-      actions={getAnalysisErrorActions(errorType, appError, () => router.refresh())}
-    />
+    <PageState>
+      <PageErrorState
+        title={title}
+        description={description}
+        icon={icon}
+        actions={getAnalysisErrorActions(errorType, appError, () => router.refresh())}
+      />
+    </PageState>
   )
 }

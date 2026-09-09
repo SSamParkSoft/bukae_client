@@ -1,0 +1,28 @@
+import { ServiceResponseError } from '@/lib/services/apiError'
+import type { ReferenceIdeationArtifactType } from '@/lib/types/domain/referenceIdeation'
+
+const messages: Record<string, string> = {
+  COMMON_IDEMPOTENCY_KEY_REQUIRED: '구매 요청 정보를 확인하지 못했습니다. 다시 시도해주세요.',
+  C001: '구매 요청 정보가 올바르지 않습니다.',
+  A001: '로그인이 필요합니다. 다시 로그인해주세요.',
+  A003: '이 분석에 접근할 수 없습니다.',
+  U001: '계정 정보를 확인할 수 없습니다. 다시 로그인해주세요.',
+  REFERENCE_IDEATION_NOT_FOUND: '사용할 수 있는 공통분석을 찾지 못했습니다.',
+  REFERENCE_IDEATION_RESULT_UNAVAILABLE: '완료된 공통분석 결과를 사용할 수 없습니다.',
+  P004: '구매 요청이 충돌했습니다. 구매 상태를 다시 확인해주세요.',
+  P003: '크레딧 상태 확인이 필요합니다. 고객센터에 문의해주세요.',
+  U003: '크레딧이 부족합니다. 충전 후 다시 시도해주세요.',
+}
+
+export function getReferenceIdeationArtifactErrorMessage(error: unknown, preparing: boolean, artifactType: ReferenceIdeationArtifactType = 'PROMPT'): string {
+  if (error instanceof ServiceResponseError) {
+    try {
+      const body: unknown = JSON.parse(error.body)
+      if (body && typeof body === 'object' && 'code' in body && typeof body.code === 'string' && messages[body.code]) return messages[body.code]
+    } catch { /* Non-JSON errors use the phase-specific message below. */ }
+    if (preparing && error.status === 404) return '원본 분석을 찾을 수 없습니다. 삭제되었거나 접근할 수 없는 영상입니다.'
+  }
+  return preparing
+    ? `원본 분석을 불러오거나 ${artifactType === 'REPORT' ? 'PDF' : '프롬프트'}를 준비하지 못했습니다. 다시 시도해주세요.`
+    : '구매 결과를 확인하지 못했습니다. 다시 시도하면 동일한 요청으로 구매 상태를 확인합니다.'
+}

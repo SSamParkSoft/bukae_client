@@ -1,7 +1,6 @@
 import { apiFetch } from './apiClient'
 import { throwServiceResponseError } from './apiError'
 import { API_ENDPOINTS } from './endpoints'
-import { CommonReferenceStatusResponseSchema, type CommonReferenceStatusResponseDto } from '@/lib/types/api/referenceIntelligence'
 import {
   HistoryPageResponseSchema,
   type HistoryPageResponseDto,
@@ -9,8 +8,6 @@ import {
   type HistorySort,
   type HistoryMutationRequestDto,
   type HistoryBatchVisibilityRequestDto,
-  CreateCommonHistoryRequestSchema,
-  type CreateCommonHistoryRequestDto,
   type HistoryItemType,
 } from '@/lib/types/api/history'
 
@@ -78,18 +75,4 @@ export async function updateHistoryItems(
     body: JSON.stringify(request),
   })
   await throwServiceResponseError(response, '분석 기록 변경 실패')
-}
-
-export async function createCommonHistory(
-  request: CreateCommonHistoryRequestDto,
-  idempotencyKey = createIdempotencyKey()
-): Promise<CommonReferenceStatusResponseDto> {
-  const parsedRequest = CreateCommonHistoryRequestSchema.parse(request)
-  const response = await apiFetch(API_ENDPOINTS.historyCommon, {
-    method: 'POST',
-    headers: mutationHeaders(idempotencyKey),
-    body: JSON.stringify(parsedRequest),
-  })
-  await throwServiceResponseError(response, '공통 분석 요청 실패')
-  return CommonReferenceStatusResponseSchema.parse(await response.json())
 }

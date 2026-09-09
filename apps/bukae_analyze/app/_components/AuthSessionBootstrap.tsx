@@ -11,84 +11,96 @@ interface SessionPayload {
   user: CurrentUser
 }
 
-export function AuthSessionBootstrap() {
-  const pathname = usePathname()
-  const hasStartedRef = useRef(false)
+type BootstrapOutcome =
+  | { kind: 'user'; user: CurrentUser }
+  | { kind: 'clear' }
+  | { kind: 'none' }
 
-  useEffect(() => {
-    if (pathname.startsWith('/oauth/')) return
-    if (hasStartedRef.current) return
-    hasStartedRef.current = true
+interface BootstrapTask {
+  generation: number
+  activeConsumers: number
+  promise: Promise<BootstrapOutcome>
+}
 
-    let cancelled = false
-    const capturedGeneration = useAuthStore.getState().sessionGeneration
+async function runBootstrapTask(task: BootstrapTask): Promise<BootstrapOutcome> {
+  const canRun = () => {
+    const state = useAuthStore.getState()
+    return task.activeConsumers > 0 &&
+      !state.sessionInvalidated &&
+      state.sessionGeneration === task.generation
+  }
 
-    async function syncAuthSession() {
-      try {
-        const res = await fetch('/api/auth/session', { cache: 'no-store' })
+  try {
+    const res = await fetch('/api/auth/session', { cache: 'no-store' })
 
-        if (!res.ok) {
-          if (res.status === 401) {
-            // BFF 쿠키 만료 — refresh 시도
-            try {
-              const refreshed = await refreshToken()
-              const user = await syncServerAccessToken(refreshed.accessToken, {
-                generation: capturedGeneration,
-                canRun: () => {
-                  const state = useAuthStore.getState()
-                  return !cancelled &&
-                    !state.sessionInvalidated &&
-                    state.sessionGeneration === capturedGeneration
-                },
-              })
-              if (!cancelled && user) {
-                useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
-              }
-            } catch {
-              if (!cancelled) {
-                const state = useAuthStore.getState()
-                if (!state.sessionInvalidated && state.sessionGeneration === capturedGeneration) {
-                  let clearResult: boolean | undefined
-                  try {
-                    clearResult = await clearServerAccessToken({
-                      generation: capturedGeneration,
-                      canRun: () => {
-                        const currentState = useAuthStore.getState()
-                        return !cancelled &&
-                          !currentState.sessionInvalidated &&
-                          currentState.sessionGeneration === capturedGeneration
-                      },
-                    })
-                  } catch {
-                    clearResult = undefined
-                  }
-                  if (clearResult !== false) {
-                    state.clearUserIfCurrent(capturedGeneration)
-                  }
-                }
-              }
-            }
-          } else {
-            if (!cancelled) {
-              useAuthStore.getState().clearUserIfCurrent(capturedGeneration)
-            }
+    if (!res.ok) {
+      if (res.status === 401) {
+        try {
+          if (!canRun()) return { kind: 'none' }
+          const refreshed = await refreshToken()
+          const user = await syncServerAccessToken(refreshed.accessToken, {
+            generation: task.generation,
+            canRun,
+          })
+          return user ? { kind: 'user', user } : { kind: 'none' }
+        } catch {
+          if (!canRun()) return { kind: 'none' }
+          let clearResult: boolean | undefined
+          try {
+            clearResult = await clearServerAccessToken({
+              generation: task.generation,
+              canRun,
+            })
+          } catch {
+            clearResult = undefined
           }
-          return
+          return clearResult !== false ? { kind: 'clear' } : { kind: 'none' }
         }
-
-        const { user } = await res.json() as SessionPayload
-        if (cancelled) return
-        useAuthStore.getState().syncUserIfCurrent(user, capturedGeneration)
-      } catch {
-        if (cancelled) return
-        useAuthStore.getState().clearUserIfCurrent(capturedGeneration)
       }
+      return { kind: 'clear' }
     }
 
-    void syncAuthSession()
+    const { user } = await res.json() as SessionPayload
+    return { kind: 'user', user }
+  } catch {
+    return canRun() ? { kind: 'clear' } : { kind: 'none' }
+  }
+}
+
+export function AuthSessionBootstrap() {
+  const pathname = usePathname()
+  const taskRef = useRef<BootstrapTask | null>(null)
+
+  useEffect(() => {
+    if (pathname.startsWith('/oauth/')) {
+      taskRef.current = null
+      return
+    }
+
+    const generation = useAuthStore.getState().sessionGeneration
+    let task = taskRef.current
+    if (!task || task.generation !== generation) {
+      task = { generation, activeConsumers: 0, promise: Promise.resolve({ kind: 'none' }) }
+      task.promise = runBootstrapTask(task)
+      taskRef.current = task
+    }
+
+    task.activeConsumers += 1
+    let active = true
+    void task.promise.then((outcome) => {
+      if (!active) return
+      const state = useAuthStore.getState()
+      if (state.sessionInvalidated || state.sessionGeneration !== task.generation) return
+      if (outcome.kind === 'user') {
+        state.syncUserIfCurrent(outcome.user, task.generation)
+      } else if (outcome.kind === 'clear') {
+        state.clearUserIfCurrent(task.generation)
+      }
+    })
 
     return () => {
-      cancelled = true
+      active = false
+      task.activeConsumers = Math.max(0, task.activeConsumers - 1)
     }
   }, [pathname])
 

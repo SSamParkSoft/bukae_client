@@ -1,0 +1,1 @@
+export const REFERENCE_IDEATION_ARTIFACT_COSTS = { PROMPT: 200, REPORT: 100 } as const

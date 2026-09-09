@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
+import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { noIndexMetadata } from '@/lib/seo'
 import { ProjectHistoryList } from '@/features/projectHistory/ui/ProjectHistoryList'
 
@@ -14,14 +14,10 @@ export default function ProjectsPage() {
     <div className="flex min-h-full flex-col">
       <div className="w-full min-h-dvh flex-1 space-y-8 px-16 pb-8 pt-10">
         <Suspense fallback={(
-          <div className="relative min-h-[440px]">
-            <AnalysisLoadingOverlay
-              visible
-              contentClassName="translate-y-[6vh]"
-              label="분석 기록을 불러오는 중입니다"
-              stageLabel="잠시만 기다려 주세요."
-            />
-          </div>
+          <PageLoadingState
+            label="분석 기록을 불러오는 중입니다"
+            stageLabel="잠시만 기다려 주세요."
+          />
         )}>
           <ProjectHistoryList />
         </Suspense>

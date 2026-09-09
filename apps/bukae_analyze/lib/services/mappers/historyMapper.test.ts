@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { HistoryItemSchema } from '@/lib/types/api/history'
 import { mapHistoryPage } from './historyMapper'
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const generationRequestId = '22222222-2222-4222-8222-222222222222'
 const sourceId = '44444444-4444-4444-8444-444444444444'
+const commonAnalysisId = '55555555-5555-4555-8555-555555555555'
 
 const project = {
   projectId,
@@ -45,6 +47,31 @@ function referenceItem(status: typeof statuses[number], index: number) {
       createdAt: `2026-08-01T01:0${index}:00`,
       updatedAt: `2026-08-01T01:0${index}:30`,
       categoryIds: [],
+    },
+  }
+}
+
+function commonItem(contractVersion?: 'reference-ideation.v1') {
+  return {
+    itemType: 'COMMON' as const,
+    itemId: commonAnalysisId,
+    status: 'COMPLETED' as const,
+    occurredAt: '2026-08-01T02:00:00Z',
+    project: null,
+    reference: null,
+    common: {
+      commonAnalysisId,
+      ...(contractVersion ? { contractVersion } : {}),
+      status: 'COMPLETED' as const,
+      sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
+      referenceAnalysisIds: ['77777777-7777-4777-8777-777777777777', '88888888-8888-4888-8888-888888888888'],
+      title: '공통 분석',
+      categoryIds: [],
+      platforms: ['YOUTUBE' as const],
+      failure: null,
+      createdAt: '2026-08-01T02:00:00Z',
+      updatedAt: '2026-08-01T02:00:00Z',
+      thumbnailMosaic: [],
     },
   }
 }
@@ -99,5 +126,48 @@ describe('historyMapper', () => {
         href: `/reference?referenceAnalysisId=${id}`,
       })
     })
+  })
+
+  it('routes ideation Common history through the new ideation detail query', () => {
+    const dto = HistoryItemSchema.parse(commonItem('reference-ideation.v1'))
+    const mapped = mapHistoryPage({
+      items: [dto],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })
+
+    expect(mapped.items[0]).toMatchObject({
+      itemType: 'COMMON',
+      href: `/reference?referenceIdeationId=${commonAnalysisId}`,
+    })
+  })
+
+  it('keeps legacy Common history on the legacy detail query', () => {
+    const dto = HistoryItemSchema.parse(commonItem())
+    const mapped = mapHistoryPage({
+      items: [dto],
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })
+
+    expect(mapped.items[0]).toMatchObject({
+      itemType: 'COMMON',
+      href: `/reference?commonAnalysisId=${commonAnalysisId}`,
+    })
+  })
+
+  it('rejects unknown Common contract versions', () => {
+    expect(() => HistoryItemSchema.parse({
+      ...commonItem(),
+      common: { ...commonItem().common, contractVersion: 'reference-ideation.v2' },
+    })).toThrow()
   })
 })

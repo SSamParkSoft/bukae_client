@@ -65,7 +65,11 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(scrollRegion?.className).toContain('overflow-y-auto')
 
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
-    expect(onSelectionChange).toHaveBeenCalledWith([historyData.items[0]!.itemId], false)
+    expect(onSelectionChange).toHaveBeenCalledWith(
+      [historyData.items[0]!.itemId],
+      false,
+      [{ sourceId: '55555555-5555-4555-8555-000000000001', referenceAnalysisId: '44444444-4444-4444-8444-000000000001' }],
+    )
   })
 
   it('hides an empty title row while retaining platform information and filters', () => {

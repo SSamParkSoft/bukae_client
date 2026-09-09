@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { getHistory } from '@/lib/services/history'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryReferenceItem } from '@/lib/types/domain/history'
+import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
@@ -14,7 +15,7 @@ import { isCommonSelectionEligible, toggleGallerySelection } from '../lib/galler
 
 export interface CommonAnalysisHistoryGalleryProps {
   selectedIds: string[]
-  onSelectionChange: (selectedIds: string[], isEligible: boolean) => void
+  onSelectionChange: (selectedIds: string[], isEligible: boolean, sourceSelections?: ReferenceIdeationSourceSelection[]) => void
 }
 
 const PAGE_SIZE = 20
@@ -106,9 +107,13 @@ export function CommonAnalysisHistoryGallery({ selectedIds, onSelectionChange }:
 
   const resetSelectionForFilter = () => onSelectionChange([], false)
   const handleToggle = (item: HistoryReferenceItem) => {
-    if (!selectedIds.includes(item.itemId) && selectedIds.length >= 5) return
+    if (!selectedIds.includes(item.itemId) && selectedIds.length >= 2) return
     const nextIds = toggleGallerySelection(selectedIds, item.itemId)
-    onSelectionChange(nextIds, isCommonSelectionEligible(candidates, nextIds, 'PRO'))
+    const sourceSelections = nextIds.flatMap((itemId) => {
+      const selected = candidates.find((candidate) => candidate.itemId === itemId)
+      return selected ? [{ sourceId: selected.reference.sourceId, referenceAnalysisId: selected.reference.referenceAnalysisId }] : []
+    })
+    onSelectionChange(nextIds, isCommonSelectionEligible(candidates, nextIds, 'PRO'), sourceSelections)
   }
 
   if (historyQuery.isPending) return <p role="status" className="font-14-rg text-white/60">완료된 레퍼런스 분석을 불러오는 중입니다.</p>

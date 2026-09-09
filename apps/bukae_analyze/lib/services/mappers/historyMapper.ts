@@ -27,13 +27,16 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
   }
 
   if (dto.itemType === 'COMMON') {
+    const hrefQuery = dto.common.contractVersion === 'reference-ideation.v1'
+      ? 'referenceIdeationId'
+      : 'commonAnalysisId'
     const item: HistoryCommonItem = {
       itemType: 'COMMON',
       itemId: dto.itemId,
       status: dto.status,
       occurredAt: dto.occurredAt,
       common: dto.common,
-      href: `/reference?commonAnalysisId=${encodeURIComponent(dto.common.commonAnalysisId)}`,
+      href: `/reference?${hrefQuery}=${encodeURIComponent(dto.common.commonAnalysisId)}`,
     }
     return item
   }

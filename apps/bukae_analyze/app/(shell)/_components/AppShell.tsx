@@ -20,7 +20,7 @@ export function AppShell({
       <Header isAuthenticated={isAuthenticated} initialUser={initialUser} />
       <div className="flex flex-1 overflow-hidden">
         <AnalyzeWorkflowProgressSidebar />
-        <div className="relative flex-1 min-w-0 min-h-0">
+        <div data-page-state-viewport className="relative flex-1 min-w-0 min-h-0">
           <main className="flex h-full flex-col overflow-x-hidden overflow-y-auto scrollbar-hide">
             {children}
           </main>

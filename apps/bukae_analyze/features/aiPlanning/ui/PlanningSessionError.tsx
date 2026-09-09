@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
 import { PageErrorState } from '@/components/errors/PageErrorState'
+import { PageState } from '@/components/layout/PageState'
 import type { ResolvedAppError } from '@/lib/errors/appError'
 
 function getPlanningSessionErrorActions(
@@ -42,12 +43,13 @@ export function PlanningSessionError({
   const router = useRouter()
 
   return (
-    <PageErrorState
-      title={appError?.title ?? '질문을 불러오지 못했습니다'}
-      description={appError?.message ?? message}
-      icon={FileWarning}
-      className="min-h-[520px]"
-      actions={getPlanningSessionErrorActions(appError, () => router.refresh())}
-    />
+    <PageState>
+      <PageErrorState
+        title={appError?.title ?? '질문을 불러오지 못했습니다'}
+        description={appError?.message ?? message}
+        icon={FileWarning}
+        actions={getPlanningSessionErrorActions(appError, () => router.refresh())}
+      />
+    </PageState>
   )
 }

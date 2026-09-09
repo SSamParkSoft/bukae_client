@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
 import { PageErrorState } from '@/components/errors/PageErrorState'
+import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
@@ -209,7 +210,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
   if (error) {
     return (
       <InsufficientCreditErrorGate error={error}>
-        <div className="flex min-w-0 flex-1 flex-col pt-10 pb-32">
+        <PageState>
           <PageErrorState
             title={error.title}
             description={error.message}
@@ -225,7 +226,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
               { label: '처음으로', href: '/', variant: 'secondary' },
             ]}
           />
-        </div>
+        </PageState>
       </InsufficientCreditErrorGate>
     )
   }

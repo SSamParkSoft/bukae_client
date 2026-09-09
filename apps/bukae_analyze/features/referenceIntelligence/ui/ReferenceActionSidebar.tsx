@@ -1,14 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ClipboardPenLine, FileText, Plus, X } from 'lucide-react'
+import { ClipboardPenLine, FileText, LockKeyhole, Plus, X } from 'lucide-react'
 import { ServiceResponseError } from '@/lib/services/apiError'
 import { unlockReferenceArtifact } from '@/lib/services/referenceIntelligence'
 import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 import type { ReferenceArtifactType, ReferenceArtifactUnlockResponseDto } from '@/lib/types/api/referenceIntelligence'
 import { buildInteractiveReferencePrompt, copyPromptText, type ReferencePromptProjection } from '../lib/prompt'
 import { validateReferenceReportInput, type ReferenceReportInput } from '../lib/referenceReport'
+import { ReferencePromptPanel } from './ReferencePromptPanel'
 
 type Panel = 'report' | null
 type ReportPanelState = 'idle' | 'unlocking' | 'generating' | 'ready' | 'error'
@@ -200,8 +201,8 @@ export function ReferenceActionSidebar({
     <>
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="추가 레퍼런스 분석하기" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
-        <ActionIcon label="프롬프트 만들기" description="분석 결과를 바로 쓸 수 있는 프롬프트로 만듭니다." credit="200 크레딧" icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptUnlocked ? void confirmPromptUnlock() : setIsPromptConfirmOpen(true)} disabled={promptUnlockState === 'unlocking'} />
-        <ActionIcon label="레퍼런스 리포트 생성하기" description="분석결과를 PDF로 다운로드하세요." credit="100 크레딧" icon={<FileText aria-hidden size={20} />} onClick={() => reportUnlocked ? void startReportGeneration() : setIsReportConfirmOpen(true)} disabled={isReportBusy || reportUnlockState === 'unlocking'} />
+        <ActionIcon label="프롬프트 만들기" description={promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : '잠김 · 200 크레딧으로 프롬프트를 만듭니다.'} locked={!promptUnlocked} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptUnlocked ? void confirmPromptUnlock() : setIsPromptConfirmOpen(true)} disabled={promptUnlockState === 'unlocking'} />
+        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : '잠김 · 100 크레딧으로 PDF를 만듭니다.'} locked={!reportUnlocked} icon={<FileText aria-hidden size={20} />} onClick={() => reportUnlocked ? void startReportGeneration() : setIsReportConfirmOpen(true)} disabled={isReportBusy || reportUnlockState === 'unlocking'} />
       </div>
       {promptUnlockMessage ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUnlockMessage}</p> : null}
       {isPromptConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트를 만들까요?</h2><p className="mt-3 font-13-rg text-white/75">레퍼런스 분석을 바탕으로 바로 활용할 수 있는 프롬프트를 만들어요.</p><p className="mt-2 font-13-md text-highlight">진행하면 200 크레딧이 차감됩니다.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} disabled={promptUnlockState === 'unlocking'} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60">취소</button><button type="button" onClick={() => void confirmPromptUnlock()} disabled={promptUnlockState === 'unlocking'} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60">{promptUnlockState === 'unlocking' ? '처리 중…' : '만들기'}</button></div></div></div> : null}
@@ -216,7 +217,7 @@ export function ReferenceActionSidebar({
           {activePanel === 'report' ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} /> : null}
         </aside>
       </div>
-      {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><PromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
+      {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
     </>
   )
 }
@@ -234,8 +235,9 @@ function getArtifactUnlockErrorMessage(error: unknown, label: string): string {
   return `${label}을 준비하지 못했습니다. 잠시 후 다시 시도해주세요.`
 }
 
-function ActionIcon({ label, description, credit, icon, onClick, buttonRef, disabled = false }: { label: string; description: string; credit?: string; icon: ReactNode; onClick: () => void; buttonRef?: RefObject<HTMLButtonElement | null>; disabled?: boolean }) {
-  return <div className="group relative"><button ref={buttonRef} type="button" aria-label={label} onClick={onClick} disabled={disabled} className="flex size-11 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-highlight disabled:cursor-wait disabled:opacity-60">{icon}</button><div role="tooltip" className="pointer-events-none absolute right-full top-1/2 mr-3 w-64 -translate-y-1/2 rounded-xl border border-white/10 bg-[#202020] p-3 opacity-0 shadow-xl transition-opacity group-hover:opacity-100"><p className="font-13-bd text-white">{label}</p><p className="mt-1 font-12-rg text-white/60">{description}</p>{credit ? <p className="mt-2 font-12-md text-highlight">{credit}</p> : null}</div></div>
+function ActionIcon({ label, description, locked = false, icon, onClick, buttonRef, disabled = false }: { label: string; description: string; locked?: boolean; icon: ReactNode; onClick: () => void; buttonRef?: RefObject<HTMLButtonElement | null>; disabled?: boolean }) {
+  const tooltipId = useId()
+  return <div className="group relative"><button ref={buttonRef} type="button" aria-label={label} aria-describedby={tooltipId} onClick={onClick} disabled={disabled} className="relative flex size-11 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-highlight focus-visible:outline-2 focus-visible:outline-highlight disabled:cursor-not-allowed disabled:opacity-40">{icon}{locked ? <LockKeyhole aria-hidden size={10} className="absolute bottom-1 right-1" /> : null}</button><div id={tooltipId} role="tooltip" className="pointer-events-none absolute right-full top-1/2 mr-3 w-64 -translate-y-1/2 rounded-xl border border-white/10 bg-[#202020] p-3 opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"><p className="font-13-bd text-white">{label}</p><p className="mt-1 font-12-rg text-white/60">{description}</p></div></div>
 }
 
 function ReportPanel({ state, message, objectUrl }: { state: ReportPanelState; message: string | null; objectUrl: string | null }) {
@@ -252,29 +254,4 @@ function ReportPanel({ state, message, objectUrl }: { state: ReportPanelState; m
   }
 
   return message ? <p role="alert" aria-live="assertive" className="font-13-rg text-red-200">{message}</p> : null
-}
-
-function ClaudeMark() {
-  return <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="#D97757" strokeLinecap="round" strokeWidth="3"><path d="M12 12V3M12 12l6.4-6.4M12 12h9M12 12l6.4 6.4M12 12v9M12 12l-6.4 6.4M12 12H3M12 12 5.6 5.6" /></svg>
-}
-
-function PromptPanel({ promptText, isAgentPickerOpen, onCloseAgentPicker, onCopy }: { promptText: string; isAgentPickerOpen: boolean; onCloseAgentPicker: () => void; onCopy: () => void }) {
-  return <>
-    <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl bg-black/20 p-4 font-12-rg leading-relaxed text-white/80">{promptText}</pre>
-    <div className="relative">
-      <div className={`pointer-events-none absolute inset-x-0 bottom-full mb-2 origin-bottom transition-all duration-200 ${isAgentPickerOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
-        <div className={`relative rounded-xl border border-white/10 bg-[#202020] p-3 shadow-xl ${isAgentPickerOpen ? 'pointer-events-auto' : ''}`}>
-          <button type="button" aria-label="AI 서비스 선택 닫기" onClick={onCloseAgentPicker} className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={16} /></button>
-          <p className="pr-7 font-12-rg text-white/70">복사한 프롬프트를 내 에이전트에 붙여넣어 보세요.</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <a href="https://chatgpt.com/" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><span aria-hidden className="size-4 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url('https://chatgpt.com/favicon.ico')" }} />ChatGPT</a>
-            <a href="https://claude.ai/new" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><ClaudeMark />Claude</a>
-            <a href="https://gemini.google.com/app" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><span aria-hidden className="size-4 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url('https://www.google.com/s2/favicons?domain=gemini.google.com&sz=64')" }} />Gemini</a>
-            <a href="https://grok.com/" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><span aria-hidden className="size-4 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url('https://www.google.com/s2/favicons?domain=grok.com&sz=64')" }} />Grok</a>
-          </div>
-        </div>
-      </div>
-      <button type="button" onClick={onCopy} className={`w-full rounded-xl px-4 py-3 font-13-bd transition-colors ${isAgentPickerOpen ? 'bg-white text-black' : 'bg-highlight text-black hover:bg-white'}`}>{isAgentPickerOpen ? '복사 완료' : '복사하기'}</button>
-    </div>
-  </>
 }

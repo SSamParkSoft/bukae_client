@@ -70,7 +70,7 @@ export default async function AiPlanningPage({
   }
 
   return (
-    <div className="relative pt-10">
+    <div className="pt-10">
       <div className="mx-6 mt-6 mb-10 h-px bg-white/40" />
       <div className="mx-6 mb-10">
         <FeedbackPrompt

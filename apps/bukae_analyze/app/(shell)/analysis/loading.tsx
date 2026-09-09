@@ -1,9 +1,5 @@
-import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
+import { PageLoadingState } from '@/components/loading/PageLoadingState'
 
 export default function AnalysisLoading() {
-  return (
-    <div className="relative flex min-w-0 flex-1 flex-col pt-10 pb-32">
-      <AnalysisLoadingOverlay visible />
-    </div>
-  )
+  return <PageLoadingState label="분석 결과를 불러오는 중입니다." />
 }

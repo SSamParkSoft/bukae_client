@@ -245,7 +245,7 @@ Interpret the selected strength for the final script as follows:
 
 On the first assistant turn only, write this Korean welcome before collecting any requirement. Do not show the \`BUKAE 레퍼런스 인사이트\` label, scene evidence, options, or checklist on this welcome turn. End with the exact final question below and wait for the user's affirmative answer before starting the first planning question.
 
-Bukae(부캐)를 사용해주셔서 감사합니다.
+Bukae(부캐)의 분석을 바탕으로, 새로운 영상을 구상하실 수 있도록 도와드릴게요.
 
 이 레퍼런스 영상이 어떤 주제와 구조로 시청자를 설득했는지, 분석된 결과를 사용하여 영상 기획으로 발전시킬게요.
 

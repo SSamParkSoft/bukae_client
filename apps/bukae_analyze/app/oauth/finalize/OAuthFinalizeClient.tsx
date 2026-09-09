@@ -16,82 +16,132 @@ function isExpectedAuthFailure(error: unknown): boolean {
   )
 }
 
+type FinalizeOutcome =
+  | { kind: 'success'; user: NonNullable<Awaited<ReturnType<typeof syncServerAccessToken>>> }
+  | { kind: 'failure'; error: unknown }
+  | { kind: 'cancelled' }
+
+interface FinalizeTask {
+  generation: number
+  activeConsumers: number
+  promise: Promise<FinalizeOutcome>
+}
+
+async function runFinalizeTask(task: FinalizeTask): Promise<FinalizeOutcome> {
+  try {
+    const refreshed = await refreshToken()
+    const user = await syncServerAccessToken(refreshed.accessToken, {
+      generation: task.generation,
+      canRun: () => {
+        const state = useAuthStore.getState()
+        return task.activeConsumers > 0 && state.sessionGeneration === task.generation
+      },
+    })
+    return user ? { kind: 'success', user } : { kind: 'cancelled' }
+  } catch (error) {
+    return { kind: 'failure', error }
+  }
+}
+
 export function OAuthFinalizeClient() {
   const router = useRouter()
   const setUser = useAuthStore((s) => s.setUser)
-  const hasStartedRef = useRef(false)
+  const taskRef = useRef<FinalizeTask | null>(null)
 
   useEffect(() => {
-    if (hasStartedRef.current) return
-    hasStartedRef.current = true
+    let task = taskRef.current
+    if (!task) {
+      task = {
+        generation: useAuthStore.getState().sessionGeneration,
+        activeConsumers: 0,
+        promise: Promise.resolve({ kind: 'failure', error: new Error('OAuth finalize task was not initialized') }),
+      }
+      task.promise = runFinalizeTask(task)
+      taskRef.current = task
+    }
 
-    let cancelled = false
+    task.activeConsumers += 1
+    let active = true
+    const canApply = () => {
+      const state = useAuthStore.getState()
+      return active &&
+        task.activeConsumers > 0 &&
+        state.sessionGeneration === task.generation
+    }
 
-    async function finalizeOAuth() {
-      try {
-        const refreshed = await refreshToken()
-        const user = await syncServerAccessToken(refreshed.accessToken)
+    void task.promise.then((outcome) => {
+      if (!canApply()) return
 
-        if (cancelled) return
+      if (outcome.kind === 'success') {
+        const user = outcome.user
         setUser(user)
         router.replace('/')
-      } catch (error) {
-        if (cancelled) return
-        const traceId = createOperationalTraceId('oauth-finalize')
-        const shouldCapture = !isExpectedAuthFailure(error)
+        return
+      }
 
-        reportOperationalError(error, {
-          eventName: 'auth_finalize_failed',
-          appErrorContext: 'oauth_finalize',
-          feature: 'auth',
-          checkPoint: 'oauth_finalize',
-          traceId,
-          opsProperties: {
-            source: 'oauth_finalize',
-            endpointGroup: 'auth',
-          },
-          sentry: shouldCapture
-            ? {
-                flow: 'oauth_callback',
-                operation: 'finalize_oauth',
-                tags: {
-                  endpoint_group: 'auth',
-                },
-                context: {
-                  endpoint_group: 'auth',
-                },
-              }
-            : undefined,
-        })
-        clearServerAccessToken().catch((clearError) => {
-          reportOperationalError(clearError, {
-            eventName: 'auth_finalize_failed',
-            appErrorContext: 'oauth_finalize',
-            feature: 'auth',
-            checkPoint: 'oauth_clear_server_access_token',
-            traceId,
-            opsProperties: {
-              source: 'oauth_finalize_cleanup',
-              endpointGroup: 'auth',
-            },
-            sentry: {
+      if (outcome.kind === 'cancelled') return
+
+      const traceId = createOperationalTraceId('oauth-finalize')
+      const shouldCapture = !isExpectedAuthFailure(outcome.error)
+
+      reportOperationalError(outcome.error, {
+        eventName: 'auth_finalize_failed',
+        appErrorContext: 'oauth_finalize',
+        feature: 'auth',
+        checkPoint: 'oauth_finalize',
+        traceId,
+        opsProperties: {
+          source: 'oauth_finalize',
+          endpointGroup: 'auth',
+        },
+        sentry: shouldCapture
+          ? {
               flow: 'oauth_callback',
-              operation: 'clear_server_access_token',
+              operation: 'finalize_oauth',
               tags: {
                 endpoint_group: 'auth',
               },
-            },
-          })
-        })
+              context: {
+                endpoint_group: 'auth',
+              },
+            }
+          : undefined,
+      })
+      void clearServerAccessToken({
+        generation: task.generation,
+        canRun: canApply,
+      }).then((clearResult) => {
+        if (!canApply() || clearResult === false) return
         useAuthStore.getState().clearUser()
         router.replace('/login')
-      }
-    }
-
-    void finalizeOAuth()
+      }).catch((clearError) => {
+        reportOperationalError(clearError, {
+          eventName: 'auth_finalize_failed',
+          appErrorContext: 'oauth_finalize',
+          feature: 'auth',
+          checkPoint: 'oauth_clear_server_access_token',
+          traceId,
+          opsProperties: {
+            source: 'oauth_finalize_cleanup',
+            endpointGroup: 'auth',
+          },
+          sentry: {
+            flow: 'oauth_callback',
+            operation: 'clear_server_access_token',
+            tags: {
+              endpoint_group: 'auth',
+            },
+          },
+        })
+        if (!canApply()) return
+        useAuthStore.getState().clearUser()
+        router.replace('/login')
+      })
+    })
 
     return () => {
-      cancelled = true
+      active = false
+      task.activeConsumers = Math.max(0, task.activeConsumers - 1)
     }
   }, [router, setUser])
 
