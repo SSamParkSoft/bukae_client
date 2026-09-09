@@ -6,7 +6,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 
 vi.mock('./apiClient', () => ({ apiFetch }))
 
-import { createCommonHistory, getHistory, updateHistoryItem, updateHistoryItems } from './history'
+import { getHistory, updateHistoryItem, updateHistoryItems } from './history'
 
 const projectId = '11111111-1111-4111-8111-111111111111'
 const generationRequestId = '22222222-2222-4222-8222-222222222222'
@@ -236,39 +236,4 @@ describe('history service', () => {
     })
   })
 
-  it('sends Common admission using only selected history identities', async () => {
-    const commonId = '55555555-5555-4555-8555-555555555555'
-    apiFetch.mockResolvedValue(new Response(JSON.stringify({
-      schemaVersion: 'reference-common-response.v3',
-      commonAnalysisId: commonId,
-      sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
-      title: null,
-      status: 'QUEUED',
-      failure: null,
-      createdAt: null,
-      updatedAt: null,
-      result: null,
-      thumbnailMosaic: [],
-    })))
-
-    await expect(createCommonHistory({
-      items: [
-        { itemType: 'REFERENCE', itemId: referenceAnalysisId },
-        { itemType: 'REFERENCE', itemId: '66666666-6666-4666-8666-666666666666' },
-      ],
-      title: null,
-    }, 'common-key')).resolves.toMatchObject({ commonAnalysisId: commonId, status: 'QUEUED' })
-
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history/common', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'common-key' },
-      body: JSON.stringify({
-        items: [
-          { itemType: 'REFERENCE', itemId: referenceAnalysisId },
-          { itemType: 'REFERENCE', itemId: '66666666-6666-4666-8666-666666666666' },
-        ],
-        title: null,
-      }),
-    })
-  })
 })

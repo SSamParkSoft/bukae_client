@@ -34,7 +34,7 @@ vi.mock('./AnalyzeHomeCommonAnalysisModal', () => ({
     onSubmitted,
   }: {
     open: boolean
-    onSubmitted: (commonAnalysisId: string) => void
+    onSubmitted: (referenceIdeationId: string) => void
   }) => open
     ? createElement(
       'div',
@@ -87,7 +87,7 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'mock common success' }))
 
-    expect(mocks.push).toHaveBeenCalledWith('/reference?commonAnalysisId=00000000-0000-4000-8000-000000000020')
+    expect(mocks.push).toHaveBeenCalledWith('/reference?referenceIdeationId=00000000-0000-4000-8000-000000000020')
   })
 
   it('renders official platform cards', () => {

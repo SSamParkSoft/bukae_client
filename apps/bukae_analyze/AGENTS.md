@@ -70,5 +70,7 @@ React 컴포넌트를 `createElement`로 테스트하면서 `children`이 필수
 ## Common public bundle
 Common create/history 소비자는 `e2e/mock-api/src/fixtures/reference-common-public-v3/`의 public bundle만 사용합니다. Frontend는 Backend peer가 제공한 exact inventory, `manifest.json`, `SHA256SUMS`, `BUNDLE_DIGEST`를 byte-exactly 확인한 뒤에만 소비합니다. 불일치는 fail-stop하고 Peer resync를 요청하며, fallback·정규화·로컬 수정을 하지 않습니다.
 
+신규 기획 생성·조회는 `/api/v1/reference-ideations`와 `reference-ideation-public-v1/` bundle을 사용합니다. 기존 Common bundle과 `history/common/{id}`는 과거 결과 조회용이며 새 생성에 사용하지 않습니다. 기획 입력은 선택 순서대로 정확히 2개의 `{sourceId, referenceAnalysisId}`를 보냅니다. 새 결과는 기존 `ReferenceCommonView`에 변환해 주입하지 않습니다. 기획 결과 UI는 별도 설계·승인 대상입니다.
+
 ## 작업 완료 응답 규칙
 사용자가 "작업 마쳤다", "끝났다", "완료했다", "이제 마무리"처럼 작업을 끝낸다는 의미로 말하면, 응답 마지막에 반드시 수정된 부분들을 기준으로 어떤 테스트를 해봐야 하는지 물어보세요. 자동 검증 명령어만 나열하지 말고, 변경 영향 범위에 맞는 수동 확인 흐름도 함께 제안한 뒤 "이 테스트들까지 해보면 될까요?"처럼 명시적으로 확인 질문을 남기세요.

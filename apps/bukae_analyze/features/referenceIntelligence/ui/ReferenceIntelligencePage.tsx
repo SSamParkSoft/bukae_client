@@ -7,6 +7,7 @@ import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOver
 import { isMobileBrowser } from '@/lib/device/mobileBrowser'
 import type { ReferenceAnalysisStatus } from '@/lib/types/api/referenceIntelligence'
 import { useCommonReferenceIntelligence, useReferenceHistory, useReferenceIntelligence } from '../hooks/useReferenceIntelligence'
+import { useReferenceIdeation } from '../hooks/useReferenceIdeation'
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 import { ReferenceHistorySelector } from './ReferenceHistorySelector'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
@@ -118,6 +119,7 @@ export function ReferenceIntelligencePage() {
   const searchParams = useSearchParams()
   const requestedId = searchParams.get('referenceAnalysisId') ?? searchParams.get('analysisId')
   const commonAnalysisId = searchParams.get('commonAnalysisId')
+  const referenceIdeationId = searchParams.get('referenceIdeationId')
   const [selectedIds, setSelectedIds] = useState<string[]>(requestedId ? [requestedId] : [])
   const [plan] = useState<'BETA' | 'PRO'>('PRO')
   const [isMobile, setIsMobile] = useState(false)
@@ -128,6 +130,7 @@ export function ReferenceIntelligencePage() {
   const analysisId = requestedId
   const { status, result, error, updateEntitlements } = useReferenceIntelligence(analysisId)
   const { status: commonStatus, result: commonResult, thumbnailMosaic, selectedReferences, error: commonError } = useCommonReferenceIntelligence(commonAnalysisId)
+  const ideation = useReferenceIdeation(referenceIdeationId)
   const { history, isLoading: isHistoryLoading } = useReferenceHistory()
   const historyItems = useMemo(() => history?.items ?? [], [history])
 
@@ -160,7 +163,7 @@ export function ReferenceIntelligencePage() {
 
   return (
     <div className={isDesktopCompleted ? 'h-full min-h-0 w-full overflow-hidden px-16 py-6' : 'w-full space-y-8 px-16 py-10'}>
-      {!analysisId && !commonAnalysisId && (
+      {!analysisId && !commonAnalysisId && !referenceIdeationId && (
         <ReferenceSubmissionForm onSubmitted={handleSubmitted} />
       )}
       {isPolling ? (
@@ -174,6 +177,7 @@ export function ReferenceIntelligencePage() {
       {isCommonPolling ? (
         <ReferenceCommonPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '공통 분석 상태를 확인하고 있어요.' : '공통 분석 상태를 확인하고 있어요.'} />
       ) : null}
+      {ideation.isPolling ? <ReferenceCommonPendingPanel stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status?.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '공통 분석 상태를 확인하고 있어요.'} /> : null}
       {status && !isPolling && analysisId && !(status.status === 'COMPLETED' && !isMobile) ? (
         <div className="space-y-3">
           <ReferenceMobileStatus
@@ -192,12 +196,14 @@ export function ReferenceIntelligencePage() {
       {Boolean(error) && <p role="alert" className="font-14-rg text-red-200">분석 상태를 확인하지 못했습니다.</p>}
       {completedAnalysis?.timestampValidationError ? <p role="alert" className="font-14-rg text-red-200">분석 결과의 타임스탬프를 검증하지 못했습니다.</p> : null}
       {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
+      {Boolean(ideation.error) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
+      {ideation.status && ['FAILED', 'EXPIRED'].includes(ideation.status.status) ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{ideation.status.failure ? ` · ${ideation.status.failure.message}` : ''}</p> : null}
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result ? <ReferenceIdeationView key={referenceIdeationId} ideation={ideation.status} /> : null}
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
       {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId && status ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} promptUnlocked={status.promptUnlocked} reportUnlocked={status.reportUnlocked} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onArtifactUnlocked={updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
-      {!isMobile && !analysisId && !commonAnalysisId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
+      {!isMobile && !analysisId && !commonAnalysisId && !referenceIdeationId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
           items={historyItems}
           plan={plan}

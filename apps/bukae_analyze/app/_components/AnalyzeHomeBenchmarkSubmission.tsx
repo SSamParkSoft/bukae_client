@@ -21,9 +21,9 @@ export function AnalyzeHomeBenchmarkSubmission() {
     router.push(`/reference?referenceAnalysisId=${encodeURIComponent(referenceAnalysisId)}`)
   }, [router])
   const handleCommonClose = useCallback(() => setIsCommonOpen(false), [])
-  const handleCommonSubmitted = useCallback((commonAnalysisId: string) => {
+  const handleCommonSubmitted = useCallback((referenceIdeationId: string) => {
     setIsCommonOpen(false)
-    router.push(`/reference?commonAnalysisId=${encodeURIComponent(commonAnalysisId)}`)
+    router.push(`/reference?referenceIdeationId=${encodeURIComponent(referenceIdeationId)}`)
   }, [router])
 
   return (

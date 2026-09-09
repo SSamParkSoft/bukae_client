@@ -4,7 +4,7 @@ import { createElement, Fragment, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ createCommonHistory: vi.fn(), galleryMode: 'ready' as 'ready' | 'loading' | 'error' }))
+const mocks = vi.hoisted(() => ({ createReferenceIdeation: vi.fn(), galleryMode: 'ready' as 'ready' | 'loading' | 'error' }))
 const firstId = '33333333-3333-4333-8333-000000000001'
 const secondId = '33333333-3333-4333-8333-000000000002'
 
@@ -14,19 +14,19 @@ vi.mock('framer-motion', () => ({
   useReducedMotion: () => false,
 }))
 vi.mock('@/features/projectHistory/ui/CommonAnalysisHistoryGallery', () => ({
-  CommonAnalysisHistoryGallery: ({ onSelectionChange }: { onSelectionChange: (ids: string[], eligible: boolean) => void }) => {
+  CommonAnalysisHistoryGallery: ({ onSelectionChange }: { onSelectionChange: (ids: string[], eligible: boolean, sources: Array<{ sourceId: string; referenceAnalysisId: string }>) => void }) => {
     if (mocks.galleryMode === 'loading') return createElement('p', { role: 'status' }, '불러오는 중')
     if (mocks.galleryMode === 'error') return createElement('p', { role: 'alert' }, '기록을 불러오지 못했습니다')
     return createElement(Fragment, null,
-      createElement('button', { type: 'button', onClick: () => onSelectionChange([firstId, secondId], true) }, 'gallery select two'),
+      createElement('button', { type: 'button', onClick: () => onSelectionChange([firstId, secondId], true, [{ sourceId: '44444444-4444-4444-8444-000000000001', referenceAnalysisId: firstId }, { sourceId: '44444444-4444-4444-8444-000000000002', referenceAnalysisId: secondId }]) }, 'gallery select two'),
     )
   },
 }))
-vi.mock('@/lib/services/history', () => ({ createCommonHistory: mocks.createCommonHistory }))
+vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation: mocks.createReferenceIdeation }))
 
 import { AnalyzeHomeCommonAnalysisModal } from './AnalyzeHomeCommonAnalysisModal'
 
-afterEach(() => { cleanup(); mocks.createCommonHistory.mockReset(); mocks.galleryMode = 'ready' })
+afterEach(() => { cleanup(); mocks.createReferenceIdeation.mockReset(); mocks.galleryMode = 'ready' })
 
 function renderModal(onSubmitted = vi.fn()) {
   return { onSubmitted, ...render(createElement(AnalyzeHomeCommonAnalysisModal, { open: true, returnFocusRef: { current: null }, onClose: vi.fn(), onSubmitted })) }
@@ -37,10 +37,10 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     renderModal()
     const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
 
-    expect(screen.getAllByText('완료된 레퍼런스 분석을 2~5개 선택해 주세요.')).toHaveLength(1)
+    expect(screen.getAllByText('완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.')).toHaveLength(1)
     expect(dialog.getAttribute('aria-labelledby')).toBe('home-common-analysis-dialog-title')
     expect(dialog.getAttribute('aria-describedby')).toBe('home-common-analysis-dialog-description')
-    expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 분석을 2~5개 선택해 주세요.')
+    expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.')
   })
 
   it('keeps the header and CTA fixed around a shrinkable gallery host with a non-interactive fade', () => {
@@ -84,20 +84,20 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(screen.getByText('2개 선택됨')).toBeTruthy()
   })
 
-  it('uses gallery History itemIds for the existing Common payload only after eligible selection', async () => {
-    mocks.createCommonHistory.mockResolvedValue({ commonAnalysisId: '00000000-0000-4000-8000-000000000099' })
+  it('sends ordered nested source identities only after eligible selection', async () => {
+    mocks.createReferenceIdeation.mockResolvedValue({ referenceIdeationId: '00000000-0000-4000-8000-000000000099' })
     const { onSubmitted } = renderModal()
     const submit = screen.getByRole('button', { name: '공통 분석 시작하기' }) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     expect(submit.disabled).toBe(false)
     fireEvent.click(submit)
-    await waitFor(() => expect(mocks.createCommonHistory).toHaveBeenCalledWith({ items: [{ itemType: 'REFERENCE', itemId: firstId }, { itemType: 'REFERENCE', itemId: secondId }], title: null }))
+    await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledWith({ sources: [{ sourceId: '44444444-4444-4444-8444-000000000001', referenceAnalysisId: firstId }, { sourceId: '44444444-4444-4444-8444-000000000002', referenceAnalysisId: secondId }] }, expect.any(String)))
     expect(onSubmitted).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000099')
   })
 
   it('keeps the dialog open and reports a create failure', async () => {
-    mocks.createCommonHistory.mockRejectedValue(new Error('unavailable'))
+    mocks.createReferenceIdeation.mockRejectedValue(new Error('unavailable'))
     renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     fireEvent.click(screen.getByRole('button', { name: '공통 분석 시작하기' }))
@@ -108,6 +108,24 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(error.parentElement).toBe(count.parentElement)
     expect(error.parentElement?.className).toContain('flex-col')
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('guards duplicate clicks and retries with same idempotency key', async () => {
+    let rejectRequest: ((reason?: unknown) => void) | undefined
+    mocks.createReferenceIdeation.mockImplementation(() => new Promise((_, reject) => { rejectRequest = reject }))
+    renderModal()
+    fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
+    const submit = screen.getByRole('button', { name: '공통 분석 시작하기' })
+    fireEvent.click(submit)
+    fireEvent.click(submit)
+    await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(1))
+    const firstKey = mocks.createReferenceIdeation.mock.calls[0]?.[1]
+    rejectRequest?.(new Error('unavailable'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('공통 분석을 시작하지 못했습니다'))
+    mocks.createReferenceIdeation.mockResolvedValue({ referenceIdeationId: '00000000-0000-4000-8000-000000000099' })
+    fireEvent.click(screen.getByRole('button', { name: '공통 분석 시작하기' }))
+    await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(2))
+    expect(mocks.createReferenceIdeation.mock.calls[1]?.[1]).toBe(firstKey)
   })
 
   it('keeps the creation control disabled while gallery loading or error is visible', () => {

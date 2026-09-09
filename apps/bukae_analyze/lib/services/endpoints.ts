@@ -13,7 +13,6 @@ export const API_ENDPOINTS = {
   history: `${BASE}/history`,
   historyItem: (itemType: string, itemId: string) => `${BASE}/history/items/${itemType}/${itemId}`,
   historyItems: `${BASE}/history/items`,
-  historyCommon: `${BASE}/history/common`,
   historyCommonItem: (commonAnalysisId: string) => `${BASE}/history/common/${commonAnalysisId}`,
   auth: {
     login:  `${BASE}/auth/login`,
@@ -83,5 +82,10 @@ export const API_ENDPOINTS = {
     artifactUnlock: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/unlock`,
     guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
     guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,
+  },
+  referenceIdeation: {
+    create: `${BASE}/reference-ideations`,
+    history: `${BASE}/reference-ideations`,
+    detail: (referenceIdeationId: string) => `${BASE}/reference-ideations/${encodeURIComponent(referenceIdeationId)}`,
   },
 } as const

@@ -6,16 +6,22 @@ import { useCallback, useRef, useState, type RefObject } from 'react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/CommonAnalysisHistoryGallery'
-import { createCommonHistory } from '@/lib/services/history'
+import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
+import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 
 export interface AnalyzeHomeCommonAnalysisModalProps {
   open: boolean
   returnFocusRef: RefObject<HTMLElement | null>
   onClose: () => void
-  onSubmitted: (commonAnalysisId: string) => void
+  onSubmitted: (referenceIdeationId: string) => void
 }
 
 const MOTION_DURATION_SECONDS = 0.2
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `reference-ideation-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
 
 function CommonAnalysisDialog({
   returnFocusRef,
@@ -23,9 +29,13 @@ function CommonAnalysisDialog({
   onSubmitted,
 }: Omit<AnalyzeHomeCommonAnalysisModalProps, 'open'>) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selectedSources, setSelectedSources] = useState<ReferenceIdeationSourceSelection[]>([])
   const [isSelectionEligible, setIsSelectionEligible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
+  const isSubmittingRef = useRef(false)
+  const selectionSignatureRef = useRef('')
+  const idempotencyKeyRef = useRef<string | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion() === true
 
@@ -41,18 +51,22 @@ function CommonAnalysisDialog({
   })
 
   const handleSubmit = async () => {
-    if (!isSelectionEligible || isSubmitting) return
+    if (!isSelectionEligible || selectedSources.length !== 2 || isSubmitting || isSubmittingRef.current) return
+    isSubmittingRef.current = true
     setIsSubmitting(true)
     setSubmitError(null)
+    const selectionSignature = selectedSources.map(({ sourceId, referenceAnalysisId }) => `${sourceId}:${referenceAnalysisId}`).join('|')
+    if (selectionSignatureRef.current !== selectionSignature || !idempotencyKeyRef.current) {
+      selectionSignatureRef.current = selectionSignature
+      idempotencyKeyRef.current = createIdempotencyKey()
+    }
     try {
-      const response = await createCommonHistory({
-        items: selectedIds.map((itemId) => ({ itemType: 'REFERENCE', itemId })),
-        title: null,
-      })
-      onSubmitted(response.commonAnalysisId)
+      const response = await createReferenceIdeation({ sources: selectedSources }, idempotencyKeyRef.current ?? undefined)
+      onSubmitted(response.referenceIdeationId)
     } catch (nextError) {
       setSubmitError(nextError)
     } finally {
+      isSubmittingRef.current = false
       setIsSubmitting(false)
     }
   }
@@ -89,7 +103,7 @@ function CommonAnalysisDialog({
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">공통 분석 시작</h2>
-            <p id="home-common-analysis-dialog-description" className="mt-1 font-14-rg text-white/60">완료된 레퍼런스 분석을 2~5개 선택해 주세요.</p>
+            <p id="home-common-analysis-dialog-description" className="mt-1 font-14-rg text-white/60">완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.</p>
           </div>
           <button
             ref={closeButtonRef}
@@ -106,9 +120,13 @@ function CommonAnalysisDialog({
         <div className="min-h-0 flex flex-1 flex-col">
           <CommonAnalysisHistoryGallery
             selectedIds={selectedIds}
-            onSelectionChange={(nextIds, eligible) => {
+            onSelectionChange={(nextIds, eligible, nextSources = []) => {
               setSelectedIds(nextIds)
-              setIsSelectionEligible(eligible)
+              setSelectedSources(nextSources)
+              setIsSelectionEligible(eligible && nextSources.length === 2)
+              const nextSignature = nextSources.map(({ sourceId, referenceAnalysisId }) => `${sourceId}:${referenceAnalysisId}`).join('|')
+              if (selectionSignatureRef.current && selectionSignatureRef.current !== nextSignature) idempotencyKeyRef.current = null
+              if (!nextSignature) idempotencyKeyRef.current = null
             }}
           />
         </div>
