@@ -87,5 +87,6 @@ export const API_ENDPOINTS = {
     create: `${BASE}/reference-ideations`,
     history: `${BASE}/reference-ideations`,
     detail: (referenceIdeationId: string) => `${BASE}/reference-ideations/${encodeURIComponent(referenceIdeationId)}`,
+    artifactUnlock: (referenceIdeationId: string) => `${BASE}/reference-ideations/${encodeURIComponent(referenceIdeationId)}/artifacts/unlock`,
   },
 } as const

@@ -2,15 +2,21 @@ import { apiFetch } from './apiClient'
 import { throwServiceResponseError } from './apiError'
 import type { ApiFetcher } from './apiFetchCore'
 import { API_ENDPOINTS } from './endpoints'
-import { mapReferenceIdeation, mapReferenceIdeationHistory } from './mappers/referenceIdeationMapper'
+import { mapReferenceIdeation, mapReferenceIdeationArtifactUnlock, mapReferenceIdeationHistory } from './mappers/referenceIdeationMapper'
 import {
   CreateReferenceIdeationRequestSchema,
+  ReferenceIdeationArtifactIdempotencyKeySchema,
+  ReferenceIdeationArtifactUnlockRequestSchema,
+  ReferenceIdeationArtifactUnlockResponseSchema,
+  ReferenceIdeationIdentifierSchema,
   ReferenceIdeationHistoryResponseSchema,
   ReferenceIdeationResponseSchema,
   type CreateReferenceIdeationRequestDto,
 } from '@/lib/types/api/referenceIdeation'
 import type {
   ReferenceIdeation,
+  ReferenceIdeationArtifactType,
+  ReferenceIdeationArtifactUnlock,
   ReferenceIdeationCreateRequest,
   ReferenceIdeationHistory,
 } from '@/lib/types/domain/referenceIdeation'
@@ -61,6 +67,28 @@ export async function getReferenceIdeationWithFetcher(
   return mapReferenceIdeation(ReferenceIdeationResponseSchema.parse(await response.json()))
 }
 
+export async function unlockReferenceIdeationArtifactWithFetcher(
+  fetcher: ApiFetcher,
+  referenceIdeationId: string,
+  artifactType: ReferenceIdeationArtifactType,
+  idempotencyKey: string
+): Promise<ReferenceIdeationArtifactUnlock> {
+  const parsedId = ReferenceIdeationIdentifierSchema.parse(referenceIdeationId)
+  const parsedRequest = ReferenceIdeationArtifactUnlockRequestSchema.parse({ artifactType })
+  const parsedKey = ReferenceIdeationArtifactIdempotencyKeySchema.parse(idempotencyKey)
+  const response = await fetcher(API_ENDPOINTS.referenceIdeation.artifactUnlock(parsedId), {
+    method: 'POST',
+    headers: jsonHeaders(parsedKey),
+    body: JSON.stringify(parsedRequest),
+  })
+  await throwServiceResponseError(response, '레퍼런스 아이디어 자료 잠금 해제 실패')
+  const result = ReferenceIdeationArtifactUnlockResponseSchema.parse(await response.json())
+  if (result.referenceIdeationId !== parsedId || result.artifactType !== parsedRequest.artifactType) {
+    throw new Error('Reference ideation artifact unlock response does not match the request')
+  }
+  return mapReferenceIdeationArtifactUnlock(result)
+}
+
 export async function getReferenceIdeationHistoryWithFetcher(
   fetcher: ApiFetcher,
   { limit = 20, offset = 0 }: ReferenceIdeationHistoryRequest = {}
@@ -85,6 +113,14 @@ export function createReferenceIdeation(
 
 export function getReferenceIdeation(referenceIdeationId: string): Promise<ReferenceIdeation> {
   return getReferenceIdeationWithFetcher(apiFetch, referenceIdeationId)
+}
+
+export function unlockReferenceIdeationArtifact(
+  referenceIdeationId: string,
+  artifactType: ReferenceIdeationArtifactType,
+  idempotencyKey: string
+): Promise<ReferenceIdeationArtifactUnlock> {
+  return unlockReferenceIdeationArtifactWithFetcher(apiFetch, referenceIdeationId, artifactType, idempotencyKey)
 }
 
 export function getReferenceIdeationHistory(

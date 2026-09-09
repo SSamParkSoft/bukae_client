@@ -13,6 +13,24 @@ beforeEach(() => { vi.useFakeTimers(); mocks.get.mockReset(); mocks.userId = 'ow
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('useReferenceIdeation', () => {
+  it('updates both entitlement flags only for the current owner and ideation without refetching', async () => {
+    mocks.get.mockResolvedValue({ referenceIdeationId: 'ideation-a', status: 'COMPLETED', result: { ideas: [] }, promptUnlocked: false, reportUnlocked: false })
+    const { result, rerender } = renderHook(({ id }) => useReferenceIdeation(id), { initialProps: { id: 'ideation-a' } })
+    await act(async () => {})
+    const oldUpdate = result.current.updateEntitlements
+    act(() => oldUpdate({ referenceIdeationId: 'different', promptUnlocked: true, reportUnlocked: true }))
+    expect(result.current.status?.promptUnlocked).toBe(false)
+    act(() => oldUpdate({ referenceIdeationId: 'ideation-a', promptUnlocked: true, reportUnlocked: true }))
+    expect(result.current.status).toMatchObject({ promptUnlocked: true, reportUnlocked: true })
+    expect(mocks.get).toHaveBeenCalledTimes(1)
+
+    mocks.userId = 'owner-b'
+    rerender({ id: 'ideation-a' })
+    await act(async () => {})
+    act(() => oldUpdate({ referenceIdeationId: 'ideation-a', promptUnlocked: true, reportUnlocked: true }))
+    expect(result.current.status).toMatchObject({ promptUnlocked: false, reportUnlocked: false })
+  })
+
   it('polls new API to completion and keeps the result without rendering it', async () => {
     const resultData = { schemaVersion: 'reference-ideation.v1', ideas: [] }
     mocks.get.mockResolvedValueOnce({ status: 'QUEUED', result: null })

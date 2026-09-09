@@ -93,6 +93,8 @@ export interface ReferenceIdeation {
   sourceIds: [string, string]
   sources: [ReferenceIdeationSource, ReferenceIdeationSource]
   status: ReferenceIdeationStatus
+  promptUnlocked: boolean
+  reportUnlocked: boolean
   failure: ReferenceIdeationFailure | null
   result: ReferenceIdeationResult | null
   createdAt: string | null
@@ -105,4 +107,18 @@ export interface ReferenceIdeationHistory {
   limit: number
   offset: number
   hasMore: boolean
+}
+
+export type ReferenceIdeationArtifactType = 'PROMPT' | 'REPORT'
+
+export interface ReferenceIdeationArtifactUnlock {
+  referenceIdeationId: string
+  artifactType: ReferenceIdeationArtifactType
+  unlocked: true
+  chargedNow: boolean
+  chargedCredits: number
+  remainingBalance: number
+  promptUnlocked: boolean
+  reportUnlocked: boolean
+  idempotentReplay: boolean
 }

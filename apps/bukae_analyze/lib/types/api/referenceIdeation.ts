@@ -3,6 +3,33 @@ import { z } from 'zod'
 const IdentifierSchema = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
 const NonEmptyTextSchema = z.string().min(1).refine((value) => value.trim().length > 0)
 
+export const ReferenceIdeationIdentifierSchema = IdentifierSchema
+export const ReferenceIdeationArtifactTypeSchema = z.enum(['PROMPT', 'REPORT'])
+export const ReferenceIdeationArtifactIdempotencyKeySchema = z.string().trim().min(1).max(128)
+
+export const ReferenceIdeationArtifactUnlockRequestSchema = z.object({
+  artifactType: ReferenceIdeationArtifactTypeSchema,
+}).strict()
+
+export const ReferenceIdeationArtifactUnlockResponseSchema = z.object({
+  referenceIdeationId: IdentifierSchema,
+  artifactType: ReferenceIdeationArtifactTypeSchema,
+  unlocked: z.literal(true),
+  chargedNow: z.boolean(),
+  chargedCredits: z.number().int().min(0),
+  remainingBalance: z.number().int().min(0),
+  promptUnlocked: z.boolean(),
+  reportUnlocked: z.boolean(),
+  idempotentReplay: z.boolean(),
+}).strict().superRefine((value, context) => {
+  const field = value.artifactType === 'PROMPT' ? 'promptUnlocked' : 'reportUnlocked'
+  if (!value[field]) {
+    context.addIssue({ code: 'custom', path: [field], message: 'Requested artifact must be unlocked' })
+  }
+})
+
+export type ReferenceIdeationArtifactUnlockResponseDto = z.infer<typeof ReferenceIdeationArtifactUnlockResponseSchema>
+
 export const ReferenceIdeationStatusSchema = z.enum([
   'QUEUED',
   'ANALYZING',
@@ -121,6 +148,8 @@ export const ReferenceIdeationResponseSchema = z.object({
   }),
   sources: z.tuple([ReferenceIdeationSourceSchema, ReferenceIdeationSourceSchema]),
   status: ReferenceIdeationStatusSchema,
+  promptUnlocked: z.boolean().default(false),
+  reportUnlocked: z.boolean().default(false),
   failure: ReferenceIdeationFailureSchema.nullable(),
   result: ReferenceIdeationResultSchema.nullable(),
   createdAt: z.string().nullable(),
