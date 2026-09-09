@@ -19,6 +19,8 @@ describe('v3 interactive reference prompt', () => {
     expect(prompt).toContain('Ask exactly one user question at a time.')
     expect(prompt).toContain('## 8개 준비 체크리스트')
     expect(prompt).toContain('진행은 총 5단계입니다.')
+    expect(prompt).toContain('Bukae(부캐)의 분석을 바탕으로, 새로운 영상을 구상하실 수 있도록 도와드릴게요.')
+    expect(prompt).not.toContain('Bukae(부캐)를 사용해주셔서 감사합니다.')
     expect(prompt).toContain('Final Review Gate')
     expect(prompt).toContain('# 최종 영상 기획안')
     expect(prompt).toContain('## 6. 촬영 체크리스트')
