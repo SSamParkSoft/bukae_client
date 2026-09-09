@@ -11,6 +11,7 @@ import { PageState } from '@/components/layout/PageState'
 import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { getHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
+import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryCommonItem, HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
@@ -488,6 +489,7 @@ export function ProjectHistoryList() {
         commonSelectionRef.current.idempotencyKey = createIdempotencyKey()
       }
       const response = await createReferenceIdeation({ sources }, commonSelectionRef.current.idempotencyKey ?? undefined)
+      void invalidateCreditCaches(queryClient)
       setSelectedIds([])
       setIsSelectionMode(false)
       await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })

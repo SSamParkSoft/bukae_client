@@ -3,11 +3,14 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useCallback, useRef, useState, type RefObject } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
+import { CommonAnalysisCreditHelp } from '@/features/creditAccount/ui/CommonAnalysisCreditHelp'
 import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/CommonAnalysisHistoryGallery'
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
+import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 
 export interface AnalyzeHomeCommonAnalysisModalProps {
   open: boolean
@@ -38,6 +41,7 @@ function CommonAnalysisDialog({
   const idempotencyKeyRef = useRef<string | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion() === true
+  const queryClient = useQueryClient()
 
   const handleClose = useCallback(() => {
     if (!isSubmitting) onClose()
@@ -62,6 +66,7 @@ function CommonAnalysisDialog({
     }
     try {
       const response = await createReferenceIdeation({ sources: selectedSources }, idempotencyKeyRef.current ?? undefined)
+      void invalidateCreditCaches(queryClient)
       onSubmitted(response.referenceIdeationId)
     } catch (nextError) {
       setSubmitError(nextError)
@@ -103,7 +108,10 @@ function CommonAnalysisDialog({
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">공통 분석 시작</h2>
-            <p id="home-common-analysis-dialog-description" className="mt-1 font-14-rg text-white/60">완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.</p>
+            <div className="mt-1 flex items-start gap-2">
+              <p id="home-common-analysis-dialog-description" className="font-14-rg text-white/60">완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.</p>
+              <CommonAnalysisCreditHelp />
+            </div>
           </div>
           <button
             ref={closeButtonRef}

@@ -601,6 +601,9 @@ describe('ProjectHistoryList', () => {
       ],
     }, expect.any(String)))
     expect(router.push).toHaveBeenLastCalledWith(`/reference?referenceIdeationId=${commonId}`)
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credit-summary'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credit-account'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['project-history', authState.user?.id] })
   })
 
   it('guards duplicate history submissions and reuses key after failure retry', async () => {

@@ -243,6 +243,32 @@ test('submits two completed references and polls the new ideation through comple
   expect(legacyRequests).toEqual([])
 })
 
+test('shows the fixed common analysis credit cost in the creation modal', async ({ page }) => {
+  await page.route('**/api/v1/reference-categories**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
+  })
+  await page.route('**/api/v1/history**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(historyFixture()) })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+
+  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '공통 분석 크레딧 안내' }).focus()
+  await expect(dialog.getByRole('tooltip')).toBeVisible()
+  const tooltip = dialog.getByRole('tooltip')
+  await expect(tooltip).toContainText('공통 분석')
+  await expect(tooltip).toContainText('200 크레딧')
+  const row = tooltip.locator('p')
+  await expect(row).toHaveCSS('font-size', '12px')
+  await expect(row).toHaveCSS('display', 'flex')
+  await expect(row).toHaveCSS('justify-content', 'space-between')
+  const spanTops = await row.locator('span').evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().top))
+  expect(spanTops[0]).toBeCloseTo(spanTops[1], 0)
+})
+
 test('opens new ideation rows from combined project history through the new detail endpoint', async ({ page }) => {
   const fixture = combinedHistoryFixture()
   const detailRequests: string[] = []
