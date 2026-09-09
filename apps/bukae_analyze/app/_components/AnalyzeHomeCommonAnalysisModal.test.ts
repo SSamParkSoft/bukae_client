@@ -54,7 +54,8 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     const help = screen.getByRole('button', { name: '공통 분석 크레딧 안내' })
     fireEvent.focus(help)
 
-    expect(screen.getByRole('tooltip').textContent).toContain('200크레딧 소비')
+    expect(screen.getByRole('tooltip').textContent).toContain('공통 분석')
+    expect(screen.getByRole('tooltip').textContent).toContain('200 크레딧')
   })
 
   it('keeps the header and CTA fixed around a shrinkable gallery host with a non-interactive fade', () => {
