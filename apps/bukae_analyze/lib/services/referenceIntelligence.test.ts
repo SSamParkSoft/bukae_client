@@ -50,6 +50,18 @@ describe('reference intelligence transport', () => {
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...basicCompleted, contractVersion: 'v3' })).toThrow()
   })
 
+  it('accepts the version-unsupported detail failure and rejects unknown failure codes', () => {
+    const versionUnsupported = {
+      ...basicFailed,
+      failure: { ...basicFailed.failure, code: 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED' },
+    }
+    expect(ReferenceAnalysisStatusResponseSchema.parse(versionUnsupported)).toEqual(versionUnsupported)
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({
+      ...basicFailed,
+      failure: { ...basicFailed.failure, code: 'UNKNOWN_FAILURE_CODE' },
+    })).toThrow()
+  })
+
   it('strictly parses canonical public v3 common responses', () => {
     expect(CommonReferenceStatusResponseSchema.parse(commonQueued)).toEqual(commonQueued)
     expect(CommonReferenceStatusResponseSchema.parse(commonFailed)).toEqual(commonFailed)

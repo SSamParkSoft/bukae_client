@@ -23,6 +23,8 @@ export const ReferenceFailureSchema = z.enum([
   'UNSUPPORTED_PLATFORM',
   'METADATA_UNAVAILABLE',
   'DURATION_EXCEEDED',
+  'DURATION_CONTRACT_INVALID',
+  'PROVIDER_RATE_LIMITED',
   'SOURCE_UNAVAILABLE',
   'ANALYSIS_FAILED',
   'PERSISTENCE_FAILED',
@@ -145,7 +147,7 @@ export const ReferenceAnalysisResultSchema = z.object({
 })
 
 export const ReferenceAnalysisFailureSchema = z.object({
-  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'REFERENCE_DURATION_CONTRACT_INVALID', 'EXPIRED', 'INTERNAL']),
+  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'REFERENCE_DURATION_CONTRACT_INVALID', 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', 'EXPIRED', 'INTERNAL']),
   message: z.string(),
   retryable: z.boolean(),
 }).strict()

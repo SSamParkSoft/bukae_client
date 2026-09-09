@@ -200,6 +200,19 @@ describe('history service', () => {
     await expect(getHistory()).rejects.toThrow()
   })
 
+  it.each(['DURATION_CONTRACT_INVALID', 'PROVIDER_RATE_LIMITED'] as const)('accepts a failed Reference row with the %s failure code', async (failure) => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      itemType: 'REFERENCE',
+      itemId: referenceAnalysisId,
+      status: 'FAILED',
+      occurredAt: reference.createdAt,
+      project: null,
+      reference: { ...reference, status: 'FAILED', failure },
+    }]))))
+
+    await expect(getHistory()).resolves.toMatchObject({ items: [{ itemType: 'REFERENCE', status: 'FAILED', reference: { failure } }] })
+  })
+
   it('sends single-item rename and visibility mutations with a fresh-key boundary', async () => {
     apiFetch.mockResolvedValue(new Response(null, { status: 204 }))
 

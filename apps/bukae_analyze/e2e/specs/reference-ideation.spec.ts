@@ -327,6 +327,36 @@ test('shows the fixed common analysis credit cost in the creation modal', async 
   expect(spanTops[0]).toBeCloseTo(spanTops[1], 0)
 })
 
+test('shows failed reference history alongside completed analyses for newly supported failure codes', async ({ page }) => {
+  const fixture = historyFixture()
+  const failures = ['DURATION_CONTRACT_INVALID', 'PROVIDER_RATE_LIMITED']
+  const failedItems = failures.map((failure, index) => {
+    const itemId = `cccccccc-cccc-4ccc-8ccc-ccccccccccc${index + 1}`
+    return {
+      ...fixture.items[index],
+      itemId,
+      status: 'FAILED',
+      reference: {
+        ...fixture.items[index].reference,
+        referenceAnalysisId: itemId,
+        title: `실패 기록 ${index + 1}`,
+        status: 'FAILED',
+        failure,
+      },
+    }
+  })
+  await page.route('**/api/v1/history?**', async (route) => {
+    await route.fulfill({ json: { ...fixture, items: [...failedItems, ...fixture.items], totalElements: 4 } })
+  })
+
+  await page.goto('/projects')
+
+  for (const title of ['실패 기록 1', '실패 기록 2', '레퍼런스 A', '레퍼런스 B']) {
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+  }
+  await expect(page.getByText('분석 기록을 불러오지 못했습니다.', { exact: true })).toHaveCount(0)
+})
+
 test('opens new ideation rows from combined project history through the new detail endpoint', async ({ page }) => {
   const fixture = combinedHistoryFixture()
   const detailRequests: string[] = []
