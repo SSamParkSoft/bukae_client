@@ -12,6 +12,7 @@ import { ReferenceHistorySelector } from './ReferenceHistorySelector'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
 import { ReferenceEmbed, type ReferenceSeekRequest } from './ReferenceEmbed'
 import { ReferenceCommonView } from './ReferenceCommonView'
+import { ReferenceIdeationView } from './ReferenceIdeationView'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm } from './ReferenceSubmissionForm'
 import { ReferenceSubmissionModal } from './ReferenceSubmissionModal'
@@ -191,6 +192,7 @@ export function ReferenceIntelligencePage() {
       {Boolean(error) && <p role="alert" className="font-14-rg text-red-200">분석 상태를 확인하지 못했습니다.</p>}
       {completedAnalysis?.timestampValidationError ? <p role="alert" className="font-14-rg text-red-200">분석 결과의 타임스탬프를 검증하지 못했습니다.</p> : null}
       {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
+      {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result ? <ReferenceIdeationView key={referenceIdeationId} ideation={ideation.status} /> : null}
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
