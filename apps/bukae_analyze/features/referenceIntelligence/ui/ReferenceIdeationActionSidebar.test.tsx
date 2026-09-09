@@ -10,7 +10,7 @@ import { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar
 const prompt = vi.hoisted(() => ({
   phase: 'idle', promptText: null as string | null,
   error: null as string | null, copied: false, copyError: null as string | null,
-  start: vi.fn(), confirm: vi.fn(), copy: vi.fn(), close: vi.fn(), retry: vi.fn(),
+  start: vi.fn(), confirm: vi.fn(), copy: vi.fn(), closeAgentPicker: vi.fn(), close: vi.fn(), retry: vi.fn(),
 }))
 vi.mock('../hooks/useReferenceIdeationPrompt', () => ({ useReferenceIdeationPrompt: () => prompt }))
 const report = vi.hoisted(() => ({
@@ -161,11 +161,25 @@ it('shows paid content and copy, exposing AI links only after successful copy', 
   const { rerender } = render(createElement(ReferenceIdeationActionSidebar, input))
   expect(screen.getByText('paid prompt')).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '프롬프트 복사' }))
+  const copyButton = screen.getByRole('button', { name: '복사하기' })
+  expect(copyButton.classList.contains('w-full')).toBe(true)
+  fireEvent.click(copyButton)
   expect(prompt.copy).toHaveBeenCalledTimes(1)
   prompt.copied = true
   rerender(createElement(ReferenceIdeationActionSidebar, input))
+  expect(screen.getByRole('button', { name: '복사 완료' })).toBeTruthy()
+  expect(screen.getByText('복사한 프롬프트를 내 에이전트에 붙여넣어 보세요.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'ChatGPT' }).getAttribute('href')).toBe('https://chatgpt.com/')
+  fireEvent.click(screen.getByRole('button', { name: 'AI 서비스 선택 닫기' }))
+  expect(prompt.closeAgentPicker).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByRole('button', { name: '프롬프트 모달 닫기' }))
   expect(prompt.close).toHaveBeenCalledTimes(1)
+})
+
+it('keeps copy failure visible without presenting a successful copy or AI CTA', () => {
+  Object.assign(prompt, { phase: 'ready', promptText: 'paid prompt', copyError: '복사하지 못했습니다.' })
+  render(createElement(ReferenceIdeationActionSidebar, props()))
+  expect(screen.getByRole('alert').textContent).toBe('복사하지 못했습니다.')
+  expect(screen.getByRole('button', { name: '복사하기' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
 })

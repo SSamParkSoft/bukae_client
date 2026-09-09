@@ -9,6 +9,7 @@ import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { useReferenceIdeationPrompt } from '../hooks/useReferenceIdeationPrompt'
 import { useReferenceIdeationReport } from '../hooks/useReferenceIdeationReport'
 import { ReferenceIdeationReportDialog } from './ReferenceIdeationReportDialog'
+import { ReferencePromptPanel } from './ReferencePromptPanel'
 
 export function ReferenceIdeationActionSidebar({
   ideation,
@@ -98,15 +99,7 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
             <div className="mt-5 flex justify-end"><button type="button" onClick={() => void prompt.retry()} className="rounded-lg bg-white/10 px-4 py-2 font-13-md text-white hover:bg-white/20">다시 시도</button></div>
           </> : null}
           {ready && prompt.promptText ? <>
-            <pre className="mt-4 max-h-[55dvh] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/20 p-4 font-12-rg leading-relaxed text-white/80">{prompt.promptText}</pre>
-            {prompt.copyError ? <p role="alert" className="mt-2 font-12-rg text-red-200">{prompt.copyError}</p> : null}
-            <div className="mt-4 flex justify-end"><button type="button" onClick={() => void prompt.copy()} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black hover:bg-white">프롬프트 복사</button></div>
-            {prompt.copied ? <div className="mt-4 rounded-xl border border-white/10 p-3">
-              <p role="status" className="font-13-md text-white">복사했어요. 사용할 AI에 붙여넣어 주세요.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {Object.entries({ ChatGPT: 'https://chatgpt.com/', Claude: 'https://claude.ai/new', Gemini: 'https://gemini.google.com/app', Grok: 'https://grok.com/' }).map(([label, href]) => <a key={label} href={href} target="_blank" rel="noreferrer" className="rounded-lg bg-white/10 px-3 py-2 font-12-md text-white hover:bg-white hover:text-black">{label}</a>)}
-              </div>
-            </div> : null}
+            <ReferencePromptPanel promptText={prompt.promptText} isAgentPickerOpen={prompt.copied} onCloseAgentPicker={prompt.closeAgentPicker} onCopy={() => void prompt.copy()} copyError={prompt.copyError} />
           </> : null}
         </div>
       </div>

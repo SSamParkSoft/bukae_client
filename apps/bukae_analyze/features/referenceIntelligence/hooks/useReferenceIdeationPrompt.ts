@@ -122,5 +122,11 @@ export function useReferenceIdeationPrompt(
     setState({ identity, ...emptyState })
   }, [identity, state.identity, state.phase])
 
-  return { ...visible, start, confirm, copy, close, retry: visible.retryStep === 'unlock' ? confirm : start }
+  function closeAgentPicker() {
+    setState((current) => current.identity === identity && current.phase === 'ready'
+      ? { ...current, copied: false }
+      : current)
+  }
+
+  return { ...visible, start, confirm, copy, closeAgentPicker, close, retry: visible.retryStep === 'unlock' ? confirm : start }
 }

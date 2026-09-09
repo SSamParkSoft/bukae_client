@@ -9,6 +9,7 @@ import { invalidateCreditCaches } from '@/lib/services/creditQuery'
 import type { ReferenceArtifactType, ReferenceArtifactUnlockResponseDto } from '@/lib/types/api/referenceIntelligence'
 import { buildInteractiveReferencePrompt, copyPromptText, type ReferencePromptProjection } from '../lib/prompt'
 import { validateReferenceReportInput, type ReferenceReportInput } from '../lib/referenceReport'
+import { ReferencePromptPanel } from './ReferencePromptPanel'
 
 type Panel = 'report' | null
 type ReportPanelState = 'idle' | 'unlocking' | 'generating' | 'ready' | 'error'
@@ -216,7 +217,7 @@ export function ReferenceActionSidebar({
           {activePanel === 'report' ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} /> : null}
         </aside>
       </div>
-      {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><PromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
+      {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
     </>
   )
 }
@@ -253,29 +254,4 @@ function ReportPanel({ state, message, objectUrl }: { state: ReportPanelState; m
   }
 
   return message ? <p role="alert" aria-live="assertive" className="font-13-rg text-red-200">{message}</p> : null
-}
-
-function ClaudeMark() {
-  return <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="#D97757" strokeLinecap="round" strokeWidth="3"><path d="M12 12V3M12 12l6.4-6.4M12 12h9M12 12l6.4 6.4M12 12v9M12 12l-6.4 6.4M12 12H3M12 12 5.6 5.6" /></svg>
-}
-
-function PromptPanel({ promptText, isAgentPickerOpen, onCloseAgentPicker, onCopy }: { promptText: string; isAgentPickerOpen: boolean; onCloseAgentPicker: () => void; onCopy: () => void }) {
-  return <>
-    <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl bg-black/20 p-4 font-12-rg leading-relaxed text-white/80">{promptText}</pre>
-    <div className="relative">
-      <div className={`pointer-events-none absolute inset-x-0 bottom-full mb-2 origin-bottom transition-all duration-200 ${isAgentPickerOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
-        <div className={`relative rounded-xl border border-white/10 bg-[#202020] p-3 shadow-xl ${isAgentPickerOpen ? 'pointer-events-auto' : ''}`}>
-          <button type="button" aria-label="AI 서비스 선택 닫기" onClick={onCloseAgentPicker} className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={16} /></button>
-          <p className="pr-7 font-12-rg text-white/70">복사한 프롬프트를 내 에이전트에 붙여넣어 보세요.</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <a href="https://chatgpt.com/" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><span aria-hidden className="size-4 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url('https://chatgpt.com/favicon.ico')" }} />ChatGPT</a>
-            <a href="https://claude.ai/new" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><ClaudeMark />Claude</a>
-            <a href="https://gemini.google.com/app" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><span aria-hidden className="size-4 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url('https://www.google.com/s2/favicons?domain=gemini.google.com&sz=64')" }} />Gemini</a>
-            <a href="https://grok.com/" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 font-12-md text-white transition-colors hover:bg-white hover:text-black"><span aria-hidden className="size-4 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url('https://www.google.com/s2/favicons?domain=grok.com&sz=64')" }} />Grok</a>
-          </div>
-        </div>
-      </div>
-      <button type="button" onClick={onCopy} className={`w-full rounded-xl px-4 py-3 font-13-bd transition-colors ${isAgentPickerOpen ? 'bg-white text-black' : 'bg-highlight text-black hover:bg-white'}`}>{isAgentPickerOpen ? '복사 완료' : '복사하기'}</button>
-    </div>
-  </>
 }

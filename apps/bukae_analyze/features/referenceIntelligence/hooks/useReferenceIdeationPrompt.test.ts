@@ -71,6 +71,13 @@ describe('useReferenceIdeationPrompt', () => {
     expect(result.current.promptText).toBe('완성된 공통분석 프롬프트')
     await act(() => result.current.copy())
     expect(result.current.copied).toBe(true)
+    act(() => result.current.closeAgentPicker())
+    expect(result.current.copied).toBe(false)
+    expect(result.current.phase).toBe('ready')
+    expect(result.current.promptText).toBe('완성된 공통분석 프롬프트')
+    await act(() => result.current.copy())
+    expect(result.current.copied).toBe(true)
+    expect(mocks.unlock).toHaveBeenCalledTimes(1)
   })
 
   it.each(['sources', 'build'] as const)('never purchases when %s preparation fails', async (step) => {

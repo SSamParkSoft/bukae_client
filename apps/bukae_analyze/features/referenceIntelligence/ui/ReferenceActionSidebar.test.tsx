@@ -76,5 +76,7 @@ describe('ReferenceActionSidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
     expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
     expect(document.querySelector('pre')?.textContent).toContain('# BUKAE 레퍼런스 기반 영상 기획 대화')
+    expect(screen.getByRole('button', { name: '복사하기' }).classList.contains('w-full')).toBe(true)
+    expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
   })
 })
