@@ -28,7 +28,7 @@ export function ReferenceIdeationReportDialog({ report, triggerRef }: {
             <h2 id={titleId} className="font-16-bd text-white">{purchasing ? '리포트를 만들까요?' : '레퍼런스 기획 리포트'}</h2>
             {!purchasing ? <button type="button" aria-label="리포트 모달 닫기" onClick={report.close} disabled={busy} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60"><X aria-hidden size={18} /></button> : null}
           </div>
-          {report.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석과 기획을 확인하고 있어요. 아직 크레딧은 차감되지 않습니다.</p> : null}
+          {report.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석과 기획을 확인하고 있어요.<br />아직 크레딧은 차감되지 않습니다.</p> : null}
           {purchasing ? <>
             <p className="mt-3 font-13-rg text-white/75">4개 기획과 두 레퍼런스의 전체 분석을 PDF로 정리해드릴게요.</p>
             <p className="mt-2 font-13-md text-highlight">진행하면 {REFERENCE_IDEATION_ARTIFACT_COSTS.REPORT} 크레딧이 차감됩니다.</p>

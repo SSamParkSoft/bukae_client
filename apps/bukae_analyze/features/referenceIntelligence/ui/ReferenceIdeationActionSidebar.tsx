@@ -29,8 +29,8 @@ export function ReferenceIdeationActionSidebar({
   const busy = prompt.phase !== 'idle' || report.phase !== 'idle'
   const actions = [
     { label: '추가 레퍼런스 분석하기', description: '새 레퍼런스 영상을 분석합니다.', Icon: Plus, pending: false, triggerRef: submissionTriggerRef, onClick: onOpenSubmissionModal },
-    { label: '프롬프트 만들기', description: ideation.promptUnlocked ? '잠금 해제됨 · 프롬프트를 다시 확인하고 복사합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧으로 프롬프트를 만듭니다.`, Icon: ClipboardPenLine, pending: busy, locked: !ideation.promptUnlocked, triggerRef: promptTriggerRef, onClick: () => void prompt.start() },
-    { label: '레퍼런스 리포트 생성하기', description: ideation.reportUnlocked ? '잠금 해제됨 · PDF를 다시 생성하고 다운로드합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.REPORT} 크레딧으로 PDF를 만듭니다.`, Icon: FileText, pending: busy, locked: !ideation.reportUnlocked, triggerRef: reportTriggerRef, onClick: () => void report.start() },
+    { label: '프롬프트 만들기', description: ideation.promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧으로 프롬프트를 만듭니다.`, Icon: ClipboardPenLine, pending: busy, locked: !ideation.promptUnlocked, triggerRef: promptTriggerRef, onClick: () => void prompt.start() },
+    { label: '레퍼런스 리포트 생성하기', description: ideation.reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.REPORT} 크레딧으로 PDF를 만듭니다.`, Icon: FileText, pending: busy, locked: !ideation.reportUnlocked, triggerRef: reportTriggerRef, onClick: () => void report.start() },
   ]
 
   return (
@@ -84,7 +84,7 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
             <h2 id={titleId} className="font-16-bd text-white">{purchasing ? '프롬프트를 만들까요?' : '프롬프트 만들기'}</h2>
             {!purchasing ? <button type="button" aria-label="프롬프트 모달 닫기" onClick={prompt.close} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button> : null}
           </div>
-          {prompt.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석을 확인하고 프롬프트를 준비하고 있어요. 아직 크레딧은 차감되지 않습니다.</p> : null}
+          {prompt.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석을 확인하고 프롬프트를 준비하고 있어요.<br />아직 크레딧은 차감되지 않습니다.</p> : null}
           {purchasing ? <>
             <p className="mt-3 font-13-rg text-white/75">두 레퍼런스의 분석과 4개 기획을 바탕으로 바로 활용할 수 있는 프롬프트를 만들어요.</p>
             <p className="mt-2 font-13-md text-highlight">진행하면 {REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧이 차감됩니다.</p>

@@ -57,7 +57,24 @@ it('allows access to both owned artifacts', () => {
   expect(prompt.start).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
   expect(report.start).toHaveBeenCalledTimes(1)
-  expect(screen.getAllByText(/잠금 해제됨/)).toHaveLength(2)
+  expect(screen.queryByText(/잠금 해제됨/)).toBeNull()
+  expect(screen.getByText('프롬프트를 다시 확인하고 복사합니다.')).toBeTruthy()
+  expect(screen.getByText('PDF를 다시 생성하고 다운로드합니다.')).toBeTruthy()
+})
+
+it.each([[false, false], [true, false], [false, true], [true, true]])('matches artifact badges and descriptions for prompt=%s, report=%s', (promptUnlocked, reportUnlocked) => {
+  const input = props()
+  Object.assign(input.ideation, { promptUnlocked, reportUnlocked })
+  render(createElement(ReferenceIdeationActionSidebar, input))
+  for (const [label, unlocked, description] of [
+    ['프롬프트 만들기', promptUnlocked, promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : '잠김 · 200 크레딧으로 프롬프트를 만듭니다.'],
+    ['레퍼런스 리포트 생성하기', reportUnlocked, reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : '잠김 · 100 크레딧으로 PDF를 만듭니다.'],
+  ] as const) {
+    const button = screen.getByRole('button', { name: label })
+    expect(Boolean(button.querySelector('.lucide-lock-keyhole'))).toBe(!unlocked)
+    const tooltip = document.getElementById(button.getAttribute('aria-describedby')!)!
+    expect(tooltip.querySelector('p:last-child')?.textContent).toBe(description)
+  }
 })
 
 it('requires 100 credit REPORT consent and blocks other artifact actions while open', () => {
@@ -82,6 +99,8 @@ it('shows PDF preparation, generation and retry states without exposing download
   const input = props()
   const { rerender } = render(createElement(ReferenceIdeationActionSidebar, input))
   expect(screen.getByRole('status').textContent).toContain('원본 분석')
+  expect(screen.getByRole('status').querySelector('br')).not.toBeNull()
+  expect(screen.getByRole('status').lastChild?.textContent).toBe('아직 크레딧은 차감되지 않습니다.')
   report.phase = 'generating'
   rerender(createElement(ReferenceIdeationActionSidebar, input))
   expect(screen.getByRole('status').textContent).toContain('PDF')
@@ -126,6 +145,8 @@ it('shows preparation and recoverable failure without a purchase control', () =>
   const input = props()
   const { rerender } = render(createElement(ReferenceIdeationActionSidebar, input))
   expect(screen.getByRole('status').textContent).toContain('원본 분석')
+  expect(screen.getByRole('status').querySelector('br')).not.toBeNull()
+  expect(screen.getByRole('status').lastChild?.textContent).toBe('아직 크레딧은 차감되지 않습니다.')
   expect(screen.queryByRole('button', { name: '만들기' })).toBeNull()
   Object.assign(prompt, { phase: 'error', error: '원본 분석을 불러오지 못했습니다.' })
   rerender(createElement(ReferenceIdeationActionSidebar, input))
