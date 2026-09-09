@@ -14,6 +14,7 @@ import { ReferenceIndividualView } from './ReferenceIndividualView'
 import { ReferenceEmbed, type ReferenceSeekRequest } from './ReferenceEmbed'
 import { ReferenceCommonView } from './ReferenceCommonView'
 import { ReferenceIdeationView } from './ReferenceIdeationView'
+import { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm } from './ReferenceSubmissionForm'
 import { ReferenceSubmissionModal } from './ReferenceSubmissionModal'
@@ -199,6 +200,7 @@ export function ReferenceIntelligencePage() {
       {Boolean(ideation.error) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
       {ideation.status && ['FAILED', 'EXPIRED'].includes(ideation.status.status) ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{ideation.status.failure ? ` · ${ideation.status.failure.message}` : ''}</p> : null}
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result ? <ReferenceIdeationView key={referenceIdeationId} ideation={ideation.status} /> : null}
+      {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationActionSidebar onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /> : null}
       {commonStatus && !isCommonPolling && commonAnalysisId && commonStatus.status !== 'COMPLETED' ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
       {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}

@@ -130,7 +130,7 @@ export function ReferenceIdeationView({ ideation }: { ideation: ReferenceIdeatio
           </div>
         </section>
 
-        <div className="min-w-0 space-y-6 pb-[8vh]">
+        <div className="min-w-0 space-y-6 pb-[8vh] pr-4">
           <section aria-label="선택한 레퍼런스 기획" className="rounded-2xl border border-highlight/20 bg-white/[0.04] p-5 sm:p-7">
             {transfer?.type === 'TOPIC_STYLE_TRANSFER' ? (
               <motion.article key={selectedSourceId} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-3">
