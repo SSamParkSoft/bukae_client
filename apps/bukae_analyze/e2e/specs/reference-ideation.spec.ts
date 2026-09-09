@@ -243,6 +243,64 @@ test('submits two completed references and polls the new ideation through comple
   expect(legacyRequests).toEqual([])
 })
 
+test('restores the session on a fresh page and requests selectable reference history', async ({ page }) => {
+  await page.route('**/api/v1/reference-categories**', async (route) => {
+    await route.fulfill({ json: [] })
+  })
+  await page.route('**/api/v1/history**', async (route) => {
+    await route.fulfill({ json: historyFixture() })
+  })
+
+  const sessionResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/auth/session' && response.request().method() === 'GET')
+  await page.goto('/')
+  expect((await sessionResponse).status()).toBe(200)
+
+  const historyRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/history')
+  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await historyRequest
+  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  await expect(dialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '레퍼런스 B 선택', exact: true })).toBeVisible()
+})
+
+test('finishes OAuth once then opens home and requests reference history', async ({ page, context }) => {
+  await context.clearCookies()
+  let refreshCount = 0
+  let sessionPostCount = 0
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/auth/session' && request.method() === 'POST') {
+      sessionPostCount += 1
+    }
+  })
+  await page.route('**/api/v1/auth/refresh', async (route) => {
+    refreshCount += 1
+    await route.fulfill({
+      headers: {
+        'access-control-allow-origin': route.request().headers().origin ?? new URL(page.url()).origin,
+        'access-control-allow-credentials': 'true',
+      },
+      json: { accessToken: 'e2e-access-token', accessExpiresIn: 3600, tokenType: 'Bearer' },
+    })
+  })
+  await page.route('**/api/v1/reference-categories**', async (route) => {
+    await route.fulfill({ json: [] })
+  })
+  await page.route('**/api/v1/history**', async (route) => {
+    await route.fulfill({ json: historyFixture() })
+  })
+
+  await page.goto('/oauth/finalize')
+  await expect(page).toHaveURL(new URL('/', page.url()).href)
+  const historyRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/history')
+  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await historyRequest
+  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  await expect(dialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true })).toBeVisible()
+  expect(refreshCount).toBe(1)
+  expect(sessionPostCount).toBe(1)
+})
+
 test('shows the fixed common analysis credit cost in the creation modal', async ({ page }) => {
   await page.route('**/api/v1/reference-categories**', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })

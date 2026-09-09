@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, waitFor } from '@testing-library/react'
-import { createElement } from 'react'
+import { createElement, StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CurrentUser } from '@/lib/services/auth'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -10,9 +10,10 @@ const mocks = vi.hoisted(() => ({
   refreshToken: vi.fn(),
   syncServerAccessToken: vi.fn(),
   clearServerAccessToken: vi.fn(),
+  pathname: '/projects',
 }))
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/projects' }))
+vi.mock('next/navigation', () => ({ usePathname: () => mocks.pathname }))
 vi.mock('@/lib/services/auth', () => ({ refreshToken: mocks.refreshToken }))
 vi.mock('@/lib/services/authSession', () => ({
   syncServerAccessToken: mocks.syncServerAccessToken,
@@ -53,6 +54,7 @@ describe('AuthSessionBootstrap', () => {
     mocks.refreshToken.mockReset()
     mocks.syncServerAccessToken.mockReset()
     mocks.clearServerAccessToken.mockReset().mockResolvedValue(undefined)
+    mocks.pathname = '/projects'
     useAuthStore.getState().clearUser()
   })
 
@@ -81,6 +83,33 @@ describe('AuthSessionBootstrap', () => {
 
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(userB))
     expect(useAuthStore.getState().sessionInvalidated).toBe(false)
+  })
+
+  it('synchronizes a session response after StrictMode replays the effect', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ user: userA }), { status: 200 }))
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    render(createElement(StrictMode, null, createElement(AuthSessionBootstrap)))
+
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledOnce())
+    await waitFor(() => expect(useAuthStore.getState().user).toEqual(userA))
+  })
+
+  it('reuses the pending session request when pathname changes', async () => {
+    const sessionResponse = deferred<Response>()
+    const fetchMock = vi.fn().mockReturnValue(sessionResponse.promise)
+    globalThis.fetch = fetchMock
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    const { rerender } = render(createElement(AuthSessionBootstrap))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+
+    mocks.pathname = '/home'
+    rerender(createElement(AuthSessionBootstrap))
+    expect(fetchMock).toHaveBeenCalledOnce()
+
+    sessionResponse.resolve(new Response(JSON.stringify({ user: userA }), { status: 200 }))
+    await waitFor(() => expect(useAuthStore.getState().user).toEqual(userA))
   })
 
   it('does not apply a stale refreshed session after logout and a new login', async () => {
