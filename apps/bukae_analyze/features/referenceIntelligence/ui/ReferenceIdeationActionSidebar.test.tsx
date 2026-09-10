@@ -32,7 +32,7 @@ it('opens analysis, prompt and PDF actions without environment flags', () => {
   const input = props()
   const { onOpenSubmissionModal, submissionTriggerRef } = input
   render(createElement(ReferenceIdeationActionSidebar, input))
-  const analysis = screen.getByRole('button', { name: '추가 레퍼런스 분석하기' })
+  const analysis = screen.getByRole('button', { name: '레퍼런스 분석' })
   expect(submissionTriggerRef.current).toBe(analysis)
   fireEvent.click(analysis)
   expect(onOpenSubmissionModal).toHaveBeenCalledTimes(1)

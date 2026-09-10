@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Lightbulb, ScanSearch } from 'lucide-react'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
 import { ReferenceSubmissionModal } from '@/features/referenceIntelligence/ui/ReferenceSubmissionModal'
 import { AnalyzeHomeCommonAnalysisModal } from './AnalyzeHomeCommonAnalysisModal'
@@ -28,27 +29,49 @@ export function AnalyzeHomeBenchmarkSubmission() {
 
   return (
     <>
-      <div className="flex flex-wrap justify-center gap-3">
-        <button
-          ref={triggerRef}
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen(true)}
-          className="rounded-2xl border border-highlight/40 bg-highlight/10 px-5 py-4 text-center font-14-bd text-highlight transition-colors hover:bg-highlight/20"
-        >
-          레퍼런스 분석 시작하기
-        </button>
-        <button
-          ref={commonTriggerRef}
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={isCommonOpen}
-          onClick={() => setIsCommonOpen(true)}
-          className="rounded-2xl border border-highlight/40 bg-highlight/10 px-5 py-4 text-center font-14-bd text-highlight transition-colors hover:bg-highlight/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
-        >
-          공통 분석 시작하기
-        </button>
+      <div className="grid w-full max-w-[360px] grid-cols-1 gap-6 px-6 sm:max-w-[528px] sm:grid-cols-2 sm:gap-3 sm:px-0">
+        <div className="flex flex-col gap-3 text-center">
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={isOpen}
+            aria-describedby="home-reference-description"
+            onClick={() => setIsOpen(true)}
+            className="flex min-h-14 items-center justify-center rounded-xl border border-highlight bg-highlight px-5 py-4 text-center text-[15px] font-semibold leading-6 text-[#151719] hover:border-white hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-highlight"
+          >
+            레퍼런스 분석
+          </button>
+          <div className="flex items-center justify-center gap-1 px-2 pt-1 text-center">
+            <span className="flex size-4 shrink-0 items-center justify-center text-white/55" aria-hidden="true">
+              <ScanSearch size={16} strokeWidth={1.5} />
+            </span>
+            <p id="home-reference-description" className="text-[13px] leading-relaxed text-white/55">
+              좋은 영상의 <span className="text-white/80">구성과 표현</span>을
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 text-center">
+          <button
+            ref={commonTriggerRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={isCommonOpen}
+            aria-describedby="home-ideation-description"
+            onClick={() => setIsCommonOpen(true)}
+            className="flex min-h-14 items-center justify-center rounded-xl border border-white/25 bg-[#242729] px-5 py-4 text-center text-[15px] font-semibold leading-6 text-white hover:border-white/50 hover:bg-[#303437] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-highlight"
+          >
+            기획 인사이트
+          </button>
+          <div className="flex items-center justify-center gap-1 px-2 pt-1 text-center">
+            <span className="flex size-4 shrink-0 items-center justify-center text-white/55" aria-hidden="true">
+              <Lightbulb size={16} strokeWidth={1.5} />
+            </span>
+            <p id="home-ideation-description" className="text-[13px] leading-relaxed text-white/55">
+              레퍼런스를 <span className="text-white/80">영상 아이디어</span>로
+            </p>
+          </div>
+        </div>
       </div>
       <section aria-label="지원 플랫폼" className="w-full max-w-[640px] px-4 sm:px-0">
         <p className="mb-3 text-center font-12-md tracking-[0.14em] text-white/45">SUPPORTED PLATFORMS</p>

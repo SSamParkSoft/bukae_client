@@ -100,7 +100,7 @@ function itemPlatformLabel(item: HistoryItem): string {
 function itemTitle(item: HistoryItem): string {
   if (item.itemType === 'PROJECT') return item.title
   if (item.itemType === 'REFERENCE') return item.reference.title ?? ''
-  return item.common.title?.trim() || '공통 분석'
+  return item.common.title?.trim() || '기획 인사이트'
 }
 
 function itemThumbnail(item: HistoryItem): string | null {
@@ -168,7 +168,7 @@ function CommonMosaicSlot({ slot }: { slot: HistoryCommonItem['common']['thumbna
     <div className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
       {slot.thumbnailUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 공통 분석 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+        <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 기획 인사이트 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
       ) : <div className="flex h-full items-center justify-center px-2 text-center font-11-rg text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>}
     </div>
   )
@@ -207,7 +207,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
               return (
                 <div key={slot.sourceId} className="relative min-h-0">
                   {selectedReference?.platformVideoId ? (
-                    <ReferenceEmbedBackground title={`${platformLabel(selectedReference.platform)} 공통 분석`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
+                    <ReferenceEmbedBackground title={`${platformLabel(selectedReference.platform)} 기획 인사이트`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
                   ) : fallback}
                 </div>
               )
@@ -495,7 +495,7 @@ export function ProjectHistoryList() {
       await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })
       router.push(`/reference?referenceIdeationId=${encodeURIComponent(response.referenceIdeationId)}`)
     } catch {
-      setSelectionNotice('공통 분석을 시작하지 못했어요. 다시 시도해주세요')
+      setSelectionNotice('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')
     } finally {
       isCreatingCommonRef.current = false
       setIsCreatingCommon(false)
@@ -597,7 +597,7 @@ export function ProjectHistoryList() {
       <AnimatePresence>
         {isSelectionMode ? <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: shouldReduceMotion ? 0 : 0.2 }} className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#202020]/95 p-3 text-white shadow-2xl backdrop-blur-xl" role="toolbar" aria-label="선택한 분석 기록 작업">
           <span className="font-13-md text-white/75">{selectionCountLabel(selectedIds.length)}</span>
-          <div className="flex items-center gap-2"><button type="button" disabled={!isCommonEligible || isCreatingCommon} onClick={() => void createCommon()} className="rounded-lg border border-highlight/40 px-3 py-2 font-12-md text-highlight disabled:cursor-not-allowed disabled:opacity-35">{isCreatingCommon ? '공통 분석 시작 중' : '공통 분석'}</button><button ref={batchDeleteTriggerRef} type="button" disabled={!selectedItems.length || isCreatingCommon} onClick={openBatchDelete} className="rounded-lg border border-red-300/30 px-3 py-2 font-12-md text-red-100 disabled:cursor-not-allowed disabled:opacity-35">삭제</button><button type="button" disabled={isCreatingCommon} onClick={() => { setSelectedIds([]); setIsSelectionMode(false) }} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-12-md text-white/70 disabled:opacity-35"><X className="size-3.5" aria-hidden />취소</button></div>
+          <div className="flex items-center gap-2"><button type="button" disabled={!isCommonEligible || isCreatingCommon} onClick={() => void createCommon()} className="rounded-lg border border-highlight/40 px-3 py-2 font-12-md text-highlight disabled:cursor-not-allowed disabled:opacity-35">{isCreatingCommon ? '기획 인사이트 준비 중' : '기획 인사이트'}</button><button ref={batchDeleteTriggerRef} type="button" disabled={!selectedItems.length || isCreatingCommon} onClick={openBatchDelete} className="rounded-lg border border-red-300/30 px-3 py-2 font-12-md text-red-100 disabled:cursor-not-allowed disabled:opacity-35">삭제</button><button type="button" disabled={isCreatingCommon} onClick={() => { setSelectedIds([]); setIsSelectionMode(false) }} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-12-md text-white/70 disabled:opacity-35"><X className="size-3.5" aria-hidden />취소</button></div>
         </motion.div> : null}
       </AnimatePresence>
       <ProjectHistoryActionModal key={action ? action.type === 'rename' ? `rename:${action.item.itemType}:${action.item.itemId}` : `delete:${action.items.map(({ itemType, itemId }) => `${itemType}:${itemId}`).join('|')}` : 'closed'} action={action} onClose={() => setAction(null)} onRename={renameHistoryItem} onDelete={deleteHistoryItems} />

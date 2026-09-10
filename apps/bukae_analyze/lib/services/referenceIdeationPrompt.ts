@@ -4,7 +4,7 @@ import { mapReferenceAnalysis } from './mappers/referenceIntelligenceMapper'
 import { getReferenceAnalysis } from './referenceIntelligence'
 
 export async function getReferenceIdeationPromptSources(ideation: ReferenceIdeation): Promise<[ReferenceAnalysis, ReferenceAnalysis]> {
-  if (ideation.status !== 'COMPLETED' || !ideation.result) throw new Error('공통분석 결과를 사용할 수 없습니다.')
+  if (ideation.status !== 'COMPLETED' || !ideation.result) throw new Error('기획 인사이트 결과를 사용할 수 없습니다.')
   const requests = new Map<string, Promise<ReferenceAnalysis>>()
   const sources = await Promise.all(ideation.sources.map(async (source) => {
     let request = requests.get(source.referenceAnalysisId)

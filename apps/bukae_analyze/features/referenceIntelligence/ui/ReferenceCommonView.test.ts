@@ -33,7 +33,7 @@ describe('ReferenceCommonView', () => {
       thumbnailMosaic,
       selectedReferences: completedSelectedReferences,
     }))
-    expect(screen.getByLabelText('공통 분석 레퍼런스 미리보기')).toBeTruthy()
+    expect(screen.getByLabelText('기획 인사이트 레퍼런스 미리보기')).toBeTruthy()
     expect(screen.queryByText('분석한 레퍼런스')).toBeNull()
     expect(screen.getAllByTitle('공식 플랫폼 레퍼런스 영상')).toHaveLength(2)
 

@@ -38,9 +38,9 @@ const REFERENCE_STATUS_STAGE_LABELS: Partial<Record<ReferenceAnalysisStatus, str
 }
 
 const COMMON_STATUS_STAGE_LABELS = {
-  QUEUED: '공통 분석 요청을 접수하고 있어요.',
+  QUEUED: '기획 인사이트 요청을 접수하고 있어요.',
   ANALYZING: '공통 패턴을 분석하고 있어요.',
-  PERSISTING: '공통 분석 결과를 저장하고 있어요.',
+  PERSISTING: '기획 인사이트 결과를 저장하고 있어요.',
 } as const
 
 const REFERENCE_ACTION_CLASS_NAME = 'inline-flex min-h-12 w-[176px] max-w-full items-center justify-center rounded-xl px-4 py-3 text-center font-14-md transition-colors'
@@ -62,7 +62,7 @@ function ReferenceAnalysisActions({
         onClick={onOpenSubmissionModal}
         className={`${REFERENCE_ACTION_CLASS_NAME} border border-white/20 text-white hover:border-highlight/60 hover:text-highlight`}
       >
-        추가 레퍼런스 분석하기
+        레퍼런스 분석
       </button>
       {showProjects ? (
         <Link
@@ -187,9 +187,9 @@ export function ReferenceIntelligencePage() {
         />
       ) : null}
       {isCommonPolling && !commonError ? (
-        <ReferenceCommonPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '공통 분석 상태를 확인하고 있어요.' : '공통 분석 상태를 확인하고 있어요.'} />
+        <ReferenceCommonPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.' : '기획 인사이트 상태를 확인하고 있어요.'} />
       ) : null}
-      {ideation.isPolling && !ideation.error ? <ReferenceCommonPendingPanel stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status?.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '공통 분석 상태를 확인하고 있어요.'} /> : null}
+      {ideation.isPolling && !ideation.error ? <ReferenceCommonPendingPanel stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status?.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.'} /> : null}
       {!isIndividualFailure ? individualStatusContent : null}
       {hasPageError ? (
         <PageState>
@@ -197,10 +197,10 @@ export function ReferenceIntelligencePage() {
             {isIndividualFailure ? individualStatusContent : null}
             {Boolean(error) && <p role="alert" className="font-14-rg text-red-200">분석 상태를 확인하지 못했습니다.</p>}
             {completedAnalysis?.timestampValidationError ? <p role="alert" className="font-14-rg text-red-200">분석 결과의 타임스탬프를 검증하지 못했습니다.</p> : null}
-            {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
-            {Boolean(ideation.error) && <p role="alert" className="font-14-rg text-red-200">공통 분석 상태를 확인하지 못했습니다.</p>}
-            {isIdeationFailure && ideation.status ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{ideation.status.failure ? ` · ${ideation.status.failure.message}` : ''}</p> : null}
-            {isCommonFailure && commonStatus ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">공통 분석을 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
+            {Boolean(commonError) && <p role="alert" className="font-14-rg text-red-200">기획 인사이트 상태를 확인하지 못했습니다.</p>}
+            {Boolean(ideation.error) && <p role="alert" className="font-14-rg text-red-200">기획 인사이트 상태를 확인하지 못했습니다.</p>}
+            {isIdeationFailure && ideation.status ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">기획 인사이트를 완료하지 못했습니다{ideation.status.failure ? ` · ${ideation.status.failure.message}` : ''}</p> : null}
+            {isCommonFailure && commonStatus ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">기획 인사이트를 완료하지 못했습니다{commonStatus.failure ? ` · ${commonStatus.failure}` : ''}</p> : null}
             {isPolling && Boolean(error) ? <ReferenceAnalysisActions onOpenSubmissionModal={handleOpenSubmissionModal} triggerRef={submissionTriggerRef} /> : null}
           </div>
         </PageState>
@@ -208,7 +208,7 @@ export function ReferenceIntelligencePage() {
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result ? <ReferenceIdeationView key={referenceIdeationId} ideation={ideation.status} /> : null}
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationActionSidebar key={`ideation-actions:${referenceIdeationId}`} ideation={ideation.status} onArtifactUnlocked={ideation.updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
-      {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">공통 분석 결과는 PC 웹에서 확인해주세요.</p> : null}
+      {commonResult && commonAnalysisId && isMobile ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.04] p-4 font-14-md text-white/75">기획 인사이트 결과는 PC 웹에서 확인해주세요.</p> : null}
       {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId && status ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} promptUnlocked={status.promptUnlocked} reportUnlocked={status.reportUnlocked} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onArtifactUnlocked={updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !referenceIdeationId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector

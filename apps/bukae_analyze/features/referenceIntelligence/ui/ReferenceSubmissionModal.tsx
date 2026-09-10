@@ -80,7 +80,7 @@ export function ReferenceSubmissionModal({
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 id="reference-submission-dialog-title" className="font-22-md text-white">
-                      레퍼런스 분석 시작
+                      레퍼런스 분석
                     </h2>
                     <div className="group relative mt-[6px]">
                       <button

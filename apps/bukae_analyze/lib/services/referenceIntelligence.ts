@@ -109,7 +109,7 @@ export async function getHistoryCommonAnalysis(
     ? `${API_ENDPOINTS.historyCommonItem(commonAnalysisId)}?includeSelectedReferences=true`
     : API_ENDPOINTS.historyCommonItem(commonAnalysisId)
   const response = await apiFetch(endpoint)
-  await throwServiceResponseError(response, '공통 분석 결과 조회 실패')
+  await throwServiceResponseError(response, '기획 인사이트 결과 조회 실패')
   return CommonReferenceStatusResponseSchema.parse(await response.json())
 }
 

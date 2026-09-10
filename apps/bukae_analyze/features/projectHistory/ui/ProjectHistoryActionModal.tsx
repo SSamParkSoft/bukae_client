@@ -31,7 +31,7 @@ const MOTION_DURATION_SECONDS = 0.2
 function itemTitle(item: HistoryItem): string {
   if (item.itemType === 'PROJECT') return item.title
   if (item.itemType === 'REFERENCE') return item.reference.title ?? ''
-  return item.common.title?.trim() || '공통 분석'
+  return item.common.title?.trim() || '기획 인사이트'
 }
 
 function actionKey(action: ProjectHistoryAction): string {

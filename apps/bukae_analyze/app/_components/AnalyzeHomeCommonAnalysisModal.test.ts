@@ -41,7 +41,7 @@ function renderModal(onSubmitted = vi.fn()) {
 describe('AnalyzeHomeCommonAnalysisModal', () => {
   it('keeps one dialog selection instruction with a valid accessible description', () => {
     renderModal()
-    const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
+    const dialog = screen.getByRole('dialog', { name: '기획 인사이트' })
 
     expect(screen.getAllByText('완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.')).toHaveLength(1)
     expect(dialog.getAttribute('aria-labelledby')).toBe('home-common-analysis-dialog-title')
@@ -51,18 +51,18 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
 
   it('shows the fixed common analysis cost in the credit help tooltip', () => {
     renderModal()
-    const help = screen.getByRole('button', { name: '공통 분석 크레딧 안내' })
+    const help = screen.getByRole('button', { name: '기획 인사이트 크레딧 안내' })
     fireEvent.focus(help)
 
-    expect(screen.getByRole('tooltip').textContent).toContain('공통 분석')
+    expect(screen.getByRole('tooltip').textContent).toContain('기획 인사이트')
     expect(screen.getByRole('tooltip').textContent).toContain('200 크레딧')
   })
 
   it('keeps the header and CTA fixed around a shrinkable gallery host with a non-interactive fade', () => {
     renderModal()
-    const dialog = screen.getByRole('dialog', { name: '공통 분석 시작' })
+    const dialog = screen.getByRole('dialog', { name: '기획 인사이트' })
     const galleryHost = screen.getByRole('button', { name: 'gallery select two' }).parentElement
-    const submit = screen.getByRole('button', { name: '공통 분석 시작하기' })
+    const submit = screen.getByRole('button', { name: '기획 인사이트' })
     const footer = submit.closest('div.mt-2')
     const fadeLayer = footer?.querySelector('[aria-hidden="true"]')
     const ctaContent = submit.parentElement
@@ -72,7 +72,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(dialog.className).toContain('max-h-[calc(100dvh-3rem)]')
     expect(dialog.className).toContain('overflow-hidden')
     expect(dialog.className).not.toContain('overflow-y-auto')
-    expect(screen.getByText('공통 분석 시작').compareDocumentPosition(galleryHost as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByRole('heading', { name: '기획 인사이트' }).compareDocumentPosition(galleryHost as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(galleryHost?.className).toContain('min-h-0')
     expect(galleryHost?.className).toContain('flex-1')
     expect(footer?.className).toContain('shrink-0')
@@ -102,7 +102,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
   it('sends ordered nested source identities only after eligible selection', async () => {
     mocks.createReferenceIdeation.mockResolvedValue({ referenceIdeationId: '00000000-0000-4000-8000-000000000099' })
     const { onSubmitted } = renderModal()
-    const submit = screen.getByRole('button', { name: '공통 분석 시작하기' }) as HTMLButtonElement
+    const submit = screen.getByRole('button', { name: '기획 인사이트' }) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     expect(submit.disabled).toBe(false)
@@ -116,8 +116,8 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     mocks.createReferenceIdeation.mockRejectedValue(new Error('unavailable'))
     renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
-    fireEvent.click(screen.getByRole('button', { name: '공통 분석 시작하기' }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('공통 분석을 시작하지 못했습니다'))
+    fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('기획 인사이트를 시작하지 못했습니다'))
     const count = screen.getByText('2개 선택됨')
     const error = screen.getByRole('alert')
     expect(count.compareDocumentPosition(error)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -131,15 +131,15 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     mocks.createReferenceIdeation.mockImplementation(() => new Promise((_, reject) => { rejectRequest = reject }))
     renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
-    const submit = screen.getByRole('button', { name: '공통 분석 시작하기' })
+    const submit = screen.getByRole('button', { name: '기획 인사이트' })
     fireEvent.click(submit)
     fireEvent.click(submit)
     await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(1))
     const firstKey = mocks.createReferenceIdeation.mock.calls[0]?.[1]
     rejectRequest?.(new Error('unavailable'))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('공통 분석을 시작하지 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('기획 인사이트를 시작하지 못했습니다'))
     mocks.createReferenceIdeation.mockResolvedValue({ referenceIdeationId: '00000000-0000-4000-8000-000000000099' })
-    fireEvent.click(screen.getByRole('button', { name: '공통 분석 시작하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
     await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(2))
     expect(mocks.createReferenceIdeation.mock.calls[1]?.[1]).toBe(firstKey)
   })
@@ -148,7 +148,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     mocks.galleryMode = 'loading'
     const { rerender } = renderModal()
     expect(screen.getByRole('status')).toBeTruthy()
-    expect((screen.getByRole('button', { name: '공통 분석 시작하기' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '기획 인사이트' }) as HTMLButtonElement).disabled).toBe(true)
     mocks.galleryMode = 'error'
     rerender(createElement(AnalyzeHomeCommonAnalysisModal, { open: true, returnFocusRef: { current: null }, onClose: vi.fn(), onSubmitted: vi.fn() }))
     expect(screen.getByRole('alert').textContent).toContain('기록을 불러오지 못했습니다')
