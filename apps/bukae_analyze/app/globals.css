@@ -327,9 +327,9 @@
     mask-position: center;
   }
 
-  /* 실루엣 전체: 거의 안 보임 ↔ 선명 (스캔과 다른 주기로 어긋나게) */
+  /* 로고는 첫 화면부터 선명하게 표시하고 스캔 레이어만 움직인다. */
   .loading-logo-base {
-    animation: loading-logo-breathe 3.2s ease-in-out infinite;
+    opacity: 1;
   }
 
   /* 스캔 띠: 가장자리는 ~3%, 중앙 한 줄만 ~95% — 지나갈 때만 강하게 번쩍 */
@@ -368,16 +368,6 @@ html {
   }
   100% {
     transform: translateY(-108%);
-  }
-}
-
-@keyframes loading-logo-breathe {
-  0%,
-  100% {
-    opacity: 0.15;
-  }
-  50% {
-    opacity: 1;
   }
 }
 

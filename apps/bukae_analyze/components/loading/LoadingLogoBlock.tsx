@@ -10,7 +10,7 @@ type LoadingLogoBlockProps = {
 export function LoadingLogoBlock({ size }: LoadingLogoBlockProps) {
   const s = `${size}px`
   return (
-    <div className="relative isolate shrink-0 translate-x-2" style={{ width: s, height: s }}>
+    <div className="relative isolate size-[min(120px,var(--loading-logo-size))] shrink-0 translate-x-2 sm:size-[var(--loading-logo-size)]" style={{ '--loading-logo-size': s } as CSSProperties}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/loading.svg"
@@ -27,3 +27,4 @@ export function LoadingLogoBlock({ size }: LoadingLogoBlockProps) {
     </div>
   )
 }
+import type { CSSProperties } from 'react'
