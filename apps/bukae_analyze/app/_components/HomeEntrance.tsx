@@ -1,10 +1,8 @@
 'use client'
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { hasSeenHomeEntrance, markHomeEntranceSeen } from '@/lib/storage/homeEntranceStorage'
 import styles from './HomeEntrance.module.css'
-
-const SESSION_KEY = 'bukae.home-entrance.seen'
-let seenInThisTab = false
 
 export function HomeEntrance({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -14,14 +12,8 @@ export function HomeEntrance({ children }: { children: ReactNode }) {
     if (!root) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let seen = false
-    try {
-      seen = sessionStorage.getItem(SESSION_KEY) === '1'
-    } catch {
-      seen = seenInThisTab
-    }
     const reveal = () => { root.dataset.ready = 'true' }
-    if (seen) {
+    if (hasSeenHomeEntrance()) {
       reveal()
       return
     }
@@ -90,8 +82,7 @@ export function HomeEntrance({ children }: { children: ReactNode }) {
           ], 450, 1300 + index * 100)
         })
         reveal()
-        seenInThisTab = true
-        try { sessionStorage.setItem(SESSION_KEY, '1') } catch { /* Use the tab flag. */ }
+        markHomeEntranceSeen()
         window.addEventListener('resize', finish)
         document.addEventListener('visibilitychange', onVisibilityChange)
         reducedMotion.addEventListener('change', onMotionChange)

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { loginWithPassword, logoutWithAccessToken } from '@/lib/services/auth'
 import { syncServerAccessToken } from '@/lib/services/authSession'
 import { useAuthStore } from '@/store/useAuthStore'
+import { clearHomeEntranceSeen } from '@/lib/storage/homeEntranceStorage'
 
 const GENERIC_LOGIN_ERROR = '로그인에 실패했습니다. 입력한 정보를 확인해주세요.'
 
@@ -29,6 +30,7 @@ export function TestAccountLoginForm() {
       try {
         const user = await syncServerAccessToken(token.accessToken)
         setUser(user)
+        clearHomeEntranceSeen()
         router.replace('/')
       } catch (syncError) {
         await logoutWithAccessToken(token.accessToken).catch(() => undefined)

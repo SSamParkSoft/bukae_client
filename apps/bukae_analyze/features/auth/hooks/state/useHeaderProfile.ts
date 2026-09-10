@@ -7,6 +7,7 @@ import type { CurrentUser } from '@/lib/services/auth'
 import { useAuthStore } from '@/store/useAuthStore'
 import { logout } from '@/lib/services/auth'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
+import { clearHomeEntranceSeen } from '@/lib/storage/homeEntranceStorage'
 import { getCreditSummary } from '@/lib/services/credits'
 import { CREDIT_SUMMARY_QUERY_KEY } from '@/lib/services/creditQuery'
 import {
@@ -50,6 +51,7 @@ export function useHeaderProfile(
     queryClient.clear()
     clearUser()
     await logout().catch(() => {})
+    clearHomeEntranceSeen()
     router.replace('/login')
   }
 

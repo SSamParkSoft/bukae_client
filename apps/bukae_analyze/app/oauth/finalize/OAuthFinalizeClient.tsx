@@ -8,6 +8,7 @@ import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
 import { ApiResponseError, refreshToken } from '@/lib/services/auth'
 import { clearServerAccessToken, syncServerAccessToken } from '@/lib/services/authSession'
 import { useAuthStore } from '@/store/useAuthStore'
+import { clearHomeEntranceSeen } from '@/lib/storage/homeEntranceStorage'
 
 function isExpectedAuthFailure(error: unknown): boolean {
   return (
@@ -75,6 +76,7 @@ export function OAuthFinalizeClient() {
       if (outcome.kind === 'success') {
         const user = outcome.user
         setUser(user)
+        clearHomeEntranceSeen()
         router.replace('/')
         return
       }

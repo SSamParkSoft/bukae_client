@@ -1,14 +1,13 @@
 import { redirect } from 'next/navigation'
-import Image from 'next/image'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { LoginWithGoogleButton } from './LoginWithGoogleButton'
 import { TestAccountLoginForm } from './TestAccountLoginForm'
 import { LoginPageTransition } from './LoginPageTransition'
 import { HomeFooter } from '@/app/_components/HomeFooter'
+import { AnalyzeHomeHeroCopy } from '@/app/_components/AnalyzeHomeHeroCopy'
 import { getServerCurrentUser } from '@/lib/server/authSession'
 import { noIndexMetadata } from '@/lib/seo'
-import logo from '@/public/logo.svg'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
 const REDIRECT_URI = process.env.NEXT_PUBLIC_OAUTH_REDIRECT_URI ?? ''
@@ -31,22 +30,10 @@ export default async function LoginPage() {
     <LoginPageTransition>
       <div className="flex min-h-dvh flex-1 items-center justify-center">
         <div className="flex flex-col items-center gap-[120px]">
-          {/* 로고 + 태그라인 */}
-          <div className="flex flex-col items-center gap-4">
-            <Link href="/home" aria-label="홈으로 이동">
-              <Image
-                src={logo}
-                alt="bukae"
-                width={259}
-                height={80}
-                priority
-                style={{ width: 'clamp(130px, 18vw, 259px)', height: 'auto' }}
-              />
-            </Link>
-            <p className="font-20-rg text-white/80 tracking-[-0.04em] text-center">
-              Plan Your Shorts
-            </p>
-          </div>
+          {/* 로고 */}
+          <Link href="/home" aria-label="홈으로 이동" className="sm:[&_[data-home-logo]]:text-[72px]">
+            <AnalyzeHomeHeroCopy />
+          </Link>
 
           {/* 버튼 + 약관 안내 */}
           <div className="flex flex-col items-center gap-8">
