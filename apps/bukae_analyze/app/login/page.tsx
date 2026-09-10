@@ -40,7 +40,7 @@ export default async function LoginPage() {
             <LoginWithGoogleButton href={LOGIN_HREF} />
             <TestAccountLoginForm />
 
-            <p className="font-16-md text-white/80 tracking-[-0.04em] text-center">
+            <p className="px-5 text-[clamp(12px,3.2vw,14px)] font-medium leading-relaxed text-white/80 tracking-[-0.04em] text-center sm:px-0 sm:text-[16px]">
               로그인 시 서비스 이용약관 및 개인정보 처리방침에 동의하게 됩니다.
             </p>
           </div>

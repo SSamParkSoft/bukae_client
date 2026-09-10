@@ -43,10 +43,10 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     renderModal()
     const dialog = screen.getByRole('dialog', { name: '기획 인사이트' })
 
-    expect(screen.getAllByText('완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.')).toHaveLength(1)
+    expect(screen.getAllByText('완료된 레퍼런스 2개를 선택해 주세요.')).toHaveLength(1)
     expect(dialog.getAttribute('aria-labelledby')).toBe('home-common-analysis-dialog-title')
     expect(dialog.getAttribute('aria-describedby')).toBe('home-common-analysis-dialog-description')
-    expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.')
+    expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 2개를 선택해 주세요.')
   })
 
   it('shows the fixed common analysis cost in the credit help tooltip', () => {

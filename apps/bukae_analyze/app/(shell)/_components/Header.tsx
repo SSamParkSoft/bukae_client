@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { useCallback, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { BadgeCheck, Coins, Crown, FolderKanban, LogOut, Settings } from 'lucide-react'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
@@ -20,11 +20,11 @@ import { SettingsDialog } from '@/features/settings/ui/SettingsDialog'
 function UserProfileMenu({
   profile,
   onOpenSettings,
-  settingsButtonRef,
+  profileButtonRef,
 }: {
   profile: HeaderProfileState
   onOpenSettings: () => void
-  settingsButtonRef: RefObject<HTMLButtonElement | null>
+  profileButtonRef: RefObject<HTMLButtonElement | null>
 }) {
   const {
     name,
@@ -33,11 +33,53 @@ function UserProfileMenu({
     isLoggingOut,
     handleLogout,
   } = profile
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const profileMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!profileMenuRef.current?.contains(event.target as Node)) {
+        setIsMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && profileMenuRef.current?.contains(document.activeElement)) {
+        setIsMenuOpen(false)
+        profileButtonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [profileButtonRef])
 
   return (
-    <div className="group relative z-50">
+    <div
+      ref={profileMenuRef}
+      className="relative z-50"
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setIsMenuOpen(true)
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement)) setIsMenuOpen(false)
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsMenuOpen(false)
+      }}
+    >
       {/* 프로필 */}
-      <button type="button" className="flex cursor-pointer items-center gap-2" aria-haspopup="menu">
+      <button
+        type="button"
+        ref={profileButtonRef}
+        className="flex cursor-pointer items-center gap-2"
+        aria-haspopup="menu"
+        aria-expanded={isMenuOpen}
+        onClick={() => setIsMenuOpen((open) => !open)}
+      >
         {profileImageUrl ? (
           <Image
             src={profileImageUrl}
@@ -54,8 +96,12 @@ function UserProfileMenu({
         <span className="hidden font-14-md text-white sm:inline">{name}</span>
       </button>
 
-      {/* 호버/포커스 드롭다운 */}
-      <div className="pointer-events-none absolute right-0 top-full z-50 pt-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+      {/* 호버/클릭 드롭다운 */}
+      <div
+        aria-hidden={!isMenuOpen}
+        inert={!isMenuOpen}
+        className={`${isMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'} absolute right-0 top-full z-50 pt-2 transition-opacity`}
+      >
         <div className="min-w-[240px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 shadow-[0_16px_48px_rgba(0,0,0,0.45)] backdrop-glass-soft">
           <div className="space-y-2 border-b border-white/10 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
@@ -73,6 +119,7 @@ function UserProfileMenu({
           </div>
           <Link
             href="/projects"
+            onClick={() => setIsMenuOpen(false)}
             className="flex w-full items-center gap-2 px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
           >
             <FolderKanban aria-hidden size={16} className="text-white" />
@@ -80,15 +127,18 @@ function UserProfileMenu({
           </Link>
           <Link
             href="/pricing"
+            onClick={() => setIsMenuOpen(false)}
             className="flex w-full items-center gap-2 px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
           >
             <Crown aria-hidden size={16} className="text-white" />
             업그레이드
           </Link>
           <button
-            ref={settingsButtonRef}
             type="button"
-            onClick={onOpenSettings}
+            onClick={() => {
+              setIsMenuOpen(false)
+              onOpenSettings()
+            }}
             className="flex w-full items-center gap-2 px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10"
           >
             <Settings aria-hidden size={16} className="text-white" />
@@ -96,7 +146,10 @@ function UserProfileMenu({
           </button>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => {
+              setIsMenuOpen(false)
+              void handleLogout()
+            }}
             disabled={isLoggingOut}
             className="flex w-full items-center gap-2 px-4 py-3 text-left font-14-md text-white/80 transition-colors hover:bg-white/10 disabled:cursor-wait disabled:text-white/50"
           >
@@ -122,7 +175,7 @@ export function Header({
   const resolvedUser = sessionInvalidated ? null : user ?? initialUser
   const profile = useHeaderProfile(resolvedUser)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const profileButtonRef = useRef<HTMLButtonElement>(null)
   const openSettings = useCallback(() => setSettingsOpen(true), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
@@ -138,7 +191,7 @@ export function Header({
           <UserProfileMenu
             profile={profile}
             onOpenSettings={openSettings}
-            settingsButtonRef={settingsButtonRef}
+            profileButtonRef={profileButtonRef}
           />
         ) : !isAuthenticated ? (
           <Link
@@ -155,7 +208,7 @@ export function Header({
         <SettingsDialog
           open={settingsOpen}
           onClose={closeSettings}
-          returnFocusRef={settingsButtonRef}
+          returnFocusRef={profileButtonRef}
           currentUser={resolvedUser}
           isLoggingOut={profile.isLoggingOut}
           onLogout={profile.handleLogout}

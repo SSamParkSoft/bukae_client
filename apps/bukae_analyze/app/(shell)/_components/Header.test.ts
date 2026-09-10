@@ -60,6 +60,7 @@ describe('Header', () => {
       initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
     }))
 
+    fireEvent.click(screen.getByRole('button', { name: /E2E Tester$/ }))
     const projectsLink = screen.getByRole('link', { name: '내 프로젝트' })
     const upgradeLink = screen.getByRole('link', { name: '업그레이드' })
     expect(projectsLink.getAttribute('href')).toBe('/projects')
@@ -73,6 +74,37 @@ describe('Header', () => {
       '설정',
       '로그아웃',
     ])
+  })
+
+  it('opens and closes the profile menu when the trigger is tapped', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({
+      name: 'E2E Tester',
+      email: 'e2e@bukae.test',
+      profileImageUrl: null,
+      creditViewModel: { planLabel: 'beta', creditsLabel: '3,000' },
+      isLoggingOut: false,
+      handleLogout: vi.fn(),
+    })
+
+    render(createElement(Header, {
+      isAuthenticated: true,
+      initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
+    }))
+
+    const profileTrigger = screen.getByRole('button', { name: /E2E Tester$/ })
+    expect(profileTrigger.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(profileTrigger)
+    expect(profileTrigger.getAttribute('aria-expanded')).toBe('true')
+    const dropdown = screen.getByRole('link', { name: '내 프로젝트' }).parentElement?.parentElement
+    expect(dropdown?.className).toContain('opacity-100')
+    expect(dropdown?.hasAttribute('inert')).toBe(false)
+
+    fireEvent.click(profileTrigger)
+    expect(profileTrigger.getAttribute('aria-expanded')).toBe('false')
+    expect(dropdown?.hasAttribute('inert')).toBe(true)
+    expect(dropdown?.getAttribute('aria-hidden')).toBe('true')
   })
 
   it('removes identity, feedback, settings, and fallback user after session invalidation', () => {
@@ -91,6 +123,7 @@ describe('Header', () => {
       initialUser: { id: '99999999-9999-4999-8999-999999999997', email: 'e2e@bukae.test', name: 'E2E Tester', profileImageUrl: null },
     }))
 
+    fireEvent.click(screen.getByRole('button', { name: /E2E Tester$/ }))
     fireEvent.click(screen.getByRole('button', { name: '설정' }))
     expect(screen.getByText('settings-open')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'feedback-authenticated' })).toBeTruthy()
