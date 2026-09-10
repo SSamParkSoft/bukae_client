@@ -19,6 +19,7 @@ import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/pro
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
+import { useViewportEmbed } from '../hooks/useViewportEmbed'
 import { createEmbedLoadQueue } from '../lib/embedLoadQueue'
 import { isCommonSelectionEligible, mapReferenceIdeationSources, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
 import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
@@ -133,68 +134,8 @@ function ReferenceEmbedBackground({
   loadQueue: EmbedLoadQueue
   fallback?: ReactNode
 }) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [frame, setFrame] = useState<{ url: string; complete: () => void; fail: () => void } | null>(null)
   const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || !embedUrl) return
-
-    let disposed = false
-    let nearby = false
-    let cancelQueued: (() => void) | undefined
-    let finishLoading: (() => void) | undefined
-    const release = () => {
-      finishLoading?.()
-      finishLoading = undefined
-      cancelQueued?.()
-      cancelQueued = undefined
-    }
-    const updateVisibility = (isNearby: boolean) => {
-      if (disposed || nearby === isNearby) return
-      nearby = isNearby
-      if (!nearby) {
-        setFrame(null)
-        release()
-        return
-      }
-
-      cancelQueued = loadQueue.enqueue((finish) => {
-        let settled = false
-        let timeout = 0
-        const complete = () => {
-          if (settled) return
-          settled = true
-          window.clearTimeout(timeout)
-          finish()
-        }
-        const fail = () => {
-          if (settled) return
-          setFrame(null)
-          complete()
-        }
-        finishLoading = complete
-        // A stalled third-party player must not block every queued card.
-        timeout = window.setTimeout(fail, 15000)
-        setFrame({ url: embedUrl, complete, fail })
-      })
-    }
-
-    if (typeof IntersectionObserver === 'undefined') {
-      updateVisibility(true)
-      return () => { disposed = true; release() }
-    }
-    const observer = new IntersectionObserver((entries) => {
-      updateVisibility(entries[entries.length - 1]?.isIntersecting === true)
-    }, { root: container.closest('main'), rootMargin: '200px 0px' })
-    observer.observe(container)
-    return () => {
-      disposed = true
-      observer.disconnect()
-      release()
-    }
-  }, [embedUrl, loadQueue])
+  const { containerRef, frame } = useViewportEmbed(embedUrl, loadQueue)
 
   return (
     <div ref={containerRef} className="absolute inset-0 bg-black">

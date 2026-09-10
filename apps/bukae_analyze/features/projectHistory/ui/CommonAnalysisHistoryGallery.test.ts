@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 
@@ -9,6 +9,23 @@ const queryOptions: Array<Record<string, unknown>> = []
 const fetchNextPage = vi.fn()
 let historyData: HistoryPageResponseDto = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false }
 let queryState = { isPending: false, isError: false, hasNextPage: false, isFetchingNextPage: false }
+type ObserverEntry = { isIntersecting: boolean }
+class MockIntersectionObserver {
+  static instances: MockIntersectionObserver[] = []
+  readonly observed: Element[] = []
+  readonly root: Element | null
+  private readonly callback: (entries: ObserverEntry[]) => void
+
+  constructor(callback: (entries: ObserverEntry[]) => void, options?: { root?: Element | null }) {
+    this.callback = callback
+    this.root = options?.root ?? null
+    MockIntersectionObserver.instances.push(this)
+  }
+
+  observe(element: Element) { this.observed.push(element) }
+  disconnect() {}
+  trigger(isIntersecting: boolean) { this.callback([{ isIntersecting }]) }
+}
 
 function item(index: number, status: 'COMPLETED' | 'FAILED' = 'COMPLETED', itemType: 'REFERENCE' | 'PROJECT' = 'REFERENCE', thumbnailUrl: string | null = null) {
   if (itemType === 'PROJECT') return { itemType: 'PROJECT' as const, itemId: `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`, status: 'COMPLETED' as const, occurredAt: '2026-09-01T00:00:00.000Z', project: { projectId: `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`, title: '프로젝트', benchmarkUrl: 'https://example.com', thumbnailUrl: null, mainText: '본문', durationSeconds: 1, generationRequestId: `22222222-2222-4222-8222-${String(index).padStart(12, '0')}`, generationStatus: 'COMPLETED' as const, platformType: 'YOUTUBE' as const, generationCompletedAt: '2026-09-01T00:00:00.000Z', retentionPlan: 'PRO' as const, expiresAt: null, remainingDays: null, retentionStatus: 'ACTIVE' as const, createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' }, reference: null }
@@ -29,10 +46,11 @@ vi.mock('@/lib/services/history', () => ({ getHistory: vi.fn() }))
 
 import { CommonAnalysisHistoryGallery } from './CommonAnalysisHistoryGallery'
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); queryOptions.length = 0; fetchNextPage.mockReset(); historyData = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false }; queryState = { isPending: false, isError: false, hasNextPage: false, isFetchingNextPage: false } })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); MockIntersectionObserver.instances = []; queryOptions.length = 0; fetchNextPage.mockReset(); historyData = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false }; queryState = { isPending: false, isError: false, hasNextPage: false, isFetchingNextPage: false } })
 
 describe('CommonAnalysisHistoryGallery', () => {
-  it('renders completed Reference lazy embed cards only and toggles History itemIds', () => {
+  it('renders completed Reference embed cards only and toggles History itemIds', () => {
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
     historyData = { ...historyData, items: [item(1, 'COMPLETED', 'REFERENCE', 'https://example.com/one.jpg'), item(2, 'FAILED'), item(3, 'COMPLETED', 'PROJECT')] }
     const onSelectionChange = vi.fn()
     render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange }))
@@ -40,10 +58,9 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(screen.getByText('레퍼런스 1')).toBeTruthy()
     expect(screen.queryByText('레퍼런스 2')).toBeNull()
     expect(screen.queryByText('프로젝트')).toBeNull()
-    const preview = screen.getByTitle('YouTube Shorts 미리보기') as HTMLIFrameElement
-    expect(preview.getAttribute('src')).toBeNull()
-    expect(preview.className).toContain('pointer-events-none')
-    expect(preview.tabIndex).toBe(-1)
+    expect(screen.queryByTitle('YouTube Shorts 미리보기')).toBeNull()
+    expect(document.querySelector('[data-embed-skeleton]')).toBeTruthy()
+    expect(document.querySelector('[data-embed-skeleton]')?.className).not.toContain('animate-pulse')
     expect(screen.getByText('레퍼런스 1').closest('article')?.className).toContain('border-white/10')
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(document.querySelector('.grid')?.className).toContain('xl:grid-cols-4')
@@ -63,6 +80,7 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(scrollRegion?.className).toContain('min-h-0')
     expect(scrollRegion?.className).toContain('flex-1')
     expect(scrollRegion?.className).toContain('overflow-y-auto')
+    expect(scrollRegion?.getAttribute('data-embed-scroll-root')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 1 선택' }))
     expect(onSelectionChange).toHaveBeenCalledWith(
@@ -70,6 +88,43 @@ describe('CommonAnalysisHistoryGallery', () => {
       false,
       [{ sourceId: '55555555-5555-4555-8555-000000000001', referenceAnalysisId: '44444444-4444-4444-8444-000000000001' }],
     )
+  })
+
+  it('shows an animated iframe skeleton while loading and falls back after a failed embed', () => {
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+    vi.useFakeTimers()
+    historyData = { ...historyData, items: [item(1)] }
+    render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
+    const embedObserver = MockIntersectionObserver.instances.find((observer) => observer.observed.some((element) => element.getAttribute('aria-hidden') === 'true'))
+    expect(embedObserver?.root).toBe(document.querySelector('[data-embed-scroll-root]'))
+
+    act(() => embedObserver?.trigger(true))
+
+    expect(document.querySelector('[data-embed-skeleton]')?.className).toContain('animate-pulse')
+    expect(screen.getByTitle('YouTube Shorts 미리보기')).toBeTruthy()
+
+    fireEvent.load(screen.getByTitle('YouTube Shorts 미리보기'))
+    expect(screen.getByTitle('YouTube Shorts 미리보기')).toBeTruthy()
+    expect(document.querySelector('[data-embed-skeleton]')).toBeNull()
+
+    act(() => embedObserver?.trigger(false))
+    expect(screen.queryByTitle('YouTube Shorts 미리보기')).toBeNull()
+    act(() => embedObserver?.trigger(true))
+    expect(screen.getByTitle('YouTube Shorts 미리보기')).toBeTruthy()
+    act(() => { vi.advanceTimersByTime(15000) })
+    expect(screen.getByText('미리보기를 불러오지 못했습니다.')).toBeTruthy()
+    expect(screen.queryByTitle('YouTube Shorts 미리보기')).toBeNull()
+  })
+
+  it('renders one accessible loading status with four noninteractive initial skeleton cards', () => {
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+    queryState = { ...queryState, isPending: true }
+    render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status', { name: '완료된 레퍼런스 분석을 불러오는 중' })).toBeTruthy()
+    expect(document.querySelectorAll('[data-history-skeleton]')).toHaveLength(4)
+    expect(screen.getByRole('status').querySelector('button')).toBeNull()
   })
 
   it('hides an empty title row while retaining platform information and filters', () => {
@@ -85,19 +140,19 @@ describe('CommonAnalysisHistoryGallery', () => {
   })
 
   it('loads the next History page from the gallery sentinel', () => {
-    let callback: ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null
-    vi.stubGlobal('IntersectionObserver', class {
-      constructor(nextCallback: (entries: Array<{ isIntersecting: boolean }>) => void) { callback = nextCallback }
-      observe() {}
-      disconnect() {}
-    })
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
     historyData = { ...historyData, items: [item(1)] }
     queryState = { ...queryState, hasNextPage: true }
-    render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
+    const rendered = render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
 
-    const observedCallback = callback as unknown as (entries: Array<{ isIntersecting: boolean }>) => void
-    observedCallback([{ isIntersecting: true }])
+    const sentinel = document.querySelector('.min-h-8')
+    const sentinelObserver = MockIntersectionObserver.instances.find((observer) => observer.observed.includes(sentinel!))
+    act(() => sentinelObserver?.trigger(true))
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
+
+    queryState = { ...queryState, isFetchingNextPage: true }
+    rendered.rerender(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
     expect(document.querySelector('.min-h-8')?.parentElement?.className).toContain('overflow-y-auto')
+    expect(document.querySelector('.min-h-8 [data-history-skeleton]')).toBeTruthy()
   })
 })
