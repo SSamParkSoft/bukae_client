@@ -189,7 +189,7 @@ export function ReferenceIntelligencePage() {
       {isCommonPolling && !commonError ? (
         <ReferenceCommonPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.' : '기획 인사이트 상태를 확인하고 있어요.'} />
       ) : null}
-      {ideation.isPolling && !ideation.error ? <ReferenceCommonPendingPanel stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status?.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.'} /> : null}
+      {ideation.status && ideation.isPolling && !ideation.error ? <ReferenceCommonPendingPanel stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.'} /> : null}
       {!isIndividualFailure ? individualStatusContent : null}
       {hasPageError ? (
         <PageState>
