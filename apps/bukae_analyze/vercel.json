@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm exec next build --webpack",
+  "buildCommand": "pnpm exec next build",
   "ignoreCommand": "bash ../../scripts/vercel-build-check.sh analyze"
 }

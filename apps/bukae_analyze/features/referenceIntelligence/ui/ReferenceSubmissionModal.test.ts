@@ -78,7 +78,7 @@ describe('ReferenceSubmissionModal', () => {
     renderModal()
 
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true')
-    expect(screen.getByRole('heading', { name: '레퍼런스 분석 시작' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '레퍼런스 분석' })).toBeTruthy()
     await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('레퍼런스 URL')))
   })
 

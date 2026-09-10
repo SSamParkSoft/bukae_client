@@ -70,7 +70,7 @@ describe('ReferenceSubmissionForm', () => {
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '제품 소개' }))
     fireEvent.change(screen.getByRole('textbox', { name: '메모' }), { target: { value: '  메모  ' } })
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
       sourceUrl: 'https://example.com/video',
@@ -87,7 +87,7 @@ describe('ReferenceSubmissionForm', () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
     fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
     fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
       sourceUrl: 'https://example.com/video',
@@ -138,7 +138,7 @@ describe('ReferenceSubmissionForm', () => {
       onSubmitted: vi.fn(),
     }))
 
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce())
     view.rerender(createElement(ReferenceSubmissionForm, {
       initialValues: {

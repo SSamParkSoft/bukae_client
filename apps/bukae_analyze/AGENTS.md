@@ -17,11 +17,11 @@
 - 앱 폴더에서 `pnpm dev`: 동일하게 실행
 - `pnpm lint --filter bukae_analyze` 또는 루트 `pnpm lint`: ESLint 검사
 - `pnpm typecheck --filter bukae_analyze` 또는 루트 `pnpm typecheck`: 타입 검사
-- 루트에서 `pnpm --filter bukae_analyze exec next build --webpack`: 프로덕션 빌드 확인
+- 루트에서 `pnpm build:analyze`: 프로덕션 빌드 확인
 
-현재 `pnpm build:analyze`는 Turbopack 빌드가 멈출 수 있으므로 검증용 빌드 명령으로 사용하지 않습니다.
+Next.js 16.3 기준 개발 서버와 빌드는 기본 Turbopack을 사용합니다. 일반 개발·빌드, E2E, Vercel 배포 명령에 `--webpack`을 강제하지 마세요. 사용자가 특정 문제 조사용으로 요청한 경우에만 Webpack을 사용합니다.
 
-기능 변경 시 기본 검증은 관련 unit test, `lint`, `typecheck`, `next build --webpack` 순서로 진행하고, 순수 mapper·ViewModel·상태 로직은 기존 Vitest 패턴으로 회귀 테스트를 추가하세요. E2E가 필요한 경우 기본 경로는 headless CI 실행입니다.
+기능 변경 시 기본 검증은 관련 unit test, `lint`, `typecheck`, `pnpm build:analyze` 순서로 진행하고, 순수 mapper·ViewModel·상태 로직은 기존 Vitest 패턴으로 회귀 테스트를 추가하세요. E2E가 필요한 경우 기본 경로는 headless CI 실행입니다.
 
 ```sh
 CI=true pnpm build:e2e
@@ -34,7 +34,7 @@ Mock E2E는 Analyze `3302`와 mock API `4410`만 사용하며 `3002`에는 bind,
 
 React 컴포넌트를 `createElement`로 테스트하면서 `children`이 필수 prop이면 prop 타입을 optional로 완화하거나 `react/no-children-prop` suppression을 추가하지 마세요. `ComponentProps<typeof Component>` 기반 typed helper로 완전한 props를 구성하세요.
 
-수정 파일과 계약 경계가 이미 확인된 UI 회귀 작업은 다시 광범위 탐색하거나 서브에이전트 조사를 시작하지 마세요. 공용 컴포넌트, 출발 화면 상태, 라우팅처럼 독립 검증 가능한 최소 세로 슬라이스로 나누고 각 슬라이스는 focused TDD와 커밋 하나로 끝내세요. 전체 Webpack build와 mock E2E는 모든 슬라이스가 끝난 뒤 한 번만 실행하며, 의존 파일이 다시 바뀌지 않은 통과 항목은 반복 실행하지 마세요.
+수정 파일과 계약 경계가 이미 확인된 UI 회귀 작업은 다시 광범위 탐색하거나 서브에이전트 조사를 시작하지 마세요. 공용 컴포넌트, 출발 화면 상태, 라우팅처럼 독립 검증 가능한 최소 세로 슬라이스로 나누고 각 슬라이스는 focused TDD와 커밋 하나로 끝내세요. 전체 Turbopack build와 mock E2E는 모든 슬라이스가 끝난 뒤 한 번만 실행하며, 의존 파일이 다시 바뀌지 않은 통과 항목은 반복 실행하지 마세요.
 
 ## 레이어 규칙
 데이터 흐름은 `lib/services` → `lib/types/domain` → `features` → `app/components` 순서만 허용합니다. UI에서 DTO를 직접 import하지 말고, `lib/services/mappers`에서만 DTO를 다루세요. `viewmodel` 훅은 변환만 담당하고 fetch나 자체 상태를 가지면 안 됩니다. 입력 상태는 `form`, 독립 상태 머신은 `state` 훅으로 분리합니다.

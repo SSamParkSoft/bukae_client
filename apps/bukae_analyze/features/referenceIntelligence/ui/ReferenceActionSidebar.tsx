@@ -200,7 +200,7 @@ export function ReferenceActionSidebar({
   return (
     <>
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
-        <ActionIcon label="추가 레퍼런스 분석하기" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
+        <ActionIcon label="레퍼런스 분석" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
         <ActionIcon label="프롬프트 만들기" description={promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : '잠김 · 200 크레딧으로 프롬프트를 만듭니다.'} locked={!promptUnlocked} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptUnlocked ? void confirmPromptUnlock() : setIsPromptConfirmOpen(true)} disabled={promptUnlockState === 'unlocking'} />
         <ActionIcon label="레퍼런스 리포트 생성하기" description={reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : '잠김 · 100 크레딧으로 PDF를 만듭니다.'} locked={!reportUnlocked} icon={<FileText aria-hidden size={20} />} onClick={() => reportUnlocked ? void startReportGeneration() : setIsReportConfirmOpen(true)} disabled={isReportBusy || reportUnlockState === 'unlocking'} />
       </div>

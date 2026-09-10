@@ -81,7 +81,7 @@ function combinedHistoryFixture() {
     response: {
       items: [
         newIdeation,
-        common(oldCommonId, '기존 공통 분석'),
+        common(oldCommonId, '기존 기획 인사이트'),
         {
           itemType: 'REFERENCE',
           itemId: referenceAnalysisIds[0],
@@ -214,9 +214,9 @@ test('submits two completed references and polls the new ideation through comple
   })
 
   await page.goto('/')
-  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await page.getByRole('button', { name: '기획 인사이트' }).click()
 
-  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  const dialog = page.getByRole('dialog', { name: '기획 인사이트' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: '레퍼런스 A 선택' })).toBeVisible()
   await expect(dialog.getByRole('button', { name: '레퍼런스 B 선택' })).toBeVisible()
@@ -224,7 +224,7 @@ test('submits two completed references and polls the new ideation through comple
   await dialog.getByRole('button', { name: '레퍼런스 A 선택' }).click()
   await dialog.getByRole('button', { name: '레퍼런스 B 선택' }).click()
   await expect(dialog.getByText('2개 선택됨')).toBeVisible()
-  await dialog.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await dialog.getByRole('button', { name: '기획 인사이트' }).click()
 
   await expect(page).toHaveURL(`/reference?referenceIdeationId=${referenceIdeationId}`)
   await expect.poll(() => detailStatuses, { timeout: 15_000 }).toEqual(['QUEUED', 'ANALYZING', 'COMPLETED'])
@@ -257,9 +257,9 @@ test('restores the session on a fresh page and requests selectable reference his
   expect((await sessionResponse).status()).toBe(200)
 
   const historyRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/history')
-  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await page.getByRole('button', { name: '기획 인사이트' }).click()
   await historyRequest
-  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  const dialog = page.getByRole('dialog', { name: '기획 인사이트' })
   await expect(dialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: '레퍼런스 B 선택', exact: true })).toBeVisible()
 })
@@ -293,9 +293,9 @@ test('finishes OAuth once then opens home and requests reference history', async
   await page.goto('/oauth/finalize')
   await expect(page).toHaveURL(new URL('/', page.url()).href)
   const historyRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/history')
-  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await page.getByRole('button', { name: '기획 인사이트' }).click()
   await historyRequest
-  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  const dialog = page.getByRole('dialog', { name: '기획 인사이트' })
   await expect(dialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true })).toBeVisible()
   expect(refreshCount).toBe(1)
   expect(sessionPostCount).toBe(1)
@@ -310,14 +310,14 @@ test('shows the fixed common analysis credit cost in the creation modal', async 
   })
 
   await page.goto('/')
-  await page.getByRole('button', { name: '공통 분석 시작하기' }).click()
+  await page.getByRole('button', { name: '기획 인사이트' }).click()
 
-  const dialog = page.getByRole('dialog', { name: '공통 분석 시작' })
+  const dialog = page.getByRole('dialog', { name: '기획 인사이트' })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: '공통 분석 크레딧 안내' }).focus()
+  await dialog.getByRole('button', { name: '기획 인사이트 크레딧 안내' }).focus()
   await expect(dialog.getByRole('tooltip')).toBeVisible()
   const tooltip = dialog.getByRole('tooltip')
-  await expect(tooltip).toContainText('공통 분석')
+  await expect(tooltip).toContainText('기획 인사이트')
   await expect(tooltip).toContainText('200 크레딧')
   const row = tooltip.locator('p')
   await expect(row).toHaveCSS('font-size', '12px')

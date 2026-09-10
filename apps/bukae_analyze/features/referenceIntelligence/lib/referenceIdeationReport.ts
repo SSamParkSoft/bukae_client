@@ -23,7 +23,7 @@ export function buildReferenceIdeationReport(
   analyses: [ReferenceAnalysis, ReferenceAnalysis],
 ): ReferenceIdeationReportData {
   if (ideation.status !== 'COMPLETED' || !ideation.result || ideation.result.ideas.length !== 4) {
-    throw new Error('완료된 공통분석의 4개 기획이 필요합니다.')
+    throw new Error('완료된 기획 인사이트의 4개 기획이 필요합니다.')
   }
   if (ideation.sources.length !== 2 || ideation.sourceIds.length !== 2 || analyses.length !== 2
     || ideation.sourceIds[0] === ideation.sourceIds[1]) {
@@ -45,7 +45,7 @@ export function buildReferenceIdeationReport(
     }
     if (source.sourceId !== ideation.sourceIds[index] || source.sourceId !== analysis.sourceId
       || source.referenceAnalysisId !== analysis.referenceAnalysisId) {
-      throw new Error(`${label} 원본 분석의 출처가 공통분석과 일치하지 않습니다.`)
+      throw new Error(`${label} 원본 분석의 출처가 기획 인사이트와 일치하지 않습니다.`)
     }
     const validation = validateReferenceReportInput(analysis)
     if (!validation.ok) throw new Error(`${label}: ${validation.message}`)
@@ -76,5 +76,5 @@ export function buildReferenceIdeationReport(
     }
   }) as ReferenceIdeationReportData['sources']
 
-  return structuredClone({ title: '공통분석 리포트', ideas: ideation.result.ideas, sources })
+  return structuredClone({ title: '기획 인사이트 리포트', ideas: ideation.result.ideas, sources })
 }

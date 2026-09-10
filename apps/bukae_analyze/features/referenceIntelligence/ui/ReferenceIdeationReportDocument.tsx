@@ -46,7 +46,7 @@ function ReportPage({ chapter, children }: { chapter: string; children: ReactNod
         {/* @react-pdf/renderer Image has no alt prop. */}
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
         <Image src={`${PUBLIC_ASSET_PREFIX}/logo.svg`} style={styles.logo} />
-        <Text style={styles.headerText}>공통분석 리포트 · {chapter}</Text>
+        <Text style={styles.headerText}>기획 인사이트 리포트 · {chapter}</Text>
       </View>
       <View style={styles.content}>{children}</View>
       <View fixed style={styles.footer}>

@@ -28,7 +28,7 @@ export function ReferenceSubmissionForm({
   onSubmitted,
   onSubmittingChange,
   firstInputRef,
-  submitLabel = '레퍼런스 분석 시작',
+  submitLabel = '레퍼런스 분석',
   className,
 }: ReferenceSubmissionFormProps) {
   const [sourceUrl, setSourceUrl] = useState(initialValues?.sourceUrl ?? '')

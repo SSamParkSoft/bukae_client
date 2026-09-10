@@ -1,0 +1,20 @@
+.entrance {
+  visibility: hidden;
+  animation: revealFallback 0s 3s forwards;
+}
+
+.entrance[data-ready='true'] {
+  visibility: visible;
+  animation: none;
+}
+
+@keyframes revealFallback {
+  to { visibility: visible; }
+}
+
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .entrance {
+    visibility: visible;
+    animation: none;
+  }
+}

@@ -19,6 +19,8 @@
 - `pnpm typecheck`: TypeScript `--noEmit` 검사
 - `pnpm test`: `bukae_analyze`의 Vitest 테스트 실행
 
+분석 앱(`bukae_analyze`)은 Next.js 16.3의 기본 Turbopack으로 개발·빌드합니다. E2E 및 Vercel 배포도 같은 기본값을 사용하며, 사용자 요청 없이 `--webpack`을 추가하지 마세요.
+
 ## 코딩 스타일 및 네이밍 규칙
 TypeScript는 `strict` 모드입니다. 불가피한 경우가 아니면 `any`는 피하고, 타입을 명시적으로 유지하세요. 현재 코드 스타일은 TS/TSX 기준 2칸 들여쓰기, 작은따옴표, 세미콜론 미사용입니다. 깊은 상대 경로 대신 앱 내부 `@/*` 별칭을 우선 사용하세요. 컴포넌트는 `AppShell.tsx` 같은 `PascalCase`, 훅과 스토어는 `useVideoCreateStore.ts` 같은 `camelCase` 패턴을 따릅니다. 라우트 파일은 `app/video/create/page.tsx`처럼 Next.js 관례를 유지합니다.
 

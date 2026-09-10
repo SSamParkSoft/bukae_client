@@ -432,7 +432,7 @@ describe('ProjectHistoryList', () => {
           status: 'COMPLETED',
           sourceIds: ['88888888-8888-4888-8888-888888888888', '99999999-9999-4999-8999-999999999999'],
           referenceAnalysisIds: [],
-          title: '공통 분석',
+          title: '기획 인사이트',
           categoryIds: [],
           platforms: ['INSTAGRAM', 'TIKTOK', 'YOUTUBE', 'TIKTOK'],
           failure: null,
@@ -454,10 +454,10 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'YouTube Shorts 기획 인사이트 썸네일' })).toBeTruthy()
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
     expect(screen.getByText('Instagram · TikTok · YouTube Shorts')).toBeTruthy()
-    expect(screen.getAllByText('공통 분석').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('기획 인사이트').length).toBeGreaterThan(0)
   })
 
   it('keeps the empty Common platform fallback label', () => {
@@ -501,11 +501,11 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    const player = screen.getByTitle('YouTube Shorts 공통 분석 공식 플레이어') as HTMLIFrameElement
+    const player = screen.getByTitle('YouTube Shorts 기획 인사이트 공식 플레이어') as HTMLIFrameElement
     expect(player.getAttribute('src')).toBeNull()
     intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
     await waitFor(() => expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/yt-history-1'))
-    expect(screen.getByRole('img', { name: 'YouTube Shorts 공통 분석 썸네일' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'YouTube Shorts 기획 인사이트 썸네일' })).toBeTruthy()
     expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
   })
 
@@ -533,8 +533,8 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    const youtubePlayer = screen.getByTitle('YouTube Shorts 공통 분석 공식 플레이어') as HTMLIFrameElement
-    const tiktokPlayer = screen.getByTitle('TikTok 공통 분석 공식 플레이어') as HTMLIFrameElement
+    const youtubePlayer = screen.getByTitle('YouTube Shorts 기획 인사이트 공식 플레이어') as HTMLIFrameElement
+    const tiktokPlayer = screen.getByTitle('TikTok 기획 인사이트 공식 플레이어') as HTMLIFrameElement
     const youtubeCell = youtubePlayer.parentElement?.parentElement
     const tiktokCell = tiktokPlayer.parentElement?.parentElement
     expect(youtubeCell).not.toBe(tiktokCell)
@@ -592,7 +592,7 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
-    fireEvent.click(screen.getByRole('button', { name: '공통 분석' }))
+    fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
 
     await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledWith({
       sources: [
@@ -624,14 +624,14 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('button', { name: '선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
-    const submit = screen.getByRole('button', { name: '공통 분석' })
+    const submit = screen.getByRole('button', { name: '기획 인사이트' })
     fireEvent.click(submit)
     fireEvent.click(submit)
     await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledTimes(1))
     const firstKey = createReferenceIdeation.mock.calls[0]?.[1]
     rejectRequest?.(new Error('unavailable'))
-    await waitFor(() => expect(screen.getByText('공통 분석을 시작하지 못했어요. 다시 시도해주세요')).toBeTruthy())
-    fireEvent.click(screen.getByRole('button', { name: '공통 분석' }))
+    await waitFor(() => expect(screen.getByText('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
     await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledTimes(2))
     expect(createReferenceIdeation.mock.calls[1]?.[1]).toBe(firstKey)
   })
@@ -652,11 +652,11 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
 
-    expect((screen.getByRole('button', { name: '공통 분석' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '기획 인사이트' }) as HTMLButtonElement).disabled).toBe(true)
     expect(createReferenceIdeation).not.toHaveBeenCalled()
   })
 
-  it('opens selection mode with the requested floating actions and rejects non-completed cards', () => {
+  it('opens selection mode with the requested floating actions and rejects in-progress cards', () => {
     historyData = {
       items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2)],
       page: 0,
@@ -674,12 +674,12 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByRole('toolbar', { name: '선택한 분석 기록 작업' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '전체 선택' })).toBeNull()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '공통 분석' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '기획 인사이트' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '삭제' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy()
 
     fireEvent.click(cardLink('레퍼런스 1'))
-    expect(screen.getByText('완료된 분석만 선택할 수 있어요')).toBeTruthy()
+    expect(screen.getByText('완료되거나 실패한 분석만 선택할 수 있어요')).toBeTruthy()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
 
     fireEvent.click(cardLink('레퍼런스 2'))
@@ -712,7 +712,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
-  it('keeps the whole-card selection surface and checkbox state limited to completed cards', () => {
+  it('allows completed and failed cards to be selected but blocks ideation with a failed card', () => {
     historyData = {
       items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2), createReferenceItem('FAILED', 3)],
       page: 0,
@@ -734,11 +734,20 @@ describe('ProjectHistoryList', () => {
     expect((screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }) as HTMLInputElement).checked).toBe(false)
     expect((screen.getByRole('checkbox', { name: '레퍼런스 3 선택' }) as HTMLInputElement).checked).toBe(false)
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
+
+    fireEvent.click(cardLink('레퍼런스 2'))
+    fireEvent.click(cardLink('레퍼런스 3'))
+
+    expect((screen.getByRole('checkbox', { name: '레퍼런스 3 선택' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('2개 선택 중')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '기획 인사이트' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '삭제' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(createReferenceIdeation).not.toHaveBeenCalled()
   })
 
-  it('deletes selected cards with the exact success notice and supports five-second undo', async () => {
+  it.each(['COMPLETED', 'FAILED'] as const)('deletes selected %s cards and supports five-second undo', async (status) => {
     historyData = {
-      items: [createReferenceItem('COMPLETED', 1)],
+      items: [createReferenceItem(status, 1)],
       page: 0,
       size: 20,
       totalElements: 1,

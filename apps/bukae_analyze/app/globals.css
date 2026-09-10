@@ -523,3 +523,10 @@ body::after {
   background-color: white;
   opacity: 8%;
 }
+
+/* Keep mobile support buttons hidden until the selection toolbar finishes exiting. */
+@media (width < 40rem) {
+  body:has([data-project-selection-toolbar]) [data-floating-support] {
+    display: none;
+  }
+}

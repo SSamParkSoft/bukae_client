@@ -65,7 +65,7 @@ function commonItem(contractVersion?: 'reference-ideation.v1') {
       status: 'COMPLETED' as const,
       sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
       referenceAnalysisIds: ['77777777-7777-4777-8777-777777777777', '88888888-8888-4888-8888-888888888888'],
-      title: '공통 분석',
+      title: '기획 인사이트',
       categoryIds: [],
       platforms: ['YOUTUBE' as const],
       failure: null,

@@ -107,7 +107,7 @@ function CommonAnalysisDialog({
       >
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
-            <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">공통 분석 시작</h2>
+            <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">기획 인사이트</h2>
             <div className="mt-1 flex items-start gap-2">
               <p id="home-common-analysis-dialog-description" className="font-14-rg text-white/60">완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.</p>
               <CommonAnalysisCreditHelp />
@@ -116,7 +116,7 @@ function CommonAnalysisDialog({
           <button
             ref={closeButtonRef}
             type="button"
-            aria-label="공통 분석 모달 닫기"
+            aria-label="기획 인사이트 모달 닫기"
             disabled={isSubmitting}
             onClick={handleClose}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight disabled:cursor-not-allowed disabled:opacity-40"
@@ -143,7 +143,7 @@ function CommonAnalysisDialog({
           <div className="relative z-10 flex items-center justify-between pt-2">
             <div className="flex flex-col gap-1">
               <p className="font-14-md text-white/60">{selectedIds.length}개 선택됨</p>
-              {submitError ? <p role="alert" className="font-14-rg text-red-200">공통 분석을 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
+              {submitError ? <p role="alert" className="font-14-rg text-red-200">기획 인사이트를 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
             </div>
             <button
               type="button"
@@ -151,7 +151,7 @@ function CommonAnalysisDialog({
               onClick={() => void handleSubmit()}
               className="rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 font-14-md text-highlight transition-colors hover:bg-highlight/20 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              {isSubmitting ? '공통 분석 시작 중' : '공통 분석 시작하기'}
+              {isSubmitting ? '기획 인사이트 준비 중' : '기획 인사이트'}
             </button>
           </div>
         </div>

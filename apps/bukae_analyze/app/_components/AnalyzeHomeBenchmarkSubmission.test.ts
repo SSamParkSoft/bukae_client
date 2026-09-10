@@ -38,7 +38,7 @@ vi.mock('./AnalyzeHomeCommonAnalysisModal', () => ({
   }) => open
     ? createElement(
       'div',
-      { role: 'dialog', 'aria-modal': 'true', 'aria-label': '공통 분석 시작' },
+      { role: 'dialog', 'aria-modal': 'true', 'aria-label': '기획 인사이트' },
       createElement('button', { type: 'button', onClick: () => onSubmitted('00000000-0000-4000-8000-000000000020') }, 'mock common success'),
     )
     : null,
@@ -56,7 +56,7 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
 
     const entrypoint = screen.getByRole('button', {
-      name: '레퍼런스 분석 시작하기',
+      name: '레퍼런스 분석',
     })
     fireEvent.click(entrypoint)
 
@@ -67,7 +67,7 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
 
   it('navigates to the canonical reference status query only after success', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석 시작하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
     fireEvent.click(screen.getByRole('button', { name: 'mock success' }))
 
     expect(mocks.push).toHaveBeenCalledWith('/reference?referenceAnalysisId=00000000-0000-4000-8000-000000000010')
@@ -77,13 +77,13 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
   it('opens the Common modal and navigates only after Common creation succeeds', () => {
     render(createElement(AnalyzeHomeBenchmarkSubmission))
 
-    const entrypoint = screen.getByRole('button', { name: '공통 분석 시작하기' })
+    const entrypoint = screen.getByRole('button', { name: '기획 인사이트' })
     expect(entrypoint.hasAttribute('disabled')).toBe(false)
     fireEvent.click(entrypoint)
 
     expect(mocks.push).not.toHaveBeenCalled()
     expect(entrypoint.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('dialog', { name: '공통 분석 시작' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'mock common success' }))
 

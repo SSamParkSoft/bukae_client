@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,6 +15,9 @@ vi.mock('@/app/_components/AnalyzeHomeStorageReset', () => ({
 }))
 vi.mock('@/app/_components/SeoStructuredData', () => ({
   SeoStructuredData: () => null,
+}))
+vi.mock('@/app/_components/HomeEntrance', () => ({
+  HomeEntrance: ({ children }: { children: ReactNode }) => createElement('div', null, children),
 }))
 
 import AnalyzeHomePage from './page'

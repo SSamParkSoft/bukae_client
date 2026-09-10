@@ -7,7 +7,7 @@ export function buildReferenceIdeationPrompt(
   analyses: [ReferenceAnalysis, ReferenceAnalysis],
 ): string {
   if (ideation.status !== 'COMPLETED' || !ideation.result || ideation.result.ideas.length !== 4) {
-    throw new Error('완료된 공통분석의 4개 기획이 필요합니다.')
+    throw new Error('완료된 기획 인사이트의 4개 기획이 필요합니다.')
   }
   if (ideation.sources.length !== 2 || ideation.sourceIds.length !== 2 || analyses.length !== 2) {
     throw new Error('A·B 원본 분석이 모두 필요합니다.')
@@ -27,7 +27,7 @@ export function buildReferenceIdeationPrompt(
         (evidence) => evidence.referenceAnalysisId !== analysis.referenceAnalysisId,
       ))
     ) {
-      throw new Error(`${label} 원본 분석의 출처가 공통분석과 일치하지 않습니다.`)
+      throw new Error(`${label} 원본 분석의 출처가 기획 인사이트와 일치하지 않습니다.`)
     }
     return {
       label,
