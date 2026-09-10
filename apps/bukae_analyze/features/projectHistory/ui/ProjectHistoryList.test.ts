@@ -656,7 +656,7 @@ describe('ProjectHistoryList', () => {
     expect(createReferenceIdeation).not.toHaveBeenCalled()
   })
 
-  it('opens selection mode with the requested floating actions and rejects non-completed cards', () => {
+  it('opens selection mode with the requested floating actions and rejects in-progress cards', () => {
     historyData = {
       items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2)],
       page: 0,
@@ -679,7 +679,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy()
 
     fireEvent.click(cardLink('레퍼런스 1'))
-    expect(screen.getByText('완료된 분석만 선택할 수 있어요')).toBeTruthy()
+    expect(screen.getByText('완료되거나 실패한 분석만 선택할 수 있어요')).toBeTruthy()
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
 
     fireEvent.click(cardLink('레퍼런스 2'))
@@ -712,7 +712,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('1개 선택 중')).toBeTruthy()
   })
 
-  it('keeps the whole-card selection surface and checkbox state limited to completed cards', () => {
+  it('allows completed and failed cards to be selected but blocks ideation with a failed card', () => {
     historyData = {
       items: [createReferenceItem('QUEUED', 1), createReferenceItem('COMPLETED', 2), createReferenceItem('FAILED', 3)],
       page: 0,
@@ -734,11 +734,20 @@ describe('ProjectHistoryList', () => {
     expect((screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }) as HTMLInputElement).checked).toBe(false)
     expect((screen.getByRole('checkbox', { name: '레퍼런스 3 선택' }) as HTMLInputElement).checked).toBe(false)
     expect(screen.getByText('0개 선택 중')).toBeTruthy()
+
+    fireEvent.click(cardLink('레퍼런스 2'))
+    fireEvent.click(cardLink('레퍼런스 3'))
+
+    expect((screen.getByRole('checkbox', { name: '레퍼런스 3 선택' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('2개 선택 중')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '기획 인사이트' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '삭제' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(createReferenceIdeation).not.toHaveBeenCalled()
   })
 
-  it('deletes selected cards with the exact success notice and supports five-second undo', async () => {
+  it.each(['COMPLETED', 'FAILED'] as const)('deletes selected %s cards and supports five-second undo', async (status) => {
     historyData = {
-      items: [createReferenceItem('COMPLETED', 1)],
+      items: [createReferenceItem(status, 1)],
       page: 0,
       size: 20,
       totalElements: 1,
