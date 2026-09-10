@@ -161,7 +161,7 @@ export function Header({
           onLogout={profile.handleLogout}
           />
         ) : null}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2 sm:bottom-8 sm:right-8">
+      <div data-floating-support className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2 sm:bottom-8 sm:right-8">
         <OpenChatButton />
         <FeedbackButton user={resolvedUser} />
       </div>
