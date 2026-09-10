@@ -239,7 +239,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
           <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
           {status.label}
         </span>
-        <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100 group-focus-within:flex group-focus-within:opacity-100">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100">
           <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-2 font-12-md text-white">{selectionMode ? (selected ? '선택 해제' : '선택') : '열어보기'} {!selectionMode ? <ArrowRight className="size-3.5" aria-hidden /> : null}</span>
         </span>
     </>
@@ -279,12 +279,12 @@ function CardMenu({ item, onRenameRequested, onDeleteRequested }: { item: Histor
 
   return (
     <div className="absolute right-3 top-3 z-10">
-      <motion.button ref={triggerRef} type="button" aria-label={`${itemTitle(item)} 메뉴`} aria-expanded={open} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }} whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }} whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }} transition={transition} className="inline-flex size-8 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur-sm hover:bg-black/80">
+      <button ref={triggerRef} type="button" aria-label={`${itemTitle(item)} 메뉴`} aria-haspopup="menu" aria-expanded={open} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }} className="inline-flex size-11 touch-manipulation items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur-sm hover:bg-black/80 sm:size-8">
         <EllipsisVertical className="size-4" aria-hidden />
-      </motion.button>
+      </button>
       <AnimatePresence initial={false}>
         {open ? (
-          <motion.div key="project-history-card-menu" role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={transition} className="absolute right-0 top-10 min-w-28 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
+          <motion.div key="project-history-card-menu" role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={transition} className="absolute right-0 top-full mt-2 min-w-28 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
             <button type="button" role="menuitem" onClick={() => { setOpen(false); onRenameRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">이름 변경</button>
             <button type="button" role="menuitem" onClick={() => { setOpen(false); onDeleteRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-red-100 hover:bg-red-400/10">삭제</button>
           </motion.div>
