@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isMobileUserAgent } from '@/lib/device/mobileUserAgent'
 
 const MOBILE_PREVIEW_PATH = '/mobile-preview'
+const MOBILE_PREVIEW_ROUTING_ENABLED = false
 
 function isMobilePreviewPath(pathname: string): boolean {
   return pathname === MOBILE_PREVIEW_PATH || pathname.startsWith(`${MOBILE_PREVIEW_PATH}/`)
 }
 
 export function proxy(request: NextRequest) {
+  if (!MOBILE_PREVIEW_ROUTING_ENABLED) {
+    return NextResponse.next()
+  }
+
   const { pathname } = request.nextUrl
 
   if (isMobilePreviewPath(pathname)) {
