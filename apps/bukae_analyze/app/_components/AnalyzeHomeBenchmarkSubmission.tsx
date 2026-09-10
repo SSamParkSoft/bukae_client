@@ -29,7 +29,7 @@ export function AnalyzeHomeBenchmarkSubmission() {
 
   return (
     <>
-      <div className="grid w-full max-w-[360px] grid-cols-1 gap-6 px-6 sm:max-w-[528px] sm:grid-cols-2 sm:gap-3 sm:px-0">
+      <div data-home-enter className="grid w-full max-w-[360px] grid-cols-1 gap-6 px-6 sm:max-w-[528px] sm:grid-cols-2 sm:gap-3 sm:px-0">
         <div className="flex flex-col gap-3 text-center">
           <button
             ref={triggerRef}
@@ -73,7 +73,7 @@ export function AnalyzeHomeBenchmarkSubmission() {
           </div>
         </div>
       </div>
-      <section aria-label="지원 플랫폼" className="w-full max-w-[640px] px-4 sm:px-0">
+      <section data-home-enter aria-label="지원 플랫폼" className="w-full max-w-[640px] px-4 sm:px-0">
         <p className="mb-3 text-center font-12-md tracking-[0.14em] text-white/45">SUPPORTED PLATFORMS</p>
         <div className="grid gap-2 sm:grid-cols-3">
           <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" className={platformCardClassName}>
