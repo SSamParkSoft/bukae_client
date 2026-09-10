@@ -28,7 +28,7 @@ export function ReferenceMobileStatus({ status, resultPath, analysisName }: {
     try {
       await shareWithKakao(new URL(resultPath, KAKAO_SHARE_ORIGIN).toString(), {
         title: `Bukae(부캐) · ${analysisName}`,
-        description: 'PC 웹에서 분석 상태와 결과를 확인하세요.',
+        description: 'PC에서 결과를 확인하세요.',
         buttonTitle: '분석 결과 보기',
       })
       setShareState('opened')
