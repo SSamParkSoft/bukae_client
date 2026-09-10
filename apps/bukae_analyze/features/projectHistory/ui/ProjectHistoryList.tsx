@@ -19,8 +19,11 @@ import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/pro
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
+import { createEmbedLoadQueue } from '../lib/embedLoadQueue'
 import { isCommonSelectionEligible, mapReferenceIdeationSources, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
 import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
+
+type EmbedLoadQueue = ReturnType<typeof createEmbedLoadQueue>
 
 const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
@@ -121,55 +124,103 @@ function ReferenceEmbedBackground({
   title,
   platform,
   platformVideoId,
+  loadQueue,
   fallback,
 }: {
   title: string
   platform: HistoryReferenceItem['reference']['platform']
   platformVideoId: string
+  loadQueue: EmbedLoadQueue
   fallback?: ReactNode
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [shouldLoad, setShouldLoad] = useState(false)
-  const [blocked, setBlocked] = useState(false)
+  const [frame, setFrame] = useState<{ url: string; complete: () => void; fail: () => void } | null>(null)
   const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
 
   useEffect(() => {
     const container = containerRef.current
     if (!container || !embedUrl) return
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return
-      setShouldLoad(true)
-      observer.disconnect()
-    }, { rootMargin: '300px 0px' })
-    observer.observe(container)
-    return () => observer.disconnect()
-  }, [embedUrl])
+    let disposed = false
+    let nearby = false
+    let cancelQueued: (() => void) | undefined
+    let finishLoading: (() => void) | undefined
+    const release = () => {
+      finishLoading?.()
+      finishLoading = undefined
+      cancelQueued?.()
+      cancelQueued = undefined
+    }
+    const updateVisibility = (isNearby: boolean) => {
+      if (disposed || nearby === isNearby) return
+      nearby = isNearby
+      if (!nearby) {
+        setFrame(null)
+        release()
+        return
+      }
 
-  if (!embedUrl || blocked) return fallback ?? null
+      cancelQueued = loadQueue.enqueue((finish) => {
+        let settled = false
+        let timeout = 0
+        const complete = () => {
+          if (settled) return
+          settled = true
+          window.clearTimeout(timeout)
+          finish()
+        }
+        const fail = () => {
+          if (settled) return
+          setFrame(null)
+          complete()
+        }
+        finishLoading = complete
+        // A stalled third-party player must not block every queued card.
+        timeout = window.setTimeout(fail, 15000)
+        setFrame({ url: embedUrl, complete, fail })
+      })
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      updateVisibility(true)
+      return () => { disposed = true; release() }
+    }
+    const observer = new IntersectionObserver((entries) => {
+      updateVisibility(entries[entries.length - 1]?.isIntersecting === true)
+    }, { root: container.closest('main'), rootMargin: '200px 0px' })
+    observer.observe(container)
+    return () => {
+      disposed = true
+      observer.disconnect()
+      release()
+    }
+  }, [embedUrl, loadQueue])
 
   return (
     <div ref={containerRef} className="absolute inset-0 bg-black">
-      <iframe
-        title={`${title} 공식 플레이어`}
-        src={shouldLoad ? embedUrl : undefined}
-        className="pointer-events-none h-full w-full border-0"
-        tabIndex={-1}
-        scrolling="no"
-        allow="encrypted-media; picture-in-picture"
-        onError={() => setBlocked(true)}
-      />
+      {frame && frame.url === embedUrl ? (
+        <iframe
+          title={`${title} 공식 플레이어`}
+          src={frame.url}
+          className="pointer-events-none h-full w-full border-0"
+          tabIndex={-1}
+          scrolling="no"
+          allow="encrypted-media; picture-in-picture"
+          onLoad={frame.complete}
+          onError={frame.fail}
+        />
+      ) : fallback ?? <div className="flex h-full items-center justify-center px-2 text-center text-[10px] font-normal text-white/45">불러오는 중</div>}
     </div>
   )
 }
 
 function CommonMosaicSlot({ slot }: { slot: HistoryCommonItem['common']['thumbnailMosaic'][number] }) {
   return (
-    <div className="min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
+    <div className="h-full min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
       {slot.thumbnailUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 기획 인사이트 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-      ) : <div className="flex h-full items-center justify-center px-2 text-center font-11-rg text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>}
+      ) : <div className="flex h-full items-center justify-center px-2 text-center text-[10px] font-normal text-white/45">불러오는 중</div>}
     </div>
   )
 }
@@ -181,7 +232,7 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
   return { label: '진행 중', textClassName: 'text-amber-100', dotClassName: 'bg-amber-300' }
 }
 
-function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; onToggle: () => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
+function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; loadQueue: EmbedLoadQueue; onToggle: () => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const platform = itemPlatformLabel(item)
   const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
@@ -198,6 +249,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
             title={title}
             platform={item.reference.platform}
             platformVideoId={item.reference.platformVideoId}
+            loadQueue={loadQueue}
           />
         ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
           <div className={`grid h-full ${commonGridColumns} gap-0.5 bg-black/30`}>
@@ -207,7 +259,7 @@ function ItemCard({ item, selected, selectionMode, onToggle, onRenameRequested, 
               return (
                 <div key={slot.sourceId} className="relative min-h-0">
                   {selectedReference?.platformVideoId ? (
-                    <ReferenceEmbedBackground title={`${platformLabel(selectedReference.platform)} 기획 인사이트`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
+                    <ReferenceEmbedBackground loadQueue={loadQueue} title={`${platformLabel(selectedReference.platform)} 기획 인사이트`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
                   ) : fallback}
                 </div>
               )
@@ -295,6 +347,7 @@ function CardMenu({ item, onRenameRequested, onDeleteRequested }: { item: Histor
 }
 
 export function ProjectHistoryList() {
+  const [embedLoadQueue] = useState(() => createEmbedLoadQueue())
   const router = useRouter()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
@@ -581,7 +634,7 @@ export function ProjectHistoryList() {
     <div className="space-y-5">
       {showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}
       {filterControls}
-      {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onRenameRequested={openRename} onDeleteRequested={openDelete} />)}</div>}
+      {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} loadQueue={embedLoadQueue} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onRenameRequested={openRename} onDeleteRequested={openDelete} />)}</div>}
       {hasNextPage ? (
         <div ref={loadMoreSentinelRef} className="min-h-8">
           {isFetchingNextPage ? (
