@@ -136,13 +136,10 @@ function CommonAnalysisDialog({
             }}
           />
         </div>
-        <div className="relative mt-2 shrink-0">
+        <div className="relative mt-2 flex shrink-0 flex-col">
           <div aria-hidden="true" className="pointer-events-none absolute -top-16 inset-x-0 h-[calc(100%+4rem)] bg-gradient-to-b from-transparent via-brand/55 to-brand/95 backdrop-blur-[2px] [mask-image:linear-gradient(to_bottom,transparent_0%,black_50%,black_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_50%,black_100%)]" />
           <div className="relative z-10 flex items-center justify-between pt-2">
-            <div className="flex flex-col gap-1">
-              <p className="font-14-md text-white/60">{selectedIds.length}개 선택됨</p>
-              {submitError ? <p role="alert" className="font-14-rg text-red-200">기획 인사이트를 시작하지 못했습니다. 다시 시도해주세요.</p> : null}
-            </div>
+            <p className="font-14-md text-white/60">{selectedIds.length}개 선택됨</p>
             <button
               type="button"
               disabled={!isSelectionEligible || isSubmitting}
@@ -152,6 +149,7 @@ function CommonAnalysisDialog({
               {isSubmitting ? '기획 인사이트 준비 중' : '기획 인사이트'}
             </button>
           </div>
+          {submitError ? <p role="alert" className="relative z-10 mt-2 w-full font-14-rg text-red-200">기획 인사이트 요청에 실패했습니다.</p> : null}
         </div>
       </motion.section>
     </motion.div>
