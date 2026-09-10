@@ -412,8 +412,8 @@ export function ProjectHistoryList() {
   }
 
   const toggleItemSelection = (item: HistoryItem) => {
-    if (item.status !== 'COMPLETED') {
-      setSelectionNotice('완료된 분석만 선택할 수 있어요')
+    if (item.status !== 'COMPLETED' && item.status !== 'FAILED') {
+      setSelectionNotice('완료되거나 실패한 분석만 선택할 수 있어요')
       return
     }
     const nextIds = toggleGallerySelection(selectedIds, item.itemId)
@@ -518,11 +518,11 @@ export function ProjectHistoryList() {
   }
 
   const filterControls = (
-    <div className="flex flex-wrap items-start justify-between gap-3" aria-label="분석 기록 필터">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="relative">
-          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
-            <span>카테고리</span><span className="max-w-32 truncate text-white/50">{categoryTriggerLabel}</span><ChevronDown className="size-3.5" aria-hidden />
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between" aria-label="분석 기록 필터">
+      <div className="flex w-full min-w-0 flex-wrap items-start justify-between gap-2 sm:w-auto sm:justify-start">
+        <div className="relative min-w-0">
+          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
+            <span className="shrink-0">카테고리</span><span className="max-w-32 truncate text-white/50">{categoryTriggerLabel}</span><ChevronDown className="size-3.5 shrink-0" aria-hidden />
           </button>
           {openFilter === 'category' ? (
             <div className="absolute left-0 top-11 z-30 min-w-56 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl" role="listbox" aria-label="카테고리 목록">
@@ -539,19 +539,19 @@ export function ProjectHistoryList() {
             </div>
           ) : null}
         </div>
-        <div className="relative">
+        <div className="relative min-w-0">
           <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
-            <span>플랫폼</span><span className="text-white/50">{platformTriggerLabel}</span><ChevronDown className="size-3.5" aria-hidden />
+            <span className="shrink-0">플랫폼</span><span className="whitespace-nowrap text-white/50">{platformTriggerLabel}</span><ChevronDown className="size-3.5 shrink-0" aria-hidden />
           </button>
           {openFilter === 'platform' ? (
-            <div className="absolute left-0 top-11 z-30 min-w-48 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl" role="listbox" aria-label="플랫폼 목록">
+            <div className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl sm:left-0 sm:right-auto" role="listbox" aria-label="플랫폼 목록">
               {PLATFORM_FILTERS.map(({ value, label, Icon }) => <button key={label} type="button" role="option" aria-selected={draftPlatform === value} onClick={() => setDraftPlatform(value)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left ${value === null ? 'font-16-md' : 'font-14-rg'} text-white hover:bg-white/10`}><Icon className="size-4" aria-hidden="true" />{label}</button>)}
               {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
             </div>
           ) : null}
         </div>
       </div>
-      <div className="ml-auto flex items-center gap-4">
+      <div className="flex w-full items-center justify-end gap-4 sm:ml-auto sm:w-auto">
         {!isSelectionMode ? <button type="button" onClick={() => { setSelectedIds([]); setIsSelectionMode(true) }} className="inline-flex h-9 items-center rounded-lg border border-white/15 px-3 font-14-rg text-white hover:border-highlight/50">선택</button> : null}
         <div ref={sortMenuRef} className="relative">
           <button type="button" aria-label="분석 기록 정렬" aria-haspopup="listbox" aria-expanded={isSortOpen} onClick={() => setIsSortOpen((open) => !open)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 font-14-rg text-white outline-none focus:border-highlight/60">

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function ProjectsPage() {
   return (
     <div className="flex min-h-full flex-col">
-      <div className="w-full min-h-dvh flex-1 space-y-8 px-16 pb-8 pt-10">
+      <div className="w-full min-h-dvh flex-1 space-y-8 px-5 pb-8 pt-10 sm:px-16">
         <Suspense fallback={(
           <PageLoadingState
             label="분석 기록을 불러오는 중입니다"
