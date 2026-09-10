@@ -112,17 +112,22 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(onSubmitted).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000099')
   })
 
-  it('keeps the dialog open and reports a create failure', async () => {
+  it('keeps the dialog open and selections after a create failure, with the alert below the submit row', async () => {
     mocks.createReferenceIdeation.mockRejectedValue(new Error('unavailable'))
-    renderModal()
+    const { onSubmitted } = renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('기획 인사이트를 시작하지 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('기획 인사이트 요청에 실패했습니다.'))
+    const submit = screen.getByRole('button', { name: '기획 인사이트' })
     const count = screen.getByText('2개 선택됨')
     const error = screen.getByRole('alert')
-    expect(count.compareDocumentPosition(error)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(error.parentElement).toBe(count.parentElement)
-    expect(error.parentElement?.className).toContain('flex-col')
+    const footer = submit.closest('div.mt-2')
+    expect(onSubmitted).not.toHaveBeenCalled()
+    expect(count).toBeTruthy()
+    expect(submit.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(error.parentElement).toBe(footer)
+    expect(error.className).toContain('w-full')
+    expect(screen.queryByText('다시 시도해주세요')).toBeNull()
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
@@ -137,7 +142,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(1))
     const firstKey = mocks.createReferenceIdeation.mock.calls[0]?.[1]
     rejectRequest?.(new Error('unavailable'))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('기획 인사이트를 시작하지 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('기획 인사이트 요청에 실패했습니다.'))
     mocks.createReferenceIdeation.mockResolvedValue({ referenceIdeationId: '00000000-0000-4000-8000-000000000099' })
     fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
     await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(2))

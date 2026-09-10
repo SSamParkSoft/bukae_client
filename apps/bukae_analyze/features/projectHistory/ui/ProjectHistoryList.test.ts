@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createElement, type MouseEventHandler, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 import { HistoryItemSchema } from '@/lib/types/api/history'
@@ -17,6 +17,8 @@ const invalidateQueries = vi.fn()
 const { createReferenceIdeation, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createReferenceIdeation: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
 const fetchNextPage = vi.fn()
 const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
+const intersectionOptions: Array<IntersectionObserverInit | undefined> = []
+const originalMatchMedia = window.matchMedia
 let currentSearchParams = new URLSearchParams()
 let historyIsPending = false
 let historyIsError = false
@@ -127,8 +129,9 @@ vi.mock('@/lib/services/history', () => ({
 vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation }))
 
 class MockIntersectionObserver {
-  constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+  constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void, options?: IntersectionObserverInit) {
     intersectionCallbacks.push(callback)
+    intersectionOptions.push(options)
   }
 
   observe() {}
@@ -164,6 +167,8 @@ afterEach(() => {
   updateHistoryItems.mockReset()
   fetchNextPage.mockReset()
   intersectionCallbacks.length = 0
+  intersectionOptions.length = 0
+  window.matchMedia = originalMatchMedia
   categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
   authState.user = { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' }
 })
@@ -386,7 +391,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('레퍼런스 분석을 완료하지 못했습니다.').className).toContain('font-14-rg')
     expect(screen.queryByRole('button', { name: '더 불러오기' })).toBeNull()
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
-    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 
@@ -403,11 +408,87 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    const player = screen.getByTitle('레퍼런스 1 공식 플레이어') as HTMLIFrameElement
-    expect(player.getAttribute('src')).toBeNull()
-    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
-    await waitFor(() => expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/video-1'))
+    expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+    act(() => intersectionCallbacks[0]([{ isIntersecting: true }]))
+    const player = await screen.findByTitle('레퍼런스 1 공식 플레이어')
+    expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/video-1')
     expect(player.className).toContain('pointer-events-none')
+
+    fireEvent.load(player)
+    act(() => intersectionCallbacks[0]([{ isIntersecting: false }]))
+    expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+    expect(cardLink('레퍼런스 1').getAttribute('href')).toContain(referenceId(1))
+
+    act(() => intersectionCallbacks[0]([{ isIntersecting: true }]))
+    const reloadedPlayer = await screen.findByTitle('레퍼런스 1 공식 플레이어')
+    expect(reloadedPlayer).not.toBe(player)
+    expect(reloadedPlayer.getAttribute('src')).toBe('https://www.youtube.com/embed/video-1')
+
+    act(() => intersectionCallbacks[0]([{ isIntersecting: true }, { isIntersecting: false }]))
+    expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+  })
+
+  it('keeps a loaded desktop player while scrolling nearby and removes it farther away', () => {
+    window.matchMedia = (query) => ({ matches: query === '(min-width: 1024px) and (hover: hover) and (pointer: fine)', media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() })
+    historyData = { ...historyData, items: [createReferenceItem('COMPLETED', 1)] }
+    render(createElement(ProjectHistoryList))
+
+    const nearIndex = intersectionOptions.findIndex((options) => options?.rootMargin === '200px 0px')
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: true }]))
+    const player = screen.getByTitle('레퍼런스 1 공식 플레이어')
+    fireEvent.load(player)
+    const farIndex = intersectionOptions.findIndex((options) => options?.rootMargin !== '200px 0px')
+    act(() => intersectionCallbacks[farIndex]([{ isIntersecting: true }]))
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: false }]))
+    expect(screen.getByTitle('레퍼런스 1 공식 플레이어')).toBe(player)
+
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: true }]))
+    expect(screen.getByTitle('레퍼런스 1 공식 플레이어')).toBe(player)
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: false }]))
+    act(() => intersectionCallbacks[farIndex]([{ isIntersecting: false }]))
+    expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+  })
+
+  it('starts at most two embeds and releases a loading slot when a card leaves view', async () => {
+    historyData = { items: [1, 2, 3].map((id) => createReferenceItem('COMPLETED', id)), page: 0, size: 20, totalElements: 3, totalPages: 1, hasPrevious: false, hasNext: false }
+    render(createElement(ProjectHistoryList))
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+    expect(await screen.findByTitle('레퍼런스 1 공식 플레이어')).toBeTruthy()
+    expect(screen.getByTitle('레퍼런스 2 공식 플레이어')).toBeTruthy()
+    expect(screen.queryByTitle('레퍼런스 3 공식 플레이어')).toBeNull()
+
+    act(() => intersectionCallbacks[0]([{ isIntersecting: false }]))
+    expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+    expect(await screen.findByTitle('레퍼런스 3 공식 플레이어')).toBeTruthy()
+  })
+
+  it('cancels an offscreen queued embed and advances the queue when a player loads', async () => {
+    historyData = { items: [1, 2, 3, 4].map((id) => createReferenceItem('COMPLETED', id)), page: 0, size: 20, totalElements: 4, totalPages: 1, hasPrevious: false, hasNext: false }
+    render(createElement(ProjectHistoryList))
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+    const first = await screen.findByTitle('레퍼런스 1 공식 플레이어')
+    act(() => intersectionCallbacks[2]([{ isIntersecting: false }]))
+    fireEvent.load(first)
+    expect(screen.queryByTitle('레퍼런스 3 공식 플레이어')).toBeNull()
+    expect(await screen.findByTitle('레퍼런스 4 공식 플레이어')).toBeTruthy()
+  })
+
+  it('removes stalled players and lets the next visible embed load', () => {
+    vi.useFakeTimers()
+    try {
+      historyData = { items: [1, 2, 3].map((id) => createReferenceItem('COMPLETED', id)), page: 0, size: 20, totalElements: 3, totalPages: 1, hasPrevious: false, hasNext: false }
+      render(createElement(ProjectHistoryList))
+      act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+      expect(screen.queryByTitle('레퍼런스 3 공식 플레이어')).toBeNull()
+
+      act(() => vi.advanceTimersByTime(15000))
+      expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+      expect(screen.queryByTitle('레퍼런스 2 공식 플레이어')).toBeNull()
+      expect(screen.getByTitle('레퍼런스 3 공식 플레이어')).toBeTruthy()
+    } finally {
+      cleanup()
+      vi.useRealTimers()
+    }
   })
 
   it('uses neutral copy when the current filter has no history items', () => {
@@ -455,7 +536,7 @@ describe('ProjectHistoryList', () => {
     render(createElement(ProjectHistoryList))
 
     expect(screen.getByRole('img', { name: 'YouTube Shorts 기획 인사이트 썸네일' })).toBeTruthy()
-    expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
+    expect(screen.getAllByText('불러오는 중').length).toBeGreaterThan(0)
     expect(screen.getByText('Instagram · TikTok · YouTube Shorts')).toBeTruthy()
     expect(screen.getAllByText('기획 인사이트').length).toBeGreaterThan(0)
   })
@@ -501,12 +582,12 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    const player = screen.getByTitle('YouTube Shorts 기획 인사이트 공식 플레이어') as HTMLIFrameElement
-    expect(player.getAttribute('src')).toBeNull()
-    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
+    expect(screen.queryByTitle('YouTube Shorts 기획 인사이트 공식 플레이어')).toBeNull()
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+    const player = await screen.findByTitle('YouTube Shorts 기획 인사이트 공식 플레이어')
     await waitFor(() => expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/yt-history-1'))
     expect(screen.getByRole('img', { name: 'YouTube Shorts 기획 인사이트 썸네일' })).toBeTruthy()
-    expect(screen.getByText('Instagram 미리보기 없음')).toBeTruthy()
+    expect(screen.getAllByText('불러오는 중').length).toBeGreaterThan(0)
   })
 
   it('keeps two Common embeds in independent half-width grid cells', async () => {
@@ -533,7 +614,8 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    const youtubePlayer = screen.getByTitle('YouTube Shorts 기획 인사이트 공식 플레이어') as HTMLIFrameElement
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+    const youtubePlayer = await screen.findByTitle('YouTube Shorts 기획 인사이트 공식 플레이어')
     const tiktokPlayer = screen.getByTitle('TikTok 기획 인사이트 공식 플레이어') as HTMLIFrameElement
     const youtubeCell = youtubePlayer.parentElement?.parentElement
     const tiktokCell = tiktokPlayer.parentElement?.parentElement
@@ -544,7 +626,7 @@ describe('ProjectHistoryList', () => {
     expect(tiktokCell?.className).toContain('min-h-0')
     expect(youtubeCell?.parentElement?.className).toContain('grid-cols-2')
 
-    intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }]))
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
     await waitFor(() => expect(youtubePlayer.getAttribute('src')).toBe('https://www.youtube.com/embed/yt-history-1'))
     await waitFor(() => expect(tiktokPlayer.getAttribute('src')).toBe('https://www.tiktok.com/player/v1/7675757408563563796'))
   })
