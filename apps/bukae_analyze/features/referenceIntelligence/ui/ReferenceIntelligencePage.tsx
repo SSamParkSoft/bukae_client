@@ -109,7 +109,7 @@ function ReferenceCommonPendingPanel({ stageLabel }: { stageLabel: string }) {
     <div className="relative min-h-[520px]">
       <AnalysisLoadingOverlay
         visible
-        label="공통 레퍼런스 분석을 진행하고 있어요."
+        label="기획 인사이트를 만들고 있어요."
         stageLabel={stageLabel}
       />
     </div>

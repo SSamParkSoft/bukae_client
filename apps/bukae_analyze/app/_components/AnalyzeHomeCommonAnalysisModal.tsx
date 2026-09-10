@@ -105,14 +105,8 @@ function CommonAnalysisDialog({
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
         transition={transition}
       >
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">기획 인사이트</h2>
-            <div className="mt-1 flex items-start gap-2">
-              <p id="home-common-analysis-dialog-description" className="font-14-rg text-white/60">완료된 레퍼런스 분석을 정확히 2개 선택해 주세요.</p>
-              <CommonAnalysisCreditHelp />
-            </div>
-          </div>
+        <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
+          <h2 id="home-common-analysis-dialog-title" className="font-22-md text-white">기획 인사이트</h2>
           <button
             ref={closeButtonRef}
             type="button"
@@ -123,6 +117,10 @@ function CommonAnalysisDialog({
           >
             <X aria-hidden size={18} strokeWidth={1.8} />
           </button>
+          <div className="col-span-2 flex items-center gap-2">
+            <p id="home-common-analysis-dialog-description" className="whitespace-nowrap text-[12px] font-normal leading-relaxed text-white/60 sm:text-[14px]">완료된 레퍼런스 2개를 선택해 주세요.</p>
+            <CommonAnalysisCreditHelp />
+          </div>
         </div>
 
         <div className="min-h-0 flex flex-1 flex-col">
