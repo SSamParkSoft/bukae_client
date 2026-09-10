@@ -39,7 +39,7 @@ function platformLabel(platform: HistoryReferenceItem['reference']['platform']):
 
 function EmbeddedReferencePreview({ item, loadQueue }: { item: HistoryReferenceItem; loadQueue: EmbedLoadQueue }) {
   const embedUrl = getTentativeEmbedUrl(item.reference.platform, item.reference.platformVideoId)
-  const { containerRef, frame, status } = useViewportEmbed(embedUrl, loadQueue)
+  const { containerRef, frame, status } = useViewportEmbed(embedUrl, loadQueue, { retainLoadedOnDesktop: true })
   const isWaiting = status === 'idle' || status === 'queued' || status === 'loading'
   const isAnimated = status === 'queued' || status === 'loading'
   const fallback = status === 'unavailable'

@@ -17,6 +17,8 @@ const invalidateQueries = vi.fn()
 const { createReferenceIdeation, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createReferenceIdeation: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
 const fetchNextPage = vi.fn()
 const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
+const intersectionOptions: Array<IntersectionObserverInit | undefined> = []
+const originalMatchMedia = window.matchMedia
 let currentSearchParams = new URLSearchParams()
 let historyIsPending = false
 let historyIsError = false
@@ -127,8 +129,9 @@ vi.mock('@/lib/services/history', () => ({
 vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation }))
 
 class MockIntersectionObserver {
-  constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+  constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void, options?: IntersectionObserverInit) {
     intersectionCallbacks.push(callback)
+    intersectionOptions.push(options)
   }
 
   observe() {}
@@ -164,6 +167,8 @@ afterEach(() => {
   updateHistoryItems.mockReset()
   fetchNextPage.mockReset()
   intersectionCallbacks.length = 0
+  intersectionOptions.length = 0
+  window.matchMedia = originalMatchMedia
   categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
   authState.user = { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' }
 })
@@ -420,6 +425,27 @@ describe('ProjectHistoryList', () => {
     expect(reloadedPlayer.getAttribute('src')).toBe('https://www.youtube.com/embed/video-1')
 
     act(() => intersectionCallbacks[0]([{ isIntersecting: true }, { isIntersecting: false }]))
+    expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
+  })
+
+  it('keeps a loaded desktop player while scrolling nearby and removes it farther away', () => {
+    window.matchMedia = (query) => ({ matches: query === '(min-width: 1024px) and (hover: hover) and (pointer: fine)', media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() })
+    historyData = { ...historyData, items: [createReferenceItem('COMPLETED', 1)] }
+    render(createElement(ProjectHistoryList))
+
+    const nearIndex = intersectionOptions.findIndex((options) => options?.rootMargin === '200px 0px')
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: true }]))
+    const player = screen.getByTitle('레퍼런스 1 공식 플레이어')
+    fireEvent.load(player)
+    const farIndex = intersectionOptions.findIndex((options) => options?.rootMargin !== '200px 0px')
+    act(() => intersectionCallbacks[farIndex]([{ isIntersecting: true }]))
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: false }]))
+    expect(screen.getByTitle('레퍼런스 1 공식 플레이어')).toBe(player)
+
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: true }]))
+    expect(screen.getByTitle('레퍼런스 1 공식 플레이어')).toBe(player)
+    act(() => intersectionCallbacks[nearIndex]([{ isIntersecting: false }]))
+    act(() => intersectionCallbacks[farIndex]([{ isIntersecting: false }]))
     expect(screen.queryByTitle('레퍼런스 1 공식 플레이어')).toBeNull()
   })
 

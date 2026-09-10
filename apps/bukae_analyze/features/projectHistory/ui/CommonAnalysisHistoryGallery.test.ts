@@ -14,11 +14,13 @@ class MockIntersectionObserver {
   static instances: MockIntersectionObserver[] = []
   readonly observed: Element[] = []
   readonly root: Element | null
+  readonly rootMargin: string
   private readonly callback: (entries: ObserverEntry[]) => void
 
-  constructor(callback: (entries: ObserverEntry[]) => void, options?: { root?: Element | null }) {
+  constructor(callback: (entries: ObserverEntry[]) => void, options?: { root?: Element | null; rootMargin?: string }) {
     this.callback = callback
     this.root = options?.root ?? null
+    this.rootMargin = options?.rootMargin ?? ''
     MockIntersectionObserver.instances.push(this)
   }
 
@@ -113,6 +115,29 @@ describe('CommonAnalysisHistoryGallery', () => {
     expect(screen.getByTitle('YouTube Shorts 미리보기')).toBeTruthy()
     act(() => { vi.advanceTimersByTime(15000) })
     expect(screen.getByText('미리보기를 불러오지 못했습니다.')).toBeTruthy()
+    expect(screen.queryByTitle('YouTube Shorts 미리보기')).toBeNull()
+  })
+
+  it('retains loaded desktop previews around the modal scroll area without restoring the skeleton', () => {
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 1024px) and (hover: hover) and (pointer: fine)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    historyData = { ...historyData, items: [item(1)] }
+    render(createElement(CommonAnalysisHistoryGallery, { selectedIds: [], onSelectionChange: vi.fn() }))
+    const nearObserver = MockIntersectionObserver.instances.find((observer) => observer.rootMargin === '200px 0px')!
+    const retentionObserver = MockIntersectionObserver.instances.find((observer) => observer.rootMargin !== '200px 0px')!
+    expect(retentionObserver.root).toBe(document.querySelector('[data-embed-scroll-root]'))
+
+    act(() => nearObserver.trigger(true))
+    const player = screen.getByTitle('YouTube Shorts 미리보기')
+    fireEvent.load(player)
+    act(() => nearObserver.trigger(false))
+    expect(screen.getByTitle('YouTube Shorts 미리보기')).toBe(player)
+    expect(document.querySelector('[data-embed-skeleton]')).toBeNull()
+    act(() => nearObserver.trigger(true))
+    expect(screen.getByTitle('YouTube Shorts 미리보기')).toBe(player)
+
+    act(() => nearObserver.trigger(false))
+    act(() => retentionObserver.trigger(false))
     expect(screen.queryByTitle('YouTube Shorts 미리보기')).toBeNull()
   })
 

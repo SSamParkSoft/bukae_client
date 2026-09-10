@@ -135,7 +135,7 @@ function ReferenceEmbedBackground({
   fallback?: ReactNode
 }) {
   const embedUrl = getTentativeEmbedUrl(platform, platformVideoId)
-  const { containerRef, frame } = useViewportEmbed(embedUrl, loadQueue)
+  const { containerRef, frame } = useViewportEmbed(embedUrl, loadQueue, { retainLoadedOnDesktop: true })
 
   return (
     <div ref={containerRef} className="absolute inset-0 bg-black">
