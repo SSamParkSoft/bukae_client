@@ -9,13 +9,14 @@ import { ArrowDown, Captions, CheckCircle2, ChevronDown, Frown, Sparkles } from 
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
+import { KakaoShareButton } from '@/components/KakaoShareButton'
+import { shareWithKakao } from '@/lib/services/kakaoShare'
 import { HomeFooter } from '@/app/_components/HomeFooter'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const PRODUCTION_APP_ORIGIN = 'https://bukae.co.kr'
 const MOBILE_VISITOR_ID_STORAGE_KEY = 'bukae_analyze:mobile-visitor-id'
-const KAKAO_SHARE_IMAGE_STORAGE_KEY = 'bukae_analyze:kakao-share-image-url'
 const WORKFLOW_SNAP_DEBOUNCE_MS = 120
 const WORKFLOW_SCROLL_LOCK_MS = 460
 const WORKFLOW_WHEEL_THRESHOLD = 18
@@ -32,47 +33,6 @@ type WorkflowImage = {
   alt: string
   width: number
   height: number
-}
-
-interface KakaoSdk {
-  init: (key: string) => void
-  isInitialized: () => boolean
-  Share?: {
-    sendDefault: (template: {
-      objectType: 'feed'
-      content: {
-        title: string
-        description: string
-        imageUrl: string
-        imageWidth?: number
-        imageHeight?: number
-        link: {
-          mobileWebUrl: string
-          webUrl: string
-        }
-      }
-      buttons: Array<{
-        title: string
-        link: {
-          mobileWebUrl: string
-          webUrl: string
-        }
-      }>
-    }) => void
-    scrapImage?: (options: { imageUrl: string }) => Promise<{
-      infos?: {
-        original?: {
-          url?: string
-        }
-      }
-    }>
-  }
-}
-
-declare global {
-  interface Window {
-    Kakao?: KakaoSdk
-  }
 }
 
 const painPoints = [
@@ -214,35 +174,6 @@ function getHandoffUrl(handoffId: string, mobileVisitorId: string): string {
   return url.toString()
 }
 
-function getAbsolutePublicUrl(path: string): string {
-  return new URL(path, PRODUCTION_APP_ORIGIN).toString()
-}
-
-function initializeKakaoSdk(): KakaoSdk | null {
-  const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY
-  const kakao = window.Kakao
-
-  if (!kakaoKey || !kakao) return null
-
-  if (!kakao.isInitialized()) {
-    kakao.init(kakaoKey)
-  }
-
-  return kakao
-}
-
-async function waitForKakaoSdk(): Promise<KakaoSdk | null> {
-  const startedAt = Date.now()
-
-  while (Date.now() - startedAt < 2000) {
-    const kakao = initializeKakaoSdk()
-    if (kakao?.Share) return kakao
-    await new Promise((resolve) => window.setTimeout(resolve, 100))
-  }
-
-  return initializeKakaoSdk()
-}
-
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === 'string') return error
@@ -252,88 +183,6 @@ function getErrorMessage(error: unknown): string {
   } catch {
     return 'Unknown share error'
   }
-}
-
-async function getKakaoShareImageUrl(kakao: KakaoSdk, imageUrl: string): Promise<string> {
-  const cacheKey = `${KAKAO_SHARE_IMAGE_STORAGE_KEY}:${imageUrl}`
-
-  try {
-    const cachedImageUrl = window.sessionStorage.getItem(cacheKey)
-    if (cachedImageUrl) return cachedImageUrl
-  } catch {
-    // Ignore storage failures and share the direct image URL.
-  }
-
-  if (!kakao.Share?.scrapImage) return imageUrl
-
-  try {
-    const response = await kakao.Share.scrapImage({ imageUrl })
-    const kakaoImageUrl = response.infos?.original?.url
-    if (!kakaoImageUrl) return imageUrl
-
-    try {
-      window.sessionStorage.setItem(cacheKey, kakaoImageUrl)
-    } catch {
-      // Ignore storage failures. The scraped image URL can still be used.
-    }
-
-    return kakaoImageUrl
-  } catch {
-    return imageUrl
-  }
-}
-
-async function shareWithKakao(url: string) {
-  const kakao = await waitForKakaoSdk()
-
-  if (!kakao?.Share) {
-    throw new Error('Kakao JavaScript SDK is not ready')
-  }
-
-  const imageUrl = await getKakaoShareImageUrl(kakao, getAbsolutePublicUrl('/bukae_shared_kakao.jpg'))
-
-  kakao.Share.sendDefault({
-    objectType: 'feed',
-    content: {
-      title: 'Bukae(부캐), AI 숏폼 영상 기획 서비스',
-      description: '레퍼런스 영상 하나로 기획안부터 촬영 가이드까지 완성해보세요.',
-      imageUrl,
-      imageWidth: 1200,
-      imageHeight: 1200,
-      link: {
-        mobileWebUrl: url,
-        webUrl: url,
-      },
-    },
-    buttons: [
-      {
-        title: 'PC에서 시작하기',
-        link: {
-          mobileWebUrl: url,
-          webUrl: url,
-        },
-      },
-    ],
-  })
-}
-
-function KakaoTalkSymbol() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 18 18"
-      fill="none"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0"
-    >
-      <path
-        fill="black"
-        d="M9 2.25c-4.14 0-7.5 2.64-7.5 5.9 0 2.1 1.42 3.95 3.55 5L4.38 15.6c-.08.3.26.55.52.38l2.92-1.94c.38.04.78.06 1.18.06 4.14 0 7.5-2.64 7.5-5.95 0-3.26-3.36-5.9-7.5-5.9Z"
-      />
-    </svg>
-  )
 }
 
 function HandoffCta({ location }: { location: 'hero' | 'final' }) {
@@ -401,15 +250,9 @@ function HandoffCta({ location }: { location: 'hero' | 'final' }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleShare}
-      disabled={shareState === 'sharing'}
-      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-5 font-14-sm text-black/85 shadow-[0_14px_34px_rgba(254,229,0,0.2)] transition-all hover:scale-[1.02] hover:bg-[#FEE500]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FEE500] disabled:cursor-wait disabled:opacity-70 sm:w-auto"
-    >
-      <KakaoTalkSymbol />
+    <KakaoShareButton onClick={handleShare} disabled={shareState === 'sharing'}>
       {buttonText}
-    </button>
+    </KakaoShareButton>
   )
 }
 

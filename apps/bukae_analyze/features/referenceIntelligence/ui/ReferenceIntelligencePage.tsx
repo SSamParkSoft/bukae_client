@@ -168,10 +168,33 @@ export function ReferenceIntelligencePage() {
   const hasPageError = Boolean(error || completedAnalysis?.timestampValidationError || commonError || ideation.error || isIndividualFailure || isIdeationFailure || isCommonFailure)
   const individualStatusContent = status && !isPolling && analysisId && !(status.status === 'COMPLETED' && !isMobile) ? (
     <div className="space-y-3">
-      <ReferenceMobileStatus status={status.status} failure={status.failure} isMobile={isMobile} referenceAnalysisId={analysisId} />
+      {isIndividualFailure ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석을 완료하지 못했습니다{status.failure ? ` · ${status.failure.message}` : ''}</p> : null}
       {status.status !== 'COMPLETED' ? <ReferenceAnalysisActions onOpenSubmissionModal={handleOpenSubmissionModal} triggerRef={submissionTriggerRef} showProjects={false} /> : null}
     </div>
   ) : null
+
+  if (isMobile && (analysisId || referenceIdeationId || commonAnalysisId)) {
+    const mobileStatus = analysisId ? status : referenceIdeationId ? ideation.status : commonStatus
+    const mobileError = analysisId ? error : referenceIdeationId ? ideation.error : commonError
+    const resultParams = new URLSearchParams()
+    if (analysisId) resultParams.set('referenceAnalysisId', analysisId)
+    else if (referenceIdeationId) resultParams.set('referenceIdeationId', referenceIdeationId)
+    else if (commonAnalysisId) resultParams.set('commonAnalysisId', commonAnalysisId)
+    const resultPath = `/reference?${resultParams.toString()}`
+
+    return (
+      <div className="w-full px-5 py-10">
+        {mobileStatus || mobileError ? (
+          <ReferenceMobileStatus
+            key={resultPath}
+            status={mobileStatus?.status ?? 'LOAD_FAILED'}
+            resultPath={resultPath}
+            analysisName={analysisId ? '레퍼런스 분석' : '기획 인사이트'}
+          />
+        ) : null}
+      </div>
+    )
+  }
 
   return (
     <div className={isDesktopCompleted ? 'h-full min-h-0 w-full overflow-hidden px-16 py-6' : 'w-full space-y-8 px-16 py-10'}>
@@ -208,17 +231,6 @@ export function ReferenceIntelligencePage() {
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationView key={referenceIdeationId} ideation={ideation.status} /> : null}
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationActionSidebar key={`ideation-actions:${referenceIdeationId}`} ideation={ideation.status} onArtifactUnlocked={ideation.updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
-      {isMobile && ((referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result) || (commonResult && commonAnalysisId)) ? (
-        <div role="status" className="rounded-xl border border-highlight/30 bg-highlight/10 p-4 font-14-md text-white">
-          <p>PC 웹에서 기획 인사이트 결과를 확인해주세요</p>
-          <Link
-            href={referenceIdeationId ? `/reference?referenceIdeationId=${encodeURIComponent(referenceIdeationId)}` : `/reference?commonAnalysisId=${encodeURIComponent(commonAnalysisId!)}`}
-            className="mt-3 inline-flex rounded-lg border border-highlight/50 px-3 py-2 font-13-md text-highlight"
-          >
-            PC에서 결과 보기
-          </Link>
-        </div>
-      ) : null}
       {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId && status ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} promptUnlocked={status.promptUnlocked} reportUnlocked={status.reportUnlocked} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onArtifactUnlocked={updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !referenceIdeationId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
