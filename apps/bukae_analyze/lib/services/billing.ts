@@ -191,6 +191,26 @@ export async function getBillingRefundQuote(subscriptionId: string): Promise<Bil
   return mapBillingRefundQuote(BillingRefundQuoteSchema.parse(await res.json()))
 }
 
+export async function getBillingTransactionRefundQuote(
+  paymentTransactionId: string,
+): Promise<BillingRefundQuote> {
+  const res = await apiFetch(API_ENDPOINTS.billing.transactionRefundQuote(paymentTransactionId))
+  await throwServiceResponseError(res, '환불 가능 금액 조회 실패')
+  return mapBillingRefundQuote(BillingRefundQuoteSchema.parse(await res.json()))
+}
+
+export async function requestBillingTransactionRefund(
+  paymentTransactionId: string,
+  expectedAmountKrw: number,
+): Promise<BillingTransactionDetail> {
+  const res = await apiFetch(API_ENDPOINTS.billing.transactionRefund(paymentTransactionId), {
+    method: 'POST',
+    body: JSON.stringify({ expectedAmountKrw }),
+  })
+  await throwServiceResponseError(res, '환불 요청 실패')
+  return mapBillingTransactionDetail(BillingTransactionDetailSchema.parse(await res.json()))
+}
+
 export async function removeBillingPaymentMethod(
   paymentMethodId: string,
 ): Promise<BillingPaymentMethodDeletionResult> {
