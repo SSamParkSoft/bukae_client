@@ -10,6 +10,8 @@ import {
   requestBillingRefund,
   getBillingRefundStatus,
   getBillingRefundQuote,
+  getBillingTransactionRefundQuote,
+  requestBillingTransactionRefund,
   removeBillingPaymentMethod,
   getBillingTransaction,
   getBillingTransactions,
@@ -282,5 +284,44 @@ describe('billing service', () => {
     expect(apiFetch).toHaveBeenCalledWith(
       '/api/v1/user/billing/subscriptions/22222222-2222-4222-8222-222222222222/refund-quote',
     )
+  })
+
+  it('fetches a one-time transaction quote and submits only the expected amount', async () => {
+    apiFetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        eligible: true,
+        amountKrw: 7_000,
+        reason: null,
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        paymentTransactionId: '11111111-1111-4111-8111-111111111111',
+        displayReference: 'BKA-11111111',
+        productCode: 'TOP_UP_7000',
+        status: 'REFUND_PENDING',
+        amountKrw: 7_000,
+        currency: 'KRW',
+        paidAt: '2026-07-15T12:30:00',
+        createdAt: '2026-07-15T12:29:00',
+        statusChangedAt: '2026-07-15T12:30:00',
+        serviceStartAt: null,
+        serviceEndAt: null,
+        refundedAmountKrw: 0,
+        remainingAmountKrw: 7_000,
+        refundStatus: 'PROCESSING',
+        testPayment: true,
+        receiptUrl: null,
+      }), { status: 200 }))
+
+    await expect(getBillingTransactionRefundQuote('11111111-1111-4111-8111-111111111111'))
+      .resolves.toEqual({ eligible: true, amountKrw: 7_000, reason: null })
+    await expect(requestBillingTransactionRefund('11111111-1111-4111-8111-111111111111', 7_000))
+      .resolves.toMatchObject({ productCode: 'TOP_UP_7000', refundStatus: 'PROCESSING' })
+    expect(apiFetch.mock.calls[0]?.[0]).toBe(
+      '/api/v1/user/billing/transactions/11111111-1111-4111-8111-111111111111/refund-quote',
+    )
+    expect(apiFetch.mock.calls[1]).toEqual([
+      '/api/v1/user/billing/transactions/11111111-1111-4111-8111-111111111111/refund',
+      { method: 'POST', body: JSON.stringify({ expectedAmountKrw: 7_000 }) },
+    ])
   })
 })

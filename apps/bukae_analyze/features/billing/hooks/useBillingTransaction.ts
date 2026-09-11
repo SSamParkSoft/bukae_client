@@ -18,5 +18,11 @@ export function useBillingTransaction(transactionId: string | null) {
     enabled: userKey !== null && transactionId !== null,
     staleTime: 30_000,
     retry: false,
+    refetchInterval: (query) => {
+      const detail = query.state.data
+      return detail?.refundStatus === 'PROCESSING'
+        ? 3_000
+        : false
+    },
   })
 }

@@ -47,6 +47,10 @@ export const API_ENDPOINTS = {
       `${BASE}/user/billing/subscriptions/${subscriptionId}/refund`,
     refundQuote: (subscriptionId: string) =>
       `${BASE}/user/billing/subscriptions/${subscriptionId}/refund-quote`,
+    transactionRefundQuote: (paymentTransactionId: string) =>
+      `${BASE}/user/billing/transactions/${paymentTransactionId}/refund-quote`,
+    transactionRefund: (paymentTransactionId: string) =>
+      `${BASE}/user/billing/transactions/${paymentTransactionId}/refund`,
     paymentMethod: (paymentMethodId: string) =>
       `${BASE}/user/billing/payment-methods/${paymentMethodId}`,
   },
