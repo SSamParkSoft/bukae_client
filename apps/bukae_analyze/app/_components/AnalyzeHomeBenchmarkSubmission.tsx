@@ -117,10 +117,11 @@ export function AnalyzeHomeBenchmarkSubmission() {
             <InstagramIcon className="size-5" />
             Instagram Reels
           </a>
-          <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" className={platformCardClassName}>
-            <TikTokIcon className="size-5" />
+          <button type="button" disabled aria-label="TikTok Shorts 일시 중단" className="flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] font-13-md text-white/35">
+            <TikTokIcon className="size-5 opacity-40 grayscale" />
             TikTok Shorts
-          </a>
+            <span className="text-[11px]">일시 중단</span>
+          </button>
         </div>
       </section>
       <ReferenceSubmissionModal

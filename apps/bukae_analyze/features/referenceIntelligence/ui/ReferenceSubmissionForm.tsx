@@ -79,7 +79,7 @@ export function ReferenceSubmissionForm({
           value={sourceUrl}
           onChange={(event) => setSourceUrl(event.target.value)}
           className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none"
-          placeholder="YouTube Shorts, Instagram Reels, TikTok URL"
+          placeholder="YouTube Shorts, Instagram Reels, TikTok URL (현재 틱톡은 불가능해요)"
           required
         />
       </label>

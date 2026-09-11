@@ -155,6 +155,7 @@ describe('useReferenceIdeationReport', () => {
     await act(() => result.current.start())
     await act(() => result.current.confirm())
     expect(result.current.error).toContain('크레딧이 부족')
+    expect(result.current.insufficientCredit).toBe(true)
     expect(mocks.blob).not.toHaveBeenCalled()
   })
 

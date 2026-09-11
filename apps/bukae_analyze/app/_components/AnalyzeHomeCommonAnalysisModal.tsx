@@ -5,6 +5,8 @@ import { X } from 'lucide-react'
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
+import { InsufficientCreditNotice } from '@/components/errors/InsufficientCreditNotice'
+import { resolveAppError } from '@/lib/errors/appError'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { CommonAnalysisCreditHelp } from '@/features/creditAccount/ui/CommonAnalysisCreditHelp'
 import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/CommonAnalysisHistoryGallery'
@@ -149,7 +151,10 @@ function CommonAnalysisDialog({
               {isSubmitting ? '기획 인사이트 준비 중' : '기획 인사이트'}
             </button>
           </div>
-          {submitError ? <p role="alert" className="relative z-10 mt-2 w-full font-14-rg text-red-200">기획 인사이트 요청에 실패했습니다.</p> : null}
+          {submitError ? resolveAppError(submitError).kind === 'insufficient_credit'
+            ? <div className="relative z-10 mt-2 w-full"><InsufficientCreditNotice /></div>
+            : <p role="alert" className="relative z-10 mt-2 w-full font-14-rg text-red-200">기획 인사이트 요청에 실패했습니다.</p>
+            : null}
         </div>
       </motion.section>
     </motion.div>

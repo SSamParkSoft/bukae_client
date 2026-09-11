@@ -6,6 +6,7 @@ import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { getReferenceIdeation, unlockReferenceIdeationArtifact } from '@/lib/services/referenceIdeation'
 import { getReferenceIdeationPromptSources } from '@/lib/services/referenceIdeationPrompt'
 import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { resolveAppError } from '@/lib/errors/appError'
 import { useAuthStore } from '@/store/useAuthStore'
 import { buildReferenceIdeationReport, type ReferenceIdeationReportData } from '../lib/referenceIdeationReport'
 import { getReferenceIdeationPurchaseKey } from '../lib/referenceIdeationPurchaseKey'
@@ -18,9 +19,10 @@ type State = {
   phase: Phase
   objectUrl: string | null
   error: string | null
+  insufficientCredit: boolean
   retryStep: 'prepare' | 'unlock' | 'generate'
 }
-const emptyState: Omit<State, 'identity'> = { phase: 'idle', objectUrl: null, error: null, retryStep: 'prepare' }
+const emptyState: Omit<State, 'identity'> = { phase: 'idle', objectUrl: null, error: null, insufficientCredit: false, retryStep: 'prepare' }
 
 export function useReferenceIdeationReport(ideation: ReferenceIdeation, onEntitlements: (entitlements: Entitlements) => void) {
   const queryClient = useQueryClient()
@@ -96,7 +98,7 @@ export function useReferenceIdeationReport(ideation: ReferenceIdeation, onEntitl
       if (latest.reportUnlocked) await generate(epoch, data)
       else setState({ identity, ...emptyState, phase: 'confirm' })
     } catch (error) {
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', error: getReferenceIdeationArtifactErrorMessage(error, true, 'REPORT') })
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', insufficientCredit: resolveAppError(error, 'unknown').kind === 'insufficient_credit', error: getReferenceIdeationArtifactErrorMessage(error, true, 'REPORT') })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }
@@ -122,7 +124,7 @@ export function useReferenceIdeationReport(ideation: ReferenceIdeation, onEntitl
       onEntitlements(entitlement)
       await generate(epoch, prepared.data)
     } catch (error) {
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: 'unlock', error: getReferenceIdeationArtifactErrorMessage(error, false, 'REPORT') })
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: 'unlock', insufficientCredit: resolveAppError(error, 'unknown').kind === 'insufficient_credit', error: getReferenceIdeationArtifactErrorMessage(error, false, 'REPORT') })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }

@@ -4,15 +4,17 @@ import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import basicResponse from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { createReferencePromptProjection } from '../lib/prompt'
 
-vi.mock('@/lib/services/referenceIntelligence', () => ({ unlockReferenceArtifact: vi.fn() }))
+const mocks = vi.hoisted(() => ({ unlock: vi.fn(), createBlob: vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' })) }))
+vi.mock('@/lib/services/referenceIntelligence', () => ({ unlockReferenceArtifact: mocks.unlock }))
 vi.mock('../lib/referenceReportPdf', () => ({
   ReferenceReportError: class ReferenceReportError extends Error {},
-  createReferenceReportBlob: vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' })),
+  createReferenceReportBlob: mocks.createBlob,
 }))
 
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
@@ -78,5 +80,30 @@ describe('ReferenceActionSidebar', () => {
     expect(document.querySelector('pre')?.textContent).toContain('# BUKAE 레퍼런스 기반 영상 기획 대화')
     expect(screen.getByRole('button', { name: '복사하기' }).classList.contains('w-full')).toBe(true)
     expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
+  })
+
+  it('shows the pricing CTA and does not create a PDF when report unlock has insufficient credits', async () => {
+    mocks.unlock.mockRejectedValueOnce(new ServiceResponseError('unlock', 402, JSON.stringify({ code: 'U003' })))
+    renderSidebar(false, false)
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
+
+    const notice = await screen.findByRole('link', { name: '요금제 확인' })
+    expect(notice.getAttribute('href')).toBe('/pricing')
+    expect(screen.queryByRole('link', { name: 'PDF 다운로드' })).toBeNull()
+    expect(mocks.createBlob).not.toHaveBeenCalled()
+  })
+
+  it('shows the pricing CTA inside the prompt consent dialog when unlock has insufficient credits', async () => {
+    mocks.unlock.mockRejectedValueOnce(new ServiceResponseError('unlock', 402, JSON.stringify({ code: 'U003' })))
+    renderSidebar(false, false)
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    const confirmDialog = screen.getByRole('dialog', { name: '프롬프트를 만들까요?' })
+    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
+
+    const notice = await screen.findByRole('link', { name: '요금제 확인' })
+    expect(confirmDialog.contains(notice)).toBe(true)
+    expect(notice.getAttribute('href')).toBe('/pricing')
+    expect(screen.queryByText(/# BUKAE 레퍼런스 기반/)).toBeNull()
   })
 })

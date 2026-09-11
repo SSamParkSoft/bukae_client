@@ -45,6 +45,22 @@ afterEach(() => {
 })
 
 describe('ReferenceSubmissionForm', () => {
+  it('shows the TikTok error without submitting or starting navigation', () => {
+    const onSubmitted = vi.fn()
+    const onSubmittingChange = vi.fn()
+    render(createElement(ReferenceSubmissionForm, { onSubmitted, onSubmittingChange }))
+
+    fireEvent.change(screen.getByRole('textbox', { name: /레퍼런스 URL/ }), {
+      target: { value: 'https://vm.tiktok.com/abc/' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
+
+    expect(screen.getByText('현재 틱톡은 불가능해요')).toBeTruthy()
+    expect(mocks.submit).not.toHaveBeenCalled()
+    expect(onSubmitted).not.toHaveBeenCalled()
+    expect(onSubmittingChange).not.toHaveBeenCalled()
+  })
+
   it('shows the URL as required and keeps additional information collapsed initially', () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
 
@@ -64,7 +80,7 @@ describe('ReferenceSubmissionForm', () => {
     const onSubmitted = vi.fn()
     render(createElement(ReferenceSubmissionForm, { onSubmitted }))
 
-    fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: ' https://example.com/video ' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /레퍼런스 URL/ }), { target: { value: ' https://example.com/video ' } })
     fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.change(screen.getByPlaceholderText('레퍼런스 이름'), { target: { value: ' 제품 소개 ' } })
     fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
@@ -85,7 +101,7 @@ describe('ReferenceSubmissionForm', () => {
 
   it('submits with only a URL when no category is selected', async () => {
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
-    fireEvent.change(screen.getByPlaceholderText('YouTube Shorts, Instagram Reels, TikTok URL'), { target: { value: 'https://example.com/video' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /레퍼런스 URL/ }), { target: { value: 'https://example.com/video' } })
     fireEvent.click(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }))
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
 

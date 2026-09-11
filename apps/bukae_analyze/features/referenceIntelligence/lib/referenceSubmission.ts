@@ -27,6 +27,16 @@ export function parseReferenceSubmission(input: ReferenceSubmissionInput): Refer
 
   if (!sourceUrl) return { data: null, error: '레퍼런스 URL을 입력해주세요' }
   if (sourceUrl.length > MAX_SOURCE_URL_LENGTH) return { data: null, error: '레퍼런스 URL은 2,000자 이내로 입력해주세요' }
+  try {
+    const url = sourceUrl.startsWith('//') ? `https:${sourceUrl}`
+      : /^[a-z][a-z\d+.-]*:\/\//i.test(sourceUrl) ? sourceUrl : `https://${sourceUrl}`
+    const hostname = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
+    if (hostname === 'tiktok.com' || hostname.endsWith('.tiktok.com')) {
+      return { data: null, error: '현재 틱톡은 불가능해요' }
+    }
+  } catch {
+    // Keep other URL validation on the existing server path.
+  }
   if (title.length > MAX_TITLE_LENGTH) return { data: null, error: '제목은 200자 이내로 입력해주세요' }
   if (categoryIds.length > MAX_CATEGORY_COUNT) return { data: null, error: '카테고리는 최대 10개까지 선택할 수 있어요' }
   if (categoryIds.some((categoryId) => !UUID_PATTERN.test(categoryId))) {

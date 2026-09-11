@@ -5,6 +5,30 @@ const categoryA = '00000000-0000-4000-8000-000000000001'
 const categoryB = '00000000-0000-4000-8000-000000000002'
 
 describe('reference submission validation', () => {
+  it.each([
+    'tiktok.com/@creator/video/123',
+    'https://www.tiktok.com/@creator/video/123',
+    'https://vm.tiktok.com/abc/',
+    'https://vt.tiktok.com/abc/',
+    ' HTTP://WWW.TIKTOK.COM/@creator/video/123 ',
+    '//www.tiktok.com/@creator/video/123',
+    'https://tiktok.com./@creator/video/123',
+  ])('rejects TikTok URL %s', (sourceUrl) => {
+    expect(parseReferenceSubmission({ sourceUrl })).toEqual({
+      data: null,
+      error: '현재 틱톡은 불가능해요',
+    })
+  })
+
+  it.each([
+    'https://www.youtube.com/shorts/abc',
+    'https://www.instagram.com/reel/abc/',
+    'https://example.com/?url=tiktok.com',
+    'https://tiktok.com.example.com/video',
+  ])('does not block other URL hosts: %s', (sourceUrl) => {
+    expect(parseReferenceSubmission({ sourceUrl }).error).toBeNull()
+  })
+
   it('builds the canonical request from selected category UUIDs', () => {
     expect(parseReferenceSubmission({
       sourceUrl: ' https://example.com/video ',
