@@ -374,7 +374,7 @@ type CreditScenario =
 
 const CREDIT_CATALOG = {
   policyVersion: 'v1',
-  beta: { initialCredits: 3_000 },
+  beta: { initialCredits: 1_000 },
   proMonthly: {
     productCode: 'PRO_MONTHLY',
     priceKrw: 15_900,

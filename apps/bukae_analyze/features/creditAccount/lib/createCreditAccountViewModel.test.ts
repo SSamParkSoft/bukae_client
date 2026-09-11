@@ -43,6 +43,7 @@ describe('createCreditAccountViewModel', () => {
 
     expect(viewModel.accountState).toBe('BETA_OR_NO_CURRENT')
     expect(viewModel.planLabel).toBe('beta')
+    expect(viewModel.betaInitialCreditsLabel).toBe('3,000')
     expect(viewModel.subscriptionAction).toEqual({ href: '/pricing', label: 'Pro 구독하기' })
     expect(createCreditAccountViewModel(account()).subscriptionAction).toBeNull()
     expect(viewModel.topUpAction).toBeNull()

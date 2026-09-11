@@ -157,4 +157,44 @@ describe('billingMapper', () => {
 
     expect(mapped.items[0]?.productLabel).toBe('서비스 이용권 23회')
   })
+
+  it('maps both one-time transaction codes and preserves refund fields', () => {
+    const topUp = mapBillingTransactionDetail({
+      ...manualDetailDto,
+      productCode: 'TOP_UP_7000',
+      amountKrw: 9_900,
+      serviceStartAt: null,
+      serviceEndAt: null,
+      refundedAmountKrw: 9_900,
+      remainingAmountKrw: 0,
+      refundStatus: 'COMPLETED',
+    })
+    const servicePass = mapBillingTransactionDetail({
+      ...manualDetailDto,
+      productCode: 'SERVICE_PASS_7000',
+      amountKrw: 9_900,
+      serviceStartAt: null,
+      serviceEndAt: null,
+      refundedAmountKrw: 0,
+      remainingAmountKrw: 9_900,
+      refundStatus: 'PROCESSING',
+    })
+
+    expect(topUp).toMatchObject({
+      productLabel: '크레딧 충전',
+      refundedAmountKrw: 9_900,
+      remainingAmountKrw: 0,
+      refundStatus: 'COMPLETED',
+      serviceStartAt: null,
+      serviceEndAt: null,
+    })
+    expect(servicePass).toMatchObject({
+      productLabel: '서비스 이용권 23회',
+      refundedAmountKrw: 0,
+      remainingAmountKrw: 9_900,
+      refundStatus: 'PROCESSING',
+      serviceStartAt: null,
+      serviceEndAt: null,
+    })
+  })
 })

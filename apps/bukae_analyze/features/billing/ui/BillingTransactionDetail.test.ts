@@ -42,6 +42,19 @@ const pgDetail: BillingTransactionDetail = {
   serviceEndAt: '2026-08-15T12:30:00',
 }
 
+const servicePassDetail: BillingTransactionDetail = {
+  ...manualDetail,
+  paymentTransactionId: '11111111-1111-4111-8111-111111111144',
+  productCode: 'SERVICE_PASS_7000',
+  productLabel: '서비스 이용권 23회',
+  amountKrw: 9_900,
+  serviceStartAt: null,
+  serviceEndAt: null,
+  refundedAmountKrw: 0,
+  remainingAmountKrw: 9_900,
+  refundStatus: 'PROCESSING',
+}
+
 afterEach(() => {
   cleanup()
   useBillingTransaction.mockReset()
@@ -92,5 +105,25 @@ describe('BillingTransactionDetail', () => {
     expect(screen.getByRole('link', { name: 'PG 영수증 보기' }).getAttribute('rel')).toBe('noopener noreferrer')
     fireEvent.click(screen.getByRole('button', { name: '영수증 링크 복사' }))
     expect(await screen.findByText('링크를 복사하지 못했습니다')).toBeTruthy()
+  })
+
+  it('renders one-time service pass refund state without an empty service period', () => {
+    useBillingTransaction.mockReturnValue({
+      data: servicePassDetail,
+      fetchStatus: 'idle',
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+    render(createElement(BillingTransactionDetailView, {
+      paymentTransactionId: servicePassDetail.paymentTransactionId,
+      onBack: vi.fn(),
+    }))
+
+    expect(screen.getByRole('heading', { name: '서비스 이용권 23회' })).toBeTruthy()
+    expect(screen.getByText('서비스 기간').nextElementSibling?.textContent).toBe('-')
+    expect(screen.getByText('환불 금액').nextElementSibling?.textContent).toBe('0원')
+    expect(screen.getByText('남은 금액').nextElementSibling?.textContent).toBe('9,900원')
+    expect(screen.getByText('환불 상태: 환불 처리 중')).toBeTruthy()
   })
 })

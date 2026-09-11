@@ -26,6 +26,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     planLabel: 'beta',
     membershipState,
     purchaseEnabled: true,
+    betaInitialCreditsLabel: '1,000',
     balanceLabel: '3,000',
     balanceBreakdown: { beta: '3,000', proPlan: '0', topUp: '0' },
     nearestExpiryLabel: null,
@@ -124,6 +125,15 @@ describe('PricingPage', () => {
     const monthlyNotice = screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')
     expect(monthlyNotice.tagName).toBe('P')
     expect(monthlyNotice.querySelector('svg')).toBeNull()
+  })
+
+  it('uses the catalog-derived Beta grant amount', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel({ betaInitialCreditsLabel: '1,234' })))
+    useTossCheckout.mockReturnValue(purchaseMutation())
+    render(createElement(PricingPage))
+
+    expect(screen.getByText('기본 1,234 크레딧 제공')).toBeTruthy()
+    expect(screen.queryByText('기본 1,000 크레딧 제공')).toBeNull()
   })
 
   it('전역 결제가 꺼지면 Pro 구독과 서비스 이용권 CTA가 disabled이고 mutation을 호출하지 않는다', () => {

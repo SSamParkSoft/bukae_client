@@ -16,6 +16,7 @@ function viewModel(overrides: Partial<CreditAccountViewModel> = {}): CreditAccou
     planLabel: 'beta',
     membershipState: 'BETA',
     purchaseEnabled: false,
+    betaInitialCreditsLabel: '3,000',
     balanceLabel: '3,000',
     balanceBreakdown: { beta: '3,000', proPlan: '0', topUp: '0' },
     nearestExpiryLabel: null,
