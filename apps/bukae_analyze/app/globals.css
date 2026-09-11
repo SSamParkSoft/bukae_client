@@ -521,4 +521,7 @@ body::after {
   body:has([data-project-selection-toolbar]) [data-floating-support] {
     display: none;
   }
+  body:has([data-pwa-install-sheet]) [data-floating-support] {
+    display: none;
+  }
 }

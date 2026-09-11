@@ -15,9 +15,11 @@ export function HomeEntrance({ children }: { children: ReactNode }) {
     const reveal = () => { root.dataset.ready = 'true' }
     if (hasSeenHomeEntrance()) {
       reveal()
+      root.dataset.homeEntranceComplete = 'true'
       return
     }
     delete root.dataset.ready
+    delete root.dataset.homeEntranceComplete
 
     let disposed = false
     let started = false
@@ -32,6 +34,7 @@ export function HomeEntrance({ children }: { children: ReactNode }) {
       animations.forEach((animation) => animation.cancel())
       restoreInteraction.forEach((restore) => restore())
       reveal()
+      root.dataset.homeEntranceComplete = 'true'
       window.clearTimeout(timeout)
       window.removeEventListener('resize', finish)
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -111,7 +114,7 @@ export function HomeEntrance({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div ref={rootRef} className={`${styles.entrance} flex flex-1 flex-col`}>
+    <div ref={rootRef} data-home-entrance className={`${styles.entrance} flex flex-1 flex-col`}>
       {children}
     </div>
   )

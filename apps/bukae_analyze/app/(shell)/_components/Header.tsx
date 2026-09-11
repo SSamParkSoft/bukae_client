@@ -16,6 +16,7 @@ import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
 import { SettingsDialog } from '@/features/settings/ui/SettingsDialog'
+import { PwaInstallPromotion } from '@/components/pwa/PwaInstallPromotion'
 
 function UserProfileMenu({
   profile,
@@ -60,6 +61,7 @@ function UserProfileMenu({
   return (
     <div
       ref={profileMenuRef}
+      data-profile-menu-open={isMenuOpen ? 'true' : undefined}
       className="relative z-50"
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setIsMenuOpen(true)
@@ -186,7 +188,7 @@ export function Header({
     >
       {pathname === '/' ? null : <HomeNavigationGuardLink />}
 
-      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+      <div style={{ position: 'relative' }} className="ml-auto flex items-center gap-2 sm:gap-3">
         {resolvedUser ? (
           <UserProfileMenu
             profile={profile}
@@ -203,6 +205,7 @@ export function Header({
         ) : (
           <div className="h-8 w-[120px]" />
         )}
+        <PwaInstallPromotion active={pathname === '/'} />
       </div>
       {resolvedUser ? (
         <SettingsDialog

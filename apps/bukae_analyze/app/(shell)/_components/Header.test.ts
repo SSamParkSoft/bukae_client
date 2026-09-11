@@ -18,6 +18,7 @@ const authState = {
 vi.mock('@/store/useAuthStore', () => ({ useAuthStore }))
 vi.mock('@/features/auth/hooks/state/useHeaderProfile', () => ({ useHeaderProfile }))
 vi.mock('next/navigation', () => ({ usePathname }))
+vi.mock('@/components/pwa/PwaInstallPromotion', () => ({ PwaInstallPromotion: () => null }))
 vi.mock('@/features/settings/ui/SettingsDialog', () => ({
   SettingsDialog: ({ open }: { open: boolean }) => open
     ? createElement('div', null, 'settings-open')

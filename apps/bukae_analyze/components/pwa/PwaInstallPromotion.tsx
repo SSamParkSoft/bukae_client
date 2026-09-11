@@ -1,0 +1,203 @@
+'use client'
+
+import Image from 'next/image'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Share, X } from 'lucide-react'
+import { ModalPortal } from '@/components/overlay/ModalPortal'
+import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
+import { usePwaInstall } from '@/lib/pwa/usePwaInstall'
+import styles from './PwaInstallPromotion.module.css'
+
+type InstallState = ReturnType<typeof usePwaInstall>
+
+function useHomePromotionVisibility(eligible: boolean, canStart: boolean) {
+  const [visible, setVisible] = useState(false)
+  const presented = useRef(false)
+  const interrupted = useRef(false)
+
+  useEffect(() => {
+    if (!eligible) return
+
+    let timer: number | undefined
+    const cancelTimer = () => {
+      window.clearTimeout(timer)
+      timer = undefined
+    }
+    const sync = () => {
+      const otherDialog = document.querySelector('[role="dialog"][aria-modal="true"]:not([data-pwa-install-dialog])')
+      const profileOpen = document.querySelector('[data-profile-menu-open="true"]')
+      const homeReady = document.querySelector('[data-home-entrance-complete="true"]')
+      if (document.hidden || otherDialog || profileOpen || !homeReady) {
+        cancelTimer()
+        if (presented.current) {
+          interrupted.current = true
+          setVisible(false)
+        }
+        return
+      }
+      if (timer !== undefined || presented.current || interrupted.current) return
+      if (!canStart) return
+      timer = window.setTimeout(() => {
+        timer = undefined
+        presented.current = true
+        setVisible(true)
+      }, 1000)
+    }
+    const observer = new MutationObserver(sync)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-home-entrance-complete', 'data-profile-menu-open', 'aria-modal'],
+    })
+    document.addEventListener('visibilitychange', sync)
+    sync()
+    return () => {
+      cancelTimer()
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [eligible, canStart])
+
+  return visible && eligible
+}
+
+function getInstallSteps(platform: InstallState['platform']) {
+  if (platform === 'ios') {
+    return ['브라우저의 공유 버튼을 눌러 주세요.', '홈 화면에 추가를 선택해 주세요.', '앱으로 열기 옵션이 보이면 켠 뒤 추가를 눌러 주세요.']
+  }
+  if (platform === 'mac-safari') {
+    return ['상단 메뉴바 파일 → Dock에 추가 클릭', '또는 주소창 옆 공유 버튼 → Dock에 추가']
+  }
+  if (platform === 'android') {
+    return ['브라우저 메뉴(⋮)를 열어 주세요.', '앱 설치 또는 홈 화면에 추가를 선택해 주세요.', '설치를 확인해 주세요.']
+  }
+  return ['주소 표시줄의 설치 아이콘을 눌러 주세요.', '아이콘이 없으면 브라우저 메뉴에서 앱 설치 항목을 찾아 주세요.', '설치창에서 설치를 눌러 주세요.']
+}
+
+function InstallCard({ install, mobile }: { install: InstallState; mobile: boolean }) {
+  const [showGuide, setShowGuide] = useState(false)
+  const [error, setError] = useState(false)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  const dismiss = install.dismiss
+  const safariGuide = showGuide && install.platform === 'mac-safari'
+  const modal = mobile || safariGuide
+
+  useEffect(() => {
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }, [])
+
+  const onClose = useCallback(() => dismiss(), [dismiss])
+  const dialogRef = useDialogFocus({
+    open: modal,
+    onClose,
+    returnFocusRef,
+    initialFocusRef: closeButtonRef,
+  })
+
+  useEffect(() => {
+    if (modal) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [modal, onClose])
+
+  const onInstall = async () => {
+    if (showGuide) {
+      onClose()
+      return
+    }
+    // Keep the native prompt call inside the user's click gesture.
+    const outcome = await install.requestInstall()
+    if (outcome === 'accepted' || outcome === 'dismissed') {
+      onClose()
+    } else {
+      setError(outcome === 'failed')
+      setShowGuide(true)
+    }
+  }
+
+  const content = (
+    <div
+      ref={modal ? dialogRef : undefined}
+      role={modal ? 'dialog' : 'region'}
+      aria-modal={modal ? true : undefined}
+      data-pwa-install-dialog={modal ? '' : undefined}
+      aria-labelledby="pwa-install-title"
+      aria-describedby="pwa-install-description"
+      data-pwa-install-sheet={mobile ? '' : undefined}
+      style={{ backgroundColor: '#29292d', ...(safariGuide && !mobile ? { width: 440, maxWidth: '100%' } : {}) }}
+      className={mobile
+        ? `${styles.sheet} relative max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border-t border-white/10 px-6 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] shadow-xl`
+        : `${styles.card} relative max-h-[calc(100dvh-128px)] overflow-y-auto rounded-2xl border border-white/10 p-5 shadow-[0_12px_40px_rgba(0,0,0,0.32)]`}
+    >
+      {mobile ? <div aria-hidden className="mx-auto mb-5 h-1 w-9 rounded-full bg-white/25" /> : null}
+      <button
+        ref={closeButtonRef}
+        type="button"
+        aria-label="설치 안내 닫기"
+        onClick={onClose}
+        className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-highlight"
+      >
+        <X size={18} aria-hidden />
+      </button>
+      {!safariGuide ? <Image src="/icons/icon-192.png?v=2" alt="" width={40} height={40} className="mb-3 rounded-xl" unoptimized /> : null}
+      <h2 id="pwa-install-title" className="text-[16px] leading-6 font-semibold tracking-tight text-white">{safariGuide ? 'Dock에 추가하기' : 'Bukae(부캐)를 앱으로 사용하기'}</h2>
+      <p id="pwa-install-description" className="mt-1 text-[13px] leading-5 tracking-tight text-white/75">{safariGuide ? 'macOS Sonoma 14 이상에서 Safari로 추가할 수 있어요.' : '앱으로 설치하고, 부캐에게 공유해보세요'}</p>
+      {showGuide ? (
+        <div className="mt-4 rounded-xl bg-black/15 p-3">
+          {error ? <p role="alert" className="mb-3 text-[13px] leading-5 text-white/80">설치 창을 열지 못했어요. 아래 방법으로 설치해 주세요.</p> : null}
+          <ol aria-label="앱 설치 방법" className="space-y-2 text-[13px] leading-5 text-white/85">
+            {getInstallSteps(install.platform).map((step, index) => (
+              <li key={step} className="flex gap-2"><span className="text-highlight">{index + 1}.</span><span>{safariGuide && index === 1 ? (
+                <>또는 주소창 옆 <strong className="font-bold">공유 버튼</strong><Share size={15} aria-hidden className="mx-1 inline-block align-[-2px] text-highlight" /> → Dock에 추가</>
+              ) : step}</span></li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      <div className={`${styles.actions} mt-5 flex items-center justify-end gap-2 ${mobile ? '[&>button]:min-h-11' : ''}`}>
+        {!safariGuide ? <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-[14px] text-white/55 hover:text-white focus-visible:outline-2 focus-visible:outline-highlight">나중에</button> : null}
+        <button type="button" onClick={() => { void onInstall() }} disabled={install.isPrompting} className={`${safariGuide ? 'w-full' : ''} rounded-lg bg-highlight px-4 py-2 text-[14px] font-semibold text-brand hover:bg-white disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight`}>{showGuide ? '확인' : install.isPrompting ? '설치 중…' : '지금 설치'}</button>
+      </div>
+    </div>
+  )
+
+  if (!modal) return (
+    <div style={{ position: 'absolute', top: '100%', right: 0, zIndex: 40, width: 320, maxWidth: 'calc(100vw - 40px)', marginTop: 12 }}>
+      {content}
+    </div>
+  )
+
+  return (
+    <ModalPortal>
+      <div style={{ backgroundColor: 'rgba(0, 0, 0, 0.75)' }} className={`fixed inset-0 z-[100] flex ${mobile ? 'items-end' : 'items-center justify-center p-5'}`} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+        {content}
+      </div>
+    </ModalPortal>
+  )
+}
+
+function HomePromotion({ install }: { install: InstallState }) {
+  const [mobile, setMobile] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)')
+    const update = () => setMobile(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  const eligible = install.isReady && !install.isInstalled && !install.isSuppressed && install.platform !== 'unsupported'
+  const canStart = install.platform !== 'chromium' || install.canPrompt
+  const visible = useHomePromotionVisibility(eligible, canStart)
+  return visible ? <InstallCard key={mobile ? 'mobile' : 'desktop'} install={install} mobile={mobile} /> : null
+}
+
+export function PwaInstallPromotion({ active }: { active: boolean }) {
+  const install = usePwaInstall()
+  return active ? <HomePromotion install={install} /> : null
+}
