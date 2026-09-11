@@ -69,6 +69,28 @@ describe('billing service', () => {
     expect(result.flow).toBe('BILLING_AUTH')
   })
 
+  it('creates a service pass checkout with its product code', async () => {
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
+      provider: 'TOSS',
+      flow: 'ONE_TIME_PAYMENT',
+      clientKey: 'test_client_key_only',
+      customerKey: 'bukae_test_customer_01',
+      orderId: 'bukae_service_pass_order',
+      orderName: 'Bukae 서비스 이용권 23회',
+      amount: 9_900,
+      currency: 'KRW',
+      successUrl: 'https://sandbox.bukae.test/billing/toss/success',
+      failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
+      expiresAt: '2026-07-23T05:00:00Z',
+    }), { status: 200 }))
+
+    const result = await createBillingCheckoutSession('SERVICE_PASS_7000')
+
+    expect(JSON.parse(apiFetch.mock.calls[0]?.[1].body)).toEqual({ productCode: 'SERVICE_PASS_7000' })
+    expect(result.flow).toBe('ONE_TIME_PAYMENT')
+  })
+
   it('confirms billing auth and one-time payment using callback values', async () => {
       apiFetch
       .mockResolvedValueOnce(new Response(JSON.stringify({

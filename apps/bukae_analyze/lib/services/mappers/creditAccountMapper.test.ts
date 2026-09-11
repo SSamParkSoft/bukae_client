@@ -48,7 +48,11 @@ const accountFixture = {
       refundPerPeriodKrw: 6_900,
       creditValidity: 'P3M',
     },
-    topUp: { priceKrw: 9_900, credits: 7_000 },
+    topUp: {
+      priceKrw: 9_900,
+      credits: 7_000,
+      creditValidity: 'P1M',
+    },
   },
   bucketTotals: {
     beta: { available: 2_000, reserved: 0, refundHeld: 0 },
@@ -65,6 +69,11 @@ describe('creditAccountMapper', () => {
     expect(account.currentSubscription?.status).toBe('CANCEL_SCHEDULED')
     expect(account.currentSubscription?.serviceEndAt).toBe('2027-01-14T12:00:00')
     expect(account.catalog.proSixMonth.creditValidity).toBe('P3M')
+    expect(account.catalog.topUp).toEqual({
+      priceKrw: 9_900,
+      credits: 7_000,
+      creditValidity: 'P1M',
+    })
     expect(account.bucketTotals.proPlan).toEqual({ available: 6_000, reserved: 1_000, refundHeld: 0 })
   })
 
@@ -81,6 +90,15 @@ describe('creditAccountMapper', () => {
     expect(account.nearestExpiry).toBeNull()
   })
 
+  it('accepts a legacy top-up catalog without the additive fields', () => {
+    const account = mapCreditAccount(CreditAccountSchema.parse({
+      ...accountFixture,
+      catalog: { ...accountFixture.catalog, topUp: { priceKrw: 9_900, credits: 7_000 } },
+    }))
+
+    expect(account.catalog.topUp).toEqual({ priceKrw: 9_900, credits: 7_000 })
+  })
+
   it('rejects enum drift and non-Period credit validity', () => {
     expect(() => CreditAccountSchema.parse({
       ...accountFixture,
@@ -94,4 +112,5 @@ describe('creditAccountMapper', () => {
       },
     })).toThrow()
   })
+
 })

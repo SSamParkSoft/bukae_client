@@ -6,6 +6,7 @@ import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { getReferenceIdeation, unlockReferenceIdeationArtifact } from '@/lib/services/referenceIdeation'
 import { getReferenceIdeationPromptSources } from '@/lib/services/referenceIdeationPrompt'
 import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { resolveAppError } from '@/lib/errors/appError'
 import { useAuthStore } from '@/store/useAuthStore'
 import { buildReferenceIdeationPrompt } from '../lib/referenceIdeationPrompt'
 import { copyPromptText } from '../lib/prompt'
@@ -19,12 +20,13 @@ type State = {
   phase: Phase
   promptText: string | null
   error: string | null
+  insufficientCredit: boolean
   retryStep: 'prepare' | 'unlock'
   copied: boolean
   copyError: string | null
 }
 
-const emptyState: Omit<State, 'identity'> = { phase: 'idle', promptText: null, error: null, retryStep: 'prepare', copied: false, copyError: null }
+const emptyState: Omit<State, 'identity'> = { phase: 'idle', promptText: null, error: null, insufficientCredit: false, retryStep: 'prepare', copied: false, copyError: null }
 
 export function useReferenceIdeationPrompt(
   ideation: ReferenceIdeation,
@@ -73,7 +75,7 @@ export function useReferenceIdeationPrompt(
         setState({ identity, ...emptyState, phase: 'confirm' })
       }
     } catch (error) {
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', error: getReferenceIdeationArtifactErrorMessage(error, true) })
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', insufficientCredit: resolveAppError(error, 'unknown').kind === 'insufficient_credit', error: getReferenceIdeationArtifactErrorMessage(error, true) })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }
@@ -98,7 +100,7 @@ export function useReferenceIdeationPrompt(
       onEntitlements(entitlement)
       setState({ identity, ...emptyState, phase: 'ready', promptText: prepared.prompt })
     } catch (error) {
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: 'unlock', error: getReferenceIdeationArtifactErrorMessage(error, false) })
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: 'unlock', insufficientCredit: resolveAppError(error, 'unknown').kind === 'insufficient_credit', error: getReferenceIdeationArtifactErrorMessage(error, false) })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }

@@ -1,6 +1,6 @@
 import type { MembershipState, ProductCode, SubscriptionStatus } from './credit'
 
-export type BillingProductCode = ProductCode | 'TOP_UP_7000'
+export type BillingProductCode = ProductCode | 'TOP_UP_7000' | 'SERVICE_PASS_7000'
 export type BillingProvider = 'TOSS'
 export type BillingCheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
 export type BillingCheckoutStatus =
@@ -76,7 +76,7 @@ export interface BillingPaymentMethod {
 
 export interface BillingSubscription {
   subscriptionId: string
-  productCode: Exclude<BillingProductCode, 'TOP_UP_7000'>
+  productCode: Exclude<BillingProductCode, 'TOP_UP_7000' | 'SERVICE_PASS_7000'>
   status: SubscriptionStatus
   membershipState: MembershipState
   serviceEndAt: string
@@ -98,7 +98,7 @@ export interface BillingPaymentMethodDeletionResult {
 
 export interface BillingTransactionSummary {
   paymentTransactionId: string
-  productCode: ProductCode
+  productCode: BillingProductCode
   productLabel: string
   status: PaymentTransactionStatus
   amountKrw: number

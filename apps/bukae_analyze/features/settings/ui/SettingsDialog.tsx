@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { PwaInstallGuide } from '@/components/pwa/PwaInstallPromotion'
+import type { PwaInstallState } from '@/lib/pwa/usePwaInstall'
 import type { CurrentUser } from '@/lib/services/auth'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { AccountSettingsPanel } from './AccountSettingsPanel'
@@ -10,6 +12,7 @@ import { SettingsDialogFrame } from './SettingsDialogFrame'
 import { SubscriptionCreditSettingsPanel } from './SubscriptionCreditSettingsPanel'
 
 export interface SettingsDialogProps {
+  install: PwaInstallState
   open: boolean
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
@@ -19,6 +22,7 @@ export interface SettingsDialogProps {
 }
 
 export function SettingsDialog({
+  install,
   open,
   onClose,
   returnFocusRef,
@@ -26,6 +30,8 @@ export function SettingsDialog({
   isLoggingOut,
   onLogout,
 }: SettingsDialogProps) {
+  const [installGuide, setInstallGuide] = useState<'unavailable' | 'failed' | null>(null)
+  const closeInstallGuide = useCallback(() => setInstallGuide(null), [])
   const [withdrawalOpen, setWithdrawalOpen] = useState(false)
   const withdrawalTriggerRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
@@ -49,9 +55,17 @@ export function SettingsDialog({
   }, [withdrawalOpen])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!open) setWithdrawalOpen(false)
+    if (!open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setWithdrawalOpen(false)
+      setInstallGuide(null)
+    }
   }, [open])
+
+  const download = async () => {
+    const outcome = await install.requestInstall()
+    if (outcome === 'unavailable' || outcome === 'failed') setInstallGuide(outcome)
+  }
 
   return (
     <>
@@ -60,6 +74,9 @@ export function SettingsDialog({
           open={open}
           onClose={closeSettingsOrWithdrawal}
           returnFocusRef={returnFocusRef}
+          onDownload={() => { void download() }}
+          downloadDisabled={!install.isReady || install.isInstalled || install.isPrompting}
+          downloadLabel={install.isInstalled ? '설치됨' : install.isPrompting ? '설치 중…' : '다운로드'}
           panels={{
             account: (
               <AccountSettingsPanel
@@ -83,6 +100,7 @@ export function SettingsDialog({
           onWithdrawn={closeWithdrawal}
         />
       </ModalPortal>
+      {open && installGuide ? <PwaInstallGuide install={install} onClose={closeInstallGuide} error={installGuide === 'failed'} /> : null}
     </>
   )
 }

@@ -16,6 +16,8 @@ import { OpenChatButton } from './OpenChatButton'
 import { FeedbackButton } from './FeedbackButton'
 import { HomeNavigationGuardLink } from './HomeNavigationGuardLink'
 import { SettingsDialog } from '@/features/settings/ui/SettingsDialog'
+import { PwaInstallPromotion } from '@/components/pwa/PwaInstallPromotion'
+import { usePwaInstall } from '@/lib/pwa/usePwaInstall'
 
 function UserProfileMenu({
   profile,
@@ -60,6 +62,7 @@ function UserProfileMenu({
   return (
     <div
       ref={profileMenuRef}
+      data-profile-menu-open={isMenuOpen ? 'true' : undefined}
       className="relative z-50"
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setIsMenuOpen(true)
@@ -174,6 +177,7 @@ export function Header({
   const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
   const resolvedUser = sessionInvalidated ? null : user ?? initialUser
   const profile = useHeaderProfile(resolvedUser)
+  const install = usePwaInstall()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const profileButtonRef = useRef<HTMLButtonElement>(null)
   const openSettings = useCallback(() => setSettingsOpen(true), [])
@@ -186,7 +190,7 @@ export function Header({
     >
       {pathname === '/' ? null : <HomeNavigationGuardLink />}
 
-      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+      <div style={{ position: 'relative' }} className="ml-auto flex items-center gap-2 sm:gap-3">
         {resolvedUser ? (
           <UserProfileMenu
             profile={profile}
@@ -203,9 +207,11 @@ export function Header({
         ) : (
           <div className="h-8 w-[120px]" />
         )}
+        <PwaInstallPromotion active={pathname === '/'} install={install} />
       </div>
       {resolvedUser ? (
         <SettingsDialog
+          install={install}
           open={settingsOpen}
           onClose={closeSettings}
           returnFocusRef={profileButtonRef}

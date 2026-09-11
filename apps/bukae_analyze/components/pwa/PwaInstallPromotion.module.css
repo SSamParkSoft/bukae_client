@@ -1,0 +1,13 @@
+.card {
+  width: 100%;
+  min-width: 0;
+}
+
+.card, .sheet {
+  box-sizing: border-box;
+}
+
+.actions > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

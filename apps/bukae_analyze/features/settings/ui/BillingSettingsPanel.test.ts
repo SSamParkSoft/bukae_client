@@ -27,6 +27,7 @@ afterEach(() => {
 describe('BillingSettingsPanel', () => {
   it('keeps list and detail in the same pane and supports back', () => {
     render(createElement(BillingSettingsPanel))
+    expect(screen.getByText('모든 결제내역을 확인할 수 있습니다.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '결제 행' }))
     expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '뒤로' }))

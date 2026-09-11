@@ -41,6 +41,7 @@ function formatDateTime(value: string | null): string {
 }
 
 function formatServicePeriod(startAt: string | null, endAt: string | null): string {
+  if (!startAt && !endAt) return '-'
   return `${formatDateTime(startAt)} ~ ${formatDateTime(endAt)}`
 }
 

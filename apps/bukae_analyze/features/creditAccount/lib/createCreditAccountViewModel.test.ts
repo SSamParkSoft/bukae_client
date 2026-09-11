@@ -21,7 +21,11 @@ function account(overrides: Partial<CreditAccount> = {}): CreditAccount {
         productCode: 'PRO_SIX_MONTH', priceKrw: 59_400, monthlyCredits: 8_000,
         termMonths: 6, periodCount: 6, refundPerPeriodKrw: 9_900, creditValidity: 'P3M',
       },
-      topUp: { priceKrw: 11_000, credits: 8_000 },
+      topUp: {
+        priceKrw: 11_000,
+        credits: 8_000,
+        creditValidity: 'P1M',
+      },
     },
     bucketTotals: {
       beta: { available: 3_000, reserved: 0, refundHeld: 0 },
@@ -39,6 +43,7 @@ describe('createCreditAccountViewModel', () => {
 
     expect(viewModel.accountState).toBe('BETA_OR_NO_CURRENT')
     expect(viewModel.planLabel).toBe('beta')
+    expect(viewModel.betaInitialCreditsLabel).toBe('3,000')
     expect(viewModel.subscriptionAction).toEqual({ href: '/pricing', label: 'Pro 구독하기' })
     expect(createCreditAccountViewModel(account()).subscriptionAction).toBeNull()
     expect(viewModel.topUpAction).toBeNull()
@@ -90,6 +95,31 @@ describe('createCreditAccountViewModel', () => {
     expect(viewModel.products.sixMonth.discountLabel).toBe('월간 대비 38% 할인')
     expect(viewModel.topUp.priceLabel).toBe('11,000원')
     expect(viewModel.topUp.creditLabel).toBe('8,000 크레딧')
+    expect(viewModel.topUp.expiryLabel).toBe('결제일 기준 1개월 후 소멸 · 이월되지 않아요. 다음 달 같은 날짜가 없으면 말일 기준.')
+  })
+
+  it('describes Pro P1M validity as period-end expiry without carryover', () => {
+    const viewModel = createCreditAccountViewModel(account({
+      catalog: {
+        ...account().catalog,
+        proMonthly: { ...account().catalog.proMonthly, creditValidity: 'P1M' },
+        proSixMonth: { ...account().catalog.proSixMonth, creditValidity: 'P1M' },
+      },
+    }))
+
+    expect(viewModel.products.monthly.creditValidityLabel).toBe('매 회차 종료 시 소멸 · 이월 없음')
+    expect(viewModel.products.sixMonth.creditValidityLabel).toBe('매 회차 종료 시 소멸 · 이월 없음')
+  })
+
+  it('does not invent top-up expiry for an older catalog payload', () => {
+    const legacy = account({
+      catalog: {
+        ...account().catalog,
+        topUp: { priceKrw: 11_000, credits: 8_000 },
+      },
+    })
+
+    expect(createCreditAccountViewModel(legacy).topUp.expiryLabel).toBeNull()
   })
 
   it('enables top-up only when both server switches allow it', () => {

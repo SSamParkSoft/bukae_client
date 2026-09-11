@@ -72,4 +72,22 @@ describe('createBillingViewModel', () => {
       createdAt: 'invalid-date',
     })).toMatchObject({ paidAtLabel: '-', createdAtLabel: '-' })
   })
+
+  it('does not render an empty service period as two placeholders', () => {
+    expect(createBillingDetailViewModel({
+      ...detail,
+      productCode: 'TOP_UP_7000',
+      productLabel: '크레딧 충전',
+      serviceStartAt: null,
+      serviceEndAt: null,
+      refundStatus: 'COMPLETED',
+      refundedAmountKrw: 9_900,
+      remainingAmountKrw: 0,
+    })).toMatchObject({
+      servicePeriodLabel: '-',
+      refundedAmountLabel: '9,900원',
+      remainingAmountLabel: '0원',
+      refundStatusLabel: '환불 완료',
+    })
+  })
 })

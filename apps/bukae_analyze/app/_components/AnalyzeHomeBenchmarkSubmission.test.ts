@@ -111,6 +111,7 @@ describe('AnalyzeHomeBenchmarkSubmission', () => {
     expect(screen.getByText('SUPPORTED PLATFORMS')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'YouTube Shorts' }).getAttribute('href')).toBe('https://www.youtube.com')
     expect(screen.getByRole('link', { name: 'Instagram Reels' }).getAttribute('href')).toBe('https://www.instagram.com')
-    expect(screen.getByRole('link', { name: 'TikTok Shorts' }).getAttribute('href')).toBe('https://www.tiktok.com')
+    expect(screen.getByRole('button', { name: 'TikTok Shorts 일시 중단' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.queryByRole('link', { name: /TikTok/ })).toBeNull()
   })
 })

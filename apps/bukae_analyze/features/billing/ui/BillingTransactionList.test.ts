@@ -30,6 +30,29 @@ const page: BillingTransactionPage = {
   hasNext: false,
 }
 
+const oneTimePage: BillingTransactionPage = {
+  ...page,
+  items: [
+    {
+      ...page.items[0],
+      paymentTransactionId: '11111111-1111-4111-8111-111111111143',
+      productCode: 'TOP_UP_7000',
+      productLabel: '크레딧 충전',
+      amountKrw: 9_900,
+      testPayment: false,
+    },
+    {
+      ...page.items[0],
+      paymentTransactionId: '11111111-1111-4111-8111-111111111144',
+      productCode: 'SERVICE_PASS_7000',
+      productLabel: '서비스 이용권 23회',
+      amountKrw: 9_900,
+      testPayment: false,
+    },
+  ],
+  totalElements: 2,
+}
+
 afterEach(() => {
   cleanup()
   useBillingTransactions.mockReset()
@@ -91,5 +114,20 @@ describe('BillingTransactionList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '다음 페이지' }))
     expect(useBillingTransactions).toHaveBeenLastCalledWith(1, 20)
+  })
+
+  it('renders both one-time payment products with their amounts', () => {
+    useBillingTransactions.mockReturnValue({
+      data: oneTimePage,
+      fetchStatus: 'idle',
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+
+    render(createElement(BillingTransactionList, { onSelect: vi.fn() }))
+
+    expect(screen.getByRole('button', { name: /크레딧 충전.*9,900원.*결제 완료/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /서비스 이용권 23회.*9,900원.*결제 완료/ })).toBeTruthy()
   })
 })

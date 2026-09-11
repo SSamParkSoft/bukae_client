@@ -103,12 +103,14 @@ export default function MobilePreviewPage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify([softwareStructuredData, faqStructuredData]) }}
-      />
+      {[softwareStructuredData, faqStructuredData].map((entry) => (
+        <script
+          key={entry['@type']}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(entry) }}
+        />
+      ))}
       <MobilePreviewLanding faqItems={faqItems} />
     </>
   )
 }
-

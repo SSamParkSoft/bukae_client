@@ -3,6 +3,7 @@
 import { createElement, Fragment, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ServiceResponseError } from '@/lib/services/apiError'
 
 const mocks = vi.hoisted(() => ({
   createReferenceIdeation: vi.fn(),
@@ -39,6 +40,19 @@ function renderModal(onSubmitted = vi.fn()) {
 }
 
 describe('AnalyzeHomeCommonAnalysisModal', () => {
+  it('keeps selections and shows the pricing link on insufficient credit', async () => {
+    mocks.createReferenceIdeation.mockRejectedValue(new ServiceResponseError('create', 402, ''))
+    const { onSubmitted } = renderModal()
+    fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
+    fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
+
+    expect(await screen.findByText('크레딧이 부족해요')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '요금제 확인' }).getAttribute('href')).toBe('/pricing')
+    expect(screen.getByText('2개 선택됨')).toBeTruthy()
+    expect(onSubmitted).not.toHaveBeenCalled()
+    expect(screen.queryByText('기획 인사이트 요청에 실패했습니다.')).toBeNull()
+  })
+
   it('keeps one dialog selection instruction with a valid accessible description', () => {
     renderModal()
     const dialog = screen.getByRole('dialog', { name: '기획 인사이트' })

@@ -1,5 +1,7 @@
 @import url('https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css');
 @import "tailwindcss";
+/* Isolated builds contain binary caches, not class-name sources. */
+@source not "../.next-e2e";
 
 /*
  * Typography — SUIT (SIL OFL)
@@ -517,6 +519,9 @@ body::after {
 /* Keep mobile support buttons hidden until the selection toolbar finishes exiting. */
 @media (width < 40rem) {
   body:has([data-project-selection-toolbar]) [data-floating-support] {
+    display: none;
+  }
+  body:has([data-pwa-install-sheet]) [data-floating-support] {
     display: none;
   }
 }

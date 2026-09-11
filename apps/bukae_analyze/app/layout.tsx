@@ -1,7 +1,7 @@
 import './globals.css'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { CinematicBackground } from '@/app/_components/CinematicBackground'
 import { MobileHandoffPcTracker } from '@/app/_components/MobileHandoffPcTracker'
@@ -21,6 +21,11 @@ const naverSiteVerification = process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
+  appleWebApp: {
+    capable: true,
+    title: 'Bukae(부캐)',
+    statusBarStyle: 'default',
+  },
   title: {
     default: DEFAULT_TITLE,
     template: `%s | ${PAGE_TITLE_SUFFIX}`,
@@ -88,6 +93,7 @@ export const metadata: Metadata = {
       : {}),
   },
   icons: {
+    apple: [{ url: '/icons/apple-touch-icon.png?v=5', sizes: '180x180', type: 'image/png' }],
     icon: [
       {
         url: '/bukae_favicon_dark.svg',
@@ -99,6 +105,10 @@ export const metadata: Metadata = {
       },
     ],
   },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#17171b',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

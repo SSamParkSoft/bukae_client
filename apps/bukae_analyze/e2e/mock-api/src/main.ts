@@ -230,7 +230,7 @@ type MockResponse = {
   send: (body?: unknown) => MockResponse
 }
 
-type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH' | 'TOP_UP_7000'
+type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH' | 'TOP_UP_7000' | 'SERVICE_PASS_7000'
 type CheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
 type CheckoutStatus = 'CREATED' | 'AUTHENTICATED' | 'CONFIRMING' | 'PAID' | 'FAILED' | 'REVIEW_REQUIRED' | 'EXPIRED'
 type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
@@ -255,7 +255,7 @@ const checkoutSessions = new Map<string, MockCheckoutSession>()
 const checkoutIdempotencyKeys = new Map<string, string>()
 
 function checkoutProductCode(value: unknown): CheckoutProductCode | null {
-  if (value === 'PRO_MONTHLY' || value === 'PRO_SIX_MONTH' || value === 'TOP_UP_7000') {
+  if (value === 'PRO_MONTHLY' || value === 'PRO_SIX_MONTH' || value === 'TOP_UP_7000' || value === 'SERVICE_PASS_7000') {
     return value
   }
   return null
@@ -306,7 +306,7 @@ function createCheckoutSession(
   }
 
   const checkoutSessionId = randomUUID()
-  const isTopUp = productCode === 'TOP_UP_7000'
+  const isTopUp = productCode === 'TOP_UP_7000' || productCode === 'SERVICE_PASS_7000'
   const session: MockCheckoutSession = {
     checkoutSessionId,
     productCode,
@@ -318,7 +318,9 @@ function createCheckoutSession(
       ? 'Bukae Pro 월간'
       : productCode === 'PRO_SIX_MONTH'
         ? 'Bukae Pro 6개월'
-        : 'Bukae 크레딧 충전',
+        : productCode === 'TOP_UP_7000'
+          ? 'Bukae Pro 크레딧 7,000 충전'
+          : 'Bukae 서비스 이용권 23회',
     amount: productCode === 'PRO_MONTHLY'
       ? CREDIT_CATALOG.proMonthly.priceKrw
       : productCode === 'PRO_SIX_MONTH'
@@ -372,7 +374,7 @@ type CreditScenario =
 
 const CREDIT_CATALOG = {
   policyVersion: 'v1',
-  beta: { initialCredits: 3_000 },
+  beta: { initialCredits: 1_000 },
   proMonthly: {
     productCode: 'PRO_MONTHLY',
     priceKrw: 15_900,
@@ -380,7 +382,7 @@ const CREDIT_CATALOG = {
     termMonths: 1,
     periodCount: 1,
     refundPerPeriodKrw: 15_900,
-    creditValidity: 'P3M',
+    creditValidity: 'P1M',
   },
   proSixMonth: {
     productCode: 'PRO_SIX_MONTH',
@@ -389,9 +391,13 @@ const CREDIT_CATALOG = {
     termMonths: 6,
     periodCount: 6,
     refundPerPeriodKrw: 9_900,
-    creditValidity: 'P3M',
+    creditValidity: 'P1M',
   },
-  topUp: { priceKrw: 9_900, credits: 7_000 },
+  topUp: {
+    priceKrw: 9_900,
+    credits: 7_000,
+    creditValidity: 'P1M',
+  },
 } as const
 
 const EMPTY_BUCKET = { available: 0, reserved: 0, refundHeld: 0 } as const

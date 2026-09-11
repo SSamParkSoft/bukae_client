@@ -97,7 +97,7 @@ export async function getBillingCheckoutSession(
 }
 
 export async function purchaseSubscription(
-  productCode: Exclude<BillingProductCode, 'TOP_UP_7000'>,
+  productCode: Exclude<BillingProductCode, 'TOP_UP_7000' | 'SERVICE_PASS_7000'>,
 ): Promise<SubscriptionPurchaseResult> {
   const res = await apiFetch(API_ENDPOINTS.billing.subscriptionPurchase, {
     method: 'POST',

@@ -9,12 +9,12 @@ import { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar
 
 const prompt = vi.hoisted(() => ({
   phase: 'idle', promptText: null as string | null,
-  error: null as string | null, copied: false, copyError: null as string | null,
+  error: null as string | null, insufficientCredit: false, copied: false, copyError: null as string | null,
   start: vi.fn(), confirm: vi.fn(), copy: vi.fn(), closeAgentPicker: vi.fn(), close: vi.fn(), retry: vi.fn(),
 }))
 vi.mock('../hooks/useReferenceIdeationPrompt', () => ({ useReferenceIdeationPrompt: () => prompt }))
 const report = vi.hoisted(() => ({
-  phase: 'idle', retryStep: 'prepare', objectUrl: null as string | null, error: null as string | null,
+  phase: 'idle', retryStep: 'prepare', objectUrl: null as string | null, error: null as string | null, insufficientCredit: false,
   filename: 'reference-ideation-test.pdf', start: vi.fn(), confirm: vi.fn(), close: vi.fn(), retry: vi.fn(),
 }))
 vi.mock('../hooks/useReferenceIdeationReport', () => ({ useReferenceIdeationReport: () => report }))
@@ -23,8 +23,8 @@ const props = () => ({ ideation: { ...ideation, promptUnlocked: false, reportUnl
 
 beforeEach(() => {
   vi.clearAllMocks()
-  Object.assign(prompt, { phase: 'idle', promptText: null, error: null, copied: false, copyError: null })
-  Object.assign(report, { phase: 'idle', retryStep: 'prepare', objectUrl: null, error: null })
+  Object.assign(prompt, { phase: 'idle', promptText: null, error: null, insufficientCredit: false, copied: false, copyError: null })
+  Object.assign(report, { phase: 'idle', retryStep: 'prepare', objectUrl: null, error: null, insufficientCredit: false })
 })
 afterEach(cleanup)
 
@@ -182,4 +182,13 @@ it('keeps copy failure visible without presenting a successful copy or AI CTA', 
   expect(screen.getByRole('alert').textContent).toBe('복사하지 못했습니다.')
   expect(screen.getByRole('button', { name: '복사하기' })).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
+})
+
+it.each([
+  ['prompt', () => Object.assign(prompt, { phase: 'error', insufficientCredit: true })],
+  ['report', () => Object.assign(report, { phase: 'error', insufficientCredit: true })],
+] as const)('shows the pricing CTA for insufficient %s credits', (_artifact, setState) => {
+  setState()
+  render(createElement(ReferenceIdeationActionSidebar, props()))
+  expect(screen.getByRole('link', { name: '요금제 확인' }).getAttribute('href')).toBe('/pricing')
 })

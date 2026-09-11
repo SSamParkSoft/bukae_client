@@ -3,6 +3,7 @@
 import { useId, useRef, type RefObject } from 'react'
 import { ClipboardPenLine, FileText, LockKeyhole, Plus, X } from 'lucide-react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
+import { InsufficientCreditNotice } from '@/components/errors/InsufficientCreditNotice'
 import { REFERENCE_IDEATION_ARTIFACT_COSTS } from '@/lib/config/referenceIdeationArtifacts'
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
@@ -95,7 +96,7 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
             </div>
           </> : null}
           {prompt.phase === 'error' ? <>
-            <p role="alert" className="mt-3 font-13-rg text-red-200">{prompt.error}</p>
+            {prompt.insufficientCredit ? <div className="mt-3"><InsufficientCreditNotice /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{prompt.error}</p>}
             <div className="mt-5 flex justify-end"><button type="button" onClick={() => void prompt.retry()} className="rounded-lg bg-white/10 px-4 py-2 font-13-md text-white hover:bg-white/20">다시 시도</button></div>
           </> : null}
           {ready && prompt.promptText ? <>

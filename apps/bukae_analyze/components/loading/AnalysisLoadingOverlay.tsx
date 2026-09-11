@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { LoadingLogoBlock } from '@/components/loading/LoadingLogoBlock'
+import styles from './AnalysisLoadingOverlay.module.css'
 
 type Props = {
   visible: boolean
@@ -50,7 +51,7 @@ export function AnalysisLoadingOverlay({
                 height={62}
                 decoding="async"
                 draggable={false}
-                className="block h-auto w-[120px] sm:w-[200px]"
+                className={`${styles.logo} block h-auto`}
               />
             ) : (
               <LoadingLogoBlock size={200} />
@@ -64,11 +65,11 @@ export function AnalysisLoadingOverlay({
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: messageFadeDuration, ease: 'easeOut' }}
               >
-                <p className="font-16-md text-white sm:font-24-md">
+                <p className={`${styles.label} text-white`}>
                   {progressLabel ? `${label} ${progressLabel}` : label}
                 </p>
                 {stageLabel ? (
-                  <p className="font-12-rg leading-5 text-white/60 sm:font-16-rg sm:leading-6">{stageLabel}</p>
+                  <p className={`${styles.stageLabel} text-white/60`}>{stageLabel}</p>
                 ) : null}
               </motion.div>
             </AnimatePresence>
