@@ -193,12 +193,14 @@ describe('usePwaInstall', () => {
   })
 
   it('suppresses install for seven days and survives storage errors in memory', async () => {
+    setNavigator({ userAgent: 'Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36' })
     vi.spyOn(Date, 'now').mockReturnValue(1_000)
     localStorage.setItem('bukae.pwa-install.dismissed-until', String(8 * 24 * 60 * 60 * 1000))
     const suppressed = renderHook(() => usePwaInstall())
     await waitFor(() => expect(suppressed.result.current.isReady).toBe(true))
     expect(suppressed.result.current.isSuppressed).toBe(true)
-    expect(suppressed.result.current.canPrompt).toBe(false)
+    dispatchPromptEvent(createPromptEvent({ prompt: vi.fn() }))
+    expect(suppressed.result.current.canPrompt).toBe(true)
     suppressed.unmount()
 
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
@@ -215,9 +217,28 @@ describe('usePwaInstall', () => {
     await waitFor(() => expect(result.current.isSuppressed).toBe(true))
   })
 
+  it('allows an explicit install after the automatic promotion is dismissed', async () => {
+    setNavigator({ userAgent: 'Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36' })
+    const prompt = vi.fn(() => Promise.resolve({ outcome: 'accepted' as const }))
+    const { result } = renderHook(() => usePwaInstall())
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    dispatchPromptEvent(createPromptEvent({ prompt }))
+    expect(result.current.canPrompt).toBe(true)
+
+    act(() => result.current.dismiss())
+    expect(result.current.isSuppressed).toBe(true)
+    expect(result.current.canPrompt).toBe(true)
+
+    await expect(result.current.requestInstall()).resolves.toBe('accepted')
+    expect(prompt).toHaveBeenCalledOnce()
+  })
+
   it.each([
+    ['iPhone Safari', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1', 'iPhone', 5, 'ios-safari'],
+    ['iPhone Chrome', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/140.0.0.0 Mobile/15E148 Safari/604.1', 'iPhone', 5, 'ios'],
     ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'iPhone', 0, 'ios'],
-    ['iPadOS desktop', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 'MacIntel', 5, 'ios'],
+    ['iPadOS desktop', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 'MacIntel', 5, 'ios-safari'],
     ['macOS Safari', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 'MacIntel', 0, 'mac-safari'],
     ['Android Firefox', 'Mozilla/5.0 (Android 14; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0', 'Linux armv8l', 5, 'android'],
     ['desktop Edge', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/140.0.0.0', 'Win32', 0, 'chromium'],

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SettingsDialogFrame } from './SettingsDialogFrame'
 
-const handlers = vi.hoisted(() => ({ onClose: vi.fn() }))
+const handlers = vi.hoisted(() => ({ onClose: vi.fn(), onDownload: vi.fn() }))
 
 const panels = {
   account: createElement('div', null, 'account panel'),
@@ -16,6 +16,7 @@ const panels = {
 afterEach(() => {
   cleanup()
   handlers.onClose.mockReset()
+  handlers.onDownload.mockReset()
 })
 
 describe('SettingsDialogFrame', () => {
@@ -25,6 +26,7 @@ describe('SettingsDialogFrame', () => {
       onClose: handlers.onClose,
       returnFocusRef: { current: null },
       panels,
+      onDownload: handlers.onDownload,
     }))
 
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true')
@@ -35,6 +37,9 @@ describe('SettingsDialogFrame', () => {
 
     expect(screen.getByRole('tab', { name: '결제 및 청구' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('billing panel')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '다운로드' }))
+    expect(handlers.onDownload).toHaveBeenCalledOnce()
+    expect(screen.getByRole('tab', { name: '결제 및 청구' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('closes from Escape, close button, and backdrop but not inside content', () => {
@@ -43,6 +48,7 @@ describe('SettingsDialogFrame', () => {
       onClose: handlers.onClose,
       returnFocusRef: { current: null },
       panels,
+      onDownload: handlers.onDownload,
     }))
 
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -59,6 +65,7 @@ describe('SettingsDialogFrame', () => {
       onClose: handlers.onClose,
       returnFocusRef: { current: null },
       panels,
+      onDownload: handlers.onDownload,
     }))
 
     fireEvent.click(screen.getByRole('tab', { name: '구독 및 크레딧' }))
@@ -67,12 +74,14 @@ describe('SettingsDialogFrame', () => {
       onClose: handlers.onClose,
       returnFocusRef: { current: null },
       panels,
+      onDownload: handlers.onDownload,
     }))
     view.rerender(createElement(SettingsDialogFrame, {
       open: true,
       onClose: handlers.onClose,
       returnFocusRef: { current: null },
       panels,
+      onDownload: handlers.onDownload,
     }))
 
     expect(screen.getByRole('tab', { name: '계정' }).getAttribute('aria-selected')).toBe('true')

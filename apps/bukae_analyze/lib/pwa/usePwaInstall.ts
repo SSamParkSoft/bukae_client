@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type PwaPlatform = 'ios' | 'mac-safari' | 'android' | 'chromium' | 'unsupported'
+export type PwaPlatform = 'ios' | 'ios-safari' | 'mac-safari' | 'android' | 'chromium' | 'unsupported'
 export type PwaInstallResult = 'accepted' | 'dismissed' | 'unavailable' | 'failed'
 
 export type BeforeInstallPromptEvent = Event & {
@@ -50,7 +50,9 @@ function isSafariUserAgent(userAgent: string) {
 }
 
 export function detectPwaPlatform(navigator: StandaloneNavigator): PwaPlatform {
-  if (isIosNavigator(navigator)) return 'ios'
+  if (isIosNavigator(navigator)) {
+    return isSafariUserAgent(navigator.userAgent) ? 'ios-safari' : 'ios'
+  }
 
   const userAgent = navigator.userAgent
   if (/Android/i.test(userAgent)) return 'android'
@@ -122,7 +124,6 @@ export function usePwaInstall(): PwaInstallState {
         ...current,
         canPrompt: canUseNativePrompt(platformRef.current, deferredPromptRef.current) &&
           !installedRef.current &&
-          !suppressedRef.current &&
           !promptingRef.current,
       }))
     }
@@ -133,7 +134,6 @@ export function usePwaInstall(): PwaInstallState {
         isInstalled: installedRef.current,
         canPrompt: canUseNativePrompt(platformRef.current, deferredPromptRef.current) &&
           !installedRef.current &&
-          !suppressedRef.current &&
           !promptingRef.current,
       }))
     }
@@ -185,7 +185,6 @@ export function usePwaInstall(): PwaInstallState {
     if (
       promptingRef.current ||
       installedRef.current ||
-      suppressedRef.current ||
       !canUseNativePrompt(platformRef.current, deferredPromptRef.current)
     ) {
       return 'unavailable'
@@ -220,7 +219,7 @@ export function usePwaInstall(): PwaInstallState {
     suppressedRef.current = true
     persistDismissedUntil(dismissedUntil)
     if (mountedRef.current) {
-      setState((current) => ({ ...current, isSuppressed: true, canPrompt: false }))
+      setState((current) => ({ ...current, isSuppressed: true }))
     }
   }, [])
 

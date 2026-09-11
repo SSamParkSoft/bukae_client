@@ -2,7 +2,7 @@
 
 import { createElement, type RefObject } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { CurrentUser } from '@/lib/services/auth'
 
 const accountPanelCallbacks = vi.hoisted(() => ({ onOpenWithdrawal: vi.fn() }))
@@ -45,7 +45,21 @@ vi.mock('@/features/settings/hooks/useAccountWithdrawal', () => ({
   }),
 }))
 
-import { SettingsDialog } from './SettingsDialog'
+import { SettingsDialog as Dialog, type SettingsDialogProps } from './SettingsDialog'
+import type { PwaInstallState } from '@/lib/pwa/usePwaInstall'
+
+const install: PwaInstallState = {
+  isInstalled: false, isSuppressed: true, isReady: true, canPrompt: true, isPrompting: false,
+  platform: 'chromium', requestInstall: vi.fn(), dismiss: vi.fn(),
+}
+function SettingsDialog(props: Omit<SettingsDialogProps, 'install'>) {
+  return createElement(Dialog, { ...props, install })
+}
+beforeEach(() => {
+  install.platform = 'chromium'
+  install.isInstalled = false
+  vi.mocked(install.requestInstall).mockReset().mockResolvedValue('accepted')
+})
 
 const currentUser: CurrentUser = {
   id: '99999999-9999-4999-8999-999999999998',
@@ -57,6 +71,41 @@ const currentUser: CurrentUser = {
 afterEach(() => cleanup())
 
 describe('SettingsDialog', () => {
+  it('opens the native install prompt from Download even when promotion was dismissed', async () => {
+    render(createElement(SettingsDialog, {
+      open: true, onClose: vi.fn(), returnFocusRef: { current: null },
+      currentUser, isLoggingOut: false, onLogout: vi.fn(),
+    }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '다운로드' })) })
+    expect(install.requestInstall).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: '앱 설치 안내' })).toBeNull()
+  })
+
+  it('shows the Safari Dock guide over settings when native installation is unavailable', async () => {
+    install.platform = 'mac-safari'
+    vi.mocked(install.requestInstall).mockResolvedValue('unavailable')
+    render(createElement(SettingsDialog, {
+      open: true, onClose: vi.fn(), returnFocusRef: { current: null },
+      currentUser, isLoggingOut: false, onLogout: vi.fn(),
+    }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '다운로드' })) })
+    expect(screen.getByRole('dialog', { name: 'Dock에 추가하기' })).toBeTruthy()
+    expect(screen.getByText('공유 버튼').tagName).toBe('STRONG')
+    expect(screen.getByRole('dialog', { name: '설정' })).toBeTruthy()
+  })
+
+  it('disables Download when already running as an installed app', () => {
+    install.isInstalled = true
+    render(createElement(SettingsDialog, {
+      open: true, onClose: vi.fn(), returnFocusRef: { current: null },
+      currentUser, isLoggingOut: false, onLogout: vi.fn(),
+    }))
+    const button = screen.getByRole('button', { name: '설치됨' })
+    expect(button.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(button)
+    expect(install.requestInstall).not.toHaveBeenCalled()
+  })
+
   it('composes all three real panel slots and resets to account on reopen', () => {
     const view = render(createElement(SettingsDialog, {
       open: true,

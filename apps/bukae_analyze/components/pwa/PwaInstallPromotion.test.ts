@@ -4,10 +4,12 @@
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PwaInstallPromotion } from './PwaInstallPromotion'
+import { PwaInstallPromotion as Promotion } from './PwaInstallPromotion'
 
 const mocks = vi.hoisted(() => ({ usePwaInstall: vi.fn() }))
-vi.mock('@/lib/pwa/usePwaInstall', () => mocks)
+function PwaInstallPromotion({ active }: { active: boolean }) {
+  return createElement(Promotion, { active, install: mocks.usePwaInstall() })
+}
 vi.mock('next/image', () => ({ default: ({ unoptimized: _unoptimized, ...props }: Record<string, unknown>) => createElement('img', props) }))
 
 let mobile = false
@@ -90,11 +92,44 @@ describe('PwaInstallPromotion', () => {
     expect(document.querySelector('[data-pwa-install-sheet]')).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '지금 설치' })) })
     expect(screen.getByText('홈 화면에 추가를 선택해 주세요.')).toBeTruthy()
+    const steps = screen.getByRole('list', { name: '앱 설치 방법' })
+    expect(steps.children).toHaveLength(3)
+    expect(steps.children[0].textContent).toContain('상단의 공유 버튼')
+    expect(steps.children[1].textContent).toContain('더보기')
+    expect(steps.querySelector('svg.lucide-ellipsis')).toBeNull()
+    expect(steps.querySelector('svg.lucide-ellipsis-vertical')).toBeNull()
     vi.useRealTimers()
     fireEvent.click(screen.getByRole('button', { name: '나중에' }))
     expect(dismiss).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeTruthy()
     await waitFor(() => expect(dismiss).toHaveBeenCalledOnce())
+  })
+
+  it('starts iOS Safari instructions with the bottom horizontal menu and leaves More without an icon', async () => {
+    mobile = true
+    mocks.usePwaInstall.mockReturnValue({ ...mocks.usePwaInstall(), platform: 'ios-safari' })
+    await showPromotion()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '지금 설치' })) })
+    const steps = screen.getByRole('list', { name: '앱 설치 방법' })
+    expect(steps.children).toHaveLength(4)
+    expect(steps.children[0].textContent).toContain('하단의 메뉴 버튼')
+    expect(steps.children[0].querySelector('svg.lucide-ellipsis')).toBeTruthy()
+    expect(steps.children[1].textContent).toContain('공유 버튼')
+    expect(steps.children[1].textContent).not.toContain('상단')
+    expect(steps.children[2].textContent).toContain('더보기')
+    expect(steps.children[2].querySelector('svg')).toBeNull()
+    expect(steps.children[3].textContent).toContain('홈 화면에 추가')
+  })
+
+  it('uses the vertical menu icon and installation shortcut instructions on Android', async () => {
+    mobile = true
+    mocks.usePwaInstall.mockReturnValue({ ...mocks.usePwaInstall(), platform: 'android' })
+    await showPromotion()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '지금 설치' })) })
+    const steps = screen.getByRole('list', { name: '앱 설치 방법' })
+    expect(steps.textContent).toContain('설치 및 바로가기 만들기')
+    expect(steps.querySelector('svg.lucide-ellipsis-vertical')).toBeTruthy()
+    expect(steps.querySelector('svg.lucide-ellipsis')).toBeNull()
   })
 
   it.each(['accepted', 'dismissed'])('closes after the native install prompt is %s', async (outcome) => {
@@ -156,7 +191,7 @@ describe('PwaInstallPromotion', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('keeps the listener mounted but does not show UI away from home', async () => {
+  it('does not show UI away from home', async () => {
     render(createElement(PwaInstallPromotion, { active: false }))
     await act(async () => { vi.advanceTimersByTime(5000) })
     expect(mocks.usePwaInstall).toHaveBeenCalled()
