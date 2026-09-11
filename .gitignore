@@ -18,6 +18,7 @@ node_modules
 /.next/
 /out/
 apps/*/.next/
+apps/*/.next-e2e/
 apps/*/out/
 apps/*/.next
 apps/*/out

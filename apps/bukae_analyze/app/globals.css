@@ -1,5 +1,7 @@
 @import url('https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css');
 @import "tailwindcss";
+/* Isolated builds contain binary caches, not class-name sources. */
+@source not "../.next-e2e";
 
 /*
  * Typography — SUIT (SIL OFL)

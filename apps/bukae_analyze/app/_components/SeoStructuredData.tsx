@@ -42,9 +42,14 @@ const structuredData = [
 
 export function SeoStructuredData() {
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-    />
+    <>
+      {structuredData.map((entry) => (
+        <script
+          key={entry['@type']}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(entry) }}
+        />
+      ))}
+    </>
   )
 }
