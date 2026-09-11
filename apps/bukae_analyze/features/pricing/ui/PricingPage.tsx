@@ -8,6 +8,7 @@ import { useTossCheckout } from '@/features/billing/hooks/useTossCheckout'
 import { formatTossCheckoutError } from '@/features/billing/lib/formatTossCheckoutError'
 import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
 import { TopUpCard } from '@/features/creditAccount/ui/TopUpCard'
+import { ServicePassCard } from '@/features/creditAccount/ui/ServicePassCard'
 import { PricingPlanCard } from './PricingPlanCard'
 import { ProBillingToggle, type BillingPeriod } from './ProBillingToggle'
 
@@ -73,6 +74,11 @@ export function PricingPage() {
   function purchaseTopUp() {
     if (!account?.topUpEnabled || checkoutMutation.isPending) return
     checkoutMutation.mutate('TOP_UP_7000')
+  }
+
+  function purchaseServicePass() {
+    if (!account?.purchaseEnabled || checkoutMutation.isPending) return
+    checkoutMutation.mutate('SERVICE_PASS_7000')
   }
 
   return (
@@ -148,7 +154,6 @@ export function PricingPage() {
                   `${billingPeriod === 'sixMonth'
                     ? account.products.sixMonth.creditLabel
                     : account.products.monthly.creditLabel} 지급`,
-                  '남은 크레딧 최대 3개월 이월',
                   '구독 중 추가 크레딧 충전 가능',
                   '신규 기능 및 AI 모델 얼리 액세스',
                   '분석 결과 2배 장기 보관',
@@ -173,6 +178,13 @@ export function PricingPage() {
               </p>
             ) : null}
 
+            <ServicePassCard
+              priceLabel={account.topUp.priceLabel}
+              expiryLabel={account.topUp.expiryLabel}
+              enabled={account.purchaseEnabled}
+              isPending={checkoutMutation.isPending}
+              onPurchase={purchaseServicePass}
+            />
             <TopUpCard
               priceLabel={account.topUp.priceLabel}
               creditLabel={account.topUp.creditLabel}

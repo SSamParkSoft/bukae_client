@@ -95,7 +95,11 @@ export interface CreditAccount {
     beta: { initialCredits: number }
     proMonthly: CreditProduct
     proSixMonth: CreditProduct
-    topUp: { priceKrw: number; credits: number }
+    topUp: {
+      priceKrw: number
+      credits: number
+      creditValidity?: string
+    }
   }
   bucketTotals: {
     beta: CreditBucketAmounts

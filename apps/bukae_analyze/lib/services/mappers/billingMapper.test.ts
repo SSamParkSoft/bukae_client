@@ -134,4 +134,27 @@ describe('billingMapper', () => {
     expect(mapped.items[0]?.productLabel).toBe('Pro 6개월')
     expect(mapped.totalElements).toBe(1)
   })
+
+  it('labels the service pass transaction product', () => {
+    const mapped = mapBillingTransactionPage({
+      items: [{
+        paymentTransactionId: manualDetailDto.paymentTransactionId,
+        productCode: 'SERVICE_PASS_7000',
+        status: manualDetailDto.status,
+        amountKrw: 9_900,
+        currency: manualDetailDto.currency,
+        paidAt: manualDetailDto.paidAt,
+        createdAt: manualDetailDto.createdAt,
+        testPayment: manualDetailDto.testPayment,
+      }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    })
+
+    expect(mapped.items[0]?.productLabel).toBe('서비스 이용권 23회')
+  })
 })

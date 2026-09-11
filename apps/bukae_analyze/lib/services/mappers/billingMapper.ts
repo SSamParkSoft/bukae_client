@@ -22,11 +22,13 @@ import type {
   BillingSubscription,
   SubscriptionPurchaseResult,
 } from '@/lib/types/domain/billing'
-import type { ProductCode } from '@/lib/types/domain/credit'
+import type { BillingProductCode } from '@/lib/types/domain/billing'
 
-const PRODUCT_LABELS: Record<ProductCode, string> = {
+const PRODUCT_LABELS: Record<BillingProductCode, string> = {
   PRO_MONTHLY: 'Pro 월간',
   PRO_SIX_MONTH: 'Pro 6개월',
+  TOP_UP_7000: '크레딧 충전',
+  SERVICE_PASS_7000: '서비스 이용권 23회',
 }
 
 export function mapSubscriptionPurchase(

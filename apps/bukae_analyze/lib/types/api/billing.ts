@@ -14,6 +14,7 @@ export const BillingProductCodeSchema = z.enum([
   'PRO_MONTHLY',
   'PRO_SIX_MONTH',
   'TOP_UP_7000',
+  'SERVICE_PASS_7000',
 ])
 
 export const BillingCheckoutFlowSchema = z.enum(['BILLING_AUTH', 'ONE_TIME_PAYMENT'])
@@ -117,7 +118,7 @@ export const BillingCheckoutStatusResponseSchema = z.object({
 
 export const BillingTransactionSummarySchema = z.object({
   paymentTransactionId: z.string().uuid(),
-  productCode: z.enum(['PRO_MONTHLY', 'PRO_SIX_MONTH']),
+  productCode: BillingProductCodeSchema,
   status: PaymentTransactionStatusSchema,
   amountKrw: z.number().int().nonnegative(),
   currency: z.literal('KRW'),

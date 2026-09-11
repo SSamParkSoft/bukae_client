@@ -108,6 +108,7 @@ export const CreditAccountSchema = z.object({
     topUp: z.object({
       priceKrw: z.number().int().nonnegative(),
       credits: z.number().int().nonnegative(),
+      creditValidity: JavaPeriodSchema.optional(),
     }),
   }),
   bucketTotals: z.object({

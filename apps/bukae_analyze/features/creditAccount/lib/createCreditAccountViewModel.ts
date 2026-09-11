@@ -52,6 +52,7 @@ export interface CreditAccountViewModel {
   topUp: {
     priceLabel: string
     creditLabel: string
+    expiryLabel?: string | null
   }
 }
 
@@ -85,6 +86,7 @@ function accountState(
 }
 
 function formatCreditValidity(period: string): string {
+  if (period === 'P1M') return '매 회차 종료 시 소멸 · 이월 없음'
   const match = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/.exec(period)
   if (!match) return period
   const [, years, months, days] = match
@@ -94,6 +96,21 @@ function formatCreditValidity(period: string): string {
     days ? `${days}일` : null,
   ].filter(Boolean)
   return parts.length ? `지급 후 ${parts.join(' ')}` : period
+}
+
+function formatTopUpExpiry(period: string | undefined): string | null {
+  if (!period) return null
+  const match = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/.exec(period)
+  if (!match) return null
+  const [, years, months, days] = match
+  const parts = [
+    years ? `${years}년` : null,
+    months ? `${months}개월` : null,
+    days ? `${days}일` : null,
+  ].filter(Boolean)
+  if (!parts.length) return null
+  const monthEndNote = period === 'P1M' ? ' 다음 달 같은 날짜가 없으면 말일 기준.' : ''
+  return `결제일 기준 ${parts.join(' ')} 후 소멸 · 이월되지 않아요.${monthEndNote}`
 }
 
 function productViewModel(
@@ -179,6 +196,7 @@ export function createCreditAccountViewModel(account: CreditAccount): CreditAcco
     topUp: {
       priceLabel: formatKrw(account.catalog.topUp.priceKrw),
       creditLabel: `${account.catalog.topUp.credits.toLocaleString('ko-KR')} 크레딧`,
+      expiryLabel: formatTopUpExpiry(account.catalog.topUp.creditValidity),
     },
   }
 }
