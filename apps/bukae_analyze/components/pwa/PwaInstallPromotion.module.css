@@ -1,7 +1,6 @@
 .card {
   width: 100%;
   min-width: 0;
-  animation: card-enter 180ms ease-out;
 }
 
 .card, .sheet {
@@ -11,22 +10,4 @@
 .actions > button {
   flex-shrink: 0;
   white-space: nowrap;
-}
-
-.sheet {
-  animation: sheet-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes card-enter {
-  from { transform: translateY(-6px); }
-  to { transform: translateY(0); }
-}
-
-@keyframes sheet-enter {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card, .sheet { animation: none; }
 }

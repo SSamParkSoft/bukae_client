@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+// @vitest-environment-options {"pretendToBeVisual":true}
 
 import { createElement } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PwaInstallPromotion } from './PwaInstallPromotion'
 
@@ -15,7 +16,7 @@ const dismiss = vi.fn()
 const requestInstall = vi.fn()
 
 beforeEach(() => {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   mobile = false
   dismiss.mockReset()
   requestInstall.mockReset().mockResolvedValue('unavailable')
@@ -24,7 +25,7 @@ beforeEach(() => {
     canPrompt: false, isPrompting: false, platform: 'mac-safari',
     dismiss, requestInstall,
   })
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query === '(max-width: 639px)' && mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
   home = document.createElement('div')
   home.dataset.homeEntranceComplete = 'true'
   document.body.append(home)
@@ -74,8 +75,11 @@ describe('PwaInstallPromotion', () => {
     await act(async () => { vi.advanceTimersByTime(50) })
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(document.body.style.overflow).toBe('hidden')
+    vi.useRealTimers()
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
-    expect(dismiss).toHaveBeenCalledOnce()
+    expect(dismiss).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    await waitFor(() => expect(dismiss).toHaveBeenCalledOnce())
   })
 
   it('uses a mobile modal with iPhone instructions and an explicit dismissal', async () => {
@@ -86,15 +90,19 @@ describe('PwaInstallPromotion', () => {
     expect(document.querySelector('[data-pwa-install-sheet]')).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '지금 설치' })) })
     expect(screen.getByText('홈 화면에 추가를 선택해 주세요.')).toBeTruthy()
+    vi.useRealTimers()
     fireEvent.click(screen.getByRole('button', { name: '나중에' }))
-    expect(dismiss).toHaveBeenCalledOnce()
+    expect(dismiss).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    await waitFor(() => expect(dismiss).toHaveBeenCalledOnce())
   })
 
   it.each(['accepted', 'dismissed'])('closes after the native install prompt is %s', async (outcome) => {
     requestInstall.mockResolvedValue(outcome)
     await showPromotion()
+    vi.useRealTimers()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '지금 설치' })) })
-    expect(dismiss).toHaveBeenCalledOnce()
+    await waitFor(() => expect(dismiss).toHaveBeenCalledOnce())
     expect(screen.queryByRole('list', { name: '앱 설치 방법' })).toBeNull()
   })
 

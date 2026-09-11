@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Share, X } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { usePwaInstall } from '@/lib/pwa/usePwaInstall'
@@ -76,6 +77,8 @@ function getInstallSteps(platform: InstallState['platform']) {
 }
 
 function InstallCard({ install, mobile }: { install: InstallState; mobile: boolean }) {
+  const [closing, setClosing] = useState(false)
+  const reducedMotion = useReducedMotion()
   const [showGuide, setShowGuide] = useState(false)
   const [error, setError] = useState(false)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -88,7 +91,7 @@ function InstallCard({ install, mobile }: { install: InstallState; mobile: boole
     returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
   }, [])
 
-  const onClose = useCallback(() => dismiss(), [dismiss])
+  const onClose = useCallback(() => setClosing(true), [])
   const dialogRef = useDialogFocus({
     open: modal,
     onClose,
@@ -121,7 +124,11 @@ function InstallCard({ install, mobile }: { install: InstallState; mobile: boole
   }
 
   const content = (
-    <div
+    <motion.div
+      initial={{ y: reducedMotion ? 0 : mobile ? '100%' : -6, opacity: 1 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: reducedMotion ? 0 : mobile ? 'calc(100% + 48px)' : -6, opacity: 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.2, ease: 'easeOut' }}
       ref={modal ? dialogRef : undefined}
       role={modal ? 'dialog' : 'region'}
       aria-modal={modal ? true : undefined}
@@ -131,7 +138,7 @@ function InstallCard({ install, mobile }: { install: InstallState; mobile: boole
       data-pwa-install-sheet={mobile ? '' : undefined}
       style={{ backgroundColor: '#29292d', ...(safariGuide && !mobile ? { width: 440, maxWidth: '100%' } : {}) }}
       className={mobile
-        ? `${styles.sheet} relative max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border-t border-white/10 px-6 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] shadow-xl`
+        ? `${styles.sheet} relative max-h-[85dvh] w-full overflow-y-auto rounded-3xl border border-white/10 px-6 pt-3 pb-6 shadow-xl`
         : `${styles.card} relative max-h-[calc(100dvh-128px)] overflow-y-auto rounded-2xl border border-white/10 p-5 shadow-[0_12px_40px_rgba(0,0,0,0.32)]`}
     >
       {mobile ? <div aria-hidden className="mx-auto mb-5 h-1 w-9 rounded-full bg-white/25" /> : null}
@@ -163,22 +170,27 @@ function InstallCard({ install, mobile }: { install: InstallState; mobile: boole
         {!safariGuide ? <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-[14px] text-white/55 hover:text-white focus-visible:outline-2 focus-visible:outline-highlight">나중에</button> : null}
         <button type="button" onClick={() => { void onInstall() }} disabled={install.isPrompting} className={`${safariGuide ? 'w-full' : ''} rounded-lg bg-highlight px-4 py-2 text-[14px] font-semibold text-brand hover:bg-white disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight`}>{showGuide ? '확인' : install.isPrompting ? '설치 중…' : '지금 설치'}</button>
       </div>
-    </div>
+    </motion.div>
   )
 
-  if (!modal) return (
+  const presentation = !modal ? (
     <div style={{ position: 'absolute', top: '100%', right: 0, zIndex: 40, width: 320, maxWidth: 'calc(100vw - 40px)', marginTop: 12 }}>
       {content}
     </div>
-  )
-
-  return (
+  ) : (
     <ModalPortal>
-      <div style={{ backgroundColor: 'rgba(0, 0, 0, 0.75)' }} className={`fixed inset-0 z-[100] flex ${mobile ? 'items-end' : 'items-center justify-center p-5'}`} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.2 }}
+        style={{ backgroundColor: 'rgba(0, 0, 0, 0.75)' }} className={`fixed inset-0 z-[100] flex ${mobile ? 'items-end px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]' : 'items-center justify-center p-5'}`} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
         {content}
-      </div>
+      </motion.div>
     </ModalPortal>
   )
+
+  return <AnimatePresence onExitComplete={dismiss}>{closing ? null : presentation}</AnimatePresence>
 }
 
 function HomePromotion({ install }: { install: InstallState }) {
