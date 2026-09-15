@@ -83,7 +83,7 @@ function purchaseMutation(overrides: Record<string, unknown> = {}) {
 }
 
 describe('PricingPage', () => {
-  it('Beta와 Pro 카드에 반년 가격을 기본 표시하고 월간 가격으로 전환한다', () => {
+  it('Beta와 Pro 카드에 고정 정책 문구와 월간 가격만 표시한다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel()))
     useTossCheckout.mockReturnValue(purchaseMutation())
     render(createElement(PricingPage))
@@ -93,58 +93,41 @@ describe('PricingPage', () => {
     expect(screen.getByRole('link', { name: '돌아가기' }).getAttribute('href')).toBe('/')
     expect(screen.queryByText(/현재 결제 기능을 준비하고 있어요/)).toBeNull()
     expect(screen.queryByText('현재 플랜: Beta')).toBeNull()
+    expect(screen.getByText('분석부터 기획까지, 제한 없이')).toBeTruthy()
     expect(screen.getByText('0원 / 월')).toBeTruthy()
-    expect(screen.getByText('기본 1,000 크레딧 제공')).toBeTruthy()
+    expect(screen.getByText('Pro로 구독하고, 무제한 기능을 누려보세요.')).toBeTruthy()
+    expect(screen.getByText('영상 분석 기능 2회 체험 가능')).toBeTruthy()
     expect(screen.getByText('계정당 1회 지급')).toBeTruthy()
-    expect(screen.getByText('크레딧 소진 전까지 핵심 기능 이용')).toBeTruthy()
-    expect(screen.getByText('매월 7,000 크레딧 지급')).toBeTruthy()
-    expect(screen.queryByText('매 회차 종료 시 소멸 · 이월 없음')).toBeNull()
-    expect(screen.queryByText('남은 크레딧 최대 3개월 이월')).toBeNull()
-    expect(screen.getByText('구독 중 추가 크레딧 충전 가능')).toBeTruthy()
-    expect(screen.getByText('신규 기능 및 AI 모델 얼리 액세스')).toBeTruthy()
-    expect(screen.getByText('분석 결과 2배 장기 보관')).toBeTruthy()
-    expect(screen.queryByText('작업 우선 처리')).toBeNull()
-    expect(screen.getByText('Pro 전용')).toBeTruthy()
-    expect(screen.getByText('9,900원 · 23회 이용')).toBeTruthy()
-    expect(screen.getByText('결제일 기준 1개월 후 소멸 · 이월되지 않아요. 다음 달 같은 날짜가 없으면 말일 기준.')).toBeTruthy()
+    expect(screen.getByText('Pro 구독은 추가금 없는 무제한 이용 가능')).toBeTruthy()
+    expect(screen.getByText('유튜브, 인스타, 틱톡 - 영상 분석 기능 무제한 제공')).toBeTruthy()
+    expect(screen.getByText('기획 인사이트 기능 무제한 제공')).toBeTruthy()
+    expect(screen.getByText('AI와 이어나갈 수 있는 기획 프롬포트 제공')).toBeTruthy()
+    expect(screen.getByText('영상 분석 내용을 정리한 기획 리포트 제공')).toBeTruthy()
+    expect(screen.getByText('신규 기능 및 AI 모델 얼리 엑세스')).toBeTruthy()
+    expect(screen.getByText('클라우드 자동 백업')).toBeTruthy()
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('9,900원 / 월')).toBeTruthy()
-    expect(screen.getByText('6개월 59,400원')).toBeTruthy()
-    const sixMonthNotice = screen.getByText('월간 결제보다 6개월 동안 36,000원 아낄 수 있어요').closest('p')
-    expect(sixMonthNotice).toBeTruthy()
-    expect(sixMonthNotice?.querySelector('svg')).toBeTruthy()
-    expect(screen.queryByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')).toBeNull()
-    expect(screen.queryByText('지급 후 3개월')).toBeNull()
-    expect(screen.queryByText('1개월 단위 결제')).toBeNull()
-
-    fireEvent.click(screen.getByRole('radio', { name: /매월/ }))
-
     expect(screen.getByText('15,900원 / 월')).toBeTruthy()
-    expect(screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')).toBeTruthy()
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.queryByText('Pro 구독 기간')).toBeNull()
+    expect(screen.queryByText('6개월 59,400원')).toBeNull()
     expect(screen.queryByText('월간 결제보다 6개월 동안 36,000원 아낄 수 있어요')).toBeNull()
-    const monthlyNotice = screen.getByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')
-    expect(monthlyNotice.tagName).toBe('P')
-    expect(monthlyNotice.querySelector('svg')).toBeNull()
-  })
-
-  it('uses the catalog-derived Beta grant amount', () => {
-    useCreditAccount.mockReturnValue(queryState(viewModel({ betaInitialCreditsLabel: '1,234' })))
-    useTossCheckout.mockReturnValue(purchaseMutation())
-    render(createElement(PricingPage))
-
-    expect(screen.getByText('기본 1,234 크레딧 제공')).toBeTruthy()
+    expect(screen.queryByText('6개월 결제로 바꾸면 6개월마다 36,000원 절약돼요. 기능은 두 플랜 모두 동일해요')).toBeNull()
+    expect(screen.queryByRole('button', { name: '이용권 구매' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '크레딧 충전하기' })).toBeNull()
     expect(screen.queryByText('기본 1,000 크레딧 제공')).toBeNull()
+    expect(screen.queryByText('매월 7,000 크레딧 지급')).toBeNull()
   })
 
-  it('전역 결제가 꺼지면 Pro 구독과 서비스 이용권 CTA가 disabled이고 mutation을 호출하지 않는다', () => {
+  it('전역 결제가 꺼지면 Pro 구독 CTA가 disabled이고 mutation을 호출하지 않는다', () => {
+    const mutation = purchaseMutation()
     useCreditAccount.mockReturnValue(queryState(viewModel({ purchaseEnabled: false })))
-    useTossCheckout.mockReturnValue(purchaseMutation())
+    useTossCheckout.mockReturnValue(mutation)
     render(createElement(PricingPage))
 
     const purchaseButton = screen.getByRole('button', { name: '결제 준비 중' }) as HTMLButtonElement
     expect(purchaseButton.disabled).toBe(true)
-    expect(screen.getAllByText('결제 준비 중')).toHaveLength(2)
-    expect(screen.getByText('Pro 전용')).toBeTruthy()
+    fireEvent.click(purchaseButton)
+    expect(mutation.mutate).not.toHaveBeenCalled()
   })
 
   it('결제 취소는 코드 없이 친화적인 안내를 표시한다', () => {
@@ -164,7 +147,7 @@ describe('PricingPage', () => {
     expect(screen.queryByText('secret-session-id')).toBeNull()
   })
 
-  it('활성 Pro 계정은 Pro 카드를 이용 중으로 표시하고 충전 안내를 반복하지 않는다', () => {
+  it('활성 Pro 계정은 Pro 카드를 이용 중으로 표시한다', () => {
     useCreditAccount.mockReturnValue(queryState(viewModel({
       accountState: 'PRO_ACTIVE',
       planLabel: 'pro',
@@ -177,8 +160,7 @@ describe('PricingPage', () => {
 
     expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Beta 플랜' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.queryByText('Pro 구독 후 충전할 수 있어요.')).toBeNull()
-    expect(screen.getByText('충전 준비 중')).toBeTruthy()
+    expect(screen.queryByText('충전 준비 중')).toBeNull()
   })
 
   it('restricted Pro account keeps the purchase action read-only', () => {
@@ -205,100 +187,22 @@ describe('PricingPage', () => {
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 
-  it('활성화된 Pro CTA는 선택한 결제 기간의 상품 코드로 구매 mutation을 호출한다', () => {
+  it('활성화된 Pro CTA는 월간 상품 코드로 구매 mutation을 호출한다', () => {
     const mutation = purchaseMutation()
     useCreditAccount.mockReturnValue(queryState(viewModel()))
     useTossCheckout.mockReturnValue(mutation)
     render(createElement(PricingPage))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pro 구독하기' }))
-
-    expect(mutation.mutate).toHaveBeenCalledWith('PRO_SIX_MONTH')
-  })
-
-  it('monthly selection sends the monthly product code', () => {
-    const mutation = purchaseMutation()
-    useCreditAccount.mockReturnValue(queryState(viewModel()))
-    useTossCheckout.mockReturnValue(mutation)
-    render(createElement(PricingPage))
-
-    fireEvent.click(screen.getByRole('radio', { name: /매월/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Pro 구독하기' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pro 시작하기' }))
 
     expect(mutation.mutate).toHaveBeenCalledWith('PRO_MONTHLY')
   })
 
-  it('active Pro can start a top-up using the one-time product code', () => {
-    const mutation = purchaseMutation()
-    useCreditAccount.mockReturnValue(queryState(viewModel({
-      accountState: 'PRO_ACTIVE',
-      planLabel: 'pro',
-      topUpEnabled: true,
-      topUpAvailabilityLabel: '충전 준비 중',
-    })))
-    useTossCheckout.mockReturnValue(mutation)
-    render(createElement(PricingPage))
-
-    fireEvent.click(screen.getByRole('button', { name: '크레딧 충전하기' }))
-
-    expect(mutation.mutate).toHaveBeenCalledWith('TOP_UP_7000')
-  })
-
-  it('active Pro can start the service pass using its separate product code', () => {
-    const mutation = purchaseMutation()
-    useCreditAccount.mockReturnValue(queryState(viewModel({
-      accountState: 'PRO_ACTIVE',
-      planLabel: 'pro',
-      topUpEnabled: true,
-    })))
-    useTossCheckout.mockReturnValue(mutation)
-    render(createElement(PricingPage))
-
-    fireEvent.click(screen.getByRole('button', { name: '이용권 구매' }))
-
-    expect(mutation.mutate).toHaveBeenCalledWith('SERVICE_PASS_7000')
-  })
-
-  it('Beta can purchase the service pass while its original top-up remains Pro-only', () => {
-    const mutation = purchaseMutation()
-    useCreditAccount.mockReturnValue(queryState(viewModel({ purchaseEnabled: true })))
-    useTossCheckout.mockReturnValue(mutation)
-    render(createElement(PricingPage))
-
-    expect(screen.getByText('Pro 전용')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '이용권 구매' }))
-
-    expect(mutation.mutate).toHaveBeenCalledWith('SERVICE_PASS_7000')
-  })
-
-  it('recovery-pending accounts can purchase the service pass when checkout is enabled', () => {
-    const mutation = purchaseMutation()
-    useCreditAccount.mockReturnValue(queryState(viewModel({
-      accountState: 'PRO_RESTRICTED',
-      membershipState: 'RECOVERY_PENDING',
-      planLabel: 'pro',
-      purchaseEnabled: true,
-    })))
-    useTossCheckout.mockReturnValue(mutation)
-    render(createElement(PricingPage))
-
-    fireEvent.click(screen.getByRole('button', { name: '이용권 구매' }))
-
-    expect(mutation.mutate).toHaveBeenCalledWith('SERVICE_PASS_7000')
-  })
-
-  it('disables both checkout actions while a checkout is pending', () => {
-    useCreditAccount.mockReturnValue(queryState(viewModel({
-      accountState: 'PRO_ACTIVE',
-      planLabel: 'pro',
-      topUpEnabled: true,
-    })))
+  it('disables the Pro checkout action while checkout is pending', () => {
+    useCreditAccount.mockReturnValue(queryState(viewModel()))
     useTossCheckout.mockReturnValue(purchaseMutation({ isPending: true }))
     render(createElement(PricingPage))
 
-    const pendingButtons = screen.getAllByRole('button', { name: '결제 처리 중' })
-    expect(pendingButtons).toHaveLength(2)
-    expect(pendingButtons.every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
-    expect((screen.getByRole('button', { name: '이용 중' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '결제 처리 중' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

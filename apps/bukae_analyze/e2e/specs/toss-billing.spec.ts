@@ -91,11 +91,7 @@ function proCard(page: Page) {
   })
 }
 
-async function clickProCheckout(page: Page, period: 'monthly' | 'six-month') {
-  if (period === 'monthly') {
-    await page.locator('label').filter({ hasText: '매월' }).click()
-  }
-
+async function clickProCheckout(page: Page) {
   const createResponse = page.waitForResponse((response) => (
     response.url().includes('/api/v1/user/billing/checkout-sessions')
     && response.request().method() === 'POST'
@@ -108,27 +104,11 @@ async function clickProCheckout(page: Page, period: 'monthly' | 'six-month') {
   await Promise.all([
     checkoutPayload,
     redirect,
-    proCard(page).getByRole('button', { name: 'Pro 구독하기' }).click(),
+    proCard(page).getByRole('button', { name: 'Pro 시작하기' }).click(),
   ])
   const { response, payload } = await checkoutPayload
   expect(response.status()).toBe(201)
   return { response, payload }
-}
-
-async function clickTopUpCheckout(page: Page) {
-  const createResponse = page.waitForResponse((response) => (
-    response.url().includes('/api/v1/user/billing/checkout-sessions')
-    && response.request().method() === 'POST'
-  ))
-  const redirect = page.waitForURL(/\/billing\/toss\/(success|fail)\?checkoutSessionId=/)
-  await Promise.all([
-    createResponse,
-    redirect,
-    page.locator('article').filter({ hasText: '추가 크레딧' }).getByRole('button', { name: '크레딧 충전하기' }).click(),
-  ])
-  const response = await createResponse
-  expect(response.status()).toBe(201)
-  return response
 }
 
 function confirmResponse(page: Page) {
@@ -145,11 +125,11 @@ async function readFakeTossCall(page: Page): Promise<Record<string, unknown>> {
 }
 
 test.describe('Toss checkout boundary', () => {
-  test('monthly Pro billing auth redirects and confirms with the session client key', async ({ page }) => {
+  test('default monthly Pro billing auth redirects and confirms with the session client key', async ({ page }) => {
     await installFakeTossGateway(page, 'success')
     await openPricing(page, 'checkout-beta')
     const response = confirmResponse(page)
-    const { response: checkout, payload: checkoutPayload } = await clickProCheckout(page, 'monthly')
+    const { response: checkout, payload: checkoutPayload } = await clickProCheckout(page)
 
     const confirmed = await response
     await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toBeVisible()
@@ -171,56 +151,6 @@ test.describe('Toss checkout boundary', () => {
     expect(page.url()).toContain('checkoutSessionId=')
   })
 
-  test('six-month Pro billing auth uses the six-month product contract', async ({ page }) => {
-    await installFakeTossGateway(page, 'success')
-    await openPricing(page, 'checkout-beta')
-    const response = confirmResponse(page)
-    const { response: checkout, payload: checkoutPayload } = await clickProCheckout(page, 'six-month')
-
-    const confirmed = await response
-    await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toBeVisible()
-    const payload = await confirmed.json()
-    expect(payload.status).toBe('PAID')
-    expect(confirmed.url()).toContain('/billing-authorizations/confirm')
-    expect(confirmed.request().postDataJSON()).toMatchObject({
-      checkoutSessionId: new URL(page.url()).searchParams.get('checkoutSessionId'),
-      authKey: 'e2e-auth-key',
-      customerKey: 'bukae_test_customer_01',
-    })
-    expect(checkout.request().postDataJSON()).toEqual({ productCode: 'PRO_SIX_MONTH' })
-    expect(checkoutPayload.amount).toBe(59_400)
-    expect(checkout.request().headers()['idempotency-key']).toBeTruthy()
-    expect((await readFakeTossCall(page)).method).toBe('BILLING_AUTH')
-    expect(page.url()).toContain('checkoutSessionId=')
-  })
-
-  test('active Pro top-up uses one-time payment and confirms after redirect', async ({ page }) => {
-    await installFakeTossGateway(page, 'success')
-    await openPricing(page, 'checkout-active')
-    const response = confirmResponse(page)
-    const checkout = await clickTopUpCheckout(page)
-
-    const confirmed = await response
-    await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toBeVisible()
-    const payload = await confirmed.json()
-    expect(payload.status).toBe('PAID')
-    expect(checkout.request().postDataJSON()).toEqual({ productCode: 'TOP_UP_7000' })
-    expect(checkout.request().headers()['idempotency-key']).toBeTruthy()
-    const tossCall = await readFakeTossCall(page)
-    expect(tossCall.method).toBe('ONE_TIME_PAYMENT')
-    expect(tossCall.orderId).toBeTruthy()
-    expect(tossCall.amount).toEqual({ currency: 'KRW', value: 9_900 })
-    const paymentBody = confirmed.request().postDataJSON()
-    expect(confirmed.url()).toContain('/payments/confirm')
-    expect(paymentBody).toMatchObject({
-      checkoutSessionId: new URL(page.url()).searchParams.get('checkoutSessionId'),
-      paymentKey: 'e2e-payment-key',
-      orderId: tossCall.orderId,
-      amount: 9_900,
-    })
-    expect(page.url()).toContain('checkoutSessionId=')
-  })
-
   test('provider cancellation shows safe fail copy and does not confirm', async ({ page }) => {
     await installFakeTossGateway(page, 'fail')
     await openPricing(page, 'checkout-beta', 'fail')
@@ -231,7 +161,7 @@ test.describe('Toss checkout boundary', () => {
         confirmCount += 1
       }
     })
-    await clickProCheckout(page, 'monthly')
+    await clickProCheckout(page)
 
     await expect(page.getByRole('heading', { name: '결제가 완료되지 않았어요' })).toBeVisible()
     await expect(page.getByText('결제를 취소했어요. 원하시면 다시 시도해 주세요.')).toBeVisible()
@@ -244,7 +174,7 @@ test.describe('Toss checkout boundary', () => {
       await installFakeTossGateway(page, 'success')
       await openPricing(page, 'checkout-beta', outcome)
       const response = confirmResponse(page)
-      await clickProCheckout(page, 'monthly')
+      await clickProCheckout(page)
 
       await response
       await expect(page.getByRole('heading', { name: '결제를 확인하고 있어요' })).toBeVisible()
@@ -263,7 +193,7 @@ test.describe('Toss checkout boundary', () => {
       }
     })
     const firstResponse = confirmResponse(page)
-    await clickProCheckout(page, 'monthly')
+    await clickProCheckout(page)
 
     const firstConfirmed = await firstResponse
     await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toBeVisible()
