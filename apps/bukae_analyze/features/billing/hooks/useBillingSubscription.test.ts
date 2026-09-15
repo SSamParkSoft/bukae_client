@@ -61,7 +61,7 @@ describe('useBillingSubscription', () => {
     )).toEqual(subscription))
   })
 
-  it('only fetches refund quotes for six-month active or cancellation-scheduled subscriptions', async () => {
+  it('fetches refund quotes for monthly and six-month active subscriptions', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const userId = '99999999-9999-4999-8999-999999999996'
     useAuthStore.getState().setUser({
@@ -70,7 +70,10 @@ describe('useBillingSubscription', () => {
       name: 'Billing',
       profileImageUrl: null,
     })
-    getBillingRefundQuote.mockResolvedValue({ eligible: true, amountKrw: 6_900, reason: null })
+    getBillingRefundQuote
+      .mockResolvedValueOnce({ eligible: true, amountKrw: 59_400, reason: null })
+      .mockResolvedValueOnce({ eligible: true, amountKrw: 15_900, reason: null })
+      .mockResolvedValueOnce({ eligible: true, amountKrw: 15_900, reason: null })
     const activeSixMonth: BillingSubscription = {
       subscriptionId: '22222222-2222-4222-8222-222222222222',
       productCode: 'PRO_SIX_MONTH' as const,
@@ -85,26 +88,45 @@ describe('useBillingSubscription', () => {
       refund: { amountKrw: 0, status: 'NONE', reviewReason: null },
       reRegistrationRequired: false,
     }
-    const monthly: BillingSubscription = { ...activeSixMonth, productCode: 'PRO_MONTHLY' }
+    const monthly: BillingSubscription = { ...activeSixMonth, subscriptionId: '33333333-3333-4333-8333-333333333333', productCode: 'PRO_MONTHLY' }
+    const scheduledMonthly: BillingSubscription = { ...monthly, subscriptionId: '44444444-4444-4444-8444-444444444444', status: 'CANCEL_SCHEDULED', cancellationScheduled: true }
+    const endedMonthly: BillingSubscription = { ...monthly, subscriptionId: '55555555-5555-4555-8555-555555555555', status: 'ENDED' }
 
     const activeQuote = renderHook(() => useBillingRefundQuote(activeSixMonth), {
       wrapper: wrapper(queryClient),
     })
     await waitFor(() => expect(activeQuote.result.current.data).toEqual({
       eligible: true,
-      amountKrw: 6_900,
+      amountKrw: 59_400,
       reason: null,
     }))
     expect(queryClient.getQueryData(billingRefundQuoteQueryKey(userId, activeSixMonth.subscriptionId))).toEqual({
       eligible: true,
-      amountKrw: 6_900,
+      amountKrw: 59_400,
       reason: null,
     })
 
     const monthlyQuote = renderHook(() => useBillingRefundQuote(monthly), {
       wrapper: wrapper(queryClient),
     })
-    expect(monthlyQuote.result.current.fetchStatus).toBe('idle')
-    expect(getBillingRefundQuote).toHaveBeenCalledOnce()
+    await waitFor(() => expect(monthlyQuote.result.current.data).toEqual({
+      eligible: true,
+      amountKrw: 15_900,
+      reason: null,
+    }))
+    const scheduledQuote = renderHook(() => useBillingRefundQuote(scheduledMonthly), {
+      wrapper: wrapper(queryClient),
+    })
+    await waitFor(() => expect(scheduledQuote.result.current.data).toEqual({
+      eligible: true,
+      amountKrw: 15_900,
+      reason: null,
+    }))
+
+    const endedQuote = renderHook(() => useBillingRefundQuote(endedMonthly), {
+      wrapper: wrapper(queryClient),
+    })
+    expect(endedQuote.result.current.fetchStatus).toBe('idle')
+    expect(getBillingRefundQuote).toHaveBeenCalledTimes(3)
   })
 })

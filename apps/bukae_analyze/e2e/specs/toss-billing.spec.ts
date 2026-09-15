@@ -1,15 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 
-type CreditScenario = 'checkout-beta' | 'checkout-active'
+type PlanScenario = 'checkout-beta' | 'checkout-active'
 type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
 type CheckoutPayload = { amount: number }
 
-async function routeCreditScenario(page: Page, scenario: CreditScenario) {
-  await page.route('**/api/v1/user/credit/**', async (route) => {
+async function routePlanScenario(page: Page, scenario: PlanScenario) {
+  await page.route('**/api/v1/user/plan', async (route) => {
     await route.continue({
       headers: {
         ...route.request().headers(),
-        'x-e2e-credit-scenario': scenario,
+        'x-e2e-plan-scenario': scenario,
       },
     })
   })
@@ -52,18 +52,6 @@ async function installFakeTossGateway(page: Page, outcome: 'success' | 'fail') {
                   ? { code: 'PAY_PROCESS_CANCELED', message: 'provider-secret' }
                   : { authKey: 'e2e-auth-key', customerKey });
               },
-              requestPayment: async ({ successUrl, failUrl, orderId, amount }) => {
-                window.sessionStorage.setItem('e2e-toss-call', JSON.stringify({
-                  method: 'ONE_TIME_PAYMENT',
-                  successUrl,
-                  failUrl,
-                  orderId,
-                  amount,
-                }));
-                redirect(outcome === 'fail' ? failUrl : successUrl, outcome === 'fail'
-                  ? { code: 'PAY_PROCESS_CANCELED', message: 'provider-secret' }
-                  : { paymentKey: 'e2e-payment-key', orderId, amount: String(amount.value) });
-              },
             }),
           };
         };
@@ -77,8 +65,8 @@ async function installFakeTossGateway(page: Page, outcome: 'success' | 'fail') {
   })
 }
 
-async function openPricing(page: Page, scenario: CreditScenario, outcome: CheckoutOutcome = 'success') {
-  await routeCreditScenario(page, scenario)
+async function openPricing(page: Page, scenario: PlanScenario, outcome: CheckoutOutcome = 'success') {
+  await routePlanScenario(page, scenario)
   await routeCheckoutOutcome(page, outcome)
   await page.goto('/pricing')
   await expect(page.getByRole('heading', { name: 'Beta', exact: true })).toBeVisible()

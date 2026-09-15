@@ -66,8 +66,8 @@ function renderChatbot(overrides: Record<string, unknown> = {}) {
     },
     chatbot: {
       ...baseChatbot,
-      errorMessage: '보유 크레딧이 부족합니다.',
-      finalizeError: createAppError('insufficient_credit', 'generation_start', 402),
+      errorMessage: 'Pro 구독이 필요합니다.',
+      finalizeError: createAppError('pro_subscription_required', 'generation_start', 402),
       dismissFinalizeError: mocks.dismissFinalizeError,
       ...overrides,
     },
@@ -89,18 +89,18 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('AiPlanningFlow chatbot finalize errors', () => {
-  it('keeps the chatbot screen behind the shared credit dialog and dismisses in place', () => {
+  it('keeps the chatbot screen behind the shared plan dialog and dismisses in place', () => {
     renderChatbot()
 
     expect(screen.getByText('현재 챗봇 화면')).toBeTruthy()
-    expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Pro 구독이 필요한 기능입니다' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '크레딧 부족 안내 닫기' }))
+    fireEvent.click(screen.getByRole('button', { name: '요금제 안내 닫기' }))
     expect(mocks.dismissFinalizeError).toHaveBeenCalledTimes(1)
     expect(mocks.replace).not.toHaveBeenCalled()
   })
 
-  it('keeps the existing PlanningSessionError for non-credit finalize errors', () => {
+  it('keeps the existing PlanningSessionError for non-plan finalize errors', () => {
     renderChatbot({
       finalizeError: createAppError('network_error', 'generation_start'),
       errorMessage: '네트워크 오류',

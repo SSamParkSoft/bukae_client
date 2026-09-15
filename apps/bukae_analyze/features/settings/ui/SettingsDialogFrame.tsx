@@ -4,11 +4,11 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { Download, CreditCard, ReceiptText, UserRound, X, type LucideIcon } from 'lucide-react'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 
-export type SettingsTabId = 'account' | 'subscription-credit' | 'billing'
+export type SettingsTabId = 'account' | 'subscription' | 'billing'
 
 const SETTINGS_TABS: Array<{ id: SettingsTabId; label: string; icon: LucideIcon }> = [
   { id: 'account', label: '계정', icon: UserRound },
-  { id: 'subscription-credit', label: '구독 및 크레딧', icon: CreditCard },
+  { id: 'subscription', label: '구독', icon: CreditCard },
   { id: 'billing', label: '결제 및 청구', icon: ReceiptText },
 ]
 

@@ -130,7 +130,7 @@ export function ReferenceIntelligencePage() {
   const submissionTriggerRef = useRef<HTMLButtonElement>(null)
   const seekRequestIdRef = useRef(0)
   const analysisId = requestedId
-  const { status, result, error, updateEntitlements } = useReferenceIntelligence(analysisId)
+  const { status, result, error, refresh } = useReferenceIntelligence(analysisId)
   const { status: commonStatus, result: commonResult, thumbnailMosaic, selectedReferences, error: commonError } = useCommonReferenceIntelligence(commonAnalysisId)
   const ideation = useReferenceIdeation(referenceIdeationId)
   const { history, isLoading: isHistoryLoading } = useReferenceHistory()
@@ -229,9 +229,9 @@ export function ReferenceIntelligencePage() {
         </PageState>
       ) : null}
       {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationView key={referenceIdeationId} ideation={ideation.status} /> : null}
-      {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationActionSidebar key={`ideation-actions:${referenceIdeationId}`} ideation={ideation.status} onArtifactUnlocked={ideation.updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /> : null}
+      {referenceIdeationId && ideation.status?.status === 'COMPLETED' && ideation.result && !isMobile ? <ReferenceIdeationActionSidebar key={`ideation-actions:${referenceIdeationId}`} ideation={ideation.status} onResourceRefresh={ideation.refresh} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /> : null}
       {commonResult && commonAnalysisId && !isMobile ? <ReferenceCommonView result={commonResult} thumbnailMosaic={thumbnailMosaic} selectedReferences={selectedReferences} /> : null}
-      {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId && status ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} promptUnlocked={status.promptUnlocked} reportUnlocked={status.reportUnlocked} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onArtifactUnlocked={updateEntitlements} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
+      {isDesktopCompleted && completedAnalysis && completedResult && completedReportInput && analysisId && status ? <div className="grid h-full min-h-0 grid-cols-[minmax(360px,420px)_minmax(0,1fr)] gap-8"><div className="min-h-0"><ReferenceEmbed platform={completedAnalysis.platform} platformVideoId={completedAnalysis.platformVideoId} fitViewport seekRequest={seekRequest} /></div><div data-testid="reference-analysis-results" className="min-h-0 overflow-y-auto pb-[8vh] pr-4 scrollbar-hide"><ReferenceIndividualView analysis={completedAnalysis} showEmbed={false} onSeek={handleSeek} /></div><ReferenceActionSidebar key={analysisId} referenceAnalysisId={analysisId} promptAvailable={status.promptAvailable} reportAvailable={status.reportAvailable} reportInput={completedReportInput} projection={createReferencePromptProjection(completedResult, completedAnalysis.durationSec)} onResourceRefresh={refresh} onOpenSubmissionModal={handleOpenSubmissionModal} submissionTriggerRef={submissionTriggerRef} /></div> : null}
       {!isMobile && !analysisId && !commonAnalysisId && !referenceIdeationId && !result && !commonResult && !isHistoryLoading && historyItems.length > 0 && (
         <ReferenceHistorySelector
           items={historyItems}

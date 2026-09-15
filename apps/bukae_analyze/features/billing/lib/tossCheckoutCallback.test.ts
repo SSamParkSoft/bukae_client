@@ -15,21 +15,6 @@ describe('tossCheckoutCallback', () => {
     })
   })
 
-  it('parses one-time payment success values and normalizes amount', () => {
-    expect(parseTossCheckoutCallback({
-      checkoutSessionId: '22222222-2222-4222-8222-222222222222',
-      paymentKey: 'test_payment_key',
-      orderId: 'bukae_test_order_02',
-      amount: '9900',
-    })).toEqual({
-      kind: 'ONE_TIME_PAYMENT',
-      checkoutSessionId: '22222222-2222-4222-8222-222222222222',
-      paymentKey: 'test_payment_key',
-      orderId: 'bukae_test_order_02',
-      amount: 9_900,
-    })
-  })
-
   it('never exposes Toss failure message text', () => {
     expect(safeTossFailureMessage('PAY_PROCESS_ABORTED', 'provider secret text')).toBe(
       '결제가 완료되지 않았어요. 결제창을 다시 열어주세요.',

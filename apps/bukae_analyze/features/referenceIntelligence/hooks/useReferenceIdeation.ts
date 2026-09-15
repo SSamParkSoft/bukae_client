@@ -18,11 +18,11 @@ export function useReferenceIdeation(id: string | null) {
   const owner = useAuthStore((state) => state.user?.id ?? null)
   const [state, setState] = useState<State>({ id: null, owner: null, status: null, error: null })
 
-  const updateEntitlements = useCallback((entitlement: Pick<ReferenceIdeation, 'referenceIdeationId' | 'promptUnlocked' | 'reportUnlocked'>) => {
-    if (entitlement.referenceIdeationId !== id) return
-    setState((current) => current.id === id && current.owner === owner && current.status
-      ? { ...current, status: { ...current.status, promptUnlocked: entitlement.promptUnlocked, reportUnlocked: entitlement.reportUnlocked } }
-      : current)
+  const refresh = useCallback(async () => {
+    if (!id || !owner) return null
+    const status = await getReferenceIdeation(id)
+    setState({ id, owner, status, error: null })
+    return status
   }, [id, owner])
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export function useReferenceIdeation(id: string | null) {
   const status = visible?.status ?? null
   const error = visible?.error ?? null
   return {
-    updateEntitlements,
+    refresh,
     status,
     result: status?.result ?? null,
     error,

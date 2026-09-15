@@ -19,6 +19,7 @@ import {
 } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
+import completedReferenceAnalysis from './fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4410)
 const ANALYZE_ORIGIN = process.env.E2E_ANALYZE_ORIGIN ?? 'http://localhost:3302'
@@ -34,13 +35,14 @@ const TEST_USER = {
 const MANUAL_TRANSACTION_ID = '11111111-1111-4111-8111-111111111141'
 const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
 
-type SubscriptionScenario = 'beta' | 'active-monthly' | 'six-eligible' | 'six-ineligible' | 'ended'
+type SubscriptionScenario = 'beta' | 'active-monthly' | 'monthly-eligible' | 'six-eligible' | 'six-ineligible' | 'ended'
 type SubscriptionStatus = 'ACTIVE' | 'CANCEL_SCHEDULED' | 'REFUND_PENDING' | 'REVIEW_REQUIRED' | 'ENDED' | 'REFUNDED'
 
 type MockSubscription = {
   subscriptionId: string
   productCode: 'PRO_MONTHLY' | 'PRO_SIX_MONTH'
   status: SubscriptionStatus
+  membershipState: 'BETA' | 'PRO' | 'RECOVERY_PENDING'
   serviceEndAt: string
   nextBillingAt: string | null
   cancellationScheduled: boolean
@@ -63,18 +65,32 @@ type MockSubscription = {
 }
 
 const subscriptionStates = new Map<SubscriptionScenario, MockSubscription>()
+const referenceAnalyses = new Map<string, Record<string, unknown>>()
+
+function completedReferenceAnalysisFixture(referenceAnalysisId: string, sourceId: string, sourceUrl: string) {
+  const fixture = structuredClone(completedReferenceAnalysis)
+  fixture.referenceAnalysisId = referenceAnalysisId
+  fixture.sourceId = sourceId
+  fixture.sourceUrl = sourceUrl
+  for (const stage of fixture.result.frameworkStages) {
+    for (const evidence of stage.videoEvidence) evidence.referenceAnalysisId = referenceAnalysisId
+  }
+  return fixture
+}
 
 function subscriptionScenario(value?: string): SubscriptionScenario {
-  if (value === 'active-monthly' || value === 'six-eligible' || value === 'six-ineligible' || value === 'ended') {
+  if (value === 'active-monthly' || value === 'monthly-eligible' || value === 'six-eligible' || value === 'six-ineligible' || value === 'ended') {
     return value
   }
   return 'beta'
 }
 
 function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
-  const productCode = scenario === 'active-monthly' ? 'PRO_MONTHLY' : 'PRO_SIX_MONTH'
+  const productCode = scenario === 'active-monthly' || scenario === 'monthly-eligible' ? 'PRO_MONTHLY' : 'PRO_SIX_MONTH'
   const subscriptionId = scenario === 'active-monthly'
     ? '11111111-1111-4111-8111-111111111161'
+    : scenario === 'monthly-eligible'
+      ? '11111111-1111-4111-8111-111111111166'
     : scenario === 'ended'
       ? '11111111-1111-4111-8111-111111111165'
       : '11111111-1111-4111-8111-111111111162'
@@ -83,6 +99,7 @@ function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
     subscriptionId,
     productCode,
     status: ended ? 'ENDED' : 'ACTIVE',
+    membershipState: ended ? 'BETA' : 'PRO',
     serviceEndAt: ended ? '2026-07-14T12:30:00' : '2026-08-14T12:30:00',
     nextBillingAt: ended ? null : '2026-08-14T12:30:00',
     cancellationScheduled: false,
@@ -114,14 +131,19 @@ function currentSubscriptionFixture(value?: string): MockSubscription | null {
 }
 
 function refundQuoteFixture(subscription: MockSubscription | null) {
-  if (!subscription || subscription.productCode !== 'PRO_SIX_MONTH'
-    || (subscription.status !== 'ACTIVE' && subscription.status !== 'CANCEL_SCHEDULED')) {
+  if (!subscription || (subscription.status !== 'ACTIVE' && subscription.status !== 'CANCEL_SCHEDULED')) {
+    return { eligible: false, amountKrw: 0, reason: 'SUBSCRIPTION_REFUND_NOT_ALLOWED' }
+  }
+  if (subscriptionStates.get('monthly-eligible') === subscription) {
+    return { eligible: true, amountKrw: 15_900, reason: null }
+  }
+  if (subscription.productCode !== 'PRO_SIX_MONTH') {
     return { eligible: false, amountKrw: 0, reason: 'SUBSCRIPTION_REFUND_NOT_ALLOWED' }
   }
   if (subscriptionStates.get('six-ineligible') === subscription) {
     return { eligible: false, amountKrw: 0, reason: 'RENEWAL_IN_PROGRESS' }
   }
-  return { eligible: true, amountKrw: 6_900, reason: null }
+  return { eligible: true, amountKrw: 59_400, reason: null }
 }
 
 type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
@@ -230,8 +252,8 @@ type MockResponse = {
   send: (body?: unknown) => MockResponse
 }
 
-type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH' | 'TOP_UP_7000' | 'SERVICE_PASS_7000'
-type CheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
+type CheckoutProductCode = 'PRO_MONTHLY' | 'PRO_SIX_MONTH'
+type CheckoutFlow = 'BILLING_AUTH'
 type CheckoutStatus = 'CREATED' | 'AUTHENTICATED' | 'CONFIRMING' | 'PAID' | 'FAILED' | 'REVIEW_REQUIRED' | 'EXPIRED'
 type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
 
@@ -255,7 +277,7 @@ const checkoutSessions = new Map<string, MockCheckoutSession>()
 const checkoutIdempotencyKeys = new Map<string, string>()
 
 function checkoutProductCode(value: unknown): CheckoutProductCode | null {
-  if (value === 'PRO_MONTHLY' || value === 'PRO_SIX_MONTH' || value === 'TOP_UP_7000' || value === 'SERVICE_PASS_7000') {
+  if (value === 'PRO_MONTHLY' || value === 'PRO_SIX_MONTH') {
     return value
   }
   return null
@@ -306,30 +328,21 @@ function createCheckoutSession(
   }
 
   const checkoutSessionId = randomUUID()
-  const isTopUp = productCode === 'TOP_UP_7000' || productCode === 'SERVICE_PASS_7000'
   const session: MockCheckoutSession = {
     checkoutSessionId,
     productCode,
-    flow: isTopUp ? 'ONE_TIME_PAYMENT' : 'BILLING_AUTH',
+    flow: 'BILLING_AUTH',
     clientKey: 'test_client_key_only',
     customerKey: 'bukae_test_customer_01',
-    orderId: isTopUp ? `bukae_order_${checkoutSessionId.replaceAll('-', '').slice(0, 20)}` : null,
-    orderName: productCode === 'PRO_MONTHLY'
-      ? 'Bukae Pro 월간'
-      : productCode === 'PRO_SIX_MONTH'
-        ? 'Bukae Pro 6개월'
-        : productCode === 'TOP_UP_7000'
-          ? 'Bukae Pro 크레딧 7,000 충전'
-          : 'Bukae 서비스 이용권 23회',
+    orderId: null,
+    orderName: productCode === 'PRO_MONTHLY' ? 'Bukae Pro 월간' : 'Bukae Pro 6개월',
     amount: productCode === 'PRO_MONTHLY'
-      ? CREDIT_CATALOG.proMonthly.priceKrw
-      : productCode === 'PRO_SIX_MONTH'
-        ? CREDIT_CATALOG.proSixMonth.priceKrw
-        : CREDIT_CATALOG.topUp.priceKrw,
+      ? PLAN_CATALOG.proMonthly.priceKrw
+      : PLAN_CATALOG.proSixMonth.priceKrw,
     outcome,
     status: 'CREATED',
     paymentTransactionId: randomUUID(),
-    subscriptionId: isTopUp ? null : randomUUID(),
+    subscriptionId: randomUUID(),
     confirmCount: 0,
   }
 
@@ -361,8 +374,9 @@ function settleCheckoutSession(session: MockCheckoutSession) {
         : 'PAID'
 }
 
-type CreditScenario =
+type PlanScenario =
   | 'beta'
+  | 'beta-exhausted'
   | 'active'
   | 'cancel-scheduled'
   | 'no-current'
@@ -372,39 +386,17 @@ type CreditScenario =
   | 'checkout-beta'
   | 'checkout-active'
 
-const CREDIT_CATALOG = {
-  policyVersion: 'v1',
-  beta: { initialCredits: 1_000 },
-  proMonthly: {
-    productCode: 'PRO_MONTHLY',
-    priceKrw: 15_900,
-    monthlyCredits: 7_000,
-    termMonths: 1,
-    periodCount: 1,
-    refundPerPeriodKrw: 15_900,
-    creditValidity: 'P1M',
-  },
-  proSixMonth: {
-    productCode: 'PRO_SIX_MONTH',
-    priceKrw: 59_400,
-    monthlyCredits: 7_000,
-    termMonths: 6,
-    periodCount: 6,
-    refundPerPeriodKrw: 9_900,
-    creditValidity: 'P1M',
-  },
-  topUp: {
-    priceKrw: 9_900,
-    credits: 7_000,
-    creditValidity: 'P1M',
-  },
+const PLAN_CATALOG = {
+  policyVersion: 'unlimited-v1',
+  beta: { analysisLimit: 2 },
+  proMonthly: { productCode: 'PRO_MONTHLY', priceKrw: 15_900, termMonths: 1 },
+  proSixMonth: { productCode: 'PRO_SIX_MONTH', priceKrw: 59_400, termMonths: 6 },
 } as const
 
-const EMPTY_BUCKET = { available: 0, reserved: 0, refundHeld: 0 } as const
-
-function creditScenario(value?: string): CreditScenario {
+function planScenario(value?: string): PlanScenario {
   switch (value) {
     case 'active':
+    case 'beta-exhausted':
     case 'cancel-scheduled':
     case 'no-current':
     case 'restricted':
@@ -418,147 +410,35 @@ function creditScenario(value?: string): CreditScenario {
   }
 }
 
-function creditAccountFixture(scenario: CreditScenario) {
-  const checkoutEnabled = scenario === 'checkout-beta' || scenario === 'checkout-active'
-  const base = {
-    membershipState: scenario === 'restricted'
-      ? 'RECOVERY_PENDING'
-      : scenario === 'active' || scenario === 'checkout-active' || scenario === 'cancel-scheduled'
-        ? 'PRO'
-        : 'BETA',
-    purchaseEnabled: checkoutEnabled,
-    topUpEligibility: {
-      eligible: scenario === 'checkout-active',
-      reason: scenario === 'checkout-active' ? 'ELIGIBLE' : 'PURCHASE_DISABLED',
-    },
-    catalog: CREDIT_CATALOG,
-  }
-
-  if (scenario === 'active' || scenario === 'checkout-active') {
-    return {
-      ...base,
-      balance: 9_000,
-      planName: 'pro',
-      currentSubscription: {
-        subscriptionId: '11111111-1111-4111-8111-111111111121',
-        productCode: 'PRO_MONTHLY',
-        status: 'ACTIVE',
-        termMonths: 1,
-        serviceStartAt: '2026-07-14T12:00:00',
-        serviceEndAt: '2026-08-14T12:00:00',
-        currentPeriod: {
-          periodId: '22222222-2222-4222-8222-222222222221',
-          periodIndex: 1,
-          status: 'GRANTED',
-          periodStartAt: '2026-07-14T12:00:00',
-          periodEndAt: '2026-08-14T12:00:00',
-          creditAmount: 7_000,
-        },
-        cancellationScheduled: false,
-        cancellationRequestedAt: null,
-        cancellationEffectiveAt: null,
-      },
-      bucketTotals: {
-        beta: { available: 2_000, reserved: 0, refundHeld: 0 },
-        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
-        topUp: EMPTY_BUCKET,
-      },
-      nearestExpiry: '2026-10-14T12:00:00',
-    }
-  }
-
-  if (scenario === 'cancel-scheduled') {
-    return {
-      ...base,
-      balance: 10_000,
-      planName: 'pro',
-      currentSubscription: {
-        subscriptionId: '11111111-1111-4111-8111-111111111122',
-        productCode: 'PRO_SIX_MONTH',
-        status: 'CANCEL_SCHEDULED',
-        termMonths: 6,
-        serviceStartAt: '2026-07-14T12:00:00',
-        serviceEndAt: '2027-01-14T12:00:00',
-        currentPeriod: {
-          periodId: '22222222-2222-4222-8222-222222222222',
-          periodIndex: 1,
-          status: 'USED',
-          periodStartAt: '2026-07-14T12:00:00',
-          periodEndAt: '2026-08-14T12:00:00',
-          creditAmount: 7_000,
-        },
-        cancellationScheduled: true,
-        cancellationRequestedAt: '2026-07-20T12:00:00',
-        cancellationEffectiveAt: '2027-01-14T12:00:00',
-      },
-      bucketTotals: {
-        beta: { available: 2_000, reserved: 0, refundHeld: 0 },
-        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
-        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
-      },
-      nearestExpiry: '2026-10-14T12:00:00',
-    }
-  }
-
-  if (scenario === 'restricted') {
-    return {
-      ...base,
-      balance: 7_000,
-      planName: 'pro',
-      currentSubscription: {
-        subscriptionId: '11111111-1111-4111-8111-111111111123',
-        productCode: 'PRO_SIX_MONTH',
-        status: 'REVIEW_REQUIRED',
-        termMonths: 6,
-        serviceStartAt: '2026-07-14T12:00:00',
-        serviceEndAt: '2027-01-14T12:00:00',
-        currentPeriod: {
-          periodId: '22222222-2222-4222-8222-222222222223',
-          periodIndex: 1,
-          status: 'REVIEW_REQUIRED',
-          periodStartAt: '2026-07-14T12:00:00',
-          periodEndAt: '2026-08-14T12:00:00',
-          creditAmount: 7_000,
-        },
-        cancellationScheduled: false,
-        cancellationRequestedAt: null,
-        cancellationEffectiveAt: null,
-      },
-      bucketTotals: {
-        beta: EMPTY_BUCKET,
-        proPlan: { available: 7_000, reserved: 0, refundHeld: 0 },
-        topUp: EMPTY_BUCKET,
-      },
-      nearestExpiry: '2026-10-14T12:00:00',
-    }
-  }
-
-  if (scenario === 'no-current') {
-    return {
-      ...base,
-      balance: 1_000,
-      planName: 'beta',
-      currentSubscription: null,
-      bucketTotals: {
-        beta: EMPTY_BUCKET,
-        proPlan: EMPTY_BUCKET,
-        topUp: { available: 1_000, reserved: 0, refundHeld: 0 },
-      },
-      nearestExpiry: null,
-    }
-  }
-
+function userPlanFixture(scenario: PlanScenario) {
+  const isPro = scenario === 'active' || scenario === 'checkout-active' || scenario === 'cancel-scheduled'
+  const isRestricted = scenario === 'restricted'
+  const currentSubscription = isPro || isRestricted ? {
+    subscriptionId: isRestricted
+      ? '11111111-1111-4111-8111-111111111123'
+      : '11111111-1111-4111-8111-111111111121',
+    productCode: scenario === 'cancel-scheduled' || isRestricted ? 'PRO_SIX_MONTH' : 'PRO_MONTHLY',
+    status: isRestricted ? 'REVIEW_REQUIRED' : scenario === 'cancel-scheduled' ? 'CANCEL_SCHEDULED' : 'ACTIVE',
+    termMonths: scenario === 'cancel-scheduled' || isRestricted ? 6 : 1,
+    serviceStartAt: '2026-07-14T12:00:00',
+    serviceEndAt: scenario === 'cancel-scheduled' || isRestricted ? '2027-01-14T12:00:00' : '2026-08-14T12:00:00',
+    cancellationScheduled: scenario === 'cancel-scheduled',
+    cancellationRequestedAt: scenario === 'cancel-scheduled' ? '2026-07-20T12:00:00' : null,
+    cancellationEffectiveAt: scenario === 'cancel-scheduled' ? '2027-01-14T12:00:00' : null,
+  } : null
   return {
-    ...base,
-    balance: 3_000,
-    planName: 'beta',
-    currentSubscription: null,
-    bucketTotals: {
-      beta: { available: 3_000, reserved: 0, refundHeld: 0 },
-      proPlan: EMPTY_BUCKET,
-      topUp: EMPTY_BUCKET,
+    planName: isPro || isRestricted ? 'pro' : 'beta',
+    membershipState: isRestricted ? 'RECOVERY_PENDING' : isPro ? 'PRO' : 'BETA',
+    purchaseEnabled: scenario === 'checkout-beta',
+    currentSubscription,
+    catalog: PLAN_CATALOG,
+    betaTrial: {
+      limit: 2,
+      successful: isPro || scenario === 'beta-exhausted' ? 2 : 0,
+      inFlight: 0,
+      available: isPro || scenario === 'beta-exhausted' ? 0 : 2,
     },
-    nearestExpiry: null,
+    entitlements: { referenceAnalysis: !isRestricted, proFeatures: isPro },
   }
 }
 
@@ -569,7 +449,7 @@ const FIXTURE_PROJECT_IDS: Record<string, string> = {
   'e2e-generation-completed': '44444444-4444-4444-8444-444444444444',
   'e2e-generation-loading': '55555555-5555-4555-8555-555555555555',
   'e2e-generation-failed': '66666666-6666-4666-8666-666666666666',
-  'e2e-generation-low-credit': '77777777-7777-4777-8777-777777777779',
+  'e2e-generation-pro-required': '77777777-7777-4777-8777-777777777779',
   'e2e-planning-active': '77777777-7777-4777-8777-777777777777',
   'e2e-planning-setup-active': '77777777-7777-4777-8777-777777777778',
   'e2e-pt1-active': '88888888-8888-4888-8888-888888888888',
@@ -1196,57 +1076,63 @@ class MockApiController {
     return undefined
   }
 
-  @Get('api/v1/user/credit/balance')
-  creditBalance(@Headers('x-e2e-credit-scenario') value?: string) {
-    const account = creditAccountFixture(creditScenario(value))
-    return {
-      balance: account.balance,
-      planName: account.planName,
-      membershipState: account.membershipState,
-    }
-  }
-
-  @Get('api/v1/user/credit/account')
-  async creditAccount(@Headers('x-e2e-credit-scenario') value?: string) {
-    const scenario = creditScenario(value)
+  @Get('api/v1/user/plan')
+  async userPlan(@Headers('x-e2e-plan-scenario') value?: string) {
+    const scenario = planScenario(value)
     if (scenario === 'error') {
-      throw new HttpException('E2E credit account failure', HttpStatus.INTERNAL_SERVER_ERROR)
+      throw new HttpException('E2E plan failure', HttpStatus.INTERNAL_SERVER_ERROR)
     }
     if (scenario === 'delayed') {
       await new Promise((resolve) => setTimeout(resolve, 500))
     }
-    return creditAccountFixture(scenario)
+    return userPlanFixture(scenario)
   }
 
-  @Get('api/v1/user/credit/quote')
-  creditQuote(
-    @Query('operation') operation: 'ANALYSIS' | 'GENERATION',
-    @Query('durationSec') durationSecValue?: string
-  ) {
-    const durationSec = durationSecValue === undefined ? null : Number(durationSecValue)
-    if (operation === 'ANALYSIS' && durationSec === null) {
-      return {
-        operation,
-        durationSec: null,
-        tier: 'THREE_MINUTE',
-        requiredCredits: 400,
-      }
+  @Get('api/v1/history')
+  history() {
+    return {
+      items: [],
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+      hasPrevious: false,
+      hasNext: false,
     }
+  }
 
-    if (durationSec === null) {
-      throw new Error('GENERATION quote requires durationSec')
+  @Get('api/v1/reference-categories')
+  referenceCategories() {
+    return []
+  }
+
+  @Post('api/v1/reference-analyses')
+  @HttpCode(HttpStatus.ACCEPTED)
+  createReferenceAnalysis(@Body() body?: { sourceUrl?: string; title?: string | null; memo?: string | null }) {
+    const referenceAnalysisId = randomUUID()
+    const sourceId = randomUUID()
+    const sourceUrl = body?.sourceUrl ?? 'https://www.youtube.com/shorts/e2e-reference'
+    const completed = {
+      ...completedReferenceAnalysisFixture(referenceAnalysisId, sourceId, sourceUrl),
+      title: body?.title ?? null,
+      memo: body?.memo ?? null,
     }
+    referenceAnalyses.set(referenceAnalysisId, completed)
+    return {
+      ...completed,
+      durationSec: null,
+      status: 'QUEUED',
+      result: null,
+      promptAvailable: false,
+      reportAvailable: false,
+    }
+  }
 
-    const tier = durationSec <= 60
-      ? 'ONE_MINUTE'
-      : durationSec <= 120
-        ? 'TWO_MINUTE'
-        : 'THREE_MINUTE'
-    const requiredCredits = operation === 'ANALYSIS'
-      ? { ONE_MINUTE: 300, TWO_MINUTE: 350, THREE_MINUTE: 400 }[tier]
-      : { ONE_MINUTE: 400, TWO_MINUTE: 500, THREE_MINUTE: 600 }[tier]
-
-    return { operation, durationSec, tier, requiredCredits }
+  @Get('api/v1/reference-analyses/:referenceAnalysisId')
+  referenceAnalysis(@Param('referenceAnalysisId') referenceAnalysisId: string) {
+    const analysis = referenceAnalyses.get(referenceAnalysisId)
+    if (!analysis) throw new HttpException('Reference analysis not found', HttpStatus.NOT_FOUND)
+    return analysis
   }
 
   @Post('api/v1/user/billing/checkout-sessions')
@@ -1277,26 +1163,6 @@ class MockApiController {
     const session = checkoutSessionId ? findCheckoutSession(checkoutSessionId) : null
     if (!session || session.flow !== 'BILLING_AUTH' || typeof body?.authKey !== 'string' || typeof body?.customerKey !== 'string') {
       throw new HttpException('Invalid billing authorization confirmation', HttpStatus.BAD_REQUEST)
-    }
-    settleCheckoutSession(session)
-    return checkoutStatusResponse(session)
-  }
-
-  @Post('api/v1/user/billing/toss/payments/confirm')
-  @HttpCode(HttpStatus.OK)
-  confirmBillingPayment(
-    @Body() body?: { checkoutSessionId?: unknown; paymentKey?: unknown; orderId?: unknown; amount?: unknown },
-  ) {
-    const checkoutSessionId = typeof body?.checkoutSessionId === 'string' ? body.checkoutSessionId : null
-    const session = checkoutSessionId ? findCheckoutSession(checkoutSessionId) : null
-    if (
-      !session
-      || session.flow !== 'ONE_TIME_PAYMENT'
-      || typeof body?.paymentKey !== 'string'
-      || body?.orderId !== session.orderId
-      || body?.amount !== session.amount
-    ) {
-      throw new HttpException('Invalid one-time payment confirmation', HttpStatus.BAD_REQUEST)
     }
     settleCheckoutSession(session)
     return checkoutStatusResponse(session)

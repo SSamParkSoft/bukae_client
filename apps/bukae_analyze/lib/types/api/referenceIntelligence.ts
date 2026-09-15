@@ -167,8 +167,8 @@ export const ReferenceAnalysisResponseSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   result: ReferenceAnalysisResultSchema.nullable(),
-  promptUnlocked: z.boolean(),
-  reportUnlocked: z.boolean(),
+  promptAvailable: z.boolean(),
+  reportAvailable: z.boolean(),
 }).strict().superRefine((value, context) => {
   if ((value.status === 'QUEUED' || value.status === 'METADATA_PENDING') && value.durationSec !== null) {
     context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require null durationSec` })
@@ -212,16 +212,10 @@ export const ReferenceAnalysisResponseSchema = z.object({
 export const ReferenceAnalysisStatusResponseSchema = ReferenceAnalysisResponseSchema
 
 export const ReferenceArtifactTypeSchema = z.enum(['PROMPT', 'REPORT'])
-export const ReferenceArtifactUnlockResponseSchema = z.object({
+export const ReferenceArtifactUseResponseSchema = z.object({
   referenceAnalysisId: IdentifierSchema,
   artifactType: ReferenceArtifactTypeSchema,
-  unlocked: z.boolean(),
-  chargedNow: z.boolean(),
-  chargedCredits: z.number(),
-  remainingBalance: z.number(),
-  promptUnlocked: z.boolean(),
-  reportUnlocked: z.boolean(),
-  idempotentReplay: z.boolean(),
+  allowed: z.literal(true),
 }).strict()
 
 export const CommonThumbnailMosaicSlotSchema = z.object({
@@ -334,8 +328,8 @@ export const ReferenceHistoryItemSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   categoryIds: z.array(IdentifierSchema),
-  promptUnlocked: z.boolean(),
-  reportUnlocked: z.boolean(),
+  promptAvailable: z.boolean(),
+  reportAvailable: z.boolean(),
 }).strict()
 export const ReferenceHistoryResponseSchema = z.object({
   items: z.array(ReferenceHistoryItemSchema),
@@ -361,7 +355,7 @@ export type ReferenceFailure = z.infer<typeof ReferenceFailureSchema>
 export type ReferenceAnalysisFailure = z.infer<typeof ReferenceAnalysisFailureSchema>
 export type ReferenceAnalysisResultDto = z.infer<typeof ReferenceAnalysisResultSchema>
 export type ReferenceAnalysisStatusResponseDto = z.infer<typeof ReferenceAnalysisResponseSchema>
-export type ReferenceArtifactUnlockResponseDto = z.infer<typeof ReferenceArtifactUnlockResponseSchema>
+export type ReferenceArtifactUseResponseDto = z.infer<typeof ReferenceArtifactUseResponseSchema>
 export type CommonReferenceResultDto = z.infer<typeof CommonReferenceResultSchema>
 export type CommonReferenceStatusResponseDto = z.infer<typeof CommonReferenceStatusResponseSchema>
 export type CommonThumbnailMosaicSlotDto = z.infer<typeof CommonThumbnailMosaicSlotSchema>
@@ -377,6 +371,6 @@ export interface CreateReferenceAnalysisRequestDto {
   memo?: string | null
 }
 
-export interface UnlockReferenceArtifactRequestDto {
+export interface UseReferenceArtifactRequestDto {
   artifactType: ReferenceArtifactType
 }

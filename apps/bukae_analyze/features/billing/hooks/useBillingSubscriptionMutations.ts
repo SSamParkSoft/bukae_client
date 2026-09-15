@@ -8,7 +8,7 @@ import {
   requestBillingRefund,
   resumeBillingSubscription,
 } from '@/lib/services/billing'
-import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { billingSubscriptionQueryKey } from './useBillingSubscription'
 
 export function useBillingSubscriptionMutations() {
@@ -17,7 +17,7 @@ export function useBillingSubscriptionMutations() {
 
   const invalidateBillingState = async () => {
     await Promise.all([
-      invalidateCreditCaches(queryClient),
+      invalidateUserPlan(queryClient),
       queryClient.invalidateQueries({ queryKey: billingSubscriptionQueryKey(userKey) }),
       queryClient.invalidateQueries({ queryKey: ['billing-transactions', userKey] }),
     ])

@@ -1,19 +1,19 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 
 type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
-type SettingsSubscriptionScenario = 'beta' | 'active-monthly' | 'six-eligible' | 'six-ineligible' | 'ended'
+type SettingsSubscriptionScenario = 'beta' | 'active-monthly' | 'monthly-eligible' | 'six-eligible' | 'six-ineligible' | 'ended'
 
 async function routeSettingsScenario(
   page: Page,
   subscriptionScenario: SettingsSubscriptionScenario,
-  creditScenario: string,
+  planScenario: string,
 ) {
-  await page.route('**/api/v1/user/credit/account**', async (route) => {
+  await page.route('**/api/v1/user/plan', async (route) => {
     const request = route.request()
     await route.continue({
       headers: {
         ...request.headers(),
-        'x-e2e-credit-scenario': creditScenario,
+        'x-e2e-plan-scenario': planScenario,
       },
     })
   })
@@ -48,12 +48,14 @@ async function routeSettingsScenario(
 
 async function openSubscriptionSettings(page: Page) {
   await page.goto('/projects')
-  await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
-  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  const profile = page.getByRole('button', { name: /E2E Tester/ })
+  await expect(profile).toBeVisible()
+  await expect(page.getByText('분석 기록을 불러오지 못했습니다.')).toHaveCount(0)
+  await profile.hover()
   await page.getByRole('button', { name: '설정' }).click()
   const dialog = page.getByRole('dialog', { name: '설정' })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('tab', { name: '구독 및 크레딧' }).click()
+  await dialog.getByRole('tab', { name: '구독' }).click()
   return dialog
 }
 
@@ -77,8 +79,10 @@ async function routeWithdrawalScenario(
 
 async function openWithdrawalDialog(page: Page) {
   await page.goto('/projects')
-  await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
-  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  const profile = page.getByRole('button', { name: /E2E Tester/ })
+  await expect(profile).toBeVisible()
+  await expect(page.getByText('분석 기록을 불러오지 못했습니다.')).toHaveCount(0)
+  await profile.hover()
   await page.getByRole('button', { name: '설정' }).click()
   const settings = page.getByRole('dialog', { name: '설정' })
   await expect(settings).toBeVisible()
@@ -88,7 +92,7 @@ async function openWithdrawalDialog(page: Page) {
   return withdrawal
 }
 
-test('desktop settings exposes account, credit, and billing read-only flows', async ({ page, baseURL }) => {
+test('desktop settings exposes account, plan, and billing read-only flows', async ({ page, baseURL }) => {
   if (!baseURL) throw new Error('Playwright baseURL is required for clipboard permissions')
 
   const runtimeErrors: string[] = []
@@ -106,9 +110,11 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
     origin: baseURL,
   })
   await page.goto('/projects')
-  await expect(page.getByRole('heading', { name: '내 프로젝트' })).toBeVisible()
+  const profile = page.getByRole('button', { name: /E2E Tester/ })
+  await expect(profile).toBeVisible()
+  await expect(page.getByText('분석 기록을 불러오지 못했습니다.')).toHaveCount(0)
 
-  await page.getByRole('button', { name: /E2E Tester/ }).hover()
+  await profile.hover()
   await page.getByRole('button', { name: '설정' }).click()
   const dialog = page.getByRole('dialog', { name: '설정' })
   await expect(dialog).toBeVisible()
@@ -148,7 +154,7 @@ test('desktop settings exposes account, credit, and billing read-only flows', as
 
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '설정' })).toBeFocused()
+  await expect(profile).toBeFocused()
   expect(runtimeErrors).toEqual([])
 })
 
@@ -186,22 +192,39 @@ test('active monthly subscription shows next billing and cancel/resume without r
   await expect(dialog.getByRole('button', { name: '구독 해지 예약' })).toBeVisible()
 })
 
-test('six-month eligible quote confirms the exact amount and sends it to refund', async ({ page }) => {
+test('unused monthly subscription offers the full 15,900 won refund', async ({ page }) => {
+  await routeSettingsScenario(page, 'monthly-eligible', 'active')
+  const dialog = await openSubscriptionSettings(page)
+  await expect(dialog.getByRole('button', { name: '15,900원 환불 요청' })).toBeVisible()
+
+  const refundRequest = page.waitForRequest((request) => (
+    request.method() === 'POST' && request.url().includes('/subscriptions/11111111-1111-4111-8111-111111111166/refund')
+  ))
+  page.once('dialog', async (dialogEvent) => {
+    expect(dialogEvent.message()).toBe('15,900원 환불을 요청할까요? 환불 요청 후에는 되돌릴 수 없습니다.')
+    await dialogEvent.accept()
+  })
+  await dialog.getByRole('button', { name: '15,900원 환불 요청' }).click()
+  const request = await refundRequest
+  expect(JSON.parse(request.postData() ?? '{}')).toEqual({ expectedAmountKrw: 15_900 })
+})
+
+test('unused six-month subscription offers the full 59,400 won refund', async ({ page }) => {
   await routeSettingsScenario(page, 'six-eligible', 'cancel-scheduled')
   const dialog = await openSubscriptionSettings(page)
-  await expect(dialog.getByRole('button', { name: '6,900원 환불 요청' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '59,400원 환불 요청' })).toBeVisible()
 
   const refundRequest = page.waitForRequest((request) => (
     request.method() === 'POST' && request.url().includes('/subscriptions/11111111-1111-4111-8111-111111111162/refund')
   ))
   page.once('dialog', async (dialogEvent) => {
-    expect(dialogEvent.message()).toBe('6,900원 환불을 요청할까요? 환불 요청 후에는 되돌릴 수 없습니다.')
+    expect(dialogEvent.message()).toBe('59,400원 환불을 요청할까요? 환불 요청 후에는 되돌릴 수 없습니다.')
     await dialogEvent.accept()
   })
-  await dialog.getByRole('button', { name: '6,900원 환불 요청' }).click()
+  await dialog.getByRole('button', { name: '59,400원 환불 요청' }).click()
   const request = await refundRequest
-  expect(JSON.parse(request.postData() ?? '{}')).toEqual({ expectedAmountKrw: 6_900 })
-  await expect(dialog.getByText(/환불 6,900원 · 환불 처리 중/)).toBeVisible()
+  expect(JSON.parse(request.postData() ?? '{}')).toEqual({ expectedAmountKrw: 59_400 })
+  await expect(dialog.getByText(/환불 59,400원 · 처리 중/)).toBeVisible()
 })
 
 test('six-month ineligible quote hides CTA and translates the reason', async ({ page }) => {

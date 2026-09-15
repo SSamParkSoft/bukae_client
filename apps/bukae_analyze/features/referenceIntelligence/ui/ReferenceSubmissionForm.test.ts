@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReferenceCategory } from '@/lib/types/domain/referenceIntelligence'
+import { ServiceResponseError } from '@/lib/services/apiError'
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn<() => Promise<{ referenceAnalysisId: string } | null>>(async () => ({
@@ -45,6 +46,30 @@ afterEach(() => {
 })
 
 describe('ReferenceSubmissionForm', () => {
+  it.each([
+    ['PLAN001', 402, 'Beta 체험을 모두 사용했어요'],
+    ['PLAN002', 403, 'Pro 구독이 필요한 기능이에요'],
+  ])('shows plan guidance for %s instead of the raw API error', (code, status, message) => {
+    mocks.submitError = new ServiceResponseError('레퍼런스 분석 요청 실패', status, JSON.stringify({ code })).message
+    render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+
+    expect(screen.getByRole('alert').textContent).toContain(message)
+    expect(screen.getByRole('link', { name: '요금제 확인' }).getAttribute('href')).toBe('/pricing')
+    expect(screen.getByRole('alert').textContent).not.toContain(code)
+  })
+
+  it.each([
+    ['PLAN003', '결제 처리가 끝난 뒤 다시 시도해 주세요.'],
+    ['PLAN004', '진행 중인 작업 상태를 확인한 뒤 다시 시도해 주세요.'],
+  ])('shows retry guidance without an upgrade link for %s', (code, message) => {
+    mocks.submitError = new ServiceResponseError('레퍼런스 분석 요청 실패', 409, JSON.stringify({ code })).message
+    render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))
+
+    expect(screen.getByRole('alert').textContent).toContain(message)
+    expect(screen.queryByRole('link', { name: '요금제 확인' })).toBeNull()
+    expect(screen.getByRole('alert').textContent).not.toContain(code)
+  })
+
   it('shows the TikTok error without submitting or starting navigation', () => {
     const onSubmitted = vi.fn()
     const onSubmittingChange = vi.fn()

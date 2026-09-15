@@ -5,15 +5,13 @@ import { cleanup, render, waitFor } from '@testing-library/react'
 import { createElement, StrictMode, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { confirmBillingAuthorization, confirmBillingPayment, getBillingCheckoutSession } = vi.hoisted(() => ({
+const { confirmBillingAuthorization, getBillingCheckoutSession } = vi.hoisted(() => ({
   confirmBillingAuthorization: vi.fn(),
-  confirmBillingPayment: vi.fn(),
   getBillingCheckoutSession: vi.fn(),
 }))
 
 vi.mock('@/lib/services/billing', () => ({
   confirmBillingAuthorization,
-  confirmBillingPayment,
   getBillingCheckoutSession,
 }))
 
@@ -30,7 +28,6 @@ function wrapper(queryClient: QueryClient) {
 describe('TossCheckoutCallbackPage', () => {
   beforeEach(() => {
     confirmBillingAuthorization.mockReset()
-    confirmBillingPayment.mockReset()
     getBillingCheckoutSession.mockReset()
   })
 
@@ -71,7 +68,7 @@ describe('TossCheckoutCallbackPage', () => {
       customerKey: 'customer-key',
     })
     expect(getBillingCheckoutSession).toHaveBeenCalledWith(sessionId)
-    expect(queryClient.getQueryCache().findAll({ queryKey: ['credit-summary'] })).toHaveLength(0)
+    expect(queryClient.getQueryCache().findAll({ queryKey: ['user-plan'] })).toHaveLength(0)
   })
 
   it('shows safe failure copy without provider message', () => {
@@ -89,7 +86,7 @@ describe('TossCheckoutCallbackPage', () => {
   })
 
   it('keeps one callback request alive across StrictMode effect replay', async () => {
-    confirmBillingPayment.mockResolvedValue({ checkoutSessionId: sessionId, status: 'PAID' })
+    confirmBillingAuthorization.mockResolvedValue({ checkoutSessionId: sessionId, status: 'PAID' })
     getBillingCheckoutSession.mockResolvedValue({ checkoutSessionId: sessionId, status: 'PAID' })
     const queryClient = new QueryClient()
     const strictWrapper = (props: { children: ReactNode }) => createElement(
@@ -103,16 +100,15 @@ describe('TossCheckoutCallbackPage', () => {
         mode: 'success',
         params: {
           checkoutSessionId: sessionId,
-          paymentKey: 'payment-key',
-          orderId: 'order-id',
-          amount: '9900',
+          authKey: 'auth-key',
+          customerKey: 'customer-key',
         },
       }),
       { wrapper: strictWrapper },
     )
 
     await waitFor(() => expect(view.getByRole('heading', { name: '결제가 완료됐어요' })).toBeTruthy())
-    expect(confirmBillingPayment).toHaveBeenCalledTimes(1)
+    expect(confirmBillingAuthorization).toHaveBeenCalledTimes(1)
     expect(getBillingCheckoutSession).toHaveBeenCalledTimes(1)
   })
 

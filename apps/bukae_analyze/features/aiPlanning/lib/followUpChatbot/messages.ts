@@ -24,12 +24,12 @@ export const FOLLOW_UP_STAGE_MESSAGES = {
 
 /** generations 402 등 사용자에게 보여줄 복구 안내 멘트 */
 export const FOLLOW_UP_ERROR_MESSAGES = {
-  insufficientCredit:
-    '촬영가이드를 만들 크레딧이 부족해요. 크레딧을 구매한 뒤 다시 시도해 주세요.',
+  planAccessRequired:
+    '촬영가이드를 만들 수 있는 요금제가 필요해요. 요금제를 확인한 뒤 다시 시도해 주세요.',
 } as const
 
 export function formatFollowUpErrorChatMessage(errorMessage: string): string {
-  if (errorMessage === FOLLOW_UP_ERROR_MESSAGES.insufficientCredit) {
+  if (errorMessage === FOLLOW_UP_ERROR_MESSAGES.planAccessRequired) {
     return errorMessage
   }
 

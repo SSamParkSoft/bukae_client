@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: 
 vi.mock('./apiClient', () => ({ apiFetch: mocks.apiFetch }))
 vi.mock('./apiError', () => ({ throwServiceResponseError: mocks.throwServiceResponseError }))
 
-import { getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, unlockReferenceArtifact } from './referenceIntelligence'
+import { getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, useReferenceArtifact } from './referenceIntelligence'
 
 function responseJson(body: unknown) {
   return { json: vi.fn().mockResolvedValue(body) } as unknown as Response
@@ -30,8 +30,8 @@ const referenceHistoryResponse = {
     createdAt: '2026-09-01T00:00:00.000Z',
     updatedAt: '2026-09-01T00:00:00.000Z',
     categoryIds: [],
-    promptUnlocked: true,
-    reportUnlocked: false,
+    promptAvailable: true,
+    reportAvailable: false,
   }],
   page: 0,
   size: 20,
@@ -108,23 +108,17 @@ describe('reference intelligence transport', () => {
     })).toThrow()
   })
 
-  it('unlocks a V3 prompt artifact through the retained backend contract', async () => {
-    const entitlement = {
+  it('records a V3 prompt action through the plan contract', async () => {
+    const action = {
       referenceAnalysisId: basicCompleted.referenceAnalysisId,
       artifactType: 'PROMPT',
-      unlocked: true,
-      chargedNow: true,
-      chargedCredits: 200,
-      remainingBalance: 800,
-      promptUnlocked: true,
-      reportUnlocked: false,
-      idempotentReplay: false,
+      allowed: true,
     }
-    mocks.apiFetch.mockResolvedValueOnce(responseJson(entitlement))
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(action))
 
-    await expect(unlockReferenceArtifact(basicCompleted.referenceAnalysisId, 'PROMPT', 'prompt-unlock-1')).resolves.toEqual(entitlement)
+    await expect(useReferenceArtifact(basicCompleted.referenceAnalysisId, 'PROMPT', 'prompt-use-1')).resolves.toEqual(action)
     expect(mocks.apiFetch).toHaveBeenCalledWith(
-      `/api/v1/reference-analyses/${basicCompleted.referenceAnalysisId}/artifacts/unlock`,
+      `/api/v1/reference-analyses/${basicCompleted.referenceAnalysisId}/artifacts/use`,
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ artifactType: 'PROMPT' }) })
     )
   })

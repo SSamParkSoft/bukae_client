@@ -16,7 +16,7 @@ const storeState = {
   isSavingPt1Answers: false,
   isAdvancing: false,
   nextTarget: 'shooting-guide' as const,
-  advanceError: createAppError('insufficient_credit', 'generation_start') as ReturnType<typeof createAppError> | null,
+  advanceError: createAppError('pro_subscription_required', 'generation_start') as ReturnType<typeof createAppError> | null,
   setAdvanceError: mocks.setAdvanceError,
 }
 
@@ -59,25 +59,26 @@ vi.mock('@/store/useShootingGuideDocumentStore', () => ({
 describe('AnalyzeWorkflowNextStepSidebar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    storeState.advanceError = createAppError('insufficient_credit', 'generation_start')
+    storeState.advanceError = createAppError('pro_subscription_required', 'generation_start')
   })
 
   afterEach(cleanup)
 
-  it('keeps the sidebar visible behind the shared credit dialog and clears only the error', () => {
+  it('keeps the sidebar visible behind the shared plan dialog and clears only the error', () => {
     render(createElement(AnalyzeWorkflowNextStepSidebar))
 
-    expect(screen.getByRole('dialog', { name: '크레딧이 부족해요' })).toBeTruthy()
-    const background = screen.getByTestId('insufficient-credit-background')
-    expect(background.getAttribute('aria-hidden')).toBe('true')
-    expect(background.querySelector('button')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Pro 구독이 필요한 기능입니다' })).toBeTruthy()
+    const background = document.querySelector('.contents')
+    expect(background).toBeTruthy()
+    expect(background?.getAttribute('aria-hidden')).toBe('true')
+    expect(background?.querySelector('button')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '크레딧 부족 안내 닫기' }))
+    fireEvent.click(screen.getByRole('button', { name: '요금제 안내 닫기' }))
     expect(mocks.setAdvanceError).toHaveBeenCalledWith(null)
     expect(mocks.replace).not.toHaveBeenCalled()
   })
 
-  it('keeps the existing status card for non-credit advance errors', () => {
+  it('keeps the existing status card for non-plan advance errors', () => {
     storeState.advanceError = createAppError('network_error', 'generation_start')
 
     render(createElement(AnalyzeWorkflowNextStepSidebar))

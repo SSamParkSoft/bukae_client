@@ -22,7 +22,7 @@ import { useTossCheckout } from './useTossCheckout'
 const session = {
   checkoutSessionId: '11111111-1111-4111-8111-111111111111',
   provider: 'TOSS' as const,
-  flow: 'ONE_TIME_PAYMENT' as const,
+  flow: 'BILLING_AUTH' as const,
   clientKey: 'test_client_key_only',
   customerKey: 'customer-key',
   orderId: 'order-id',
@@ -58,10 +58,10 @@ describe('useTossCheckout', () => {
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
     const hook = renderHook(() => useTossCheckout(), { wrapper: wrapper(queryClient) })
 
-    act(() => hook.result.current.mutate('TOP_UP_7000'))
+    act(() => hook.result.current.mutate('PRO_MONTHLY'))
     await waitFor(() => expect(hook.result.current.isSuccess).toBe(true))
 
-    expect(createBillingCheckoutSession).toHaveBeenCalledWith('TOP_UP_7000')
+    expect(createBillingCheckoutSession).toHaveBeenCalledWith('PRO_MONTHLY')
     expect(requestCheckout).toHaveBeenCalledWith(session, {
       name: '테스트 사용자',
       email: 'buyer@test.com',

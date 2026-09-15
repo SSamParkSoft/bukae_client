@@ -3,8 +3,8 @@
 import { useId, useRef, type RefObject } from 'react'
 import { ClipboardPenLine, FileText, LockKeyhole, Plus, X } from 'lucide-react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
-import { InsufficientCreditNotice } from '@/components/errors/InsufficientCreditNotice'
-import { REFERENCE_IDEATION_ARTIFACT_COSTS } from '@/lib/config/referenceIdeationArtifacts'
+import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { useReferenceIdeationPrompt } from '../hooks/useReferenceIdeationPrompt'
@@ -14,25 +14,26 @@ import { ReferencePromptPanel } from './ReferencePromptPanel'
 
 export function ReferenceIdeationActionSidebar({
   ideation,
-  onArtifactUnlocked,
+  onResourceRefresh,
   onOpenSubmissionModal,
   submissionTriggerRef,
 }: {
   ideation: ReferenceIdeation
-  onArtifactUnlocked: (entitlement: Pick<ReferenceIdeation, 'referenceIdeationId' | 'promptUnlocked' | 'reportUnlocked'>) => void
+  onResourceRefresh: () => Promise<ReferenceIdeation | null>
   onOpenSubmissionModal: () => void
   submissionTriggerRef: RefObject<HTMLButtonElement | null>
 }) {
   const tooltipId = useId()
   const promptTriggerRef = useRef<HTMLButtonElement>(null)
   const reportTriggerRef = useRef<HTMLButtonElement>(null)
-  const prompt = useReferenceIdeationPrompt(ideation, onArtifactUnlocked)
-  const report = useReferenceIdeationReport(ideation, onArtifactUnlocked)
+  const membershipState = useUserPlan().data?.membershipState ?? null
+  const prompt = useReferenceIdeationPrompt(ideation, onResourceRefresh, membershipState)
+  const report = useReferenceIdeationReport(ideation, onResourceRefresh, membershipState)
   const busy = prompt.phase !== 'idle' || report.phase !== 'idle'
   const actions = [
     { label: '레퍼런스 분석', description: '새 레퍼런스 영상을 분석합니다.', Icon: Plus, pending: false, triggerRef: submissionTriggerRef, onClick: onOpenSubmissionModal },
-    { label: '프롬프트 만들기', description: ideation.promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧으로 프롬프트를 만듭니다.`, Icon: ClipboardPenLine, pending: busy, locked: !ideation.promptUnlocked, triggerRef: promptTriggerRef, onClick: () => void prompt.start() },
-    { label: '레퍼런스 리포트 생성하기', description: ideation.reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : `잠김 · ${REFERENCE_IDEATION_ARTIFACT_COSTS.REPORT} 크레딧으로 PDF를 만듭니다.`, Icon: FileText, pending: busy, locked: !ideation.reportUnlocked, triggerRef: reportTriggerRef, onClick: () => void report.start() },
+    { label: '프롬프트 만들기', description: ideation.promptAvailable ? '프롬프트를 확인하고 복사합니다.' : membershipState === 'RECOVERY_PENDING' ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.', Icon: ClipboardPenLine, pending: busy, locked: !ideation.promptAvailable, triggerRef: promptTriggerRef, onClick: () => void prompt.start() },
+    { label: '레퍼런스 리포트 생성하기', description: ideation.reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : membershipState === 'RECOVERY_PENDING' ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.', Icon: FileText, pending: busy, locked: !ideation.reportAvailable, triggerRef: reportTriggerRef, onClick: () => void report.start() },
   ]
 
   return (
@@ -74,29 +75,28 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
   const dialogRef = useDialogFocus({ open, onClose: prompt.close, returnFocusRef: triggerRef })
   if (!open) return null
 
-  const purchasing = prompt.phase === 'confirm' || prompt.phase === 'unlocking'
-  const unlocking = prompt.phase === 'unlocking'
+  const purchasing = prompt.phase === 'confirm' || prompt.phase === 'using'
+  const using = prompt.phase === 'using'
   const ready = prompt.phase === 'ready'
 
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
-        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={prompt.phase === 'preparing' || unlocking} className={`max-h-[90dvh] w-full overflow-y-auto rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl ${ready ? 'max-w-2xl' : 'max-w-sm'}`}>
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={prompt.phase === 'preparing' || using} className={`max-h-[90dvh] w-full overflow-y-auto rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl ${ready ? 'max-w-2xl' : 'max-w-sm'}`}>
           <div className="flex items-center justify-between gap-4">
             <h2 id={titleId} className="font-16-bd text-white">{purchasing ? '프롬프트를 만들까요?' : '프롬프트 만들기'}</h2>
             {!purchasing ? <button type="button" aria-label="프롬프트 모달 닫기" onClick={prompt.close} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button> : null}
           </div>
-          {prompt.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석을 확인하고 프롬프트를 준비하고 있어요.<br />아직 크레딧은 차감되지 않습니다.</p> : null}
+          {prompt.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석을 확인하고 프롬프트를 준비하고 있어요.</p> : null}
           {purchasing ? <>
             <p className="mt-3 font-13-rg text-white/75">두 레퍼런스의 분석과 4개 기획을 바탕으로 바로 활용할 수 있는 프롬프트를 만들어요.</p>
-            <p className="mt-2 font-13-md text-highlight">진행하면 {REFERENCE_IDEATION_ARTIFACT_COSTS.PROMPT} 크레딧이 차감됩니다.</p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={prompt.close} disabled={unlocking} className="rounded-lg px-4 py-2 font-13-md text-white/70 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60">취소</button>
-              <button type="button" onClick={() => void prompt.confirm()} disabled={unlocking} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black hover:bg-white disabled:cursor-wait disabled:opacity-60">{unlocking ? '처리 중…' : '만들기'}</button>
+              <button type="button" onClick={prompt.close} disabled={using} className="rounded-lg px-4 py-2 font-13-md text-white/70 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60">취소</button>
+              <button type="button" onClick={() => void prompt.confirm()} disabled={using} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black hover:bg-white disabled:cursor-wait disabled:opacity-60">{using ? '처리 중…' : '만들기'}</button>
             </div>
           </> : null}
           {prompt.phase === 'error' ? <>
-            {prompt.insufficientCredit ? <div className="mt-3"><InsufficientCreditNotice /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{prompt.error}</p>}
+            {prompt.planRequired ? <div className="mt-3"><PlanAccessNotice proRequired /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{prompt.error}</p>}
             <div className="mt-5 flex justify-end"><button type="button" onClick={() => void prompt.retry()} className="rounded-lg bg-white/10 px-4 py-2 font-13-md text-white hover:bg-white/20">다시 시도</button></div>
           </> : null}
           {ready && prompt.promptText ? <>

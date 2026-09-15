@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  confirmBillingAuthorization,
-  confirmBillingPayment,
   createBillingCheckoutSession,
   getBillingCheckoutSession,
   getBillingSubscription,
@@ -10,8 +8,6 @@ import {
   requestBillingRefund,
   getBillingRefundStatus,
   getBillingRefundQuote,
-  getBillingTransactionRefundQuote,
-  requestBillingTransactionRefund,
   removeBillingPaymentMethod,
   getBillingTransaction,
   getBillingTransactions,
@@ -30,7 +26,6 @@ describe('billing service', () => {
       productCode: 'PRO_SIX_MONTH',
       status: 'PAID',
       amountKrw: 41_400,
-      grantedCredits: 7_000,
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
   })
 
@@ -42,7 +37,6 @@ describe('billing service', () => {
     expect(headers.get('Idempotency-Key')).toBeTruthy()
     expect(JSON.parse(options.body)).toEqual({ productCode: 'PRO_SIX_MONTH' })
     expect(result.status).toBe('PAID')
-    expect(result.grantedCredits).toBe(7_000)
   })
 
   it('creates a Toss checkout session with an idempotency key', async () => {
@@ -69,74 +63,6 @@ describe('billing service', () => {
     expect(headers.get('Idempotency-Key')).toBeTruthy()
     expect(JSON.parse(options.body)).toEqual({ productCode: 'PRO_MONTHLY' })
     expect(result.flow).toBe('BILLING_AUTH')
-  })
-
-  it('creates a service pass checkout with its product code', async () => {
-    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({
-      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-      provider: 'TOSS',
-      flow: 'ONE_TIME_PAYMENT',
-      clientKey: 'test_client_key_only',
-      customerKey: 'bukae_test_customer_01',
-      orderId: 'bukae_service_pass_order',
-      orderName: 'Bukae 서비스 이용권 23회',
-      amount: 9_900,
-      currency: 'KRW',
-      successUrl: 'https://sandbox.bukae.test/billing/toss/success',
-      failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
-      expiresAt: '2026-07-23T05:00:00Z',
-    }), { status: 200 }))
-
-    const result = await createBillingCheckoutSession('SERVICE_PASS_7000')
-
-    expect(JSON.parse(apiFetch.mock.calls[0]?.[1].body)).toEqual({ productCode: 'SERVICE_PASS_7000' })
-    expect(result.flow).toBe('ONE_TIME_PAYMENT')
-  })
-
-  it('confirms billing auth and one-time payment using callback values', async () => {
-      apiFetch
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-        status: 'PAID',
-        paymentTransactionId: '33333333-3333-4333-8333-333333333333',
-        subscriptionId: '44444444-4444-4444-8444-444444444444',
-      }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        checkoutSessionId: '22222222-2222-4222-8222-222222222222',
-        status: 'PAID',
-        paymentTransactionId: null,
-        subscriptionId: null,
-      }), { status: 200 }))
-
-    await confirmBillingAuthorization({
-      checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-      authKey: 'test_auth_key',
-      customerKey: 'bukae_test_customer_01',
-    })
-    await confirmBillingPayment({
-      checkoutSessionId: '22222222-2222-4222-8222-222222222222',
-      paymentKey: 'test_payment_key',
-      orderId: 'bukae_test_order_02',
-      amount: 9_900,
-    })
-
-    expect(apiFetch.mock.calls[0]).toMatchObject([
-      '/api/v1/user/billing/toss/billing-authorizations/confirm',
-      { method: 'POST', body: JSON.stringify({
-        checkoutSessionId: '11111111-1111-4111-8111-111111111111',
-        authKey: 'test_auth_key',
-        customerKey: 'bukae_test_customer_01',
-      }) },
-    ])
-    expect(apiFetch.mock.calls[1]).toMatchObject([
-      '/api/v1/user/billing/toss/payments/confirm',
-      { method: 'POST', body: JSON.stringify({
-        checkoutSessionId: '22222222-2222-4222-8222-222222222222',
-        paymentKey: 'test_payment_key',
-        orderId: 'bukae_test_order_02',
-        amount: 9_900,
-      }) },
-    ])
   })
 
   it('fetches checkout status by session id', async () => {
@@ -286,42 +212,4 @@ describe('billing service', () => {
     )
   })
 
-  it('fetches a one-time transaction quote and submits only the expected amount', async () => {
-    apiFetch
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        eligible: true,
-        amountKrw: 7_000,
-        reason: null,
-      }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        paymentTransactionId: '11111111-1111-4111-8111-111111111111',
-        displayReference: 'BKA-11111111',
-        productCode: 'TOP_UP_7000',
-        status: 'REFUND_PENDING',
-        amountKrw: 7_000,
-        currency: 'KRW',
-        paidAt: '2026-07-15T12:30:00',
-        createdAt: '2026-07-15T12:29:00',
-        statusChangedAt: '2026-07-15T12:30:00',
-        serviceStartAt: null,
-        serviceEndAt: null,
-        refundedAmountKrw: 0,
-        remainingAmountKrw: 7_000,
-        refundStatus: 'PROCESSING',
-        testPayment: true,
-        receiptUrl: null,
-      }), { status: 200 }))
-
-    await expect(getBillingTransactionRefundQuote('11111111-1111-4111-8111-111111111111'))
-      .resolves.toEqual({ eligible: true, amountKrw: 7_000, reason: null })
-    await expect(requestBillingTransactionRefund('11111111-1111-4111-8111-111111111111', 7_000))
-      .resolves.toMatchObject({ productCode: 'TOP_UP_7000', refundStatus: 'PROCESSING' })
-    expect(apiFetch.mock.calls[0]?.[0]).toBe(
-      '/api/v1/user/billing/transactions/11111111-1111-4111-8111-111111111111/refund-quote',
-    )
-    expect(apiFetch.mock.calls[1]).toEqual([
-      '/api/v1/user/billing/transactions/11111111-1111-4111-8111-111111111111/refund',
-      { method: 'POST', body: JSON.stringify({ expectedAmountKrw: 7_000 }) },
-    ])
-  })
 })

@@ -6,7 +6,7 @@ import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
-import { invalidateCreditSummary } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { finalizePlanning } from '@/lib/services/planning'
 import type { PlanningSession } from '@/lib/types/domain'
 import {
@@ -129,7 +129,7 @@ export function useFinalizePlanningWhenReady(params: {
                 briefVersionId: recovery.finalizedProject.briefVersionId,
                 traceId,
                 onGenerationStarted: () => {
-                  void invalidateCreditSummary(queryClient)
+                  void invalidateUserPlan(queryClient)
                 },
               })
               applyFinalizedProject(recovery.finalizedProject)
@@ -153,7 +153,7 @@ export function useFinalizePlanningWhenReady(params: {
           briefVersionId: finalizedProject.briefVersionId,
           traceId,
           onGenerationStarted: () => {
-            void invalidateCreditSummary(queryClient)
+            void invalidateUserPlan(queryClient)
           },
         })
         applyFinalizedProject(finalizedProject)
@@ -162,8 +162,8 @@ export function useFinalizePlanningWhenReady(params: {
         const finalizeError = resolveAppError(error, 'generation_start')
         const rawErrorMessage = getErrorMessage(error, '촬영가이드 생성에 실패했습니다.')
         const errorMessage =
-          finalizeError.kind === 'insufficient_credit'
-            ? FOLLOW_UP_ERROR_MESSAGES.insufficientCredit
+          ['beta_trial_exhausted', 'pro_subscription_required'].includes(finalizeError.kind)
+            ? FOLLOW_UP_ERROR_MESSAGES.planAccessRequired
             : rawErrorMessage
         const isPollingTimeout = rawErrorMessage.includes('polling 8분 초과')
         const diagnostic = reportOperationalError(error, {

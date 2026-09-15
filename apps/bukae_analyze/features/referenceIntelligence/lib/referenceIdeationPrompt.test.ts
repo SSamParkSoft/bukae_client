@@ -10,8 +10,8 @@ import { buildReferenceIdeationPrompt } from './referenceIdeationPrompt'
 function createInputs() {
   const ideation = structuredClone({
     ...ideationResponse,
-    promptUnlocked: false,
-    reportUnlocked: false,
+    promptAvailable: false,
+    reportAvailable: false,
   }) as ReferenceIdeation
   const analyses = ideation.sources.map((source, index) => {
     const response = structuredClone(basicResponse)

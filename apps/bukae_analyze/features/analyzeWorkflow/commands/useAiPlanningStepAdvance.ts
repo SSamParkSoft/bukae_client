@@ -11,7 +11,7 @@ import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionS
 import type { AnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { buildAnalyzeWorkflowStepPath } from '@/features/analyzeWorkflow/lib/analyzeWorkflowSteps'
 import { getStoredGenerationRequestId, storeGenerationRequestId } from '@/lib/storage/generationRequestStorage'
-import { invalidateCreditSummary } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { postPlanningMessage } from '@/lib/services/planning'
 import { waitFinalizedProject } from '@/features/aiPlanning/lib/planningWorkflow'
 import { ensureGenerationStarted } from '@/features/aiPlanning/lib/generationStartCommand'
@@ -208,7 +208,7 @@ export function useAiPlanningStepAdvance(
       briefVersionId: generationBriefVersionId,
       traceId,
       onGenerationStarted: () => {
-        void invalidateCreditSummary(queryClient)
+        void invalidateUserPlan(queryClient)
       },
     })
 

@@ -9,7 +9,7 @@ const handlers = vi.hoisted(() => ({ onClose: vi.fn(), onDownload: vi.fn() }))
 
 const panels = {
   account: createElement('div', null, 'account panel'),
-  'subscription-credit': createElement('div', null, 'subscription panel'),
+  'subscription': createElement('div', null, 'subscription panel'),
   billing: createElement('div', null, 'billing panel'),
 }
 
@@ -68,7 +68,7 @@ describe('SettingsDialogFrame', () => {
       onDownload: handlers.onDownload,
     }))
 
-    fireEvent.click(screen.getByRole('tab', { name: '구독 및 크레딧' }))
+    fireEvent.click(screen.getByRole('tab', { name: '구독' }))
     view.rerender(createElement(SettingsDialogFrame, {
       open: false,
       onClose: handlers.onClose,

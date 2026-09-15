@@ -2,6 +2,7 @@
 
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import { useAiPlanningStepAdvance } from './useAiPlanningStepAdvance'
 
 const mocks = vi.hoisted(() => ({
@@ -172,14 +173,14 @@ describe('useAiPlanningStepAdvance', () => {
     )
   })
 
-  it('stores a credit error and does not route when generation start is rejected', async () => {
-    mocks.ensureGenerationStarted.mockRejectedValue({ status: 402 })
+  it('stores a plan error and does not route when generation start is rejected', async () => {
+    mocks.ensureGenerationStarted.mockRejectedValue(new ServiceResponseError('generation', 403, JSON.stringify({ code: 'PLAN002' })))
 
     await advance()
 
     expect(mocks.push).not.toHaveBeenCalled()
     expect(mocks.setAdvanceError).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'insufficient_credit',
+      kind: 'pro_subscription_required',
       context: 'generation_start',
     }))
   })

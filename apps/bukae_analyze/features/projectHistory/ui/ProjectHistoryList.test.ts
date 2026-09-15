@@ -683,8 +683,8 @@ describe('ProjectHistoryList', () => {
       ],
     }, expect.any(String)))
     expect(router.push).toHaveBeenLastCalledWith(`/reference?referenceIdeationId=${commonId}`)
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credit-summary'] })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credit-account'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['user-plan'] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['user-plan'] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['project-history', authState.user?.id] })
   })
 

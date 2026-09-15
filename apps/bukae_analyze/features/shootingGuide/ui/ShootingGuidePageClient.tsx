@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
-import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
+import { PlanAccessErrorGate } from '@/components/errors/PlanAccessErrorGate'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -158,7 +158,7 @@ export function ShootingGuidePageClient({
   ]
   if (pageError) {
     return (
-      <InsufficientCreditErrorGate error={pageError}>
+      <PlanAccessErrorGate error={pageError}>
         <PageState>
           <PageErrorState
             title={pageError.title}
@@ -167,7 +167,7 @@ export function ShootingGuidePageClient({
             actions={getShootingGuideErrorActions(pageError, () => router.refresh())}
           />
         </PageState>
-      </InsufficientCreditErrorGate>
+      </PlanAccessErrorGate>
     )
   }
 

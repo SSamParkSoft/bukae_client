@@ -326,8 +326,8 @@ describe('useAccountWithdrawal', () => {
 
     const cacheKeys = [
       ['account-withdrawal-check', userId],
-      ['credit-summary', userId],
-      ['credit-account', userId],
+      ['user-plan', userId],
+      ['user-plan', userId],
       ['billing-transactions', userId, 0, 20],
       ['billing-transaction', userId, '11111111-1111-4111-8111-111111111141'],
       ['project-history', userId, 0, 5],

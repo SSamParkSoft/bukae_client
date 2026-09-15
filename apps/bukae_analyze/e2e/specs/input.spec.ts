@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-test('starts analysis from benchmark URL input', async ({ page }) => {
+test('starts a reference analysis from the home submission modal', async ({ page }) => {
   await page.goto('/')
-
-  await page.getByRole('button', { name: '확인했어요' }).click()
-
-  const urlInput = page.getByLabel('레퍼런스 숏폼 URL')
-  const startButton = page.getByRole('button', { name: '분석 시작' })
+  await page.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '레퍼런스 분석' })
+  const urlInput = dialog.getByLabel('레퍼런스 URL')
+  const startButton = dialog.getByRole('button', { name: '레퍼런스 분석', exact: true })
   await expect(urlInput).toBeEnabled()
   await expect(startButton).toBeEnabled()
   await page.waitForLoadState('networkidle')
@@ -14,30 +13,26 @@ test('starts analysis from benchmark URL input', async ({ page }) => {
   await expect(urlInput).toHaveValue('https://www.youtube.com/shorts/e2e-input-test')
   await startButton.click()
 
-  await expect(page).toHaveURL(/\/analysis\?projectId=/, { timeout: 30_000 })
-  await expect(page.getByRole('heading', { name: 'AI 분석' })).toBeVisible()
-  await expect(page.getByText('Thumbnail 분석')).toBeVisible()
+  await expect(page).toHaveURL(/\/reference\?referenceAnalysisId=/, { timeout: 30_000 })
+  await expect(page.getByTestId('reference-analysis-results')).toBeVisible()
 })
 
-test('shows the shared credit purchase dialog before analysis starts', async ({ page }) => {
-  await page.route('**/api/v1/user/credit/balance', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ balance: 0, planName: 'Beta' }),
-    })
+test('shows Beta exhaustion guidance when the server denies a new analysis', async ({ page }) => {
+  await page.route('**/api/v1/user/plan', async (route) => {
+    const request = route.request()
+    await route.continue({ headers: { ...request.headers(), 'x-e2e-plan-scenario': 'beta-exhausted' } })
+  })
+  await page.route('**/api/v1/reference-analyses', async (route) => {
+    await route.fulfill({ status: 402, contentType: 'application/json', body: JSON.stringify({ code: 'PLAN001', message: 'Beta trial exhausted' }) })
   })
 
   await page.goto('/')
-  await page.getByRole('button', { name: '확인했어요' }).click()
-  await page.getByLabel('레퍼런스 숏폼 URL').fill('https://www.youtube.com/shorts/e2e-no-credit')
-  await page.getByRole('button', { name: '분석 시작' }).click()
+  await page.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '레퍼런스 분석' })
+  await dialog.getByLabel('레퍼런스 URL').fill('https://www.youtube.com/shorts/e2e-beta-exhausted')
+  await dialog.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
 
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByText('Plan Your Shorts')).toBeVisible()
-  await expect(page.getByLabel('레퍼런스 숏폼 URL')).toBeVisible()
-  const dialog = page.getByRole('dialog', { name: '크레딧이 부족해요' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: '다시 시도' })).toHaveCount(0)
-  await expect(dialog.getByRole('link', { name: '크레딧 구매하기' })).toHaveAttribute('href', '/pricing')
+  await expect(dialog.getByRole('alert')).toContainText('Beta 체험을 모두 사용했어요')
+  await expect(dialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
+  await expect(dialog.getByRole('alert')).not.toContainText('PLAN001')
 })

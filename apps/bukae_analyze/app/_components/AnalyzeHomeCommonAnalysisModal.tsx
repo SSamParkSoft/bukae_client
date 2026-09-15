@@ -5,14 +5,13 @@ import { X } from 'lucide-react'
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
-import { InsufficientCreditNotice } from '@/components/errors/InsufficientCreditNotice'
+import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
 import { resolveAppError } from '@/lib/errors/appError'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
-import { CommonAnalysisCreditHelp } from '@/features/creditAccount/ui/CommonAnalysisCreditHelp'
 import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/CommonAnalysisHistoryGallery'
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
-import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 
 export interface AnalyzeHomeCommonAnalysisModalProps {
   open: boolean
@@ -68,7 +67,7 @@ function CommonAnalysisDialog({
     }
     try {
       const response = await createReferenceIdeation({ sources: selectedSources }, idempotencyKeyRef.current ?? undefined)
-      void invalidateCreditCaches(queryClient)
+      void invalidateUserPlan(queryClient)
       onSubmitted(response.referenceIdeationId)
     } catch (nextError) {
       setSubmitError(nextError)
@@ -121,7 +120,6 @@ function CommonAnalysisDialog({
           </button>
           <div className="col-span-2 flex items-center gap-2">
             <p id="home-common-analysis-dialog-description" className="whitespace-nowrap text-[12px] font-normal leading-relaxed text-white/60 sm:text-[14px]">완료된 레퍼런스 2개를 선택해 주세요.</p>
-            <CommonAnalysisCreditHelp />
           </div>
         </div>
 
@@ -151,8 +149,8 @@ function CommonAnalysisDialog({
               {isSubmitting ? '기획 인사이트 준비 중' : '기획 인사이트'}
             </button>
           </div>
-          {submitError ? resolveAppError(submitError).kind === 'insufficient_credit'
-            ? <div className="relative z-10 mt-2 w-full"><InsufficientCreditNotice /></div>
+          {submitError ? ['beta_trial_exhausted', 'pro_subscription_required'].includes(resolveAppError(submitError).kind)
+            ? <div className="relative z-10 mt-2 w-full"><PlanAccessNotice proRequired={resolveAppError(submitError).kind === 'pro_subscription_required'} /></div>
             : <p role="alert" className="relative z-10 mt-2 w-full font-14-rg text-red-200">기획 인사이트 요청에 실패했습니다.</p>
             : null}
         </div>

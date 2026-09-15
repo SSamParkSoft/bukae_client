@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   confirmBillingAuthorization,
-  confirmBillingPayment,
   getBillingCheckoutSession,
 } from '@/lib/services/billing'
 import type { BillingCheckoutStatus } from '@/lib/types/domain/billing'
@@ -23,8 +22,7 @@ type CallbackState =
 
 function invalidateBillingCaches(queryClient: ReturnType<typeof useQueryClient>): Promise<void[]> {
   return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['credit-summary'] }),
-    queryClient.invalidateQueries({ queryKey: ['credit-account'] }),
+    queryClient.invalidateQueries({ queryKey: ['user-plan'] }),
     queryClient.invalidateQueries({ queryKey: ['billing-transactions'] }),
     queryClient.invalidateQueries({ queryKey: ['billing-transaction'] }),
   ])
@@ -65,9 +63,7 @@ export function TossCheckoutCallbackPage({ mode, params }: TossCheckoutCallbackP
 
     if (!checkoutPromiseRef.current) {
       checkoutPromiseRef.current = (async () => {
-        const confirmed = callback.kind === 'BILLING_AUTH'
-          ? await confirmBillingAuthorization(callback)
-          : await confirmBillingPayment(callback)
+        const confirmed = await confirmBillingAuthorization(callback)
         // The callback query is the correlation source of truth. Provider responses may omit IDs.
         const status = await getBillingCheckoutSession(callback.checkoutSessionId)
         await invalidateBillingCaches(queryClient)
@@ -118,7 +114,7 @@ export function TossCheckoutCallbackPage({ mode, params }: TossCheckoutCallbackP
           : isFailed
             ? '결제 상태를 확인한 뒤 다시 시도해 주세요.'
           : isPaid
-            ? '결제내역과 크레딧을 갱신했어요.'
+            ? '결제내역과 요금제를 갱신했어요.'
             : '결제 상태를 다시 확인해 주세요.'}
       </p>
       <CallbackActions />

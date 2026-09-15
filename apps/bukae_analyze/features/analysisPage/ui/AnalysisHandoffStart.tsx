@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
-import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
+import { PlanAccessErrorGate } from '@/components/errors/PlanAccessErrorGate'
 import { PageErrorState } from '@/components/errors/PageErrorState'
 import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
@@ -12,19 +12,17 @@ import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { reportOperationalError } from '@/lib/monitoring/clientOperationalReporter'
 import { createOperationalTraceId } from '@/lib/monitoring/operationalError'
-import { invalidateCreditSummary } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { createProject, submitBenchmark } from '@/lib/services/projects'
-import { ServiceResponseError } from '@/lib/services/apiError'
 import {
   clearAnalysisHandoff,
   getAnalysisHandoff,
 } from '@/lib/storage/analysisHandoffStorage'
 import { AnalysisPageProvider } from '../context/AnalysisPageContext'
-import { getAnalysisCreditPreflight } from '../lib/getAnalysisCreditPreflight'
 import { AnalysisPageContent } from './AnalysisPageContent'
 import { storeProjectPlatformType } from '@/lib/storage/generationRequestStorage'
 
-type SubmissionPhase = 'read_handoff' | 'credit_preflight' | 'create_project' | 'submit_benchmark'
+type SubmissionPhase = 'read_handoff' | 'create_project' | 'submit_benchmark'
 
 interface HandoffStartFailure {
   error: unknown
@@ -65,17 +63,6 @@ function isHandoffStartFailure(error: unknown): error is HandoffStartFailure {
   )
 }
 
-function createInsufficientCreditError(): ServiceResponseError {
-  return new ServiceResponseError(
-    '벤치마크 URL 제출 실패',
-    402,
-    JSON.stringify({
-      code: 'U003',
-      message: '보유 크레딧이 부족합니다.',
-    })
-  )
-}
-
 async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
   let projectId: string | null = null
   let phase: SubmissionPhase = 'read_handoff'
@@ -86,12 +73,6 @@ async function startAnalysisFromHandoff(handoffId: string): Promise<string> {
 
     if (!handoff) {
       throw new Error('분석 요청 정보를 찾을 수 없습니다.')
-    }
-
-    phase = 'credit_preflight'
-    const creditPreflight = await getAnalysisCreditPreflight()
-    if (!creditPreflight.canStart) {
-      throw createInsufficientCreditError()
     }
 
     phase = 'create_project'
@@ -150,7 +131,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
     async function startAnalysis() {
       try {
         const projectId = await getHandoffStartRequest(handoffId)
-        void invalidateCreditSummary(queryClient)
+        void invalidateUserPlan(queryClient)
 
         if (!cancelled) {
           const nextPath = `/analysis?projectId=${encodeURIComponent(projectId)}`
@@ -159,7 +140,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
         }
       } catch (err) {
         if (cancelled) return
-        void invalidateCreditSummary(queryClient)
+        void invalidateUserPlan(queryClient)
         const failure = isHandoffStartFailure(err)
           ? err
           : createHandoffStartFailure(err, {
@@ -209,7 +190,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
 
   if (error) {
     return (
-      <InsufficientCreditErrorGate error={error}>
+      <PlanAccessErrorGate error={error}>
         <PageState>
           <PageErrorState
             title={error.title}
@@ -227,7 +208,7 @@ export function AnalysisHandoffStart({ handoffId }: { handoffId: string }) {
             ]}
           />
         </PageState>
-      </InsufficientCreditErrorGate>
+      </PlanAccessErrorGate>
     )
   }
 

@@ -11,7 +11,7 @@ import { useAnalysisResource } from './useAnalysisResource'
 const mocks = vi.hoisted(() => ({
   getBenchmarkAnalysis: vi.fn(),
   getProjectPollingState: vi.fn(),
-  invalidateCreditCaches: vi.fn(),
+  invalidateUserPlan: vi.fn(),
   createAnalysisResourceSnapshot: vi.fn(),
 }))
 
@@ -23,8 +23,8 @@ vi.mock('@/lib/services/projects', () => ({
   getProjectPollingState: mocks.getProjectPollingState,
 }))
 
-vi.mock('@/lib/services/creditQuery', () => ({
-  invalidateCreditCaches: mocks.invalidateCreditCaches,
+vi.mock('@/lib/services/planQuery', () => ({
+  invalidateUserPlan: mocks.invalidateUserPlan,
 }))
 
 vi.mock('@/lib/analytics/vercelEvents', () => ({
@@ -108,13 +108,13 @@ async function flushPromises() {
   })
 }
 
-describe('useAnalysisResource terminal credit reconciliation', () => {
+describe('useAnalysisResource terminal plan reconciliation', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.clearAllMocks()
     mocks.getProjectPollingState.mockResolvedValue(projectPollingState)
     mocks.getBenchmarkAnalysis.mockResolvedValue(analysisSnapshot)
-    mocks.invalidateCreditCaches.mockResolvedValue(undefined)
+    mocks.invalidateUserPlan.mockResolvedValue(undefined)
     mocks.createAnalysisResourceSnapshot.mockReturnValue(terminalSnapshot)
   })
 
@@ -124,7 +124,7 @@ describe('useAnalysisResource terminal credit reconciliation', () => {
     vi.useRealTimers()
   })
 
-  it('invalidates both credit caches only once for repeated terminal snapshots', async () => {
+  it('invalidates the user plan once for repeated terminal snapshots', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -134,15 +134,15 @@ describe('useAnalysisResource terminal credit reconciliation', () => {
     })
 
     await flushPromises()
-    expect(mocks.invalidateCreditCaches).toHaveBeenCalledTimes(1)
-    expect(mocks.invalidateCreditCaches).toHaveBeenCalledWith(queryClient)
+    expect(mocks.invalidateUserPlan).toHaveBeenCalledTimes(1)
+    expect(mocks.invalidateUserPlan).toHaveBeenCalledWith(queryClient)
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2500)
     })
 
     expect(mocks.createAnalysisResourceSnapshot).toHaveBeenCalledTimes(2)
-    expect(mocks.invalidateCreditCaches).toHaveBeenCalledTimes(1)
+    expect(mocks.invalidateUserPlan).toHaveBeenCalledTimes(1)
   })
 
   it('hydrates the authoritative project platform snapshot over stale local storage', async () => {

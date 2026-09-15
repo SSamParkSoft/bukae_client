@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MembershipStateSchema, SubscriptionStatusSchema } from './credit'
+import { MembershipStateSchema, PlanSubscriptionStatusSchema } from './plan'
 
 export const PaymentTransactionStatusSchema = z.enum([
   'CREATED',
@@ -13,11 +13,9 @@ export const PaymentTransactionStatusSchema = z.enum([
 export const BillingProductCodeSchema = z.enum([
   'PRO_MONTHLY',
   'PRO_SIX_MONTH',
-  'TOP_UP_7000',
-  'SERVICE_PASS_7000',
 ])
 
-export const BillingCheckoutFlowSchema = z.enum(['BILLING_AUTH', 'ONE_TIME_PAYMENT'])
+export const BillingCheckoutFlowSchema = z.literal('BILLING_AUTH')
 export const BillingCheckoutStatusSchema = z.enum([
   'CREATED',
   'AUTHENTICATED',
@@ -64,7 +62,7 @@ export const BillingPaymentMethodSchema = z.object({
 export const BillingSubscriptionSchema = z.object({
   subscriptionId: z.string().uuid(),
   productCode: z.enum(['PRO_MONTHLY', 'PRO_SIX_MONTH']),
-  status: SubscriptionStatusSchema,
+  status: PlanSubscriptionStatusSchema,
   membershipState: MembershipStateSchema,
   serviceEndAt: BillingDateTimeSchema,
   nextBillingAt: BillingDateTimeSchema.nullable(),
@@ -89,7 +87,6 @@ export const SubscriptionPurchaseResponseSchema = z.object({
   productCode: z.enum(['PRO_MONTHLY', 'PRO_SIX_MONTH']),
   status: PaymentTransactionStatusSchema,
   amountKrw: z.number().int().positive(),
-  grantedCredits: z.number().int().positive(),
 })
 
 const BillingCheckoutExpirySchema = z.string().datetime({ offset: true })

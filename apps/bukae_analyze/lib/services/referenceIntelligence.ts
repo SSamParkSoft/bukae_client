@@ -8,7 +8,7 @@ import {
   ReferenceAnalysisStatusResponseSchema,
   ReferenceCategorySchema,
   ReferenceHistoryResponseSchema,
-  ReferenceArtifactUnlockResponseSchema,
+  ReferenceArtifactUseResponseSchema,
   type CreateReferenceAnalysisRequestDto,
   type ReferenceHistoryResponseDto,
   type ReferenceAnalysisStatusResponseDto,
@@ -18,7 +18,7 @@ import {
   type ReferenceCategoryDto,
   type ReferenceAnalysisStatus,
   type ReferenceArtifactType,
-  type ReferenceArtifactUnlockResponseDto,
+  type ReferenceArtifactUseResponseDto,
 } from '@/lib/types/api/referenceIntelligence'
 
 function jsonHeaders(idempotencyKey?: string): HeadersInit {
@@ -62,18 +62,18 @@ export async function getReferenceAnalysisResult(
   return ReferenceAnalysisResultSchema.parse(await response.json())
 }
 
-export async function unlockReferenceArtifact(
+export async function useReferenceArtifact(
   referenceAnalysisId: string,
   artifactType: ReferenceArtifactType,
   idempotencyKey = createIdempotencyKey()
-): Promise<ReferenceArtifactUnlockResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.artifactUnlock(referenceAnalysisId), {
+): Promise<ReferenceArtifactUseResponseDto> {
+  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.artifactUse(referenceAnalysisId), {
     method: 'POST',
     headers: jsonHeaders(idempotencyKey),
     body: JSON.stringify({ artifactType }),
   })
   await throwServiceResponseError(response, '레퍼런스 결과 사용 권한 요청 실패')
-  return ReferenceArtifactUnlockResponseSchema.parse(await response.json())
+  return ReferenceArtifactUseResponseSchema.parse(await response.json())
 }
 
 export async function getReferenceHistory({

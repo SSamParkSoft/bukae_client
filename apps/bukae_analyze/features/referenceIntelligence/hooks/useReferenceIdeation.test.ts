@@ -13,22 +13,15 @@ beforeEach(() => { vi.useFakeTimers(); mocks.get.mockReset(); mocks.userId = 'ow
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('useReferenceIdeation', () => {
-  it('updates both entitlement flags only for the current owner and ideation without refetching', async () => {
-    mocks.get.mockResolvedValue({ referenceIdeationId: 'ideation-a', status: 'COMPLETED', result: { ideas: [] }, promptUnlocked: false, reportUnlocked: false })
-    const { result, rerender } = renderHook(({ id }) => useReferenceIdeation(id), { initialProps: { id: 'ideation-a' } })
+  it('refreshes the authoritative resource for the current owner', async () => {
+    mocks.get
+      .mockResolvedValueOnce({ referenceIdeationId: 'ideation-a', status: 'COMPLETED', result: { ideas: [] }, promptAvailable: false, reportAvailable: false })
+      .mockResolvedValueOnce({ referenceIdeationId: 'ideation-a', status: 'COMPLETED', result: { ideas: [] }, promptAvailable: true, reportAvailable: true })
+    const { result } = renderHook(() => useReferenceIdeation('ideation-a'))
     await act(async () => {})
-    const oldUpdate = result.current.updateEntitlements
-    act(() => oldUpdate({ referenceIdeationId: 'different', promptUnlocked: true, reportUnlocked: true }))
-    expect(result.current.status?.promptUnlocked).toBe(false)
-    act(() => oldUpdate({ referenceIdeationId: 'ideation-a', promptUnlocked: true, reportUnlocked: true }))
-    expect(result.current.status).toMatchObject({ promptUnlocked: true, reportUnlocked: true })
-    expect(mocks.get).toHaveBeenCalledTimes(1)
-
-    mocks.userId = 'owner-b'
-    rerender({ id: 'ideation-a' })
-    await act(async () => {})
-    act(() => oldUpdate({ referenceIdeationId: 'ideation-a', promptUnlocked: true, reportUnlocked: true }))
-    expect(result.current.status).toMatchObject({ promptUnlocked: false, reportUnlocked: false })
+    await act(async () => { await result.current.refresh() })
+    expect(result.current.status).toMatchObject({ promptAvailable: true, reportAvailable: true })
+    expect(mocks.get).toHaveBeenCalledTimes(2)
   })
 
   it('polls new API to completion and keeps the result without rendering it', async () => {

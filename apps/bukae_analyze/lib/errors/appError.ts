@@ -1,7 +1,10 @@
 export type AppErrorKind =
   | 'auth_expired'
   | 'forbidden'
-  | 'insufficient_credit'
+  | 'beta_trial_exhausted'
+  | 'pro_subscription_required'
+  | 'plan_access_pending'
+  | 'plan_operation_conflict'
   | 'invalid_project_state'
   | 'project_expired'
   | 'missing_result'
@@ -45,9 +48,21 @@ const DEFAULT_ERROR_COPY_BY_KIND: Record<AppErrorKind, Omit<AppErrorCopy, 'kind'
     title: '접근할 수 없는 프로젝트입니다',
     message: '권한이 없거나 더 이상 접근할 수 없는 작업입니다.',
   },
-  insufficient_credit: {
-    title: '크레딧이 부족합니다',
-    message: '분석을 시작하기에 크레딧이 부족해요. 요금제 또는 크레딧 충전 기능이 준비되면 다시 안내드릴게요.',
+  beta_trial_exhausted: {
+    title: 'Beta 체험을 모두 사용했습니다',
+    message: '계속 이용하려면 Pro 요금제를 시작해 주세요.',
+  },
+  pro_subscription_required: {
+    title: 'Pro 구독이 필요한 기능입니다',
+    message: 'Pro 요금제에서 분석부터 기획까지 제한 없이 이용할 수 있어요.',
+  },
+  plan_access_pending: {
+    title: '요금제 상태를 확인하고 있습니다',
+    message: '결제 처리가 끝난 뒤 다시 시도해 주세요.',
+  },
+  plan_operation_conflict: {
+    title: '이미 처리 중인 요청입니다',
+    message: '진행 중인 작업 상태를 확인한 뒤 다시 시도해 주세요.',
   },
   invalid_project_state: {
     title: '현재 프로젝트 상태로는 진행할 수 없습니다',
@@ -142,10 +157,13 @@ function getErrorBody(error: unknown): string {
   return getErrorMessage(error)
 }
 
-function isInsufficientCreditError(error: unknown, status: number | null): boolean {
+function getPlanErrorKind(error: unknown): AppErrorKind | null {
   const body = getErrorBody(error)
-
-  return status === 402 || body.includes('U003') || body.includes('INSUFFICIENT_CREDIT')
+  if (body.includes('PLAN001') || body.includes('BETA_TRIAL_EXHAUSTED')) return 'beta_trial_exhausted'
+  if (body.includes('PLAN002') || body.includes('PRO_SUBSCRIPTION_REQUIRED')) return 'pro_subscription_required'
+  if (body.includes('PLAN003') || body.includes('PLAN_ACCESS_PENDING')) return 'plan_access_pending'
+  if (body.includes('PLAN004') || body.includes('PLAN_OPERATION_CONFLICT')) return 'plan_operation_conflict'
+  return null
 }
 
 function isProjectExpiredError(error: unknown, status: number | null): boolean {
@@ -201,6 +219,11 @@ export function resolveAppError(
   context: AppErrorContext = 'unknown'
 ): ResolvedAppError {
   const status = getErrorStatus(error)
+  const planErrorKind = getPlanErrorKind(error)
+
+  if (planErrorKind) {
+    return createResolvedAppError(planErrorKind, context, status)
+  }
 
   if (status === 401) {
     return createResolvedAppError('auth_expired', context, status)
@@ -212,10 +235,6 @@ export function resolveAppError(
 
   if (isProjectExpiredError(error, status)) {
     return createResolvedAppError('project_expired', context, status)
-  }
-
-  if (isInsufficientCreditError(error, status)) {
-    return createResolvedAppError('insufficient_credit', context, status)
   }
 
   if (status === 400 || status === 404 || status === 409) {

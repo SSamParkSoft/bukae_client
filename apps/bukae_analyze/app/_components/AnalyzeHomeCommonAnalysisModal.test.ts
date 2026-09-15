@@ -7,7 +7,7 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 
 const mocks = vi.hoisted(() => ({
   createReferenceIdeation: vi.fn(),
-  invalidateCreditCaches: vi.fn(),
+  invalidateUserPlan: vi.fn(),
   galleryMode: 'ready' as 'ready' | 'loading' | 'error',
 }))
 const firstId = '33333333-3333-4333-8333-000000000001'
@@ -19,7 +19,7 @@ vi.mock('framer-motion', () => ({
   useReducedMotion: () => false,
 }))
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
-vi.mock('@/lib/services/creditQuery', () => ({ invalidateCreditCaches: mocks.invalidateCreditCaches }))
+vi.mock('@/lib/services/planQuery', () => ({ invalidateUserPlan: mocks.invalidateUserPlan }))
 vi.mock('@/features/projectHistory/ui/CommonAnalysisHistoryGallery', () => ({
   CommonAnalysisHistoryGallery: ({ onSelectionChange }: { onSelectionChange: (ids: string[], eligible: boolean, sources: Array<{ sourceId: string; referenceAnalysisId: string }>) => void }) => {
     if (mocks.galleryMode === 'loading') return createElement('p', { role: 'status' }, '불러오는 중')
@@ -33,20 +33,20 @@ vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation: mo
 
 import { AnalyzeHomeCommonAnalysisModal } from './AnalyzeHomeCommonAnalysisModal'
 
-afterEach(() => { cleanup(); mocks.createReferenceIdeation.mockReset(); mocks.invalidateCreditCaches.mockReset(); mocks.galleryMode = 'ready' })
+afterEach(() => { cleanup(); mocks.createReferenceIdeation.mockReset(); mocks.invalidateUserPlan.mockReset(); mocks.galleryMode = 'ready' })
 
 function renderModal(onSubmitted = vi.fn()) {
   return { onSubmitted, ...render(createElement(AnalyzeHomeCommonAnalysisModal, { open: true, returnFocusRef: { current: null }, onClose: vi.fn(), onSubmitted })) }
 }
 
 describe('AnalyzeHomeCommonAnalysisModal', () => {
-  it('keeps selections and shows the pricing link on insufficient credit', async () => {
-    mocks.createReferenceIdeation.mockRejectedValue(new ServiceResponseError('create', 402, ''))
+  it('keeps selections and shows the pricing link when Pro is required', async () => {
+    mocks.createReferenceIdeation.mockRejectedValue(new ServiceResponseError('create', 403, JSON.stringify({ code: 'PLAN002' })))
     const { onSubmitted } = renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
 
-    expect(await screen.findByText('크레딧이 부족해요')).toBeTruthy()
+    expect(await screen.findByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
     expect(screen.getByRole('link', { name: '요금제 확인' }).getAttribute('href')).toBe('/pricing')
     expect(screen.getByText('2개 선택됨')).toBeTruthy()
     expect(onSubmitted).not.toHaveBeenCalled()
@@ -61,15 +61,6 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBe('home-common-analysis-dialog-title')
     expect(dialog.getAttribute('aria-describedby')).toBe('home-common-analysis-dialog-description')
     expect(document.getElementById('home-common-analysis-dialog-description')?.textContent).toBe('완료된 레퍼런스 2개를 선택해 주세요.')
-  })
-
-  it('shows the fixed common analysis cost in the credit help tooltip', () => {
-    renderModal()
-    const help = screen.getByRole('button', { name: '기획 인사이트 크레딧 안내' })
-    fireEvent.focus(help)
-
-    expect(screen.getByRole('tooltip').textContent).toContain('기획 인사이트')
-    expect(screen.getByRole('tooltip').textContent).toContain('200 크레딧')
   })
 
   it('keeps the header and CTA fixed around a shrinkable gallery host with a non-interactive fade', () => {
@@ -122,7 +113,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     expect(submit.disabled).toBe(false)
     fireEvent.click(submit)
     await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledWith({ sources: [{ sourceId: '44444444-4444-4444-8444-000000000001', referenceAnalysisId: firstId }, { sourceId: '44444444-4444-4444-8444-000000000002', referenceAnalysisId: secondId }] }, expect.any(String)))
-    expect(mocks.invalidateCreditCaches).toHaveBeenCalledTimes(1)
+    expect(mocks.invalidateUserPlan).toHaveBeenCalledTimes(1)
     expect(onSubmitted).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000099')
   })
 

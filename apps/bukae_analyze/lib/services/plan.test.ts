@@ -1,0 +1,37 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { UserPlanSchema } from '@/lib/types/api/plan'
+
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
+vi.mock('./apiClient', () => ({ apiFetch }))
+
+import { getUserPlan } from './plan'
+
+const plan = {
+  planName: 'beta',
+  membershipState: 'BETA',
+  purchaseEnabled: true,
+  currentSubscription: null,
+  catalog: {
+    policyVersion: 'unlimited-v1',
+    beta: { analysisLimit: 2 },
+    proMonthly: { productCode: 'PRO_MONTHLY', priceKrw: 15_900, termMonths: 1 },
+    proSixMonth: { productCode: 'PRO_SIX_MONTH', priceKrw: 59_400, termMonths: 6 },
+  },
+  betaTrial: { limit: 2, successful: 1, inFlight: 0, available: 1 },
+  entitlements: { referenceAnalysis: true, proFeatures: false },
+} as const
+
+describe('plan service', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('loads the unlimited user plan contract', async () => {
+    apiFetch.mockResolvedValue(Response.json(plan))
+    await expect(getUserPlan()).resolves.toEqual(plan)
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/user/plan', { cache: 'no-store' })
+  })
+
+  it('rejects removed ledger and period fields', () => {
+    expect(UserPlanSchema.safeParse({ ...plan, balance: 1000 }).success).toBe(false)
+    expect(UserPlanSchema.safeParse({ ...plan, unexpectedField: true }).success).toBe(false)
+  })
+})
