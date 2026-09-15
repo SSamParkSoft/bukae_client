@@ -10,7 +10,7 @@ import {
   getReferenceCategories,
   getReferenceHistory,
 } from '@/lib/services/referenceIntelligence'
-import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { mapCommonReferenceResult, mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
 import type {
   CommonReferenceResultDto,
@@ -18,7 +18,6 @@ import type {
   CreateReferenceAnalysisRequestDto,
   ReferenceHistoryResponseDto,
   ReferenceAnalysisStatusResponseDto,
-  ReferenceArtifactUnlockResponseDto,
 } from '@/lib/types/api/referenceIntelligence'
 import { toReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 import type { ReferenceAnalysis, ReferenceAnalysisResult, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
@@ -66,20 +65,6 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
     return mapped
   }, [referenceAnalysisId])
 
-  const updateEntitlements = useCallback((entitlement: ReferenceArtifactUnlockResponseDto) => {
-    setState((current) => {
-      if (current.referenceAnalysisId !== entitlement.referenceAnalysisId || !current.status) return current
-      return {
-        ...current,
-        status: {
-          ...current.status,
-          promptUnlocked: entitlement.promptUnlocked,
-          reportUnlocked: entitlement.reportUnlocked,
-        },
-      }
-    })
-  }, [])
-
   useEffect(() => {
     if (!referenceAnalysisId) return
     let cancelled = false
@@ -114,7 +99,7 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
     ? state
     : createEmptyReferenceIntelligenceState(referenceAnalysisId)
 
-  return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh, updateEntitlements }
+  return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh }
 }
 
 export function useCommonReferenceIntelligence(commonAnalysisId: string | null) {
@@ -167,7 +152,7 @@ export function useReferenceSubmission() {
     try {
       const response = await createReferenceAnalysis(request)
       setSubmitted(response)
-      void invalidateCreditCaches(queryClient)
+      void invalidateUserPlan(queryClient)
       return response
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : '레퍼런스 분석 요청에 실패했습니다.')

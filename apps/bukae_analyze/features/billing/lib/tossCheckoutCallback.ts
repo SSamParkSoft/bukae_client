@@ -2,20 +2,12 @@ import { z } from 'zod'
 
 const CheckoutSessionIdSchema = z.string().uuid()
 
-export type TossCheckoutCallback =
-  | {
-      kind: 'BILLING_AUTH'
-      checkoutSessionId: string
-      authKey: string
-      customerKey: string
-    }
-  | {
-      kind: 'ONE_TIME_PAYMENT'
-      checkoutSessionId: string
-      paymentKey: string
-      orderId: string
-      amount: number
-    }
+export interface TossCheckoutCallback {
+  kind: 'BILLING_AUTH'
+  checkoutSessionId: string
+  authKey: string
+  customerKey: string
+}
 
 export function parseTossCheckoutCallback(
   params: Record<string, string | undefined>,
@@ -31,17 +23,6 @@ export function parseTossCheckoutCallback(
       checkoutSessionId: checkoutSessionId.data,
       authKey: params.authKey,
       customerKey: params.customerKey,
-    }
-  }
-
-  const amount = Number(params.amount)
-  if (params.paymentKey && params.orderId && Number.isSafeInteger(amount) && amount > 0) {
-    return {
-      kind: 'ONE_TIME_PAYMENT',
-      checkoutSessionId: checkoutSessionId.data,
-      paymentKey: params.paymentKey,
-      orderId: params.orderId,
-      amount,
     }
   }
 

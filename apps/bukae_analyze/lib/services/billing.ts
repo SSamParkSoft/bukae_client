@@ -47,13 +47,6 @@ export interface BillingAuthorizationConfirmInput {
   customerKey: string
 }
 
-export interface BillingPaymentConfirmInput {
-  checkoutSessionId: string
-  paymentKey: string
-  orderId: string
-  amount: number
-}
-
 export async function createBillingCheckoutSession(
   productCode: BillingProductCode,
 ): Promise<BillingCheckoutSession> {
@@ -77,17 +70,6 @@ export async function confirmBillingAuthorization(
   return mapBillingCheckoutStatus(BillingCheckoutStatusResponseSchema.parse(await res.json()))
 }
 
-export async function confirmBillingPayment(
-  input: BillingPaymentConfirmInput,
-): Promise<BillingCheckoutStatusResult> {
-  const res = await apiFetch(API_ENDPOINTS.billing.paymentConfirm, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-  await throwServiceResponseError(res, '결제 승인 확인 실패')
-  return mapBillingCheckoutStatus(BillingCheckoutStatusResponseSchema.parse(await res.json()))
-}
-
 export async function getBillingCheckoutSession(
   checkoutSessionId: string,
 ): Promise<BillingCheckoutStatusResult> {
@@ -97,7 +79,7 @@ export async function getBillingCheckoutSession(
 }
 
 export async function purchaseSubscription(
-  productCode: Exclude<BillingProductCode, 'TOP_UP_7000' | 'SERVICE_PASS_7000'>,
+  productCode: BillingProductCode,
 ): Promise<SubscriptionPurchaseResult> {
   const res = await apiFetch(API_ENDPOINTS.billing.subscriptionPurchase, {
     method: 'POST',
@@ -189,26 +171,6 @@ export async function getBillingRefundQuote(subscriptionId: string): Promise<Bil
   const res = await apiFetch(API_ENDPOINTS.billing.refundQuote(subscriptionId))
   await throwServiceResponseError(res, '환불 가능 금액 조회 실패')
   return mapBillingRefundQuote(BillingRefundQuoteSchema.parse(await res.json()))
-}
-
-export async function getBillingTransactionRefundQuote(
-  paymentTransactionId: string,
-): Promise<BillingRefundQuote> {
-  const res = await apiFetch(API_ENDPOINTS.billing.transactionRefundQuote(paymentTransactionId))
-  await throwServiceResponseError(res, '환불 가능 금액 조회 실패')
-  return mapBillingRefundQuote(BillingRefundQuoteSchema.parse(await res.json()))
-}
-
-export async function requestBillingTransactionRefund(
-  paymentTransactionId: string,
-  expectedAmountKrw: number,
-): Promise<BillingTransactionDetail> {
-  const res = await apiFetch(API_ENDPOINTS.billing.transactionRefund(paymentTransactionId), {
-    method: 'POST',
-    body: JSON.stringify({ expectedAmountKrw }),
-  })
-  await throwServiceResponseError(res, '환불 요청 실패')
-  return mapBillingTransactionDetail(BillingTransactionDetailSchema.parse(await res.json()))
 }
 
 export async function removeBillingPaymentMethod(

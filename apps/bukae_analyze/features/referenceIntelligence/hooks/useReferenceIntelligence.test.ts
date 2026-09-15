@@ -20,8 +20,8 @@ describe('useReferenceIntelligence', () => {
     mocks.getReferenceAnalysis.mockResolvedValue(basicResponse)
     const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
     await waitFor(() => expect(result.current.status?.status).toBe('COMPLETED'))
-    expect(result.current.status?.promptUnlocked).toBe(true)
-    expect(result.current.status?.reportUnlocked).toBe(false)
+    expect(result.current.status?.promptAvailable).toBe(true)
+    expect(result.current.status?.reportAvailable).toBe(false)
     await act(async () => {})
   })
 

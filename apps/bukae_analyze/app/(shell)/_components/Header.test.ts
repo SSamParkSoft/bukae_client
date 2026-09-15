@@ -52,7 +52,7 @@ describe('Header', () => {
       name: 'E2E Tester',
       email: 'e2e@bukae.test',
       profileImageUrl: null,
-      creditViewModel: { planLabel: 'beta', creditsLabel: '3,000' },
+      planLabel: 'beta',
       isLoggingOut: false,
       handleLogout: vi.fn(),
     })
@@ -84,7 +84,7 @@ describe('Header', () => {
       name: 'E2E Tester',
       email: 'e2e@bukae.test',
       profileImageUrl: null,
-      creditViewModel: { planLabel: 'beta', creditsLabel: '3,000' },
+      planLabel: 'beta',
       isLoggingOut: false,
       handleLogout: vi.fn(),
     })
@@ -115,7 +115,7 @@ describe('Header', () => {
       name: 'E2E Tester',
       email: 'e2e@bukae.test',
       profileImageUrl: null,
-      creditViewModel: { planLabel: 'beta', creditsLabel: '3,000' },
+      planLabel: 'beta',
       isLoggingOut: false,
       handleLogout: vi.fn(),
     })

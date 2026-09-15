@@ -3,7 +3,7 @@ export type AccountWithdrawalBlockerCode =
   | 'REFUND_IN_PROGRESS'
   | 'PAYMENT_IN_PROGRESS'
   | 'PROJECT_IN_PROGRESS'
-  | 'CREDIT_RESERVATION_IN_PROGRESS'
+  | 'PLAN_OPERATION_IN_PROGRESS'
   | 'UNKNOWN'
 
 export interface AccountWithdrawalBlocker {

@@ -76,8 +76,8 @@ describe('createBillingViewModel', () => {
   it('does not render an empty service period as two placeholders', () => {
     expect(createBillingDetailViewModel({
       ...detail,
-      productCode: 'TOP_UP_7000',
-      productLabel: '크레딧 충전',
+      productCode: 'PRO_MONTHLY',
+      productLabel: 'Pro 월간',
       serviceStartAt: null,
       serviceEndAt: null,
       refundStatus: 'COMPLETED',

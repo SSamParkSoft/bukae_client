@@ -8,18 +8,14 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { logout } from '@/lib/services/auth'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
 import { clearHomeEntranceSeen } from '@/lib/storage/homeEntranceStorage'
-import { getCreditSummary } from '@/lib/services/credits'
-import { CREDIT_SUMMARY_QUERY_KEY } from '@/lib/services/creditQuery'
-import {
-  createHeaderCreditViewModel,
-  type HeaderCreditViewModel,
-} from '@/features/auth/lib/createHeaderCreditViewModel'
+import { getUserPlan } from '@/lib/services/plan'
+import { USER_PLAN_QUERY_KEY } from '@/lib/services/planQuery'
 
 export interface HeaderProfileState {
   name: string
   email: string | null
   profileImageUrl: string | null
-  creditViewModel: HeaderCreditViewModel
+  planLabel: 'beta' | 'pro' | null
   isLoggingOut: boolean
   handleLogout: () => Promise<void>
 }
@@ -33,9 +29,9 @@ export function useHeaderProfile(
   const sessionInvalidated = useAuthStore((s) => s.sessionInvalidated)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const resolvedUser = sessionInvalidated ? null : user ?? initialUser
-  const creditSummaryQuery = useQuery({
-    queryKey: [...CREDIT_SUMMARY_QUERY_KEY, resolvedUser?.id ?? 'anonymous'],
-    queryFn: getCreditSummary,
+  const planQuery = useQuery({
+    queryKey: [...USER_PLAN_QUERY_KEY, resolvedUser?.id ?? 'anonymous'],
+    queryFn: getUserPlan,
     enabled: Boolean(resolvedUser),
     staleTime: 30_000,
     retry: false,
@@ -59,10 +55,7 @@ export function useHeaderProfile(
     name: resolvedUser?.name ?? '',
     email: resolvedUser?.email ?? null,
     profileImageUrl: resolvedUser?.profileImageUrl ?? null,
-    creditViewModel: createHeaderCreditViewModel(
-      creditSummaryQuery.data ?? null,
-      creditSummaryQuery.isLoading
-    ),
+    planLabel: planQuery.data?.planName ?? null,
     isLoggingOut,
     handleLogout,
   }

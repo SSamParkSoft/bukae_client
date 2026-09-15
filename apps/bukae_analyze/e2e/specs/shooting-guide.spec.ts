@@ -20,24 +20,24 @@ test('keeps the reference carousel usable when one capture URL fails', async ({ 
   await expect(page.getByText('두 번째 장면 - 과정 증명')).toBeVisible()
 })
 
-test('uses the shared credit purchase dialog when generation start lacks credit', async ({ page }) => {
+test('uses the shared plan dialog when generation start requires Pro', async ({ page }) => {
   await page.route('**/api/v1/projects/*/generations', async (route) => {
     await route.fulfill({
       status: 402,
       contentType: 'application/json',
       body: JSON.stringify({
-        code: 'U003',
-        message: '보유 크레딧이 부족합니다.',
+        code: 'PLAN002',
+        message: 'Pro 구독이 필요합니다.',
       }),
     })
   })
 
-  await page.goto('/shooting-guide?projectId=e2e-generation-low-credit&briefVersionId=e2e-brief-version-1')
+  await page.goto('/shooting-guide?projectId=e2e-generation-pro-required&briefVersionId=e2e-brief-version-1')
 
-  const dialog = page.getByRole('dialog', { name: '크레딧이 부족해요' })
+  const dialog = page.getByRole('dialog', { name: 'Pro 구독이 필요해요' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: '다시 시도' })).toHaveCount(0)
-  await expect(dialog.getByRole('link', { name: '크레딧 구매하기' })).toHaveAttribute('href', '/pricing')
+  await expect(dialog.getByRole('link', { name: '요금제 보기' })).toHaveAttribute('href', '/pricing')
 
   await dialog.getByRole('button', { name: '처음으로' }).click()
   await expect(page).toHaveURL(/\/$/)

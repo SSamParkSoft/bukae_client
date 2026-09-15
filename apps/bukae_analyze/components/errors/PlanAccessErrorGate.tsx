@@ -1,0 +1,49 @@
+'use client'
+
+import { Sparkles, X } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useCallback, useRef, type ReactNode } from 'react'
+import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
+import type { ResolvedAppError } from '@/lib/errors/appError'
+
+interface PlanAccessErrorGateProps {
+  error: ResolvedAppError | null
+  children: ReactNode
+  fallback?: ReactNode
+  onDismiss?: () => void
+}
+
+export function PlanAccessErrorGate({ error, children, fallback, onDismiss }: PlanAccessErrorGateProps) {
+  const router = useRouter()
+  const open = error?.kind === 'beta_trial_exhausted' || error?.kind === 'pro_subscription_required'
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  const closeToHome = useCallback(() => {
+    onDismiss?.()
+    router.replace('/')
+  }, [onDismiss, router])
+  const dismiss = onDismiss ?? closeToHome
+  const dialogRef = useDialogFocus({ open, onClose: dismiss, returnFocusRef })
+
+  return (
+    <>
+      <div className="contents" aria-hidden={open || undefined} inert={open}>
+        {error && !open ? fallback ?? children : children}
+      </div>
+      {open ? (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/65 px-6 py-6 backdrop-blur-[4px]" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss() }}>
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="plan-access-dialog-title" className="relative w-full max-w-[480px] rounded-2xl border border-white/10 bg-brand p-6 text-white shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+            <button type="button" aria-label="요금제 안내 닫기" onClick={dismiss} className="absolute right-5 top-5 rounded-full p-1.5 text-white/55 hover:bg-white/10 hover:text-white"><X className="size-5" aria-hidden /></button>
+            <div className="flex size-12 items-center justify-center rounded-full border border-highlight/25 bg-highlight/10 text-highlight"><Sparkles className="size-6" aria-hidden /></div>
+            <h2 id="plan-access-dialog-title" className="mt-5 font-24-md text-white">{error?.title}</h2>
+            <p className="mt-3 font-14-rg leading-6 text-white/60">{error?.message}</p>
+            <div className="mt-7 flex justify-end gap-3">
+              <button type="button" onClick={closeToHome} className="inline-flex h-11 items-center justify-center rounded-[8px] border border-white/15 bg-white/5 px-5 font-14-md text-white hover:bg-white/10">처음으로</button>
+              <Link href="/pricing" className="inline-flex h-11 items-center justify-center rounded-[8px] bg-highlight px-5 font-14-md text-brand hover:bg-highlight/85">요금제 확인</Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}

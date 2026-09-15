@@ -9,7 +9,7 @@ const BLOCKER_CODES = new Set<AccountWithdrawalBlockerCode>([
   'REFUND_IN_PROGRESS',
   'PAYMENT_IN_PROGRESS',
   'PROJECT_IN_PROGRESS',
-  'CREDIT_RESERVATION_IN_PROGRESS',
+  'PLAN_OPERATION_IN_PROGRESS',
 ])
 
 export function mapAccountWithdrawalCheck(

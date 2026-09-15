@@ -9,7 +9,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 
 const mocks = vi.hoisted(() => ({
   clearAnalyzeWorkflowStorage: vi.fn(),
-  getCreditSummary: vi.fn(),
+  getUserPlan: vi.fn(),
   logout: vi.fn(),
   router: {
     replace: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock('@/lib/services/auth', () => ({ logout: mocks.logout }))
 vi.mock('@/lib/storage/analyzeWorkflowStorage', () => ({
   clearAnalyzeWorkflowStorage: mocks.clearAnalyzeWorkflowStorage,
 }))
-vi.mock('@/lib/services/credits', () => ({ getCreditSummary: mocks.getCreditSummary }))
+vi.mock('@/lib/services/plan', () => ({ getUserPlan: mocks.getUserPlan }))
 vi.mock('next/navigation', () => ({ useRouter: () => mocks.router }))
 
 import { useHeaderProfile } from './useHeaderProfile'
@@ -42,7 +42,7 @@ function wrapper(queryClient: QueryClient) {
 describe('useHeaderProfile', () => {
   beforeEach(() => {
     mocks.clearAnalyzeWorkflowStorage.mockReset()
-    mocks.getCreditSummary.mockReset()
+    mocks.getUserPlan.mockReset()
     mocks.logout.mockReset()
     mocks.router.replace.mockReset()
     mocks.router.refresh.mockReset()
@@ -57,9 +57,9 @@ describe('useHeaderProfile', () => {
   it('clears React Query and local workflow state during normal logout', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     mocks.logout.mockResolvedValue(undefined)
-    mocks.getCreditSummary.mockResolvedValue({ balance: 3_000, planName: 'beta' })
+    mocks.getUserPlan.mockResolvedValue({ planName: 'beta' })
     useAuthStore.getState().setUser(currentUser)
-    queryClient.setQueryData(['credit-summary', currentUser.id], { balance: 3_000 })
+    queryClient.setQueryData(['user-plan', currentUser.id], { balance: 3_000 })
     const clearQueryClient = vi.spyOn(queryClient, 'clear')
 
     const { result } = renderHook(() => useHeaderProfile(currentUser), {
@@ -72,7 +72,7 @@ describe('useHeaderProfile', () => {
     expect(clearQueryClient).toHaveBeenCalledOnce()
     expect(mocks.logout).toHaveBeenCalledOnce()
     expect(useAuthStore.getState().user).toBeNull()
-    expect(queryClient.getQueryData(['credit-summary', currentUser.id])).toBeUndefined()
+    expect(queryClient.getQueryData(['user-plan', currentUser.id])).toBeUndefined()
     expect(mocks.router.replace).toHaveBeenCalledWith('/login')
   })
 
@@ -89,6 +89,6 @@ describe('useHeaderProfile', () => {
 
     expect(result.current.name).toBe('')
     expect(result.current.email).toBeNull()
-    expect(mocks.getCreditSummary).not.toHaveBeenCalled()
+    expect(mocks.getUserPlan).not.toHaveBeenCalled()
   })
 })

@@ -49,7 +49,7 @@ export function AccountWithdrawalDialog({
         <h2 id="account-withdrawal-dialog-title" className="mt-2 font-24-md text-white">회원탈퇴</h2>
         <div className="mt-5 space-y-3 rounded-xl border border-red-300/20 bg-red-500/10 p-4 font-14-rg leading-6 text-red-50/85">
           <p>프로젝트와 분석 결과가 삭제되며 복구할 수 없습니다.</p>
-          <p>남은 크레딧은 종료되고 현금으로 교환되지 않습니다.</p>
+          <p>계정의 서비스 이용 권한은 즉시 종료됩니다.</p>
           <p>결제 및 환불 법정 보존 기록은 별도로 보관될 수 있습니다.</p>
         </div>
 

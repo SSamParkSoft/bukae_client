@@ -61,12 +61,12 @@ describe('billingMapper', () => {
     const mapped = mapBillingCheckoutSession({
       checkoutSessionId: '11111111-1111-4111-8111-111111111111',
       provider: 'TOSS',
-      flow: 'ONE_TIME_PAYMENT',
+      flow: 'BILLING_AUTH',
       clientKey: 'test_client_key_only',
       customerKey: 'bukae_test_customer_01',
-      orderId: 'bukae_test_order_01',
-      orderName: 'Bukae 충전',
-      amount: 9_900,
+      orderId: null,
+      orderName: 'Bukae Pro 월간',
+      amount: 15_900,
       currency: 'KRW',
       successUrl: 'https://sandbox.bukae.test/billing/toss/success',
       failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
@@ -76,12 +76,12 @@ describe('billingMapper', () => {
     expect(mapped).toEqual({
       checkoutSessionId: '11111111-1111-4111-8111-111111111111',
       provider: 'TOSS',
-      flow: 'ONE_TIME_PAYMENT',
+      flow: 'BILLING_AUTH',
       clientKey: 'test_client_key_only',
-      orderId: 'bukae_test_order_01',
+      orderId: null,
       customerKey: 'bukae_test_customer_01',
-      orderName: 'Bukae 충전',
-      amount: 9_900,
+      orderName: 'Bukae Pro 월간',
+      amount: 15_900,
       currency: 'KRW',
       successUrl: 'https://sandbox.bukae.test/billing/toss/success',
       failUrl: 'https://sandbox.bukae.test/billing/toss/fail',
@@ -135,66 +135,4 @@ describe('billingMapper', () => {
     expect(mapped.totalElements).toBe(1)
   })
 
-  it('labels the service pass transaction product', () => {
-    const mapped = mapBillingTransactionPage({
-      items: [{
-        paymentTransactionId: manualDetailDto.paymentTransactionId,
-        productCode: 'SERVICE_PASS_7000',
-        status: manualDetailDto.status,
-        amountKrw: 9_900,
-        currency: manualDetailDto.currency,
-        paidAt: manualDetailDto.paidAt,
-        createdAt: manualDetailDto.createdAt,
-        testPayment: manualDetailDto.testPayment,
-      }],
-      page: 0,
-      size: 20,
-      totalElements: 1,
-      totalPages: 1,
-      hasPrevious: false,
-      hasNext: false,
-    })
-
-    expect(mapped.items[0]?.productLabel).toBe('서비스 이용권 23회')
-  })
-
-  it('maps both one-time transaction codes and preserves refund fields', () => {
-    const topUp = mapBillingTransactionDetail({
-      ...manualDetailDto,
-      productCode: 'TOP_UP_7000',
-      amountKrw: 9_900,
-      serviceStartAt: null,
-      serviceEndAt: null,
-      refundedAmountKrw: 9_900,
-      remainingAmountKrw: 0,
-      refundStatus: 'COMPLETED',
-    })
-    const servicePass = mapBillingTransactionDetail({
-      ...manualDetailDto,
-      productCode: 'SERVICE_PASS_7000',
-      amountKrw: 9_900,
-      serviceStartAt: null,
-      serviceEndAt: null,
-      refundedAmountKrw: 0,
-      remainingAmountKrw: 9_900,
-      refundStatus: 'PROCESSING',
-    })
-
-    expect(topUp).toMatchObject({
-      productLabel: '크레딧 충전',
-      refundedAmountKrw: 9_900,
-      remainingAmountKrw: 0,
-      refundStatus: 'COMPLETED',
-      serviceStartAt: null,
-      serviceEndAt: null,
-    })
-    expect(servicePass).toMatchObject({
-      productLabel: '서비스 이용권 23회',
-      refundedAmountKrw: 0,
-      remainingAmountKrw: 9_900,
-      refundStatus: 'PROCESSING',
-      serviceStartAt: null,
-      serviceEndAt: null,
-    })
-  })
 })

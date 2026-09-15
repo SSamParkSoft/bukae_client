@@ -10,7 +10,7 @@ import {
   createOperationalTraceId,
 } from '@/lib/monitoring/operationalError'
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
-import { invalidateCreditCaches } from '@/lib/services/creditQuery'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { getProjectPollingState } from '@/lib/services/projects'
 import { storeProjectPlatformType } from '@/lib/storage/generationRequestStorage'
 import { isExpectedUserInputFailureMessage } from '@/lib/utils/failureMessage'
@@ -128,7 +128,7 @@ export function useAnalysisResource(
   const latestProgressRef = useRef(snapshot.progress)
   const trackedAnalysisCompletionRef = useRef<Set<string>>(new Set())
   const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
-  const reconciledTerminalCreditRef = useRef<Set<string>>(new Set())
+  const reconciledTerminalPlanRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     storeProjectPlatformType(projectId, snapshot.platformType)
@@ -233,10 +233,10 @@ export function useAnalysisResource(
 
         if (
           isAnalysisTerminalFailure(nextSnapshot) &&
-          !reconciledTerminalCreditRef.current.has(projectId)
+          !reconciledTerminalPlanRef.current.has(projectId)
         ) {
-          reconciledTerminalCreditRef.current.add(projectId)
-          await invalidateCreditCaches(queryClient)
+          reconciledTerminalPlanRef.current.add(projectId)
+          await invalidateUserPlan(queryClient)
         }
 
         setLocalSnapshot(createLocalAnalysisResourceSnapshot(

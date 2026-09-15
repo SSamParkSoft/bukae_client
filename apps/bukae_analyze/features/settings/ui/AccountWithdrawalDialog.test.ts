@@ -56,11 +56,11 @@ function renderDialog(overrides: Record<string, unknown> = {}) {
 afterEach(() => cleanup())
 
 describe('AccountWithdrawalDialog', () => {
-  it('always explains deletion, credit closure, and legal record retention', () => {
+  it('always explains deletion, access closure, and legal record retention', () => {
     renderDialog()
 
     expect(screen.getByText('프로젝트와 분석 결과가 삭제되며 복구할 수 없습니다.')).toBeTruthy()
-    expect(screen.getByText('남은 크레딧은 종료되고 현금으로 교환되지 않습니다.')).toBeTruthy()
+    expect(screen.getByText('계정의 서비스 이용 권한은 즉시 종료됩니다.')).toBeTruthy()
     expect(screen.getByText('결제 및 환불 법정 보존 기록은 별도로 보관될 수 있습니다.')).toBeTruthy()
     expect(screen.getByRole('button', { name: '회원탈퇴' })).toBeTruthy()
   })

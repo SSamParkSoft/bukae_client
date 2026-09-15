@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   getStoredReferenceTemplateDraft: vi.fn(),
   buildReferenceTemplateGenerationPayload: vi.fn(),
   markWorkflowStepCompleted: vi.fn(),
-  invalidateCreditSummary: vi.fn(),
+  invalidateUserPlan: vi.fn(),
   trackVercelEvent: vi.fn(),
   createOperationalTraceId: vi.fn(),
   reportOperationalError: vi.fn(),
@@ -43,8 +43,8 @@ vi.mock('@/lib/monitoring/operationalError', () => ({
   createOperationalTraceId: mocks.createOperationalTraceId,
 }))
 
-vi.mock('@/lib/services/creditQuery', () => ({
-  invalidateCreditSummary: mocks.invalidateCreditSummary,
+vi.mock('@/lib/services/planQuery', () => ({
+  invalidateUserPlan: mocks.invalidateUserPlan,
 }))
 
 vi.mock('@/lib/services/generations', () => ({
@@ -86,7 +86,7 @@ describe('useShootingGuideGenerationBootstrap', () => {
       briefVersionId: 'brief-a',
     })
     mocks.createOperationalTraceId.mockReturnValue('trace-a')
-    mocks.invalidateCreditSummary.mockResolvedValue(undefined)
+    mocks.invalidateUserPlan.mockResolvedValue(undefined)
   })
 
   it('resolves the authoritative platform before direct-resume generation', async () => {

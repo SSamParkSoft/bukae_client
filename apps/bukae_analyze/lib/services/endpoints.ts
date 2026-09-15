@@ -21,18 +21,13 @@ export const API_ENDPOINTS = {
   },
   users: {
     me: `${BASE}/users/me`,
+    plan: `${BASE}/user/plan`,
     withdrawalCheck: `${BASE}/users/me/withdrawal-check`,
-  },
-  credits: {
-    summary: `${BASE}/user/credit/balance`,
-    account: `${BASE}/user/credit/account`,
-    quote: `${BASE}/user/credit/quote`,
   },
   billing: {
     subscriptionPurchase: `${BASE}/user/billing/subscriptions/purchase`,
     checkoutSessions: `${BASE}/user/billing/checkout-sessions`,
     billingAuthorizationConfirm: `${BASE}/user/billing/toss/billing-authorizations/confirm`,
-    paymentConfirm: `${BASE}/user/billing/toss/payments/confirm`,
     checkoutSession: (checkoutSessionId: string) =>
       `${BASE}/user/billing/checkout-sessions/${checkoutSessionId}`,
     transactions: `${BASE}/user/billing/transactions`,
@@ -47,10 +42,6 @@ export const API_ENDPOINTS = {
       `${BASE}/user/billing/subscriptions/${subscriptionId}/refund`,
     refundQuote: (subscriptionId: string) =>
       `${BASE}/user/billing/subscriptions/${subscriptionId}/refund-quote`,
-    transactionRefundQuote: (paymentTransactionId: string) =>
-      `${BASE}/user/billing/transactions/${paymentTransactionId}/refund-quote`,
-    transactionRefund: (paymentTransactionId: string) =>
-      `${BASE}/user/billing/transactions/${paymentTransactionId}/refund`,
     paymentMethod: (paymentMethodId: string) =>
       `${BASE}/user/billing/payment-methods/${paymentMethodId}`,
   },
@@ -83,7 +74,7 @@ export const API_ENDPOINTS = {
     result: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/result`,
     history: `${BASE}/reference-analyses`,
     categories: `${BASE}/reference-categories`,
-    artifactUnlock: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/unlock`,
+    artifactUse: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/use`,
     guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
     guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,
   },
@@ -91,6 +82,6 @@ export const API_ENDPOINTS = {
     create: `${BASE}/reference-ideations`,
     history: `${BASE}/reference-ideations`,
     detail: (referenceIdeationId: string) => `${BASE}/reference-ideations/${encodeURIComponent(referenceIdeationId)}`,
-    artifactUnlock: (referenceIdeationId: string) => `${BASE}/reference-ideations/${encodeURIComponent(referenceIdeationId)}/artifacts/unlock`,
+    artifactUse: (referenceIdeationId: string) => `${BASE}/reference-ideations/${encodeURIComponent(referenceIdeationId)}/artifacts/use`,
   },
 } as const

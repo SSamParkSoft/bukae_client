@@ -25,8 +25,8 @@ vi.mock('./AccountSettingsPanel', () => ({
     )
   },
 }))
-vi.mock('./SubscriptionCreditSettingsPanel', () => ({
-  SubscriptionCreditSettingsPanel: () => createElement('div', null, '구독 크레딧 패널'),
+vi.mock('./SubscriptionSettingsPanel', () => ({
+  SubscriptionSettingsPanel: () => createElement('div', null, '구독 패널'),
 }))
 vi.mock('./BillingSettingsPanel', () => ({
   BillingSettingsPanel: () => createElement('div', null, '결제 청구 패널'),
@@ -120,8 +120,8 @@ describe('SettingsDialog', () => {
     expect(settingsBackdrop.parentElement).toBe(document.body)
     expect(view.container.contains(settingsBackdrop)).toBe(false)
     expect(screen.getByText('계정 패널')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: '구독 및 크레딧' }))
-    expect(screen.getByText('구독 크레딧 패널')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: '구독' }))
+    expect(screen.getByText('구독 패널')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: '결제 및 청구' }))
     expect(screen.getByText('결제 청구 패널')).toBeTruthy()
 

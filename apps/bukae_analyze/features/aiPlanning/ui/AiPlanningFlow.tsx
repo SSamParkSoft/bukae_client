@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { trackVercelEvent } from '@/lib/analytics/vercelEvents'
 import { createAppError } from '@/lib/errors/appError'
-import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
+import { PlanAccessErrorGate } from '@/components/errors/PlanAccessErrorGate'
 import { useAiPlanningRouter } from '@/features/aiPlanning/hooks/state/useAiPlanningRouter'
 import { useReferenceTemplatePreparation } from '@/features/planningSetup/hooks/state/useReferenceTemplatePreparation'
 import { FollowUpPlanningView } from './FollowUpPlanningView'
@@ -79,7 +79,7 @@ function DefaultAiPlanningFlow({
     if (chatbot.errorMessage) {
       if (chatbot.finalizeError) {
         return (
-          <InsufficientCreditErrorGate
+          <PlanAccessErrorGate
             error={chatbot.finalizeError}
             fallback={<PlanningSessionError message={chatbot.errorMessage} />}
             onDismiss={chatbot.dismissFinalizeError}
@@ -89,7 +89,7 @@ function DefaultAiPlanningFlow({
               projectId={projectId}
               feedbackPrompt={feedbackPrompt}
             />
-          </InsufficientCreditErrorGate>
+          </PlanAccessErrorGate>
         )
       }
 

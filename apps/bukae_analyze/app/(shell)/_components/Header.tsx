@@ -31,7 +31,7 @@ function UserProfileMenu({
   const {
     name,
     profileImageUrl,
-    creditViewModel,
+    planLabel,
     isLoggingOut,
     handleLogout,
   } = profile
@@ -110,7 +110,7 @@ function UserProfileMenu({
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 font-12-md text-white/50"><BadgeCheck aria-hidden size={15} className="text-white" />plan</span>
               <span className="font-13-md capitalize text-highlight">
-                {creditViewModel.planLabel}
+                {planLabel ?? 'beta'}
               </span>
             </div>
           </div>

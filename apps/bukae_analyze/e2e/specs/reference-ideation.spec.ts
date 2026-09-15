@@ -224,7 +224,7 @@ test('submits two completed references and polls the new ideation through comple
   await dialog.getByRole('button', { name: '레퍼런스 A 선택' }).click()
   await dialog.getByRole('button', { name: '레퍼런스 B 선택' }).click()
   await expect(dialog.getByText('2개 선택됨')).toBeVisible()
-  await dialog.getByRole('button', { name: '기획 인사이트' }).click()
+  await dialog.getByRole('button', { name: '기획 인사이트', exact: true }).click()
 
   await expect(page).toHaveURL(`/reference?referenceIdeationId=${referenceIdeationId}`)
   await expect.poll(() => detailStatuses, { timeout: 15_000 }).toEqual(['QUEUED', 'ANALYZING', 'COMPLETED'])
@@ -233,7 +233,7 @@ test('submits two completed references and polls the new ideation through comple
   expect(createRequests[0]?.body).toEqual(createRequestFixture)
   expect(createRequests[0]?.idempotencyKey).toBeTruthy()
   expect(legacyRequests).toEqual([])
-  await expect(page.getByText('주제 전환', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('주제 전환', { exact: true })).toBeVisible()
 
   const detailRequestsBeforeReload = detailStatuses.length
   await page.reload()
@@ -299,32 +299,6 @@ test('finishes OAuth once then opens home and requests reference history', async
   await expect(dialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true })).toBeVisible()
   expect(refreshCount).toBe(1)
   expect(sessionPostCount).toBe(1)
-})
-
-test('shows the fixed common analysis credit cost in the creation modal', async ({ page }) => {
-  await page.route('**/api/v1/reference-categories**', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
-  })
-  await page.route('**/api/v1/history**', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(historyFixture()) })
-  })
-
-  await page.goto('/')
-  await page.getByRole('button', { name: '기획 인사이트' }).click()
-
-  const dialog = page.getByRole('dialog', { name: '기획 인사이트' })
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: '기획 인사이트 크레딧 안내' }).focus()
-  await expect(dialog.getByRole('tooltip')).toBeVisible()
-  const tooltip = dialog.getByRole('tooltip')
-  await expect(tooltip).toContainText('기획 인사이트')
-  await expect(tooltip).toContainText('200 크레딧')
-  const row = tooltip.locator('p')
-  await expect(row).toHaveCSS('font-size', '12px')
-  await expect(row).toHaveCSS('display', 'flex')
-  await expect(row).toHaveCSS('justify-content', 'space-between')
-  const spanTops = await row.locator('span').evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().top))
-  expect(spanTops[0]).toBeCloseTo(spanTops[1], 0)
 })
 
 test('shows failed reference history alongside completed analyses for newly supported failure codes', async ({ page }) => {

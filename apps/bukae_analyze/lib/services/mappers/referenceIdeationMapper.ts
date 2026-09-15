@@ -1,11 +1,11 @@
 import type {
-  ReferenceIdeationArtifactUnlockResponseDto,
+  ReferenceIdeationArtifactUseResponseDto,
   ReferenceIdeationHistoryResponseDto,
   ReferenceIdeationResponseDto,
 } from '@/lib/types/api/referenceIdeation'
 import type {
   ReferenceIdeation,
-  ReferenceIdeationArtifactUnlock,
+  ReferenceIdeationArtifactUse,
   ReferenceIdeationHistory,
 } from '@/lib/types/domain/referenceIdeation'
 
@@ -17,6 +17,6 @@ export function mapReferenceIdeationHistory(dto: ReferenceIdeationHistoryRespons
   return dto
 }
 
-export function mapReferenceIdeationArtifactUnlock(dto: ReferenceIdeationArtifactUnlockResponseDto): ReferenceIdeationArtifactUnlock {
+export function mapReferenceIdeationArtifactUse(dto: ReferenceIdeationArtifactUseResponseDto): ReferenceIdeationArtifactUse {
   return dto
 }

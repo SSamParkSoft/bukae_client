@@ -3,6 +3,8 @@
 import { useState, type FormEvent, type RefObject } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
+import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { resolveAppError } from '@/lib/errors/appError'
 import { useReferenceCategories, useReferenceSubmission } from '../hooks/useReferenceIntelligence'
 import { parseReferenceSubmission } from '../lib/referenceSubmission'
 import { ReferenceCategorySelector } from './ReferenceCategorySelector'
@@ -40,6 +42,11 @@ export function ReferenceSubmissionForm({
   const shouldReduceMotion = useReducedMotion() === true
   const [validationError, setValidationError] = useState<string | null>(null)
   const { isSubmitting, error: submitError, submit } = useReferenceSubmission()
+  const resolvedSubmitError = submitError ? resolveAppError({ body: submitError }) : null
+  const planDenied = resolvedSubmitError?.kind === 'beta_trial_exhausted' || resolvedSubmitError?.kind === 'pro_subscription_required'
+  const retryMessage = resolvedSubmitError?.kind === 'plan_access_pending' || resolvedSubmitError?.kind === 'plan_operation_conflict'
+    ? resolvedSubmitError.message
+    : submitError
   const { categories, isLoading: isCategoriesLoading, error: categoriesError, createCategory } = useReferenceCategories()
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -149,7 +156,9 @@ export function ReferenceSubmissionForm({
         {isSubmitting ? '분석 요청 중…' : submitLabel}
       </button>
       {validationError && <p role="alert" className="font-13-rg text-red-200">{validationError}</p>}
-      {submitError && <p role="alert" className="font-13-rg text-red-200">{submitError}</p>}
+      {submitError && (planDenied
+        ? <PlanAccessNotice proRequired={resolvedSubmitError?.kind === 'pro_subscription_required'} />
+        : <p role="alert" className="font-13-rg text-red-200">{retryMessage}</p>)}
     </form>
   )
 }

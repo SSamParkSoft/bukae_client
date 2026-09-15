@@ -3,13 +3,14 @@
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFinalizePlanningWhenReady } from './useFinalizePlanningWhenReady'
+import { ServiceResponseError } from '@/lib/services/apiError'
 
 const mocks = vi.hoisted(() => ({
   waitFinalizedProject: vi.fn(),
   ensureGenerationStarted: vi.fn(),
   trackVercelEvent: vi.fn(),
   reportOperationalError: vi.fn(),
-  invalidateCreditSummary: vi.fn(),
+  invalidateUserPlan: vi.fn(),
   createOperationalTraceId: vi.fn(),
 }))
 
@@ -29,8 +30,8 @@ vi.mock('@/lib/monitoring/operationalError', () => ({
   createOperationalTraceId: mocks.createOperationalTraceId,
 }))
 
-vi.mock('@/lib/services/creditQuery', () => ({
-  invalidateCreditSummary: mocks.invalidateCreditSummary,
+vi.mock('@/lib/services/planQuery', () => ({
+  invalidateUserPlan: mocks.invalidateUserPlan,
 }))
 
 vi.mock('@/lib/services/planning', () => ({
@@ -48,7 +49,7 @@ vi.mock('../../../lib/planningWorkflow', () => ({
 vi.mock('../../../lib/followUpChatbot/recovery', () => ({
   getErrorMessage: vi.fn(
     () =>
-      '촬영가이드 생성 시작 실패 (402): {"code":"U003","message":"보유 크레딧이 부족합니다."}'
+      '촬영가이드 생성 시작 실패 (403): {"code":"PLAN002","message":"Pro 구독이 필요합니다."}'
   ),
   resolvePlanningRecovery: vi.fn(),
 }))
@@ -63,14 +64,14 @@ beforeEach(() => {
   refs.isFinalizingRef.current = false
   refs.isMountedRef.current = true
   mocks.createOperationalTraceId.mockReturnValue('trace-id')
-  mocks.reportOperationalError.mockReturnValue({ userMessage: '크레딧이 부족합니다.' })
+  mocks.reportOperationalError.mockReturnValue({ userMessage: '요금제를 확인해주세요.' })
   mocks.waitFinalizedProject.mockResolvedValue({
     briefVersionId: 'brief-a',
     title: '최종 기획안',
     planningSummary: '요약',
     status: 'READY',
   })
-  mocks.ensureGenerationStarted.mockRejectedValue({ status: 402 })
+  mocks.ensureGenerationStarted.mockRejectedValue(new ServiceResponseError('generation', 403, JSON.stringify({ code: 'PLAN002' })))
 })
 
 afterEach(cleanup)
@@ -103,12 +104,12 @@ describe('useFinalizePlanningWhenReady', () => {
     }))
 
     await waitFor(() => expect(setFinalizeError).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'insufficient_credit',
+      kind: 'pro_subscription_required',
       context: 'generation_start',
-      status: 402,
+      status: 403,
     })))
     expect(setErrorMessage).toHaveBeenCalledWith(
-      '촬영가이드를 만들 크레딧이 부족해요. 크레딧을 구매한 뒤 다시 시도해 주세요.'
+      '촬영가이드를 만들 수 있는 요금제가 필요해요. 요금제를 확인한 뒤 다시 시도해 주세요.'
     )
   })
 })

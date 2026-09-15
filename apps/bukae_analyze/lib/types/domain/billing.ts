@@ -1,8 +1,8 @@
-import type { MembershipState, ProductCode, SubscriptionStatus } from './credit'
+import type { MembershipState, PlanProductCode, PlanSubscriptionStatus } from './plan'
 
-export type BillingProductCode = ProductCode | 'TOP_UP_7000' | 'SERVICE_PASS_7000'
+export type BillingProductCode = PlanProductCode
 export type BillingProvider = 'TOSS'
-export type BillingCheckoutFlow = 'BILLING_AUTH' | 'ONE_TIME_PAYMENT'
+export type BillingCheckoutFlow = 'BILLING_AUTH'
 export type BillingCheckoutStatus =
   | 'CREATED'
   | 'AUTHENTICATED'
@@ -45,10 +45,9 @@ export type PaymentTransactionStatus =
 export interface SubscriptionPurchaseResult {
   paymentTransactionId: string
   subscriptionId: string
-  productCode: ProductCode
+  productCode: PlanProductCode
   status: PaymentTransactionStatus
   amountKrw: number
-  grantedCredits: number
 }
 
 export type BillingRefundStatus = 'NONE' | 'PROCESSING' | 'COMPLETED' | 'REVIEW_REQUIRED'
@@ -76,8 +75,8 @@ export interface BillingPaymentMethod {
 
 export interface BillingSubscription {
   subscriptionId: string
-  productCode: Exclude<BillingProductCode, 'TOP_UP_7000' | 'SERVICE_PASS_7000'>
-  status: SubscriptionStatus
+  productCode: BillingProductCode
+  status: PlanSubscriptionStatus
   membershipState: MembershipState
   serviceEndAt: string
   nextBillingAt: string | null

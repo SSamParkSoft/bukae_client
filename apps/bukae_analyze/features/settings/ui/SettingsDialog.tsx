@@ -9,7 +9,7 @@ import { AccountSettingsPanel } from './AccountSettingsPanel'
 import { AccountWithdrawalDialog } from './AccountWithdrawalDialog'
 import { BillingSettingsPanel } from './BillingSettingsPanel'
 import { SettingsDialogFrame } from './SettingsDialogFrame'
-import { SubscriptionCreditSettingsPanel } from './SubscriptionCreditSettingsPanel'
+import { SubscriptionSettingsPanel } from './SubscriptionSettingsPanel'
 
 export interface SettingsDialogProps {
   install: PwaInstallState
@@ -87,7 +87,7 @@ export function SettingsDialog({
                 withdrawalTriggerRef={withdrawalTriggerRef}
               />
             ),
-            'subscription-credit': <SubscriptionCreditSettingsPanel />,
+            subscription: <SubscriptionSettingsPanel />,
             billing: <BillingSettingsPanel />,
           }}
         />

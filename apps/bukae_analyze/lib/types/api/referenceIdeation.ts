@@ -7,28 +7,17 @@ export const ReferenceIdeationIdentifierSchema = IdentifierSchema
 export const ReferenceIdeationArtifactTypeSchema = z.enum(['PROMPT', 'REPORT'])
 export const ReferenceIdeationArtifactIdempotencyKeySchema = z.string().trim().min(1).max(128)
 
-export const ReferenceIdeationArtifactUnlockRequestSchema = z.object({
+export const ReferenceIdeationArtifactUseRequestSchema = z.object({
   artifactType: ReferenceIdeationArtifactTypeSchema,
 }).strict()
 
-export const ReferenceIdeationArtifactUnlockResponseSchema = z.object({
-  referenceIdeationId: IdentifierSchema,
+export const ReferenceIdeationArtifactUseResponseSchema = z.object({
+  commonAnalysisId: IdentifierSchema,
   artifactType: ReferenceIdeationArtifactTypeSchema,
-  unlocked: z.literal(true),
-  chargedNow: z.boolean(),
-  chargedCredits: z.number().int().min(0),
-  remainingBalance: z.number().int().min(0),
-  promptUnlocked: z.boolean(),
-  reportUnlocked: z.boolean(),
-  idempotentReplay: z.boolean(),
-}).strict().superRefine((value, context) => {
-  const field = value.artifactType === 'PROMPT' ? 'promptUnlocked' : 'reportUnlocked'
-  if (!value[field]) {
-    context.addIssue({ code: 'custom', path: [field], message: 'Requested artifact must be unlocked' })
-  }
-})
+  allowed: z.literal(true),
+}).strict()
 
-export type ReferenceIdeationArtifactUnlockResponseDto = z.infer<typeof ReferenceIdeationArtifactUnlockResponseSchema>
+export type ReferenceIdeationArtifactUseResponseDto = z.infer<typeof ReferenceIdeationArtifactUseResponseSchema>
 
 export const ReferenceIdeationStatusSchema = z.enum([
   'QUEUED',
@@ -148,8 +137,8 @@ export const ReferenceIdeationResponseSchema = z.object({
   }),
   sources: z.tuple([ReferenceIdeationSourceSchema, ReferenceIdeationSourceSchema]),
   status: ReferenceIdeationStatusSchema,
-  promptUnlocked: z.boolean().default(false),
-  reportUnlocked: z.boolean().default(false),
+  promptAvailable: z.boolean(),
+  reportAvailable: z.boolean(),
   failure: ReferenceIdeationFailureSchema.nullable(),
   result: ReferenceIdeationResultSchema.nullable(),
   createdAt: z.string().nullable(),

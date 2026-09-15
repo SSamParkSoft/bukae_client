@@ -26,26 +26,8 @@ export function createTossPaymentsGateway({
       const tossPayments = await load(session.clientKey)
       const payment = tossPayments.payment({ customerKey: session.customerKey })
 
-      if (session.flow === 'BILLING_AUTH') {
-        await payment.requestBillingAuth({
-          method: 'CARD',
-          successUrl: session.successUrl,
-          failUrl: session.failUrl,
-          customerName: customer.name,
-          customerEmail: customer.email ?? undefined,
-        })
-        return
-      }
-
-      if (session.orderId === null) {
-        throw new Error('Toss one-time payment order is missing')
-      }
-
-      await payment.requestPayment({
+      await payment.requestBillingAuth({
         method: 'CARD',
-        amount: { currency: session.currency, value: session.amount },
-        orderId: session.orderId,
-        orderName: session.orderName,
         successUrl: session.successUrl,
         failUrl: session.failUrl,
         customerName: customer.name,

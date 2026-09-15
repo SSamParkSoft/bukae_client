@@ -46,7 +46,7 @@ vi.mock('@/store/useShootingGuideDocumentStore', () => ({
 }))
 vi.mock('./SceneCard', () => ({ SceneCard: () => null }))
 vi.mock('@/components/feedback/FeedbackPrompt', () => ({ FeedbackPrompt: () => null }))
-vi.mock('@/components/errors/InsufficientCreditErrorGate', () => ({ InsufficientCreditErrorGate: ({ children }: { children: ReactNode }) => <div data-testid="credit-gate">{children}</div> }))
+vi.mock('@/components/errors/PlanAccessErrorGate', () => ({ PlanAccessErrorGate: ({ children }: { children: ReactNode }) => <div data-testid="plan-gate">{children}</div> }))
 vi.mock('@/components/errors/PageErrorState', () => ({
   PageErrorState: mocks.pageErrorState,
 }))
@@ -111,7 +111,7 @@ describe('ShootingGuidePageClient page states', () => {
     expect(pageState?.parentElement).toBe(container)
   })
 
-  it('centers page errors while retaining the credit gate and error actions', () => {
+  it('centers page errors while retaining the plan gate and error actions', () => {
     const pageError = createAppError('server_error', 'generation_bootstrap')
     mocks.resolvePageState.mockReturnValue({
       pageError,
@@ -123,7 +123,7 @@ describe('ShootingGuidePageClient page states', () => {
     renderClient(false)
 
     expect(screen.getByText(pageError.title).closest('.absolute.inset-0')).not.toBeNull()
-    expect(screen.getByTestId('credit-gate').contains(screen.getByText(pageError.title))).toBe(true)
+    expect(screen.getByTestId('plan-gate').contains(screen.getByText(pageError.title))).toBe(true)
     expect(mocks.pageErrorState.mock.calls[0][0]).toEqual(expect.objectContaining({
       actions: expect.arrayContaining([expect.objectContaining({ label: '새로고침' })]),
     }))

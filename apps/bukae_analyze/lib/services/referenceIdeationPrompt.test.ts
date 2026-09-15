@@ -16,8 +16,8 @@ function sourceResponse(index: 0 | 1) {
   const response = structuredClone(basicCompleted)
   response.referenceAnalysisId = source.referenceAnalysisId
   response.sourceId = source.sourceId
-  response.promptUnlocked = false
-  response.reportUnlocked = false
+  response.promptAvailable = false
+  response.reportAvailable = false
   response.result.frameworkStages.forEach((stage) => {
     stage.videoEvidence.forEach((evidence) => {
       evidence.referenceAnalysisId = source.referenceAnalysisId

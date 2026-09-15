@@ -3,7 +3,7 @@
 import { AnimatePresence } from 'framer-motion'
 import { useCallback } from 'react'
 import { LAYOUT } from '@/lib/config/layout'
-import { InsufficientCreditErrorGate } from '@/components/errors/InsufficientCreditErrorGate'
+import { PlanAccessErrorGate } from '@/components/errors/PlanAccessErrorGate'
 import { ShootingGuideDocumentDownloadButton } from '@/features/shootingGuide/ui/ShootingGuideDocumentDownloadButton'
 import { useAnalyzeWorkflowRouteState } from '@/features/analyzeWorkflow/hooks/useAnalyzeWorkflowRouteState'
 import { useAnalyzeWorkflowNextStep } from '@/features/analyzeWorkflow/useAnalyzeWorkflowNextStep'
@@ -126,7 +126,7 @@ export function AnalyzeWorkflowNextStepSidebar() {
       : null
 
   return (
-    <InsufficientCreditErrorGate
+    <PlanAccessErrorGate
       error={advanceError}
       onDismiss={dismissAdvanceError}
     >
@@ -172,6 +172,6 @@ export function AnalyzeWorkflowNextStepSidebar() {
           </aside>
         )
       )}
-    </InsufficientCreditErrorGate>
+    </PlanAccessErrorGate>
   )
 }

@@ -2,21 +2,16 @@
 
 import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
-import { useCreditAccount } from '@/features/creditAccount/hooks/state/useCreditAccount'
+import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
 import { useTossCheckout } from '@/features/billing/hooks/useTossCheckout'
 import { formatTossCheckoutError } from '@/features/billing/lib/formatTossCheckoutError'
-import type { ProductViewModel } from '@/features/creditAccount/lib/createCreditAccountViewModel'
+import type { PlanProduct } from '@/lib/types/domain/plan'
 import { PricingPlanCard } from './PricingPlanCard'
 // import { useState } from 'react'
 // import { ProBillingToggle, type BillingPeriod } from './ProBillingToggle'
 
-function amountFromLabel(label: string): string | null {
-  return /\d[\d,]*원/.exec(label)?.[0] ?? null
-}
-
-function monthlyPriceLabel(product: ProductViewModel): string {
-  const amount = amountFromLabel(product.monthlyEquivalentLabel ?? product.priceLabel)
-  return amount ? `${amount} / 월` : `${product.priceLabel} / 월`
+function monthlyPriceLabel(product: PlanProduct): string {
+  return `${product.priceKrw.toLocaleString('ko-KR')}원 / 월`
 }
 
 function PricingPageSkeleton() {
@@ -29,25 +24,25 @@ function PricingPageSkeleton() {
 }
 
 export function PricingPage() {
-  const accountQuery = useCreditAccount()
+  const planQuery = useUserPlan()
   const checkoutMutation = useTossCheckout()
   // const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly')
-  const account = accountQuery.viewModel
-  const isCurrentPro = account?.membershipState === 'PRO'
-  const isRecoveryPending = account?.membershipState === 'RECOVERY_PENDING'
+  const plan = planQuery.data
+  const isCurrentPro = plan?.membershipState === 'PRO'
+  const isRecoveryPending = plan?.membershipState === 'RECOVERY_PENDING'
   const proActionLabel = isCurrentPro
     ? '이용 중'
     : isRecoveryPending
       ? '확인 중'
         : checkoutMutation.isPending
         ? '결제 처리 중'
-        : account?.purchaseEnabled
+        : plan?.purchaseEnabled
           ? 'Pro 시작하기'
           : '결제 준비 중'
 
   function purchasePro() {
-    if (!account || isCurrentPro || !account.purchaseEnabled || checkoutMutation.isPending) return
-    checkoutMutation.mutate(account.products.monthly.productCode)
+    if (!plan || isCurrentPro || !plan.purchaseEnabled || checkoutMutation.isPending) return
+    checkoutMutation.mutate(plan.catalog.proMonthly.productCode)
   }
 
   return (
@@ -67,14 +62,14 @@ export function PricingPage() {
           </Link>
         </header>
 
-        {accountQuery.isPending ? <div className="mt-8"><PricingPageSkeleton /></div> : null}
+        {planQuery.isPending ? <div className="mt-8"><PricingPageSkeleton /></div> : null}
 
-        {accountQuery.isError && !account ? (
+        {planQuery.isError && !plan ? (
           <div className="mt-8 rounded-3xl border border-red-200/30 bg-red-500/10 p-6">
             <p className="font-14-md text-red-100">요금제 정보를 불러오지 못했습니다.</p>
             <button
               type="button"
-              onClick={() => { void accountQuery.refetch() }}
+              onClick={() => { void planQuery.refetch() }}
               className="mt-4 rounded-full border border-red-200/30 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10"
             >
               다시 시도
@@ -82,7 +77,7 @@ export function PricingPage() {
           </div>
         ) : null}
 
-        {account ? (
+        {plan ? (
           <div className="mt-8 space-y-6">
             {/*
               <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -93,7 +88,7 @@ export function PricingPage() {
                 <ProBillingToggle
                   value={billingPeriod}
                   onChange={setBillingPeriod}
-                  sixMonthDiscountLabel={account.products.sixMonth.discountLabel?.replace(/^월간 대비 /, '')}
+                  sixMonthDiscountLabel={null}
                 />
               </div>
             */}
@@ -108,11 +103,11 @@ export function PricingPage() {
                   '계정당 1회 지급',
                 ]}
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
-                action={{ label: account.membershipState === 'BETA' ? '이용 중' : 'Beta 플랜', disabled: true }}
+                action={{ label: plan.membershipState === 'BETA' ? '이용 중' : 'Beta 플랜', disabled: true }}
               />
               <PricingPlanCard
                 plan="Pro"
-                price={monthlyPriceLabel(account.products.monthly)}
+                price={monthlyPriceLabel(plan.catalog.proMonthly)}
                 highlighted
                 description="Pro 구독은 추가금 없는 무제한 이용 가능"
                 features={[
@@ -128,7 +123,7 @@ export function PricingPage() {
                   label: proActionLabel,
                   disabled: isCurrentPro
                     || isRecoveryPending
-                    || !account.purchaseEnabled
+                    || !plan.purchaseEnabled
                     || checkoutMutation.isPending,
                   onClick: purchasePro,
                 }}

@@ -2,16 +2,17 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 import type { ReferenceIdeationArtifactType } from '@/lib/types/domain/referenceIdeation'
 
 const messages: Record<string, string> = {
-  COMMON_IDEMPOTENCY_KEY_REQUIRED: '구매 요청 정보를 확인하지 못했습니다. 다시 시도해주세요.',
-  C001: '구매 요청 정보가 올바르지 않습니다.',
+  COMMON_IDEMPOTENCY_KEY_REQUIRED: '요청 정보를 확인하지 못했습니다. 다시 시도해주세요.',
+  C001: '요청 정보가 올바르지 않습니다.',
   A001: '로그인이 필요합니다. 다시 로그인해주세요.',
   A003: '이 분석에 접근할 수 없습니다.',
   U001: '계정 정보를 확인할 수 없습니다. 다시 로그인해주세요.',
   REFERENCE_IDEATION_NOT_FOUND: '사용할 수 있는 기획 인사이트를 찾지 못했습니다.',
   REFERENCE_IDEATION_RESULT_UNAVAILABLE: '완료된 기획 인사이트 결과를 사용할 수 없습니다.',
-  P004: '구매 요청이 충돌했습니다. 구매 상태를 다시 확인해주세요.',
-  P003: '크레딧 상태 확인이 필요합니다. 고객센터에 문의해주세요.',
-  U003: '크레딧이 부족합니다. 충전 후 다시 시도해주세요.',
+  PLAN001: 'Beta 체험을 모두 사용했습니다.',
+  PLAN002: 'Pro 구독이 필요한 기능입니다.',
+  PLAN003: '요금제 상태를 확인하고 있습니다. 잠시 후 다시 시도해주세요.',
+  PLAN004: '같은 요청이 이미 처리 중입니다. 잠시 후 다시 시도해주세요.',
 }
 
 export function getReferenceIdeationArtifactErrorMessage(error: unknown, preparing: boolean, artifactType: ReferenceIdeationArtifactType = 'PROMPT'): string {
@@ -24,5 +25,5 @@ export function getReferenceIdeationArtifactErrorMessage(error: unknown, prepari
   }
   return preparing
     ? `원본 분석을 불러오거나 ${artifactType === 'REPORT' ? 'PDF' : '프롬프트'}를 준비하지 못했습니다. 다시 시도해주세요.`
-    : '구매 결과를 확인하지 못했습니다. 다시 시도하면 동일한 요청으로 구매 상태를 확인합니다.'
+    : '사용 기록을 확인하지 못했습니다. 다시 시도하면 동일한 요청으로 상태를 확인합니다.'
 }

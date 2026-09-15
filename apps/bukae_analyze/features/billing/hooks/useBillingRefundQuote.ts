@@ -17,7 +17,6 @@ export function useBillingRefundQuote(subscription: BillingSubscription | null |
   const enabled = Boolean(
     userKey
     && subscription
-    && subscription.productCode === 'PRO_SIX_MONTH'
     && REFUND_QUOTE_STATUSES.includes(subscription.status),
   )
 

@@ -1,34 +1,30 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ServiceResponseError } from '@/lib/services/apiError'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import basicResponse from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { createReferencePromptProjection } from '../lib/prompt'
 
-const mocks = vi.hoisted(() => ({ unlock: vi.fn(), createBlob: vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' })) }))
-vi.mock('@/lib/services/referenceIntelligence', () => ({ unlockReferenceArtifact: mocks.unlock }))
-vi.mock('../lib/referenceReportPdf', () => ({
-  ReferenceReportError: class ReferenceReportError extends Error {},
-  createReferenceReportBlob: mocks.createBlob,
-}))
+const mocks = vi.hoisted(() => ({ use: vi.fn(), membershipState: 'BETA' as 'BETA' | 'PRO' | 'RECOVERY_PENDING' }))
+vi.mock('@/lib/services/referenceIntelligence', () => ({ useReferenceArtifact: mocks.use }))
+vi.mock('@/features/plan/hooks/useUserPlan', () => ({ useUserPlan: () => ({ data: { membershipState: mocks.membershipState } }) }))
 
 import { ReferenceActionSidebar } from './ReferenceActionSidebar'
 
-afterEach(cleanup)
+const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
+const result = toReferenceAnalysisView(response).result!
 
-function renderSidebar(promptUnlocked: boolean, reportUnlocked: boolean) {
-  const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
-  const result = toReferenceAnalysisView(response).result!
+function renderSidebar(promptAvailable: boolean, reportAvailable: boolean) {
   return render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ReferenceActionSidebar, {
     referenceAnalysisId: response.referenceAnalysisId,
-    promptUnlocked,
-    reportUnlocked,
-    onArtifactUnlocked: vi.fn(),
+    promptAvailable,
+    reportAvailable,
+    onResourceRefresh: vi.fn().mockResolvedValue(response),
     reportInput: response,
     projection: createReferencePromptProjection(result, response.durationSec),
     onOpenSubmissionModal: vi.fn(),
@@ -36,74 +32,57 @@ function renderSidebar(promptUnlocked: boolean, reportUnlocked: boolean) {
   })))
 }
 
+beforeEach(() => {
+  mocks.membershipState = 'BETA'
+  mocks.use.mockReset().mockResolvedValue({ referenceAnalysisId: response.referenceAnalysisId, artifactType: 'PROMPT', allowed: true })
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } })
+})
+afterEach(cleanup)
+
 describe('ReferenceActionSidebar', () => {
-  it.each([[false, false], [true, false], [false, true], [true, true]])('uses common-analysis badges and descriptions for prompt=%s, report=%s', (promptUnlocked, reportUnlocked) => {
-    renderSidebar(promptUnlocked, reportUnlocked)
-    for (const [label, unlocked, description] of [
-      ['프롬프트 만들기', promptUnlocked, promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : '잠김 · 200 크레딧으로 프롬프트를 만듭니다.'],
-      ['레퍼런스 리포트 생성하기', reportUnlocked, reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : '잠김 · 100 크레딧으로 PDF를 만듭니다.'],
-    ] as const) {
-      const button = screen.getByRole('button', { name: label })
-      expect(Boolean(button.querySelector('.lucide-lock-keyhole'))).toBe(!unlocked)
-      const tooltip = document.getElementById(button.getAttribute('aria-describedby')!)
-      expect(tooltip?.querySelector('p:last-child')?.textContent).toBe(description)
-    }
-    expect(screen.queryByText(/잠금 해제됨/)).toBeNull()
-  })
-
-  it('keeps prompt and report actions for V3 analyses', () => {
-    const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
-    const result = toReferenceAnalysisView(response).result!
-    const queryClient = new QueryClient()
-
-    render(createElement(QueryClientProvider, { client: queryClient }, createElement(ReferenceActionSidebar, {
-      referenceAnalysisId: response.referenceAnalysisId,
-      promptUnlocked: true,
-      reportUnlocked: true,
-      onArtifactUnlocked: vi.fn(),
-      reportInput: {
-        title: response.title,
-        sourceUrl: response.sourceUrl,
-        memo: response.memo,
-        durationSec: response.durationSec,
-        result: response.result,
-      },
-      projection: createReferencePromptProjection(result, response.durationSec),
-      onOpenSubmissionModal: vi.fn(),
-      submissionTriggerRef: { current: null },
-    })))
-
-    expect(screen.getByLabelText('프롬프트 만들기')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' })).toBeTruthy()
+  it('uses resource availability and records prompt use only when the user copies', async () => {
+    renderSidebar(true, false)
+    expect(screen.getByText('프롬프트를 확인하고 복사합니다.')).toBeTruthy()
+    expect(screen.getByText('Pro 요금제에서 PDF를 만들 수 있습니다.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
-    expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
-    expect(document.querySelector('pre')?.textContent).toContain('# BUKAE 레퍼런스 기반 영상 기획 대화')
-    expect(screen.getByRole('button', { name: '복사하기' }).classList.contains('w-full')).toBe(true)
-    expect(screen.queryByRole('link', { name: 'ChatGPT' })).toBeNull()
+    expect(await screen.findByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
+    expect(mocks.use).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    await waitFor(() => expect(mocks.use).toHaveBeenCalledWith(response.referenceAnalysisId, 'PROMPT', expect.any(String)))
   })
 
-  it('shows the pricing CTA and does not create a PDF when report unlock has insufficient credits', async () => {
-    mocks.unlock.mockRejectedValueOnce(new ServiceResponseError('unlock', 402, JSON.stringify({ code: 'U003' })))
-    renderSidebar(false, false)
-    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
-    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
-
-    const notice = await screen.findByRole('link', { name: '요금제 확인' })
-    expect(notice.getAttribute('href')).toBe('/pricing')
-    expect(screen.queryByRole('link', { name: 'PDF 다운로드' })).toBeNull()
-    expect(mocks.createBlob).not.toHaveBeenCalled()
-  })
-
-  it('shows the pricing CTA inside the prompt consent dialog when unlock has insufficient credits', async () => {
-    mocks.unlock.mockRejectedValueOnce(new ServiceResponseError('unlock', 402, JSON.stringify({ code: 'U003' })))
+  it('does not expose or record a prompt when resource availability denies it', async () => {
     renderSidebar(false, false)
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
-    const confirmDialog = screen.getByRole('dialog', { name: '프롬프트를 만들까요?' })
-    fireEvent.click(screen.getByRole('button', { name: '만들기' }))
-
-    const notice = await screen.findByRole('link', { name: '요금제 확인' })
-    expect(confirmDialog.contains(notice)).toBe(true)
-    expect(notice.getAttribute('href')).toBe('/pricing')
+    expect(await screen.findByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    expect(mocks.use).not.toHaveBeenCalled()
     expect(screen.queryByText(/# BUKAE 레퍼런스 기반/)).toBeNull()
+  })
+
+  it('shows recovery guidance instead of Pro guidance while membership recovery is pending', async () => {
+    mocks.membershipState = 'RECOVERY_PENDING'
+    renderSidebar(false, false)
+
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+
+    expect(await screen.findByText('요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.')).toBeTruthy()
+    expect(screen.queryByText('Pro 구독이 필요한 기능이에요')).toBeNull()
+    expect(mocks.use).not.toHaveBeenCalled()
+  })
+
+  it('reuses the same action key when a prompt copy is retried', async () => {
+    mocks.use
+      .mockRejectedValueOnce(new ServiceResponseError('pending', 409, JSON.stringify({ code: 'PLAN003' })))
+      .mockResolvedValueOnce({ referenceAnalysisId: response.referenceAnalysisId, artifactType: 'PROMPT', allowed: true })
+    renderSidebar(true, true)
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    await waitFor(() => expect(mocks.use).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    await waitFor(() => expect(mocks.use).toHaveBeenCalledTimes(2))
+
+    expect(mocks.use.mock.calls[0]?.[2]).toBe(mocks.use.mock.calls[1]?.[2])
+    expect(navigator.clipboard.writeText).toHaveBeenCalledOnce()
   })
 })

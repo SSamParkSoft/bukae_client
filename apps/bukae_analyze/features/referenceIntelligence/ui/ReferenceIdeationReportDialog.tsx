@@ -3,9 +3,8 @@
 import { useId, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
-import { InsufficientCreditNotice } from '@/components/errors/InsufficientCreditNotice'
+import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
-import { REFERENCE_IDEATION_ARTIFACT_COSTS } from '@/lib/config/referenceIdeationArtifacts'
 import type { useReferenceIdeationReport } from '../hooks/useReferenceIdeationReport'
 
 export function ReferenceIdeationReportDialog({ report, triggerRef }: {
@@ -17,9 +16,9 @@ export function ReferenceIdeationReportDialog({ report, triggerRef }: {
   const dialogRef = useDialogFocus({ open, onClose: report.close, returnFocusRef: triggerRef })
   if (!open) return null
 
-  const purchasing = report.phase === 'confirm' || report.phase === 'unlocking'
-  const unlocking = report.phase === 'unlocking'
-  const busy = unlocking || report.phase === 'generating'
+  const purchasing = report.phase === 'confirm' || report.phase === 'using'
+  const using = report.phase === 'using'
+  const busy = using || report.phase === 'generating'
 
   return (
     <ModalPortal>
@@ -29,18 +28,17 @@ export function ReferenceIdeationReportDialog({ report, triggerRef }: {
             <h2 id={titleId} className="font-16-bd text-white">{purchasing ? '리포트를 만들까요?' : '레퍼런스 기획 리포트'}</h2>
             {!purchasing ? <button type="button" aria-label="리포트 모달 닫기" onClick={report.close} disabled={busy} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60"><X aria-hidden size={18} /></button> : null}
           </div>
-          {report.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석과 기획을 확인하고 있어요.<br />아직 크레딧은 차감되지 않습니다.</p> : null}
+          {report.phase === 'preparing' ? <p role="status" className="mt-3 font-13-rg text-white/75">원본 분석과 기획을 확인하고 있어요.</p> : null}
           {purchasing ? <>
             <p className="mt-3 font-13-rg text-white/75">4개 기획과 두 레퍼런스의 요약을 PDF로 정리해드릴게요.</p>
-            <p className="mt-2 font-13-md text-highlight">진행하면 {REFERENCE_IDEATION_ARTIFACT_COSTS.REPORT} 크레딧이 차감됩니다.</p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={report.close} disabled={unlocking} className="rounded-lg px-4 py-2 font-13-md text-white/70 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60">취소</button>
-              <button type="button" onClick={() => void report.confirm()} disabled={unlocking} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black hover:bg-white disabled:cursor-wait disabled:opacity-60">{unlocking ? '처리 중…' : '만들기'}</button>
+              <button type="button" onClick={report.close} disabled={using} className="rounded-lg px-4 py-2 font-13-md text-white/70 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60">취소</button>
+              <button type="button" onClick={() => void report.confirm()} disabled={using} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black hover:bg-white disabled:cursor-wait disabled:opacity-60">{using ? '처리 중…' : '만들기'}</button>
             </div>
           </> : null}
           {report.phase === 'generating' ? <p role="status" className="mt-3 font-13-rg text-white/75">PDF를 만들고 있어요. 완료되면 미리보기와 다운로드를 이용할 수 있습니다.</p> : null}
           {report.phase === 'error' ? <>
-            {report.insufficientCredit ? <div className="mt-3"><InsufficientCreditNotice /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{report.error}</p>}
+            {report.planRequired ? <div className="mt-3"><PlanAccessNotice proRequired /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{report.error}</p>}
             <div className="mt-5 flex justify-end gap-2">
               {report.retryStep === 'generate' ? <button type="button" onClick={() => window.location.reload()} className="rounded-lg px-4 py-2 font-13-md text-white/70 hover:bg-white/10">새로고침</button> : null}
               <button type="button" onClick={() => void report.retry()} className="rounded-lg bg-white/10 px-4 py-2 font-13-md text-white hover:bg-white/20">다시 시도</button>

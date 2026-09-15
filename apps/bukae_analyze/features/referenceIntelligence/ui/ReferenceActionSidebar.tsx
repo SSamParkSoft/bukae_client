@@ -5,23 +5,24 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ClipboardPenLine, FileText, LockKeyhole, Plus, X } from 'lucide-react'
 import { ServiceResponseError } from '@/lib/services/apiError'
 import { resolveAppError } from '@/lib/errors/appError'
-import { InsufficientCreditNotice } from '@/components/errors/InsufficientCreditNotice'
-import { unlockReferenceArtifact } from '@/lib/services/referenceIntelligence'
-import { invalidateCreditCaches } from '@/lib/services/creditQuery'
-import type { ReferenceArtifactType, ReferenceArtifactUnlockResponseDto } from '@/lib/types/api/referenceIntelligence'
+import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { useReferenceArtifact as recordReferenceArtifactUse } from '@/lib/services/referenceIntelligence'
+import { invalidateUserPlan } from '@/lib/services/planQuery'
+import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
+import type { ReferenceArtifactType } from '@/lib/types/api/referenceIntelligence'
 import { buildInteractiveReferencePrompt, copyPromptText, type ReferencePromptProjection } from '../lib/prompt'
 import { validateReferenceReportInput, type ReferenceReportInput } from '../lib/referenceReport'
 import { ReferencePromptPanel } from './ReferencePromptPanel'
 
 type Panel = 'report' | null
-type ReportPanelState = 'idle' | 'unlocking' | 'generating' | 'ready' | 'error'
-type ArtifactUnlockState = 'idle' | 'unlocking' | 'error'
+type ReportPanelState = 'idle' | 'authorizing' | 'generating' | 'ready' | 'error'
+type ArtifactUseState = 'idle' | 'using' | 'error'
 
 export interface ReferenceActionSidebarProps {
   referenceAnalysisId: string
-  promptUnlocked: boolean
-  reportUnlocked: boolean
-  onArtifactUnlocked: (entitlement: ReferenceArtifactUnlockResponseDto) => void
+  promptAvailable: boolean
+  reportAvailable: boolean
+  onResourceRefresh: () => Promise<unknown>
   reportInput: ReferenceReportInput
   projection: ReferencePromptProjection
   onOpenSubmissionModal: () => void
@@ -30,15 +31,17 @@ export interface ReferenceActionSidebarProps {
 
 export function ReferenceActionSidebar({
   referenceAnalysisId,
-  promptUnlocked,
-  reportUnlocked,
-  onArtifactUnlocked,
+  promptAvailable,
+  reportAvailable,
+  onResourceRefresh,
   reportInput,
   projection,
   onOpenSubmissionModal,
   submissionTriggerRef,
 }: ReferenceActionSidebarProps) {
   const queryClient = useQueryClient()
+  const userPlan = useUserPlan().data
+  const recoveryPending = userPlan?.membershipState === 'RECOVERY_PENDING'
   const [activePanel, setActivePanel] = useState<Panel>(null)
   const [isPromptConfirmOpen, setIsPromptConfirmOpen] = useState(false)
   const [isReportConfirmOpen, setIsReportConfirmOpen] = useState(false)
@@ -47,57 +50,56 @@ export function ReferenceActionSidebar({
   const [isAgentPickerOpen, setIsAgentPickerOpen] = useState(false)
   const [reportState, setReportState] = useState<ReportPanelState>('idle')
   const [reportMessage, setReportMessage] = useState<string | null>(null)
-  const [promptUnlockState, setPromptUnlockState] = useState<ArtifactUnlockState>('idle')
-  const [reportUnlockState, setReportUnlockState] = useState<ArtifactUnlockState>('idle')
-  const [promptUnlockMessage, setPromptUnlockMessage] = useState<string | null>(null)
-  const [promptInsufficientCredit, setPromptInsufficientCredit] = useState(false)
-  const [reportInsufficientCredit, setReportInsufficientCredit] = useState(false)
+  const [promptUseState, setPromptUseState] = useState<ArtifactUseState>('idle')
+  const [reportUseState, setReportUseState] = useState<ArtifactUseState>('idle')
+  const [promptUseMessage, setPromptUseMessage] = useState<string | null>(null)
+  const [promptPlanRequired, setPromptPlanRequired] = useState(false)
+  const [promptRecoveryPending, setPromptRecoveryPending] = useState(false)
+  const [reportPlanRequired, setReportPlanRequired] = useState(false)
   const [reportObjectUrl, setReportObjectUrl] = useState<string | null>(null)
   const currentReferenceAnalysisIdRef = useRef(referenceAnalysisId)
   const isMountedRef = useRef(true)
   const reportObjectUrlRef = useRef<string | null>(null)
   const previewWindowRef = useRef<Window | null>(null)
   const isGeneratingRef = useRef(false)
+  const actionKeysRef = useRef<Partial<Record<ReferenceArtifactType, string>>>({})
 
-  const unlockArtifact = async (
+  const recordArtifactUse = async (
     artifactType: ReferenceArtifactType,
-    state: ArtifactUnlockState,
-    setState: (state: ArtifactUnlockState) => void,
+    state: ArtifactUseState,
+    setState: (state: ArtifactUseState) => void,
     setMessage: (message: string | null) => void,
-    setInsufficientCredit: (insufficientCredit: boolean) => void,
+    setPlanRequired: (planRequired: boolean) => void,
     label: string
   ): Promise<boolean> => {
-    if (state === 'unlocking') return false
+    if (state === 'using') return false
 
-    setState('unlocking')
+    setState('using')
     setMessage(null)
-    setInsufficientCredit(false)
+    setPlanRequired(false)
 
     try {
-      const entitlement = await unlockReferenceArtifact(referenceAnalysisId, artifactType)
+      const idempotencyKey = actionKeysRef.current[artifactType] ?? crypto.randomUUID()
+      actionKeysRef.current[artifactType] = idempotencyKey
+      const result = await recordReferenceArtifactUse(referenceAnalysisId, artifactType, idempotencyKey)
       if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return false
 
-      const artifactUnlocked = artifactType === 'PROMPT'
-        ? entitlement.promptUnlocked
-        : entitlement.reportUnlocked
       if (
-        entitlement.referenceAnalysisId !== referenceAnalysisId ||
-        entitlement.artifactType !== artifactType ||
-        !entitlement.unlocked ||
-        !artifactUnlocked
+        result.referenceAnalysisId !== referenceAnalysisId ||
+        result.artifactType !== artifactType ||
+        !result.allowed
       ) {
-        throw new Error('The artifact entitlement response did not grant the requested artifact.')
+        throw new Error('The artifact use response did not allow the requested action.')
       }
 
-      onArtifactUnlocked(entitlement)
       setState('idle')
-      void invalidateCreditCaches(queryClient)
+      await Promise.all([invalidateUserPlan(queryClient), onResourceRefresh()])
       return true
     } catch (error) {
       if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return false
-      setInsufficientCredit(resolveAppError(error, 'unknown').kind === 'insufficient_credit')
+      setPlanRequired(['beta_trial_exhausted', 'pro_subscription_required'].includes(resolveAppError(error, 'unknown').kind))
       setState('error')
-      setMessage(getArtifactUnlockErrorMessage(error, label))
+      setMessage(getArtifactUseErrorMessage(error, label))
       return false
     }
   }
@@ -126,9 +128,7 @@ export function ReferenceActionSidebar({
     }
   }, [])
 
-  const confirmPromptUnlock = async () => {
-    const unlocked = promptUnlocked || await unlockArtifact('PROMPT', promptUnlockState, setPromptUnlockState, setPromptUnlockMessage, setPromptInsufficientCredit, '프롬프트')
-    if (!unlocked || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return
+  const openPrompt = () => {
     setPromptText(buildInteractiveReferencePrompt(projection))
     setIsPromptConfirmOpen(false)
     setIsAgentPickerOpen(false)
@@ -136,8 +136,16 @@ export function ReferenceActionSidebar({
   }
 
   const copyPrompt = async () => {
+    const allowed = await recordArtifactUse('PROMPT', promptUseState, setPromptUseState, setPromptUseMessage, setPromptPlanRequired, '프롬프트')
+    if (!allowed || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return
     const copied = await copyPromptText(promptText).catch(() => false)
-    if (copied) setIsAgentPickerOpen(true)
+    if (copied) {
+      actionKeysRef.current.PROMPT = undefined
+      setIsAgentPickerOpen(true)
+    } else {
+      setPromptUseState('error')
+      setPromptUseMessage('복사하지 못했습니다. 프롬프트를 직접 선택해 복사해주세요.')
+    }
   }
 
   const startReportGeneration = async () => {
@@ -146,8 +154,8 @@ export function ReferenceActionSidebar({
     setIsReportConfirmOpen(false)
     setActivePanel('report')
     setReportMessage(null)
-    setReportInsufficientCredit(false)
-    setReportState('unlocking')
+    setReportPlanRequired(false)
+    setReportState('authorizing')
     const validation = validateReferenceReportInput(reportInput)
     if (!validation.ok) {
       setReportState('error')
@@ -157,8 +165,8 @@ export function ReferenceActionSidebar({
 
     releaseReportObjectUrl()
     closePreviewWindow()
-    const unlocked = reportUnlocked || await unlockArtifact('REPORT', reportUnlockState, setReportUnlockState, setReportMessage, setReportInsufficientCredit, '레퍼런스 리포트')
-    if (!unlocked || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) {
+    const allowed = await recordArtifactUse('REPORT', reportUseState, setReportUseState, setReportMessage, setReportPlanRequired, '레퍼런스 리포트')
+    if (!allowed || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) {
       closePreviewWindow()
       if (isMountedRef.current && currentReferenceAnalysisIdRef.current === referenceAnalysisId) setReportState('error')
       return
@@ -179,6 +187,7 @@ export function ReferenceActionSidebar({
       reportObjectUrlRef.current = objectUrl
       setReportObjectUrl(objectUrl)
       setReportState('ready')
+      actionKeysRef.current.REPORT = undefined
       const previewWindow = window.open('', '_blank')
       previewWindowRef.current = previewWindow
       if (previewWindow && !previewWindow.closed) {
@@ -199,28 +208,29 @@ export function ReferenceActionSidebar({
   }
 
   const closePanel = () => {
-    if (reportState === 'unlocking' || reportState === 'generating') return
+    if (reportState === 'authorizing' || reportState === 'generating') return
     setActivePanel(null)
   }
 
   const openPromptConfirm = () => {
-    setPromptInsufficientCredit(false)
-    setPromptUnlockMessage(null)
+    setPromptPlanRequired(!recoveryPending)
+    setPromptRecoveryPending(recoveryPending)
+    setPromptUseMessage(null)
     setIsPromptConfirmOpen(true)
   }
 
-  const isReportBusy = reportState === 'unlocking' || reportState === 'generating'
+  const isReportBusy = reportState === 'authorizing' || reportState === 'generating'
 
   return (
     <>
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="레퍼런스 분석" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
-        <ActionIcon label="프롬프트 만들기" description={promptUnlocked ? '프롬프트를 다시 확인하고 복사합니다.' : '잠김 · 200 크레딧으로 프롬프트를 만듭니다.'} locked={!promptUnlocked} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptUnlocked ? void confirmPromptUnlock() : openPromptConfirm()} disabled={promptUnlockState === 'unlocking'} />
-        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportUnlocked ? 'PDF를 다시 생성하고 다운로드합니다.' : '잠김 · 100 크레딧으로 PDF를 만듭니다.'} locked={!reportUnlocked} icon={<FileText aria-hidden size={20} />} onClick={() => reportUnlocked ? void startReportGeneration() : setIsReportConfirmOpen(true)} disabled={isReportBusy || reportUnlockState === 'unlocking'} />
+        <ActionIcon label="프롬프트 만들기" description={promptAvailable ? '프롬프트를 확인하고 복사합니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.'} locked={!promptAvailable} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptAvailable ? openPrompt() : openPromptConfirm()} disabled={promptUseState === 'using'} />
+        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : recoveryPending ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.'} locked={!reportAvailable} icon={<FileText aria-hidden size={20} />} onClick={() => reportAvailable ? void startReportGeneration() : setIsReportConfirmOpen(true)} disabled={isReportBusy || reportUseState === 'using'} />
       </div>
-      {promptUnlockMessage && !promptInsufficientCredit ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUnlockMessage}</p> : null}
-      {isPromptConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트를 만들까요?</h2>{promptInsufficientCredit ? <><div className="mt-3"><InsufficientCreditNotice /></div><div className="mt-5 flex justify-end"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></> : <><p className="mt-3 font-13-rg text-white/75">레퍼런스 분석을 바탕으로 바로 활용할 수 있는 프롬프트를 만들어요.</p><p className="mt-2 font-13-md text-highlight">진행하면 200 크레딧이 차감됩니다.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} disabled={promptUnlockState === 'unlocking'} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60">취소</button><button type="button" onClick={() => void confirmPromptUnlock()} disabled={promptUnlockState === 'unlocking'} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60">{promptUnlockState === 'unlocking' ? '처리 중…' : '만들기'}</button></div></>}</div></div> : null}
-      {isReportConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-report-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-report-confirm-title" className="font-16-bd text-white">리포트를 만들까요?</h2><p className="mt-3 font-13-rg text-white/75">레퍼런스 분석을 한눈에 볼 수 있는 PDF 리포트를 준비해드릴게요.</p><p className="mt-2 font-13-md text-highlight">진행하면 100 크레딧이 차감됩니다.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsReportConfirmOpen(false)} disabled={reportUnlockState === 'unlocking'} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60">취소</button><button type="button" onClick={() => void startReportGeneration()} disabled={reportUnlockState === 'unlocking'} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60">{reportUnlockState === 'unlocking' ? '처리 중…' : '만들기'}</button></div></div></div> : null}
+      {promptUseMessage && !promptPlanRequired ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUseMessage}</p> : null}
+      {isPromptConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트 만들기</h2>{promptRecoveryPending ? <p className="mt-3 font-13-rg text-white/75">요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.</p> : <div className="mt-3"><PlanAccessNotice proRequired /></div>}<div className="mt-5 flex justify-end"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
+      {isReportConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-report-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-report-confirm-title" className="font-16-bd text-white">{recoveryPending ? '요금제 상태를 확인하고 있습니다' : '리포트를 만들까요?'}</h2><p className="mt-3 font-13-rg text-white/75">{recoveryPending ? '결제 처리가 끝난 뒤 다시 시도해 주세요.' : '레퍼런스 분석을 한눈에 볼 수 있는 PDF 리포트를 준비해드릴게요.'}</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsReportConfirmOpen(false)} disabled={reportUseState === 'using'} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60">{recoveryPending ? '닫기' : '취소'}</button>{!recoveryPending ? <button type="button" onClick={() => void startReportGeneration()} disabled={reportUseState === 'using'} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60">{reportUseState === 'using' ? '처리 중…' : '만들기'}</button> : null}</div></div></div> : null}
       <div className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition ${activePanel ? 'pointer-events-auto bg-black/50 opacity-100' : 'pointer-events-none bg-transparent opacity-0'}`} aria-hidden={!activePanel}>
         <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="작업 패널 닫기" onClick={closePanel} disabled={isReportBusy} className="absolute inset-0 cursor-default disabled:cursor-wait" />
         <aside role="dialog" aria-modal="true" aria-label="레퍼런스 리포트 생성하기" className="relative w-full max-w-[420px] space-y-3 rounded-2xl border border-white/10 bg-[#171717] p-5 shadow-2xl">
@@ -228,7 +238,7 @@ export function ReferenceActionSidebar({
             <h2 className="font-15-bd text-white">레퍼런스 리포트 생성하기</h2>
             <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="레퍼런스 리포트 생성하기 모달 닫기" onClick={closePanel} disabled={isReportBusy} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-50"><X aria-hidden size={18} /></button>
           </div>
-          {activePanel === 'report' ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} insufficientCredit={reportInsufficientCredit} /> : null}
+          {activePanel === 'report' ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} planRequired={reportPlanRequired} /> : null}
         </aside>
       </div>
       {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
@@ -236,14 +246,14 @@ export function ReferenceActionSidebar({
   )
 }
 
-function getArtifactUnlockErrorMessage(error: unknown, label: string): string {
+function getArtifactUseErrorMessage(error: unknown, label: string): string {
   const serviceError = error instanceof ServiceResponseError ? error : null
   const status = serviceError?.status ?? null
-  const body = serviceError?.body ?? (error instanceof Error ? error.message : '')
-
-  if (resolveAppError(error, 'unknown').kind === 'insufficient_credit') return '크레딧이 부족해 이 결과를 사용할 수 없습니다.'
+  const planError = resolveAppError(error, 'unknown').kind
+  if (planError === 'pro_subscription_required') return 'Pro 구독이 필요한 기능입니다.'
+  if (planError === 'plan_access_pending') return '요금제 상태를 확인하고 있습니다. 잠시 후 다시 시도해주세요.'
+  if (planError === 'plan_operation_conflict') return '같은 요청이 이미 처리 중입니다. 잠시 후 다시 시도해주세요.'
   if (status === 404) return `${label}을 사용할 수 있는 분석을 찾지 못했습니다.`
-  if (status === 409 && body.includes('P004')) return '같은 요청이 이미 처리되었습니다. 잠시 후 다시 시도해주세요.'
   if (status === 409) return `${label}을 현재 사용할 수 없습니다.`
   if (status === 400) return `${label} 요청을 확인해주세요.`
   return `${label}을 준비하지 못했습니다. 잠시 후 다시 시도해주세요.`
@@ -254,8 +264,8 @@ function ActionIcon({ label, description, locked = false, icon, onClick, buttonR
   return <div className="group relative"><button ref={buttonRef} type="button" aria-label={label} aria-describedby={tooltipId} onClick={onClick} disabled={disabled} className="relative flex size-11 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-highlight focus-visible:outline-2 focus-visible:outline-highlight disabled:cursor-not-allowed disabled:opacity-40">{icon}{locked ? <LockKeyhole aria-hidden size={10} className="absolute bottom-1 right-1" /> : null}</button><div id={tooltipId} role="tooltip" className="pointer-events-none absolute right-full top-1/2 mr-3 w-64 -translate-y-1/2 rounded-xl border border-white/10 bg-[#202020] p-3 opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"><p className="font-13-bd text-white">{label}</p><p className="mt-1 font-12-rg text-white/60">{description}</p></div></div>
 }
 
-function ReportPanel({ state, message, objectUrl, insufficientCredit }: { state: ReportPanelState; message: string | null; objectUrl: string | null; insufficientCredit: boolean }) {
-  if (state === 'unlocking') {
+function ReportPanel({ state, message, objectUrl, planRequired }: { state: ReportPanelState; message: string | null; objectUrl: string | null; planRequired: boolean }) {
+  if (state === 'authorizing') {
     return <p role="status" aria-live="polite" className="font-13-rg text-white/70">리포트를 준비하고 있어요…</p>
   }
 
@@ -267,7 +277,7 @@ function ReportPanel({ state, message, objectUrl, insufficientCredit }: { state:
     return <><p role="status" aria-live="polite" className="font-13-rg text-white/70">{message ?? '레퍼런스 리포트 PDF가 준비되었습니다.'}</p><a href={objectUrl} download="reference-report.pdf" className="block w-full rounded-lg bg-highlight px-3 py-3 text-center font-13-bd text-black transition-colors hover:bg-white">PDF 다운로드</a></>
   }
 
-  if (insufficientCredit) return <InsufficientCreditNotice />
+  if (planRequired) return <PlanAccessNotice proRequired />
 
   return message ? <p role="alert" aria-live="assertive" className="font-13-rg text-red-200">{message}</p> : null
 }
