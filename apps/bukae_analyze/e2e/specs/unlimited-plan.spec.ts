@@ -66,3 +66,56 @@ test('a past Pro ideation stays usable and records the actual prompt copy', asyn
   await expect(promptDialog.getByRole('button', { name: '복사 완료' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe('')
 })
+
+for (const resource of ['analysis', 'ideation'] as const) {
+  for (const width of [1280, 390]) {
+    test(`Pro feature dialogs guide locked ${resource} actions at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      const artifactRequests: string[] = []
+      await page.route('**/api/v1/user/plan', async (route) => {
+        await route.continue({ headers: { ...route.request().headers(), 'x-e2e-plan-scenario': 'beta-exhausted' } })
+      })
+      await page.route('**/artifacts/use', async (route) => {
+        artifactRequests.push(route.request().url())
+        await route.fulfill({ status: 403, json: { code: 'PLAN002', message: 'Pro required' } })
+      })
+
+      if (resource === 'analysis') {
+        const analysis = { ...completedAnalysis, promptAvailable: false, reportAvailable: false }
+        await page.route(`**/api/v1/reference-analyses/${analysis.referenceAnalysisId}`, async (route) => {
+          await route.fulfill({ json: analysis })
+        })
+        await page.goto(`/reference?referenceAnalysisId=${analysis.referenceAnalysisId}`)
+      } else {
+        const ideation = { ...completedIdeation, promptAvailable: false, reportAvailable: false }
+        await page.route(`**/api/v1/reference-ideations/${ideation.referenceIdeationId}`, async (route) => {
+          await route.fulfill({ json: ideation })
+        })
+        for (const source of ideation.sources) {
+          await page.route(`**/api/v1/reference-analyses/${source.referenceAnalysisId}`, async (route) => {
+            await route.fulfill({ json: sourceAnalysis(source) })
+          })
+        }
+        await page.goto(`/reference?referenceIdeationId=${ideation.referenceIdeationId}`)
+      }
+
+      for (const [action, buttonName] of [
+        ['prompt', '프롬프트 만들기'],
+        ['report', '레퍼런스 리포트 생성하기'],
+      ] as const) {
+        const trigger = page.getByRole('button', { name: buttonName, exact: true })
+        await trigger.click()
+        const dialog = page.getByRole('dialog').filter({ has: page.getByRole('link', { name: '요금제 확인' }) })
+        await expect(dialog).toBeVisible()
+        await expect(dialog.getByText('PRO', { exact: true })).toBeVisible()
+        await expect(dialog.getByText('Pro 구독이 필요한 기능이에요')).toBeVisible()
+        await expect(dialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
+        if (action === 'prompt') await page.keyboard.press('Escape')
+        else await dialog.getByRole('button', { name: /닫기/ }).click()
+        await expect(dialog).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+      }
+      expect(artifactRequests).toEqual([])
+    })
+  }
+}

@@ -7,6 +7,7 @@ import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 import { HistoryItemSchema } from '@/lib/types/api/history'
 import completedHistorySelectedReferences from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references.json'
 import completedHistorySelectedReferencesNull from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references-null.json'
+import { ServiceResponseError } from '@/lib/services/apiError'
 
 const authState = { user: { id: '99999999-9999-4999-8999-999999999992', email: 'first@example.com' } as { id: string; email: string } | null }
 const queryKeys: unknown[][] = []
@@ -716,6 +717,44 @@ describe('ProjectHistoryList', () => {
     fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
     await waitFor(() => expect(createReferenceIdeation).toHaveBeenCalledTimes(2))
     expect(createReferenceIdeation.mock.calls[1]?.[1]).toBe(firstKey)
+  })
+
+  it.each([
+    ['PLAN001', 'Escape'],
+    ['PLAN002', 'X'],
+  ] as const)('shows the Pro dialog for %s and closes with %s without losing selection', async (code, closeMethod) => {
+    createReferenceIdeation.mockRejectedValue(new ServiceResponseError('create', 403, JSON.stringify({ code })))
+    historyData = {
+      items: [createReferenceItem('COMPLETED', 1), createReferenceItem('COMPLETED', 2)],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    }
+
+    render(createElement(ProjectHistoryList))
+    fireEvent.click(screen.getByRole('button', { name: '선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 1 선택' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '레퍼런스 2 선택' }))
+    const submit = screen.getByRole('button', { name: '기획 인사이트' })
+    fireEvent.click(submit)
+
+    expect(await screen.findByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
+    expect(screen.getByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
+    expect(screen.queryByText('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')).toBeNull()
+    expect(screen.getByText('2개 선택 중')).toBeTruthy()
+    expect(createReferenceIdeation).toHaveBeenCalledTimes(1)
+
+    if (closeMethod === 'Escape') fireEvent.keyDown(document, { key: 'Escape' })
+    else fireEvent.click(screen.getByRole('button', { name: '요금제 안내 닫기' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '기획 인사이트' })).toBeNull())
+    expect(document.activeElement).toBe(submit)
+    expect(screen.getByText('2개 선택 중')).toBeTruthy()
+    expect(createReferenceIdeation).toHaveBeenCalledTimes(1)
   })
 
   it('keeps Common admission disabled when any selected card is non-terminal', () => {

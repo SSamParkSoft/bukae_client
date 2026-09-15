@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ClipboardPenLine, FileText, LockKeyhole, Plus, X } from 'lucide-react'
 import { ServiceResponseError } from '@/lib/services/apiError'
 import { resolveAppError } from '@/lib/errors/appError'
-import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
 import { useReferenceArtifact as recordReferenceArtifactUse } from '@/lib/services/referenceIntelligence'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
@@ -42,6 +42,8 @@ export function ReferenceActionSidebar({
   const queryClient = useQueryClient()
   const userPlan = useUserPlan().data
   const recoveryPending = userPlan?.membershipState === 'RECOVERY_PENDING'
+  const promptTriggerRef = useRef<HTMLButtonElement>(null)
+  const reportTriggerRef = useRef<HTMLButtonElement>(null)
   const [activePanel, setActivePanel] = useState<Panel>(null)
   const [isPromptConfirmOpen, setIsPromptConfirmOpen] = useState(false)
   const [isReportConfirmOpen, setIsReportConfirmOpen] = useState(false)
@@ -225,23 +227,25 @@ export function ReferenceActionSidebar({
     <>
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="레퍼런스 분석" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
-        <ActionIcon label="프롬프트 만들기" description={promptAvailable ? '프롬프트를 확인하고 복사합니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.'} locked={!promptAvailable} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptAvailable ? openPrompt() : openPromptConfirm()} disabled={promptUseState === 'using'} />
-        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : recoveryPending ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.'} locked={!reportAvailable} icon={<FileText aria-hidden size={20} />} onClick={() => reportAvailable ? void startReportGeneration() : setIsReportConfirmOpen(true)} disabled={isReportBusy || reportUseState === 'using'} />
+        <ActionIcon label="프롬프트 만들기" description={promptAvailable ? '프롬프트를 확인하고 복사합니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.'} locked={!promptAvailable} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptAvailable ? openPrompt() : openPromptConfirm()} buttonRef={promptTriggerRef} disabled={promptUseState === 'using'} />
+        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : recoveryPending ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.'} locked={!reportAvailable} icon={<FileText aria-hidden size={20} />} onClick={() => reportAvailable ? void startReportGeneration() : setIsReportConfirmOpen(true)} buttonRef={reportTriggerRef} disabled={isReportBusy || reportUseState === 'using'} />
       </div>
       {promptUseMessage && !promptPlanRequired ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUseMessage}</p> : null}
-      {isPromptConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트 만들기</h2>{promptRecoveryPending ? <p className="mt-3 font-13-rg text-white/75">요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.</p> : <div className="mt-3"><PlanAccessNotice proRequired /></div>}<div className="mt-5 flex justify-end"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
-      {isReportConfirmOpen ? <div role="dialog" aria-modal="true" aria-labelledby="reference-report-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-report-confirm-title" className="font-16-bd text-white">{recoveryPending ? '요금제 상태를 확인하고 있습니다' : '리포트를 만들까요?'}</h2><p className="mt-3 font-13-rg text-white/75">{recoveryPending ? '결제 처리가 끝난 뒤 다시 시도해 주세요.' : '레퍼런스 분석을 한눈에 볼 수 있는 PDF 리포트를 준비해드릴게요.'}</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsReportConfirmOpen(false)} disabled={reportUseState === 'using'} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60">{recoveryPending ? '닫기' : '취소'}</button>{!recoveryPending ? <button type="button" onClick={() => void startReportGeneration()} disabled={reportUseState === 'using'} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60">{reportUseState === 'using' ? '처리 중…' : '만들기'}</button> : null}</div></div></div> : null}
-      <div className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition ${activePanel ? 'pointer-events-auto bg-black/50 opacity-100' : 'pointer-events-none bg-transparent opacity-0'}`} aria-hidden={!activePanel}>
-        <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="작업 패널 닫기" onClick={closePanel} disabled={isReportBusy} className="absolute inset-0 cursor-default disabled:cursor-wait" />
+      <ProFeatureDialog open={(isPromptConfirmOpen && !promptRecoveryPending) || promptPlanRequired} title="프롬프트 만들기" onClose={() => { setIsPromptConfirmOpen(false); setPromptPlanRequired(false); setIsPromptOpen(false) }} returnFocusRef={promptTriggerRef} />
+      {isPromptConfirmOpen && promptRecoveryPending ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트 만들기</h2><p className="mt-3 font-13-rg text-white/75">요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.</p><div className="mt-5 flex justify-end"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
+      <ProFeatureDialog open={(isReportConfirmOpen && !recoveryPending) || reportPlanRequired} title="레퍼런스 리포트 생성하기" onClose={() => { setIsReportConfirmOpen(false); setReportPlanRequired(false); setActivePanel(null) }} returnFocusRef={reportTriggerRef} />
+      {isReportConfirmOpen && recoveryPending ? <div role="dialog" aria-modal="true" aria-labelledby="reference-report-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-report-confirm-title" className="font-16-bd text-white">요금제 상태를 확인하고 있습니다</h2><p className="mt-3 font-13-rg text-white/75">결제 처리가 끝난 뒤 다시 시도해 주세요.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsReportConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
+      <div className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition ${activePanel && !reportPlanRequired ? 'pointer-events-auto bg-black/50 opacity-100' : 'pointer-events-none bg-transparent opacity-0'}`} aria-hidden={!activePanel || reportPlanRequired}>
+        <button type="button" tabIndex={activePanel && !reportPlanRequired ? 0 : -1} aria-label="작업 패널 닫기" onClick={closePanel} disabled={isReportBusy} className="absolute inset-0 cursor-default disabled:cursor-wait" />
         <aside role="dialog" aria-modal="true" aria-label="레퍼런스 리포트 생성하기" className="relative w-full max-w-[420px] space-y-3 rounded-2xl border border-white/10 bg-[#171717] p-5 shadow-2xl">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-15-bd text-white">레퍼런스 리포트 생성하기</h2>
             <button type="button" tabIndex={activePanel ? 0 : -1} aria-label="레퍼런스 리포트 생성하기 모달 닫기" onClick={closePanel} disabled={isReportBusy} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-50"><X aria-hidden size={18} /></button>
           </div>
-          {activePanel === 'report' ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} planRequired={reportPlanRequired} /> : null}
+          {activePanel === 'report' && !reportPlanRequired ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} /> : null}
         </aside>
       </div>
-      {isPromptOpen && promptText ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
+      {isPromptOpen && promptText && !promptPlanRequired ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
     </>
   )
 }
@@ -264,7 +268,7 @@ function ActionIcon({ label, description, locked = false, icon, onClick, buttonR
   return <div className="group relative"><button ref={buttonRef} type="button" aria-label={label} aria-describedby={tooltipId} onClick={onClick} disabled={disabled} className="relative flex size-11 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-highlight focus-visible:outline-2 focus-visible:outline-highlight disabled:cursor-not-allowed disabled:opacity-40">{icon}{locked ? <LockKeyhole aria-hidden size={10} className="absolute bottom-1 right-1" /> : null}</button><div id={tooltipId} role="tooltip" className="pointer-events-none absolute right-full top-1/2 mr-3 w-64 -translate-y-1/2 rounded-xl border border-white/10 bg-[#202020] p-3 opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"><p className="font-13-bd text-white">{label}</p><p className="mt-1 font-12-rg text-white/60">{description}</p></div></div>
 }
 
-function ReportPanel({ state, message, objectUrl, planRequired }: { state: ReportPanelState; message: string | null; objectUrl: string | null; planRequired: boolean }) {
+function ReportPanel({ state, message, objectUrl }: { state: ReportPanelState; message: string | null; objectUrl: string | null }) {
   if (state === 'authorizing') {
     return <p role="status" aria-live="polite" className="font-13-rg text-white/70">리포트를 준비하고 있어요…</p>
   }
@@ -276,8 +280,6 @@ function ReportPanel({ state, message, objectUrl, planRequired }: { state: Repor
   if (state === 'ready' && objectUrl) {
     return <><p role="status" aria-live="polite" className="font-13-rg text-white/70">{message ?? '레퍼런스 리포트 PDF가 준비되었습니다.'}</p><a href={objectUrl} download="reference-report.pdf" className="block w-full rounded-lg bg-highlight px-3 py-3 text-center font-13-bd text-black transition-colors hover:bg-white">PDF 다운로드</a></>
   }
-
-  if (planRequired) return <PlanAccessNotice proRequired />
 
   return message ? <p role="alert" aria-live="assertive" className="font-13-rg text-red-200">{message}</p> : null
 }

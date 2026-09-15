@@ -3,7 +3,7 @@
 import { useId, useRef, type RefObject } from 'react'
 import { ClipboardPenLine, FileText, LockKeyhole, Plus, X } from 'lucide-react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
-import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
 import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
@@ -70,6 +70,17 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
   prompt: ReturnType<typeof useReferenceIdeationPrompt>
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
+  if (prompt.phase === 'error' && prompt.planRequired) {
+    return <ProFeatureDialog open title="프롬프트 만들기" onClose={prompt.close} returnFocusRef={triggerRef} />
+  }
+
+  return <IdeationPromptContentDialog prompt={prompt} triggerRef={triggerRef} />
+}
+
+function IdeationPromptContentDialog({ prompt, triggerRef }: {
+  prompt: ReturnType<typeof useReferenceIdeationPrompt>
+  triggerRef: RefObject<HTMLButtonElement | null>
+}) {
   const titleId = useId()
   const open = prompt.phase !== 'idle'
   const dialogRef = useDialogFocus({ open, onClose: prompt.close, returnFocusRef: triggerRef })
@@ -96,7 +107,7 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
             </div>
           </> : null}
           {prompt.phase === 'error' ? <>
-            {prompt.planRequired ? <div className="mt-3"><PlanAccessNotice proRequired /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{prompt.error}</p>}
+            <p role="alert" className="mt-3 font-13-rg text-red-200">{prompt.error}</p>
             <div className="mt-5 flex justify-end"><button type="button" onClick={() => void prompt.retry()} className="rounded-lg bg-white/10 px-4 py-2 font-13-md text-white hover:bg-white/20">다시 시도</button></div>
           </> : null}
           {ready && prompt.promptText ? <>
