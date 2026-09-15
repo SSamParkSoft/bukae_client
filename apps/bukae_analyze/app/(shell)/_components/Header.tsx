@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { BadgeCheck, Coins, Crown, FolderKanban, LogOut, Settings } from 'lucide-react'
+import { BadgeCheck, Crown, FolderKanban, LogOut, Settings } from 'lucide-react'
 import type { CurrentUser } from '@/lib/services/auth'
 import { LAYOUT } from '@/lib/config/layout'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -106,17 +106,11 @@ function UserProfileMenu({
         className={`${isMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'} absolute right-0 top-full z-50 pt-2 transition-opacity`}
       >
         <div className="min-w-[240px] overflow-hidden rounded-xl border border-white/10 bg-brand/90 shadow-[0_16px_48px_rgba(0,0,0,0.45)] backdrop-glass-soft">
-          <div className="space-y-2 border-b border-white/10 px-4 py-3">
+          <div className="border-b border-white/10 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 font-12-md text-white/50"><BadgeCheck aria-hidden size={15} className="text-white" />plan</span>
               <span className="font-13-md capitalize text-highlight">
                 {creditViewModel.planLabel}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 font-12-md text-white/50"><Coins aria-hidden size={15} className="text-white" />credits</span>
-              <span className="font-13-md text-white/85">
-                {creditViewModel.creditsLabel}
               </span>
             </div>
           </div>
