@@ -36,11 +36,10 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('useReferenceIdeationReport', () => {
   it('records use and refreshes availability before exposing the PDF', async () => {
+    mocks.detail.mockResolvedValue({ ...ideation, reportAvailable: true })
     const refresh = vi.fn().mockResolvedValue({ ...ideation, reportAvailable: true })
     const hook = renderHook(() => useReferenceIdeationReport(ideation, refresh), { wrapper })
     await act(() => hook.result.current.start())
-    expect(hook.result.current.phase).toBe('confirm')
-    await act(() => hook.result.current.confirm())
     await waitFor(() => expect(hook.result.current.phase).toBe('ready'))
     expect(mocks.use).toHaveBeenCalledWith(ideation.referenceIdeationId, 'REPORT', expect.any(String))
     expect(refresh).toHaveBeenCalledOnce()
@@ -61,5 +60,27 @@ describe('useReferenceIdeationReport', () => {
 
     expect(mocks.use).toHaveBeenCalledTimes(2)
     expect(mocks.use.mock.calls[0]?.[2]).toBe(mocks.use.mock.calls[1]?.[2])
+  })
+
+  it('shows Pro guidance without recording use when report availability denies it', async () => {
+    const hook = renderHook(() => useReferenceIdeationReport(ideation, vi.fn()), { wrapper })
+
+    await act(() => hook.result.current.start())
+
+    expect(hook.result.current.phase).toBe('error')
+    expect(hook.result.current.planRequired).toBe(true)
+    expect(hook.result.current.error).toBe('Pro 구독이 필요한 기능입니다.')
+    expect(mocks.use).not.toHaveBeenCalled()
+  })
+
+  it('keeps recovery guidance without a Pro CTA or artifact use', async () => {
+    const hook = renderHook(() => useReferenceIdeationReport(ideation, vi.fn(), 'RECOVERY_PENDING'), { wrapper })
+
+    await act(() => hook.result.current.start())
+
+    expect(hook.result.current.phase).toBe('error')
+    expect(hook.result.current.planRequired).toBe(false)
+    expect(hook.result.current.error).toContain('요금제 상태를 확인')
+    expect(mocks.use).not.toHaveBeenCalled()
   })
 })

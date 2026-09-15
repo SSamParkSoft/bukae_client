@@ -40,17 +40,29 @@ function renderModal(onSubmitted = vi.fn()) {
 }
 
 describe('AnalyzeHomeCommonAnalysisModal', () => {
-  it('keeps selections and shows the pricing link when Pro is required', async () => {
+  it('shows one Pro dialog and returns to the selected form without another create request', async () => {
     mocks.createReferenceIdeation.mockRejectedValue(new ServiceResponseError('create', 403, JSON.stringify({ code: 'PLAN002' })))
     const { onSubmitted } = renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
 
-    expect(await screen.findByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByText('PRO')).toBeTruthy()
+    expect(screen.getByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
     expect(screen.getByRole('link', { name: '요금제 확인' }).getAttribute('href')).toBe('/pricing')
     expect(screen.getByText('2개 선택됨')).toBeTruthy()
     expect(onSubmitted).not.toHaveBeenCalled()
     expect(screen.queryByText('기획 인사이트 요청에 실패했습니다.')).toBeNull()
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '요금제 안내 닫기' })))
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByText('PRO')).toBeNull())
+    expect(screen.getByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
+    expect(screen.getByText('2개 선택됨')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '기획 인사이트' }))
+    expect(mocks.createReferenceIdeation).toHaveBeenCalledTimes(1)
   })
 
   it('keeps one dialog selection instruction with a valid accessible description', () => {

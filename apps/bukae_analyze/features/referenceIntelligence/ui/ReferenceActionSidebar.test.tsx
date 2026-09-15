@@ -51,12 +51,26 @@ describe('ReferenceActionSidebar', () => {
     await waitFor(() => expect(mocks.use).toHaveBeenCalledWith(response.referenceAnalysisId, 'PROMPT', expect.any(String)))
   })
 
-  it('does not expose or record a prompt when resource availability denies it', async () => {
+  it('opens one Pro dialog for locked artifacts without recording use and restores trigger focus', async () => {
     renderSidebar(false, false)
-    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
-    expect(await screen.findByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    const promptTrigger = screen.getByRole('button', { name: '프롬프트 만들기' })
+    fireEvent.click(promptTrigger)
+    expect(await screen.findByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
     expect(mocks.use).not.toHaveBeenCalled()
     expect(screen.queryByText(/# BUKAE 레퍼런스 기반/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '요금제 안내 닫기' }))
+    await waitFor(() => expect(document.activeElement).toBe(promptTrigger))
+
+    const reportTrigger = screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' })
+    fireEvent.click(reportTrigger)
+    expect(await screen.findByRole('dialog', { name: '레퍼런스 리포트 생성하기' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
+    expect(mocks.use).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(reportTrigger))
   })
 
   it('shows recovery guidance instead of Pro guidance while membership recovery is pending', async () => {
@@ -67,6 +81,15 @@ describe('ReferenceActionSidebar', () => {
 
     expect(await screen.findByText('요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.')).toBeTruthy()
     expect(screen.queryByText('Pro 구독이 필요한 기능이에요')).toBeNull()
+    expect(screen.queryByRole('link', { name: '요금제 확인' })).toBeNull()
+    expect(mocks.use).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' }))
+
+    expect(await screen.findByRole('dialog', { name: '요금제 상태를 확인하고 있습니다' })).toBeTruthy()
+    expect(screen.getByText('결제 처리가 끝난 뒤 다시 시도해 주세요.')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: '요금제 확인' })).toBeNull()
     expect(mocks.use).not.toHaveBeenCalled()
   })
 

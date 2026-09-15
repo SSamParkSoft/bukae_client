@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
-import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
 import { resolveAppError } from '@/lib/errors/appError'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/CommonAnalysisHistoryGallery'
@@ -37,22 +37,26 @@ function CommonAnalysisDialog({
   const [isSelectionEligible, setIsSelectionEligible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
+  const [resumeSelectionFocus, setResumeSelectionFocus] = useState(false)
   const isSubmittingRef = useRef(false)
   const selectionSignatureRef = useRef('')
   const idempotencyKeyRef = useRef<string | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const submitButtonRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion() === true
   const queryClient = useQueryClient()
+  const submitErrorKind = submitError ? resolveAppError(submitError).kind : null
+  const planRequired = submitErrorKind === 'beta_trial_exhausted' || submitErrorKind === 'pro_subscription_required'
 
   const handleClose = useCallback(() => {
     if (!isSubmitting) onClose()
   }, [isSubmitting, onClose])
 
   const dialogRef = useDialogFocus({
-    open: true,
+    open: !planRequired,
     onClose: handleClose,
     returnFocusRef,
-    initialFocusRef: closeButtonRef,
+    initialFocusRef: resumeSelectionFocus ? submitButtonRef : closeButtonRef,
   })
 
   const handleSubmit = async () => {
@@ -100,6 +104,8 @@ function CommonAnalysisDialog({
         aria-modal="true"
         aria-labelledby="home-common-analysis-dialog-title"
         aria-describedby="home-common-analysis-dialog-description"
+        aria-hidden={planRequired || undefined}
+        inert={planRequired}
         className="flex max-h-[calc(100dvh-3rem)] w-full max-w-[720px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-brand/95 p-5 text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-glass-strong sm:max-h-[calc(100vh-4rem)] sm:p-6"
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -141,6 +147,7 @@ function CommonAnalysisDialog({
           <div className="relative z-10 flex items-center justify-between pt-2">
             <p className="font-14-md text-white/60">{selectedIds.length}개 선택됨</p>
             <button
+              ref={submitButtonRef}
               type="button"
               disabled={!isSelectionEligible || isSubmitting}
               onClick={() => void handleSubmit()}
@@ -149,12 +156,19 @@ function CommonAnalysisDialog({
               {isSubmitting ? '기획 인사이트 준비 중' : '기획 인사이트'}
             </button>
           </div>
-          {submitError ? ['beta_trial_exhausted', 'pro_subscription_required'].includes(resolveAppError(submitError).kind)
-            ? <div className="relative z-10 mt-2 w-full"><PlanAccessNotice proRequired={resolveAppError(submitError).kind === 'pro_subscription_required'} /></div>
-            : <p role="alert" className="relative z-10 mt-2 w-full font-14-rg text-red-200">기획 인사이트 요청에 실패했습니다.</p>
-            : null}
+          {submitError && !planRequired ? <p role="alert" className="relative z-10 mt-2 w-full font-14-rg text-red-200">기획 인사이트 요청에 실패했습니다.</p> : null}
         </div>
       </motion.section>
+      <ProFeatureDialog
+        open={planRequired}
+        title="기획 인사이트"
+        onClose={() => {
+          setResumeSelectionFocus(true)
+          setSubmitError(null)
+        }}
+        returnFocusRef={submitButtonRef}
+        layerClassName="z-[110]"
+      />
     </motion.div>
   )
 }

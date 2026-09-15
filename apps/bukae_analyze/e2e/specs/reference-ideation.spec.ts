@@ -243,6 +243,79 @@ test('submits two completed references and polls the new ideation through comple
   expect(legacyRequests).toEqual([])
 })
 
+test('shows the shared Pro guidance for planning insights and preserves the selected references', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  let createRequests = 0
+  await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/v1/history**', (route) => route.fulfill({ json: historyFixture() }))
+  await page.route('**/api/v1/reference-ideations', async (route) => {
+    createRequests += 1
+    await route.fulfill({ status: 403, json: { code: 'PLAN002', message: 'Pro 구독이 필요합니다.' } })
+  })
+
+  await page.goto('/')
+  const initialBodyOverflow = await page.evaluate(() => document.body.style.overflow)
+  const trigger = page.getByRole('button', { name: '기획 인사이트', exact: true })
+  await trigger.click()
+  const selectionDialog = page.getByRole('dialog', { name: '기획 인사이트', exact: true })
+  await selectionDialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true }).click()
+  await selectionDialog.getByRole('button', { name: '레퍼런스 B 선택', exact: true }).click()
+  await selectionDialog.getByRole('button', { name: '기획 인사이트', exact: true }).click()
+
+  const proDialog = page.getByRole('dialog').filter({ has: page.getByRole('link', { name: '요금제 확인' }) })
+  await expect(proDialog).toBeVisible()
+  await expect(proDialog.getByText('PRO', { exact: true })).toBeVisible()
+  await expect(proDialog.getByRole('heading', { name: '기획 인사이트' })).toBeVisible()
+  await expect(proDialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden')
+  await page.keyboard.press('Escape')
+  await expect(proDialog).toHaveCount(0)
+  await expect(selectionDialog.getByText('2개 선택됨')).toBeVisible()
+  await expect(selectionDialog.getByRole('button', { name: '기획 인사이트', exact: true })).toBeFocused()
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden')
+  expect(createRequests).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe(initialBodyOverflow)
+})
+
+test('shows Pro guidance from project selection without losing references or retry identity', async ({ page }) => {
+  const requestKeys: Array<string | undefined> = []
+  await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/v1/history**', (route) => route.fulfill({ json: historyFixture() }))
+  await page.route('**/api/v1/reference-ideations', async (route) => {
+    requestKeys.push(route.request().headers()['idempotency-key'])
+    await route.fulfill({ status: 403, json: { code: 'PLAN002', message: 'Pro 구독이 필요합니다.' } })
+  })
+
+  await page.goto('/projects')
+  await page.getByRole('button', { name: '선택', exact: true }).click()
+  await page.getByText('레퍼런스 A', { exact: true }).click()
+  await page.getByText('레퍼런스 B', { exact: true }).click()
+  const trigger = page.getByRole('button', { name: '기획 인사이트', exact: true })
+  const dialog = page.getByRole('dialog', { name: '기획 인사이트', exact: true })
+
+  for (const [index, closeMethod] of ['Escape', 'button'].entries()) {
+    await trigger.click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText('PRO', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
+    await expect(page.getByText('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')).toHaveCount(0)
+    if (closeMethod === 'Escape') await page.keyboard.press('Escape')
+    else await dialog.getByRole('button', { name: '요금제 안내 닫기' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+    await expect(page.getByRole('checkbox', { name: '레퍼런스 A 선택' })).toBeChecked()
+    await expect(page.getByRole('checkbox', { name: '레퍼런스 B 선택' })).toBeChecked()
+    await expect(page.getByText('2개 선택 중', { exact: true })).toBeVisible()
+    expect(requestKeys).toHaveLength(index + 1)
+  }
+  expect(requestKeys[0]).toBeTruthy()
+  expect(requestKeys[1]).toBe(requestKeys[0])
+})
+
 test('restores the session on a fresh page and requests selectable reference history', async ({ page }) => {
   await page.route('**/api/v1/reference-categories**', async (route) => {
     await route.fulfill({ json: [] })

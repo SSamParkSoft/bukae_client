@@ -93,7 +93,7 @@ export function useReferenceIdeationReport(ideation: ReferenceIdeation, onResour
       if (latest.status !== 'COMPLETED' || !latest.result) throw new Error('Unavailable ideation')
       if (!latest.reportAvailable) {
         if (membershipState === 'RECOVERY_PENDING') setState({ identity, ...emptyState, phase: 'error', error: '요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.' })
-        else setState({ identity, ...emptyState, phase: 'confirm' })
+        else setState({ identity, ...emptyState, phase: 'error', planRequired: true, error: 'Pro 구독이 필요한 기능입니다.' })
       }
       else await recordAndGenerate(epoch)
     } catch (error) {

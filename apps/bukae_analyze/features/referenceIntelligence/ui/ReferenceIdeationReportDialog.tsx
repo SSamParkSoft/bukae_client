@@ -3,11 +3,22 @@
 import { useId, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
-import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
+import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 import type { useReferenceIdeationReport } from '../hooks/useReferenceIdeationReport'
 
 export function ReferenceIdeationReportDialog({ report, triggerRef }: {
+  report: ReturnType<typeof useReferenceIdeationReport>
+  triggerRef: RefObject<HTMLButtonElement | null>
+}) {
+  if (report.phase === 'error' && report.planRequired) {
+    return <ProFeatureDialog open title="레퍼런스 기획 리포트" onClose={report.close} returnFocusRef={triggerRef} />
+  }
+
+  return <ReferenceIdeationReportContentDialog report={report} triggerRef={triggerRef} />
+}
+
+function ReferenceIdeationReportContentDialog({ report, triggerRef }: {
   report: ReturnType<typeof useReferenceIdeationReport>
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
@@ -38,7 +49,7 @@ export function ReferenceIdeationReportDialog({ report, triggerRef }: {
           </> : null}
           {report.phase === 'generating' ? <p role="status" className="mt-3 font-13-rg text-white/75">PDF를 만들고 있어요. 완료되면 미리보기와 다운로드를 이용할 수 있습니다.</p> : null}
           {report.phase === 'error' ? <>
-            {report.planRequired ? <div className="mt-3"><PlanAccessNotice proRequired /></div> : <p role="alert" className="mt-3 font-13-rg text-red-200">{report.error}</p>}
+            <p role="alert" className="mt-3 font-13-rg text-red-200">{report.error}</p>
             <div className="mt-5 flex justify-end gap-2">
               {report.retryStep === 'generate' ? <button type="button" onClick={() => window.location.reload()} className="rounded-lg px-4 py-2 font-13-md text-white/70 hover:bg-white/10">새로고침</button> : null}
               <button type="button" onClick={() => void report.retry()} className="rounded-lg bg-white/10 px-4 py-2 font-13-md text-white hover:bg-white/20">다시 시도</button>
