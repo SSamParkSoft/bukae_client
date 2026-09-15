@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import styles from './PricingPlanCard.module.css'
 
 interface PricingPlanAction {
   label: string
@@ -39,14 +40,23 @@ export function PricingPlanCard({
     <article
       className={`flex h-full flex-col rounded-3xl border p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm ${
         highlighted
-          ? 'border-highlight/45 bg-highlight/10 text-white'
+          ? `${styles.proCard} text-white`
           : 'border-white/10 bg-white/[0.05] text-white'
       }`}
     >
       <div className="flex items-start justify-between gap-4">
         <h2 className="font-20-md">{plan}</h2>
-        {badge ? (
-          <span className="rounded-full border border-highlight/30 bg-highlight/15 px-3 py-1 font-12-md text-highlight">{badge}</span>
+        {badge || highlighted ? (
+          <div className="flex shrink-0 items-center gap-3">
+            {badge ? (
+              <span className="rounded-full border border-highlight/30 bg-highlight/15 px-3 py-1 font-12-md text-highlight">{badge}</span>
+            ) : null}
+            {highlighted ? (
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 32 32" className={styles.sparkle}>
+                <path fill="currentColor" d="M16 0C14.7 12.7 12.7 14.7 0 16c12.7 1.3 14.7 3.3 16 16 1.3-12.7 3.3-14.7 16-16C19.3 14.7 17.3 12.7 16 0Z" />
+              </svg>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
@@ -82,7 +92,7 @@ export function PricingPlanCard({
         onClick={actionViewModel.onClick}
         className={`${actionNotice ? 'mt-3' : 'mt-8'} inline-flex h-11 w-full items-center justify-center rounded-full px-5 font-14-md transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           highlighted
-            ? 'bg-highlight text-brand shadow-[var(--shadow-feedback-button)] hover:bg-white hover:shadow-[var(--shadow-feedback-button-hover)]'
+            ? `${styles.proAction} text-brand`
             : 'border border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/10'
         }`}
       >

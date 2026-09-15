@@ -421,6 +421,11 @@ function creditScenario(value?: string): CreditScenario {
 function creditAccountFixture(scenario: CreditScenario) {
   const checkoutEnabled = scenario === 'checkout-beta' || scenario === 'checkout-active'
   const base = {
+    membershipState: scenario === 'restricted'
+      ? 'RECOVERY_PENDING'
+      : scenario === 'active' || scenario === 'checkout-active' || scenario === 'cancel-scheduled'
+        ? 'PRO'
+        : 'BETA',
     purchaseEnabled: checkoutEnabled,
     topUpEligibility: {
       eligible: scenario === 'checkout-active',
@@ -1197,6 +1202,7 @@ class MockApiController {
     return {
       balance: account.balance,
       planName: account.planName,
+      membershipState: account.membershipState,
     }
   }
 
