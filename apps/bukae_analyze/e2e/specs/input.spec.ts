@@ -1,21 +1,35 @@
 import { expect, test } from '@playwright/test'
 
-test('starts a reference analysis from the home submission modal', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '레퍼런스 분석' })
-  const urlInput = dialog.getByLabel('레퍼런스 URL')
-  const startButton = dialog.getByRole('button', { name: '레퍼런스 분석', exact: true })
-  await expect(urlInput).toBeEnabled()
-  await expect(startButton).toBeEnabled()
-  await page.waitForLoadState('networkidle')
-  await urlInput.fill('https://www.youtube.com/shorts/e2e-input-test')
-  await expect(urlInput).toHaveValue('https://www.youtube.com/shorts/e2e-input-test')
-  await startButton.click()
+for (const [platform, sourceUrl] of [
+  ['YouTube', 'https://www.youtube.com/shorts/e2e-input-test'],
+  ['TikTok', 'https://www.tiktok.com/@creator/video/1234567890123456789'],
+]) {
+  test(`starts a ${platform} reference analysis from the home submission modal`, async ({ page }) => {
+    await page.goto('/')
+    if (platform === 'TikTok') {
+      await expect(page.getByRole('link', { name: 'TikTok Shorts' })).toHaveAttribute('href', 'https://www.tiktok.com')
+      await expect(page.getByText('일시 중단', { exact: true })).toHaveCount(0)
+    }
+    await page.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '레퍼런스 분석' })
+    const urlInput = dialog.getByLabel('레퍼런스 URL')
+    const startButton = dialog.getByRole('button', { name: '레퍼런스 분석', exact: true })
+    await expect(urlInput).toBeEnabled()
+    await expect(startButton).toBeEnabled()
+    await page.waitForLoadState('networkidle')
+    await expect(urlInput).toHaveAttribute('placeholder', 'YouTube Shorts, Instagram Reels, TikTok URL')
+    await urlInput.fill(sourceUrl)
+    await expect(urlInput).toHaveValue(sourceUrl)
+    const requestPromise = page.waitForRequest((request) => request.method() === 'POST'
+      && new URL(request.url()).pathname === '/api/v1/reference-analyses')
+    await startButton.click()
+    const request = await requestPromise
+    expect(request.postDataJSON()).toMatchObject({ sourceUrl })
 
-  await expect(page).toHaveURL(/\/reference\?referenceAnalysisId=/, { timeout: 30_000 })
-  await expect(page.getByTestId('reference-analysis-results')).toBeVisible()
-})
+    await expect(page).toHaveURL(/\/reference\?referenceAnalysisId=/, { timeout: 30_000 })
+    await expect(page.getByTestId('reference-analysis-results')).toBeVisible()
+  })
+}
 
 test('shows Beta exhaustion guidance when the server denies a new analysis', async ({ page }) => {
   await page.route('**/api/v1/user/plan', async (route) => {
