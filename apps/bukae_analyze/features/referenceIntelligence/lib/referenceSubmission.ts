@@ -5,6 +5,9 @@ const MAX_TITLE_LENGTH = 200
 const MAX_CATEGORY_COUNT = 10
 const MAX_MEMO_LENGTH = 1_000
 
+// Set to true to re-enable the existing temporary frontend TikTok submission block.
+export const TIKTOK_SUBMISSION_PAUSED = false
+
 export interface ReferenceSubmissionInput {
   sourceUrl: string
   title?: string
@@ -31,7 +34,7 @@ export function parseReferenceSubmission(input: ReferenceSubmissionInput): Refer
     const url = sourceUrl.startsWith('//') ? `https:${sourceUrl}`
       : /^[a-z][a-z\d+.-]*:\/\//i.test(sourceUrl) ? sourceUrl : `https://${sourceUrl}`
     const hostname = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
-    if (hostname === 'tiktok.com' || hostname.endsWith('.tiktok.com')) {
+    if (TIKTOK_SUBMISSION_PAUSED && (hostname === 'tiktok.com' || hostname.endsWith('.tiktok.com'))) {
       return { data: null, error: '현재 틱톡은 불가능해요' }
     }
   } catch {

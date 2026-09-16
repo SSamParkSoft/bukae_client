@@ -13,10 +13,15 @@ describe('reference submission validation', () => {
     ' HTTP://WWW.TIKTOK.COM/@creator/video/123 ',
     '//www.tiktok.com/@creator/video/123',
     'https://tiktok.com./@creator/video/123',
-  ])('rejects TikTok URL %s', (sourceUrl) => {
+  ])('accepts TikTok URL %s while the frontend pause is disabled', (sourceUrl) => {
     expect(parseReferenceSubmission({ sourceUrl })).toEqual({
-      data: null,
-      error: '현재 틱톡은 불가능해요',
+      data: {
+        sourceUrl: sourceUrl.trim(),
+        title: null,
+        categoryIds: [],
+        memo: null,
+      },
+      error: null,
     })
   })
 

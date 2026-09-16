@@ -6,7 +6,7 @@ import { ChevronDown } from 'lucide-react'
 import { PlanAccessNotice } from '@/components/errors/PlanAccessNotice'
 import { resolveAppError } from '@/lib/errors/appError'
 import { useReferenceCategories, useReferenceSubmission } from '../hooks/useReferenceIntelligence'
-import { parseReferenceSubmission } from '../lib/referenceSubmission'
+import { parseReferenceSubmission, TIKTOK_SUBMISSION_PAUSED } from '../lib/referenceSubmission'
 import { ReferenceCategorySelector } from './ReferenceCategorySelector'
 
 export interface ReferenceSubmissionInitialValues {
@@ -86,7 +86,9 @@ export function ReferenceSubmissionForm({
           value={sourceUrl}
           onChange={(event) => setSourceUrl(event.target.value)}
           className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none"
-          placeholder="YouTube Shorts, Instagram Reels, TikTok URL (현재 틱톡은 불가능해요)"
+          placeholder={TIKTOK_SUBMISSION_PAUSED
+            ? 'YouTube Shorts, Instagram Reels, TikTok URL (현재 틱톡은 불가능해요)'
+            : 'YouTube Shorts, Instagram Reels, TikTok URL'}
           required
         />
       </label>

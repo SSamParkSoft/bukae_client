@@ -70,7 +70,7 @@ describe('ReferenceSubmissionForm', () => {
     expect(screen.getByRole('alert').textContent).not.toContain(code)
   })
 
-  it('shows the TikTok error without submitting or starting navigation', () => {
+  it('submits a TikTok URL and reports submission lifecycle callbacks', async () => {
     const onSubmitted = vi.fn()
     const onSubmittingChange = vi.fn()
     render(createElement(ReferenceSubmissionForm, { onSubmitted, onSubmittingChange }))
@@ -80,10 +80,16 @@ describe('ReferenceSubmissionForm', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
 
-    expect(screen.getByText('현재 틱톡은 불가능해요')).toBeTruthy()
-    expect(mocks.submit).not.toHaveBeenCalled()
-    expect(onSubmitted).not.toHaveBeenCalled()
-    expect(onSubmittingChange).not.toHaveBeenCalled()
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith({
+      sourceUrl: 'https://vm.tiktok.com/abc/',
+      title: null,
+      categoryIds: [],
+      memo: null,
+    }))
+    expect(onSubmittingChange.mock.calls).toEqual([[true], [false]])
+    expect(onSubmitted).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000010')
+    expect(screen.queryByText('현재 틱톡은 불가능해요')).toBeNull()
+    expect(screen.getByRole('textbox', { name: /레퍼런스 URL/ }).getAttribute('placeholder')).toBe('YouTube Shorts, Instagram Reels, TikTok URL')
   })
 
   it('shows the URL as required and keeps additional information collapsed initially', () => {

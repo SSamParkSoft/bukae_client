@@ -7,6 +7,7 @@ import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platf
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
+import { TIKTOK_SUBMISSION_PAUSED } from '@/features/referenceIntelligence/lib/referenceSubmission'
 import { ReferenceSubmissionModal } from '@/features/referenceIntelligence/ui/ReferenceSubmissionModal'
 import { AnalyzeHomeCommonAnalysisModal } from './AnalyzeHomeCommonAnalysisModal'
 
@@ -117,11 +118,18 @@ export function AnalyzeHomeBenchmarkSubmission() {
             <InstagramIcon className="size-5" />
             Instagram Reels
           </a>
-          <button type="button" disabled aria-label="TikTok Shorts 일시 중단" className="flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] font-13-md text-white/35">
-            <TikTokIcon className="size-5 opacity-40 grayscale" />
-            TikTok Shorts
-            <span className="text-[11px]">일시 중단</span>
-          </button>
+          {TIKTOK_SUBMISSION_PAUSED ? (
+            <button type="button" disabled aria-label="TikTok Shorts 일시 중단" className="flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] font-13-md text-white/35">
+              <TikTokIcon className="size-5 opacity-40 grayscale" />
+              TikTok Shorts
+              <span className="text-[11px]">일시 중단</span>
+            </button>
+          ) : (
+            <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" className={platformCardClassName}>
+              <TikTokIcon className="size-5" />
+              TikTok Shorts
+            </a>
+          )}
         </div>
       </section>
       <ReferenceSubmissionModal
