@@ -9,6 +9,15 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'ko-KR',
     start_url: '/',
     scope: '/',
+    share_target: {
+      action: '/',
+      method: 'GET',
+      params: {
+        title: 'title',
+        text: 'text',
+        url: 'url',
+      },
+    },
     display: 'standalone',
     background_color: '#17171b',
     theme_color: '#17171b',
