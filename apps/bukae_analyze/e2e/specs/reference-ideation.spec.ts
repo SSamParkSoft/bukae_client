@@ -116,6 +116,32 @@ function combinedHistoryFixture() {
   }
 }
 
+test('opens reference submission and projects from the ideation polling actions', async ({ page }) => {
+  const referenceIdeationId = queuedFixture.referenceIdeationId
+  await page.route(`**/api/v1/reference-ideations/${referenceIdeationId}`, (route) => route.fulfill({ json: queuedFixture }))
+  await page.goto(`/reference?referenceIdeationId=${referenceIdeationId}`)
+
+  const loadingLabel = page.getByText('기획 인사이트를 만들고 있어요.', { exact: true })
+  const actions = page.getByTestId('reference-analysis-actions')
+  const referenceButton = actions.getByRole('button', { name: '레퍼런스 분석', exact: true })
+  const projectsLink = actions.getByRole('link', { name: '내 프로젝트 보기', exact: true })
+  await expect(loadingLabel).toBeVisible()
+  await expect(referenceButton).toBeVisible()
+  await expect(projectsLink).toBeVisible()
+
+  await referenceButton.click()
+  const dialog = page.getByRole('dialog', { name: '레퍼런스 분석', exact: true })
+  await expect(dialog).toBeVisible()
+  await expect(loadingLabel).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(referenceButton).toBeFocused()
+  await expect(loadingLabel).toBeVisible()
+
+  await projectsLink.click()
+  await expect(page).toHaveURL('/projects')
+})
+
 test('submits two completed references and polls the new ideation through completion', async ({ page }) => {
   const createRequests: Array<{ body: unknown; idempotencyKey: string | undefined }> = []
   const detailStatuses: string[] = []

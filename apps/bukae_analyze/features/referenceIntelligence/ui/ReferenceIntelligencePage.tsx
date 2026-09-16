@@ -77,11 +77,13 @@ function ReferenceAnalysisActions({
 }
 
 function ReferenceAnalysisPendingPanel({
+  label,
   stageLabel,
   submissionModalOpen,
   onOpenSubmissionModal,
   triggerRef,
 }: {
+  label: string
   stageLabel: string
   submissionModalOpen: boolean
   onOpenSubmissionModal: () => void
@@ -91,7 +93,7 @@ function ReferenceAnalysisPendingPanel({
     <div className="relative min-h-[520px]">
       <AnalysisLoadingOverlay
         visible={!submissionModalOpen}
-        label="레퍼런스 분석을 진행하고 있어요."
+        label={label}
         stageLabel={stageLabel}
       />
       <div className="relative z-[60] flex min-h-[520px] items-end justify-center px-4 pb-10 pt-[360px]">
@@ -100,18 +102,6 @@ function ReferenceAnalysisPendingPanel({
           triggerRef={triggerRef}
         />
       </div>
-    </div>
-  )
-}
-
-function ReferenceCommonPendingPanel({ stageLabel }: { stageLabel: string }) {
-  return (
-    <div className="relative min-h-[520px]">
-      <AnalysisLoadingOverlay
-        visible
-        label="기획 인사이트를 만들고 있어요."
-        stageLabel={stageLabel}
-      />
     </div>
   )
 }
@@ -203,6 +193,7 @@ export function ReferenceIntelligencePage() {
       )}
       {isPolling && !error ? (
         <ReferenceAnalysisPendingPanel
+          label="레퍼런스 분석을 진행하고 있어요."
           stageLabel={status ? REFERENCE_STATUS_STAGE_LABELS[status.status] ?? '분석 상태를 확인하고 있어요.' : '분석 상태를 확인하고 있어요.'}
           submissionModalOpen={isSubmissionModalOpen}
           onOpenSubmissionModal={handleOpenSubmissionModal}
@@ -210,9 +201,23 @@ export function ReferenceIntelligencePage() {
         />
       ) : null}
       {isCommonPolling && !commonError ? (
-        <ReferenceCommonPendingPanel stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.' : '기획 인사이트 상태를 확인하고 있어요.'} />
+        <ReferenceAnalysisPendingPanel
+          label="기획 인사이트를 만들고 있어요."
+          stageLabel={commonStatus ? COMMON_STATUS_STAGE_LABELS[commonStatus.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.' : '기획 인사이트 상태를 확인하고 있어요.'}
+          submissionModalOpen={isSubmissionModalOpen}
+          onOpenSubmissionModal={handleOpenSubmissionModal}
+          triggerRef={submissionTriggerRef}
+        />
       ) : null}
-      {ideation.status && ideation.isPolling && !ideation.error ? <ReferenceCommonPendingPanel stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.'} /> : null}
+      {ideation.status && ideation.isPolling && !ideation.error ? (
+        <ReferenceAnalysisPendingPanel
+          label="기획 인사이트를 만들고 있어요."
+          stageLabel={COMMON_STATUS_STAGE_LABELS[ideation.status.status as keyof typeof COMMON_STATUS_STAGE_LABELS] ?? '기획 인사이트 상태를 확인하고 있어요.'}
+          submissionModalOpen={isSubmissionModalOpen}
+          onOpenSubmissionModal={handleOpenSubmissionModal}
+          triggerRef={submissionTriggerRef}
+        />
+      ) : null}
       {!isIndividualFailure ? individualStatusContent : null}
       {hasPageError ? (
         <PageState>

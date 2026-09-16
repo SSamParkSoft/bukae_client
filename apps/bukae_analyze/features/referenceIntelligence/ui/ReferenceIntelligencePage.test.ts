@@ -77,13 +77,15 @@ describe('ReferenceIntelligencePage', () => {
     expect(screen.getByRole('alert').closest('[data-page-state]')).not.toBeNull()
   })
 
-  it('keeps the analysis polling panel outside the new page-state layout', () => {
-    const item = { ...completedIdeation, status: 'ANALYZING', result: null } as ReferenceIdeation
+  it.each(['QUEUED', 'ANALYZING', 'PERSISTING'] as const)('keeps the %s ideation loading actions available outside the page-state layout', (status) => {
+    const item = { ...completedIdeation, status, result: null } as ReferenceIdeation
     mocks.ideation.mockReturnValue({ status: item, result: null, error: null, isPolling: true, refresh: vi.fn() })
     mocks.searchParams = new URLSearchParams(`referenceIdeationId=${item.referenceIdeationId}`)
     const { container } = render(createElement(ReferenceIntelligencePage))
     expect(container.querySelector('[data-page-state]')).toBeNull()
     expect(container.querySelector('.relative.min-h-\\[520px\\]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: '레퍼런스 분석' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '내 프로젝트 보기' }).getAttribute('href')).toBe('/projects')
   })
 
   it('does not cover the centered error with a stale polling panel after a failed lookup', () => {
