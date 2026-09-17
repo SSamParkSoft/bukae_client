@@ -175,7 +175,7 @@ function InstallCard({ install, mobile, initialGuide = false, initialError = fal
       </button>
       {!guideDialog ? <Image src="/icons/icon-192.png?v=2" alt="" width={40} height={40} className="mb-3 rounded-xl" unoptimized /> : null}
       <h2 id="pwa-install-title" className="text-[16px] leading-6 font-semibold tracking-tight text-white">{guideDialog ? guideTitle : 'Bukae(부캐)를 앱으로 사용하기'}</h2>
-      <p id="pwa-install-description" className="mt-1 text-[13px] leading-5 tracking-tight text-white/75">{safariGuide ? 'macOS Sonoma 14 이상에서 Safari로 추가할 수 있어요.' : guideDialog ? '아래 방법으로 부캐를 앱으로 설치해 보세요.' : '앱으로 설치하고, 부캐에게 공유해보세요'}</p>
+      <p id="pwa-install-description" className="mt-1 text-[13px] leading-5 tracking-tight text-white/75">{safariGuide ? 'macOS Sonoma 14 이상에서 Safari로 추가할 수 있어요.' : guideDialog ? '아래 방법으로 부캐를 앱으로 설치해 보세요.' : '앱으로 설치해서 브라우저없이 이용해보세요.'}</p>
       {showGuide ? (
         <div className="mt-4 rounded-xl bg-black/15 p-3">
           {error ? <p role="alert" className="mb-3 text-[13px] leading-5 text-white/80">설치 창을 열지 못했어요. 아래 방법으로 설치해 주세요.</p> : null}
