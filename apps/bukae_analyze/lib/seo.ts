@@ -23,10 +23,10 @@ export const SITE_URL = normalizeSiteUrl(
 
 export const SITE_NAME = 'Bukae'
 export const PAGE_TITLE_SUFFIX = 'Bukae(부캐)'
-export const DEFAULT_TITLE = 'Bukae(부캐)'
+export const DEFAULT_TITLE = 'Bukae(부캐) | AI 숏폼 레퍼런스 분석과 기획인사이트'
 export const DEFAULT_DESCRIPTION =
-  '부캐(Bukae)는 콘텐트럭(contentruck)의 부캐 서비스입니다. 쇼츠 자동화와 영상 분석을 돕습니다.'
-export const OG_IMAGE_PATH = '/bukae_shared_kakao.jpg'
+  '저장만 해둔 레퍼런스, 이제 내 콘텐츠 기획으로. 유튜브·인스타그램·틱톡 영상을 AI로 분석하고, 레퍼런스 사이에서 새로운 기획인사이트를 찾아보세요.'
+export const OG_IMAGE_PATH = '/og/landing.png'
 
 export function getAbsoluteUrl(path = '/'): string {
   return new URL(path, SITE_URL).toString()
