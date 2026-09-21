@@ -1,6 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { sampleCardJourney } from './cardJourney'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -85,8 +86,8 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
             )
             .fromTo(
               `.segment-${index}`,
-              { backgroundColor: '#414145' },
-              { backgroundColor: '#b8faf6' },
+              { backgroundColor: '#171c1d', borderColor: '#3d4c4d', color: '#cad6d6' },
+              { backgroundColor: '#253f3c', borderColor: '#8ab7b2', color: '#e2fffb' },
               0,
             )
         })
@@ -116,27 +117,35 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
           .from('.extract-a', { x: -30, y: -15 })
           .from('.extract-b', { x: 30, y: -15 }, 0)
           .from('.common-structure', { scale: 0.94 }, 0.45)
-        gsap
-          .timeline({
+        gsap.fromTo('.insight-results', {
+          '--insight-lines-progress': 0,
+        }, {
+          '--insight-lines-progress': 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.insight-results',
+            scroller,
+            start: 'top 95%',
+            end: () => window.matchMedia('(max-width: 800px)').matches ? 'bottom 75%' : 'top 72%',
+            scrub: 0.4,
+            invalidateOnRefresh: true,
+          },
+        })
+        gsap.utils.toArray<HTMLElement>('.insight-card').forEach((card) => {
+          gsap.from(card, {
+            y: 18,
+            opacity: 0,
+            ease: 'none',
             scrollTrigger: {
-              trigger: '.common-structure',
+              trigger: card,
               scroller,
-              start: 'top 65%',
-              end: 'bottom 20%',
-              scrub: 0.6,
+              start: 'top 88%',
+              end: 'top 64%',
+              scrub: 0.4,
+              invalidateOnRefresh: true,
             },
           })
-          .from('.idea', {
-            x: (index) => (1 - index) * 90,
-            y: -25,
-            rotation: (index) => (index - 1) * 6,
-            stagger: 0.1,
-          })
-          .from(
-            '.expanded-idea',
-            { y: -20, scaleY: 0.92, transformOrigin: 'top' },
-            0.7,
-          )
+        })
       })
 
       mm.add(
@@ -147,7 +156,7 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
             const node = document.createElement('div')
             node.className = 'structure-particle'
             node.setAttribute('aria-hidden', 'true')
-            node.textContent = `${name} / 오해 → 원인 → 교정`
+            node.textContent = `${name} / 주제 · 표현 방식 · 전개 원리`
             synthesis.append(node)
             return node
           })
@@ -184,8 +193,8 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
               .to(
                 node,
                 {
-                  x: () => synthesis.clientWidth / 2 - 100,
-                  y: () => particlePoint('.common-structure').y + 12,
+                  x: () => (synthesis.clientWidth - node.offsetWidth) / 2,
+                  y: () => particlePoint('.common-structure').y - node.offsetHeight - 8,
                   rotation: index === 0 ? 3 : -3,
                   duration: 0.65,
                   ease: 'power1.inOut',
@@ -214,7 +223,13 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
             autoAlpha: 1,
             transformOrigin: '0 0',
           })
+          const journey = { progress: 0 }
+          let stops = anchors.map((_, index) => point(index))
+          const renderCard = () => {
+            gsap.set(card, sampleCardJourney(stops, journey.progress))
+          }
           const story = gsap.timeline({
+            onUpdate: renderCard,
             scrollTrigger: {
               trigger: '.hero-anchor',
               scroller,
@@ -223,6 +238,10 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
               end: 'top 40%',
               scrub: 0.35,
               invalidateOnRefresh: true,
+              onRefresh: () => {
+                stops = anchors.map((_, index) => point(index))
+                renderCard()
+              },
             },
           })
           const inputDistance = () =>
@@ -247,48 +266,12 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
             const second = analysisDistance()
             story
               .fromTo(
-                card,
-                {
-                  x: () => point(0).x,
-                  y: () => point(0).y,
-                  scale: () => point(0).scale,
-                  rotation: 5,
-                },
-                {
-                  x: () => el.clientWidth - 220,
-                  rotation: 0,
-                  duration: first * 0.2,
-                  ease: 'power1.inOut',
-                },
+                journey,
+                { progress: 0 },
+                { progress: 1, duration: first, ease: 'power1.inOut' },
               )
-              .to(card, {
-                y: () => point(1).y,
-                scale: () => point(1).scale,
-                duration: first * 0.55,
-                ease: 'none',
-              })
-              .to(card, {
-                x: () => point(1).x,
-                duration: first * 0.25,
-                ease: 'power1.inOut',
-              })
-              .to(card, { duration: pauseDistance() })
-              .to(card, {
-                x: () => el.clientWidth - 220,
-                duration: second * 0.2,
-                ease: 'power1.inOut',
-              })
-              .to(card, {
-                y: () => point(2).y,
-                duration: second * 0.5,
-                ease: 'none',
-              })
-              .to(card, {
-                x: () => point(2).x,
-                scale: () => point(2).scale,
-                duration: second * 0.3,
-                ease: 'power1.inOut',
-              })
+              .to(journey, { progress: 1, duration: pauseDistance() })
+              .to(journey, { progress: 2, duration: second, ease: 'power1.inOut' })
           }
           buildJourney()
 
