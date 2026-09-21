@@ -5,6 +5,7 @@ const app = new URL('../apps/bukae_analyze/', import.meta.url)
 const require = createRequire(new URL('package.json', app))
 const sharp = createRequire(require.resolve('next/package.json'))('sharp')
 const source = await readFile(new URL('public/bukae_favicon_dark.svg', app))
+const lightSource = await readFile(new URL('public/bukae_favicon_light.svg', app))
 const sizes = [16, 32, 48, 96, 256]
 const images = await Promise.all(sizes.map((size) =>
   sharp(source, { density: 384 }).resize(size, size).png().toBuffer(),
@@ -27,4 +28,6 @@ for (const [index, size] of sizes.entries()) {
 }
 
 await writeFile(new URL('public/favicon.png', app), images[sizes.indexOf(96)])
+await writeFile(new URL('public/favicon-light.png', app),
+  await sharp(lightSource, { density: 384 }).resize(96, 96).png().toBuffer())
 await writeFile(new URL('public/favicon.ico', app), Buffer.concat([directory, ...images]))

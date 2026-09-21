@@ -96,11 +96,17 @@ export const metadata: Metadata = {
     apple: [{ url: '/icons/apple-touch-icon.png?v=5', sizes: '180x180', type: 'image/png' }],
     icon: [
       {
-        url: '/favicon.ico',
-        sizes: '16x16 32x32 48x48 96x96 256x256',
-        type: 'image/x-icon',
+        url: '/favicon.png',
+        sizes: '96x96',
+        type: 'image/png',
+        media: '(prefers-color-scheme: light)',
       },
-      { url: '/favicon.png', sizes: '96x96', type: 'image/png' },
+      {
+        url: '/favicon-light.png',
+        sizes: '96x96',
+        type: 'image/png',
+        media: '(prefers-color-scheme: dark)',
+      },
       {
         url: '/bukae_favicon_dark.svg',
         sizes: 'any',
