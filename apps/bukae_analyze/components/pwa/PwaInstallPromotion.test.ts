@@ -66,7 +66,7 @@ describe('PwaInstallPromotion', () => {
   it('shows approved copy in a desktop nonmodal card and explains Safari installation on click', async () => {
     await showPromotion()
     expect(screen.getByRole('region', { name: 'Bukae(부캐)를 앱으로 사용하기' })).toBeTruthy()
-    expect(screen.getByText('앱으로 설치하고, 부캐에게 공유해보세요')).toBeTruthy()
+    expect(screen.getByText('앱으로 설치해서 브라우저없이 이용해보세요.')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '지금 설치' })) })
     expect(requestInstall).toHaveBeenCalledOnce()

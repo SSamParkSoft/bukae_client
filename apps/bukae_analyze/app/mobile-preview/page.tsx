@@ -63,7 +63,7 @@ export const metadata: Metadata = {
       {
         url: OG_IMAGE_PATH,
         width: 1200,
-        height: 1200,
+        height: 630,
         alt: 'Bukae(부캐) AI 숏폼 영상 기획 서비스 화면',
       },
     ],

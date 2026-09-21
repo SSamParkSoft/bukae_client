@@ -12,7 +12,7 @@ export function GET() {
 
 > ${DEFAULT_DESCRIPTION}
 
-${SITE_NAME}, also written as 부캐, is a Korean web app from 콘텐트럭(contentruck) for creators and teams planning short-form videos. It turns a YouTube, Instagram, or TikTok reference video URL into AI-assisted analysis, planning questions, and a shooting guide.
+${SITE_NAME}, also written as Bukae(부캐), 부캐, 부캐서비스, 부캐 서비스, or qnzo, is a Korean web app from 콘텐트럭(contentruck) for creators and teams planning short-form videos. It analyzes YouTube, Instagram, and TikTok reference videos with AI and finds new content-planning insights across references.
 
 ## Primary Pages
 
@@ -22,19 +22,25 @@ ${SITE_NAME}, also written as 부캐, is a Korean web app from 콘텐트럭(cont
 ## Core Topics
 
 - AI short-form video planning
+- AI short-form reference analysis
 - Reference video analysis
-- 쇼츠 자동화
+- 레퍼런스 분석 서비스
+- 숏폼 레퍼런스 분석
+- 쇼츠 레퍼런스 분석
+- 기획인사이트
+- 콘텐츠 아이디어
+- 콘텐츠 기획
 - 영상 분석
 - 유튜브 분석
 - 인스타 분석
+- 릴스 분석
 - 틱톡 분석
 - 부캐
+- 부캐서비스
 - 부캐 서비스
+- qnzo
 - 콘텐트럭
 - contentruck
-- 쌈박한소프트
-- Creator workflow support
-- Shooting guide generation
 - Korean content planning
 
 ## Indexing Notes

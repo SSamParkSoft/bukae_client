@@ -22,6 +22,13 @@ interface BootstrapTask {
   promise: Promise<BootstrapOutcome>
 }
 
+export interface AuthSessionBootstrapLease {
+  promise: Promise<CurrentUser | null>
+  release: () => void
+}
+
+let pendingTask: BootstrapTask | null = null
+
 async function runBootstrapTask(task: BootstrapTask): Promise<BootstrapOutcome> {
   const canRun = () => {
     const state = useAuthStore.getState()
@@ -67,40 +74,91 @@ async function runBootstrapTask(task: BootstrapTask): Promise<BootstrapOutcome> 
   }
 }
 
+function applyBootstrapOutcome(
+  task: BootstrapTask,
+  outcome: BootstrapOutcome,
+): CurrentUser | null {
+  const state = useAuthStore.getState()
+  if (
+    task.activeConsumers === 0 ||
+    state.sessionInvalidated ||
+    state.sessionGeneration !== task.generation
+  ) {
+    return null
+  }
+
+  if (outcome.kind === 'user') {
+    return state.syncUserIfCurrent(outcome.user, task.generation)
+      ? outcome.user
+      : null
+  }
+
+  if (outcome.kind === 'clear') {
+    state.clearUserIfCurrent(task.generation)
+  }
+  return null
+}
+
+export function acquireAuthSessionBootstrap(): AuthSessionBootstrapLease {
+  const generation = useAuthStore.getState().sessionGeneration
+  let task = pendingTask
+
+  if (!task || task.generation !== generation) {
+    task = {
+      generation,
+      activeConsumers: 0,
+      promise: Promise.resolve({ kind: 'none' }),
+    }
+    const createdTask = task
+    createdTask.promise = runBootstrapTask(createdTask).finally(() => {
+      if (pendingTask === createdTask) pendingTask = null
+    })
+    pendingTask = createdTask
+  }
+
+  task.activeConsumers += 1
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    task.activeConsumers = Math.max(0, task.activeConsumers - 1)
+  }
+
+  return {
+    promise: task.promise.then((outcome) => (
+      released ? null : applyBootstrapOutcome(task, outcome)
+    )),
+    release,
+  }
+}
+
 export function AuthSessionBootstrap() {
   const pathname = usePathname()
-  const taskRef = useRef<BootstrapTask | null>(null)
+  const leaseRef = useRef<AuthSessionBootstrapLease | null>(null)
+  const completedGenerationRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (pathname.startsWith('/oauth/')) {
-      taskRef.current = null
+      leaseRef.current?.release()
+      leaseRef.current = null
+      completedGenerationRef.current = null
       return
     }
 
     const generation = useAuthStore.getState().sessionGeneration
-    let task = taskRef.current
-    if (!task || task.generation !== generation) {
-      task = { generation, activeConsumers: 0, promise: Promise.resolve({ kind: 'none' }) }
-      task.promise = runBootstrapTask(task)
-      taskRef.current = task
-    }
+    if (completedGenerationRef.current === generation) return
 
-    task.activeConsumers += 1
+    const lease = acquireAuthSessionBootstrap()
+    leaseRef.current = lease
     let active = true
-    void task.promise.then((outcome) => {
-      if (!active) return
-      const state = useAuthStore.getState()
-      if (state.sessionInvalidated || state.sessionGeneration !== task.generation) return
-      if (outcome.kind === 'user') {
-        state.syncUserIfCurrent(outcome.user, task.generation)
-      } else if (outcome.kind === 'clear') {
-        state.clearUserIfCurrent(task.generation)
-      }
+    void lease.promise.then(() => {
+      if (active) completedGenerationRef.current = generation
     })
 
     return () => {
       active = false
-      task.activeConsumers = Math.max(0, task.activeConsumers - 1)
+      lease.release()
+      if (leaseRef.current === lease) leaseRef.current = null
     }
   }, [pathname])
 
