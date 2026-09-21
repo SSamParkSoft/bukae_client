@@ -20,7 +20,10 @@ vi.mock('@/lib/services/authSession', () => ({
   clearServerAccessToken: mocks.clearServerAccessToken,
 }))
 
-import { AuthSessionBootstrap } from './AuthSessionBootstrap'
+import {
+  acquireAuthSessionBootstrap,
+  AuthSessionBootstrap,
+} from './AuthSessionBootstrap'
 
 const userA: CurrentUser = {
   id: '99999999-9999-4999-8999-999999999981',
@@ -110,6 +113,79 @@ describe('AuthSessionBootstrap', () => {
 
     sessionResponse.resolve(new Response(JSON.stringify({ user: userA }), { status: 200 }))
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(userA))
+  })
+
+  it('does not rerun a settled bootstrap on a same-generation pathname change', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ user: userA }), { status: 200 }),
+    )
+    globalThis.fetch = fetchMock
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    const { rerender } = render(createElement(AuthSessionBootstrap))
+    await waitFor(() => expect(useAuthStore.getState().user).toEqual(userA))
+
+    mocks.pathname = '/home'
+    rerender(createElement(AuthSessionBootstrap))
+    await act(async () => { await Promise.resolve() })
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('shares one pending task with a landing entry consumer', async () => {
+    const sessionResponse = deferred<Response>()
+    const fetchMock = vi.fn().mockReturnValue(sessionResponse.promise)
+    globalThis.fetch = fetchMock
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    render(createElement(AuthSessionBootstrap))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    const landingLease = acquireAuthSessionBootstrap()
+    sessionResponse.resolve(new Response(JSON.stringify({ user: userA }), { status: 200 }))
+
+    await expect(landingLease.promise).resolves.toEqual(userA)
+    landingLease.release()
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(useAuthStore.getState().user).toEqual(userA)
+  })
+
+  it('does not deliver a shared result to a released landing consumer', async () => {
+    const sessionResponse = deferred<Response>()
+    globalThis.fetch = vi.fn().mockReturnValue(sessionResponse.promise)
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    render(createElement(AuthSessionBootstrap))
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledOnce())
+    const landingLease = acquireAuthSessionBootstrap()
+    landingLease.release()
+    sessionResponse.resolve(new Response(JSON.stringify({ user: userA }), { status: 200 }))
+
+    await expect(landingLease.promise).resolves.toBeNull()
+    await waitFor(() => expect(useAuthStore.getState().user).toEqual(userA))
+  })
+
+  it('starts a fresh check after settlement so a long-idle CTA can refresh', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ user: userA }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    globalThis.fetch = fetchMock
+    mocks.refreshToken.mockResolvedValue({ accessToken: 'renewed-token' })
+    mocks.syncServerAccessToken.mockResolvedValue(userA)
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    const initialLease = acquireAuthSessionBootstrap()
+    await expect(initialLease.promise).resolves.toEqual(userA)
+    initialLease.release()
+
+    const idleLease = acquireAuthSessionBootstrap()
+    await expect(idleLease.promise).resolves.toEqual(userA)
+    idleLease.release()
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(mocks.refreshToken).toHaveBeenCalledOnce()
+    expect(mocks.syncServerAccessToken).toHaveBeenCalledWith(
+      'renewed-token',
+      expect.objectContaining({ generation: expect.any(Number) }),
+    )
   })
 
   it('does not apply a stale refreshed session after logout and a new login', async () => {

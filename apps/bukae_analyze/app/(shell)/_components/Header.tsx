@@ -160,7 +160,6 @@ function UserProfileMenu({
 }
 
 export function Header({
-  isAuthenticated = false,
   initialUser = null,
 }: {
   isAuthenticated?: boolean
@@ -191,7 +190,7 @@ export function Header({
             onOpenSettings={openSettings}
             profileButtonRef={profileButtonRef}
           />
-        ) : !isAuthenticated ? (
+        ) : sessionInvalidated ? (
           <Link
             href="/login"
             className="rounded-full px-2 py-2 text-sm font-regular text-white backdrop-blur-[2px] hover:bg-white/10 sm:px-4"

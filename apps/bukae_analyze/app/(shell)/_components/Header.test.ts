@@ -141,9 +141,11 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: '설정' })).toBeNull()
     expect(screen.queryByText('settings-open')).toBeNull()
     expect(screen.getByRole('button', { name: 'feedback-anonymous' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '로그인' })).toBeTruthy()
   })
 
   it('uses compact mobile header spacing for an anonymous user', () => {
+    authState.sessionInvalidated = true
     useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
     useHeaderProfile.mockReturnValue({})
 
@@ -154,6 +156,18 @@ describe('Header', () => {
     expect(screen.getByRole('link', { name: '로그인' }).parentElement?.className).toContain('ml-auto')
     expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('fixed')
     expect(screen.getByRole('button', { name: 'chat' }).parentElement?.className).toContain('flex-col')
+  })
+
+  it('does not flash a login link while the initial session is unresolved', () => {
+    useAuthStore.mockImplementation((selector: (state: typeof authState) => unknown) => selector(authState))
+    useHeaderProfile.mockReturnValue({})
+
+    const view = render(createElement(Header))
+    expect(screen.queryByRole('link', { name: '로그인' })).toBeNull()
+
+    authState.sessionInvalidated = true
+    view.rerender(createElement(Header))
+    expect(screen.getByRole('link', { name: '로그인' })).toBeTruthy()
   })
 
   it('hides the home logo only on the home route', () => {
