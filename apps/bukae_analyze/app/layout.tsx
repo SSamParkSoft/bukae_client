@@ -112,13 +112,13 @@ export const metadata: Metadata = {
         media: '(prefers-color-scheme: dark)',
       },
       {
-        url: '/bukae_favicon_dark.svg',
+        url: '/favicon.svg',
         sizes: 'any',
         type: 'image/svg+xml',
         media: '(prefers-color-scheme: light)',
       },
       {
-        url: '/bukae_favicon_light.svg',
+        url: '/favicon-light.svg',
         sizes: 'any',
         type: 'image/svg+xml',
         media: '(prefers-color-scheme: dark)',
