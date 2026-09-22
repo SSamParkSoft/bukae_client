@@ -13,7 +13,9 @@ import {
   updateReferenceCategory,
 } from '@/lib/services/referenceIntelligence'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
+import { refreshProjectHistoryAfterCreate } from '@/lib/services/historyQuery'
 import { mapCommonReferenceResult, mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
+import { useAuthStore } from '@/store/useAuthStore'
 import type {
   CommonReferenceResultDto,
   CommonReferenceStatusResponseDto,
@@ -144,6 +146,7 @@ export function useCommonReferenceIntelligence(commonAnalysisId: string | null) 
 
 export function useReferenceSubmission() {
   const queryClient = useQueryClient()
+  const userId = useAuthStore((auth) => auth.user?.id ?? null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState<ReferenceAnalysisStatusResponseDto | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -155,6 +158,7 @@ export function useReferenceSubmission() {
       const response = await createReferenceAnalysis(request)
       setSubmitted(response)
       void invalidateUserPlan(queryClient)
+      void refreshProjectHistoryAfterCreate(queryClient, userId)
       return response
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : '레퍼런스 분석 요청에 실패했습니다.')
@@ -162,7 +166,7 @@ export function useReferenceSubmission() {
     } finally {
       setIsSubmitting(false)
     }
-  }, [queryClient])
+  }, [queryClient, userId])
 
   return { isSubmitting, submitted, error, submit }
 }

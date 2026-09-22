@@ -15,7 +15,7 @@ const queryOptions: Array<Record<string, unknown>> = []
 const router = { push: vi.fn(), replace: vi.fn() }
 const prefetchQuery = vi.fn()
 const invalidateQueries = vi.fn()
-const { createReferenceIdeation, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createReferenceIdeation: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
+const { createReferenceIdeation, refreshProjectHistoryAfterCreate, updateHistoryItem, updateHistoryItems } = vi.hoisted(() => ({ createReferenceIdeation: vi.fn(), refreshProjectHistoryAfterCreate: vi.fn(), updateHistoryItem: vi.fn(), updateHistoryItems: vi.fn() }))
 const fetchNextPage = vi.fn()
 const intersectionCallbacks: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = []
 const intersectionOptions: Array<IntersectionObserverInit | undefined> = []
@@ -23,6 +23,7 @@ const originalMatchMedia = window.matchMedia
 let currentSearchParams = new URLSearchParams()
 let historyIsPending = false
 let historyIsError = false
+let historyIsFetching = false
 let categoryData = [{ categoryId: '55555555-5555-4555-8555-555555555555', name: '제품 소개' }]
 let historyData: HistoryPageResponseDto = {
   items: [],
@@ -91,6 +92,35 @@ function createReferenceItem(status: typeof referenceStatuses[number], index: nu
   }
 }
 
+function createPendingIdeationItem(status: 'QUEUED' | 'ANALYZING' | 'PERSISTING') {
+  const itemId = '77777777-7777-4777-8777-777777777777'
+  const sourceIds = ['88888888-8888-4888-8888-888888888888', '99999999-9999-4999-8999-999999999999']
+  const referenceAnalysisIds = [referenceId(1), referenceId(2)]
+  return {
+    itemType: 'COMMON' as const,
+    itemId,
+    status,
+    occurredAt: '2026-08-01T03:00:00.000Z',
+    project: null,
+    reference: null,
+    common: {
+      commonAnalysisId: itemId,
+      contractVersion: 'reference-ideation.v1' as const,
+      status,
+      sourceIds,
+      referenceAnalysisIds,
+      title: '처리 중인 기획 인사이트',
+      categoryIds: [],
+      platforms: ['YOUTUBE' as const, 'INSTAGRAM' as const],
+      failure: null,
+      createdAt: '2026-08-01T03:00:00.000Z',
+      updatedAt: '2026-08-01T03:00:00.000Z',
+      thumbnailMosaic: sourceIds.map((sourceId, index) => ({ sourceId, platform: index === 0 ? 'YOUTUBE' as const : 'INSTAGRAM' as const, thumbnailUrl: `https://cdn.example.com/pending-${index}.jpg` })),
+      selectedReferences: sourceIds.map((sourceId, index) => ({ sourceId, referenceAnalysisId: referenceAnalysisIds[index]!, platform: index === 0 ? 'YOUTUBE' as const : 'INSTAGRAM' as const, platformVideoId: `video-${index}`, sourceUrl: `https://example.com/video-${index}` })),
+    },
+  }
+}
+
 vi.mock('next/link', () => ({
   default: ({ children, href, onClick, className }: { children: ReactNode; href: string; onClick?: MouseEventHandler<HTMLAnchorElement>; className?: string }) => createElement('a', { href, onClick, className }, children),
 }))
@@ -109,6 +139,7 @@ vi.mock('@tanstack/react-query', () => ({
       data: select ? select(rawData) : rawData,
       isPending: historyIsPending,
       isError: historyIsError,
+      isFetching: historyIsFetching,
       hasNextPage: historyData.hasNext,
       isFetchingNextPage: false,
       fetchNextPage,
@@ -128,6 +159,11 @@ vi.mock('@/lib/services/history', () => ({
   updateHistoryItems,
 }))
 vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation }))
+vi.mock('@/lib/services/historyQuery', () => ({
+  PROJECT_HISTORY_PAGE_SIZE: 20,
+  projectHistoryQueryKey: (userId: string | null, filters: { itemType?: string | null; platform?: string | null; categoryId?: string | null; sort?: string } = {}) => ['project-history', userId, filters.itemType ?? null, filters.platform ?? null, filters.categoryId ?? null, filters.sort ?? 'NEWEST'],
+  refreshProjectHistoryAfterCreate,
+}))
 
 class MockIntersectionObserver {
   constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void, options?: IntersectionObserverInit) {
@@ -150,6 +186,7 @@ afterEach(() => {
   currentSearchParams = new URLSearchParams()
   historyIsPending = false
   historyIsError = false
+  historyIsFetching = false
   historyData = {
     items: [],
     page: 0,
@@ -164,6 +201,7 @@ afterEach(() => {
   prefetchQuery.mockReset()
   invalidateQueries.mockReset()
   createReferenceIdeation.mockReset()
+  refreshProjectHistoryAfterCreate.mockReset()
   updateHistoryItem.mockReset()
   updateHistoryItems.mockReset()
   fetchNextPage.mockReset()
@@ -175,6 +213,21 @@ afterEach(() => {
 })
 
 describe('ProjectHistoryList', () => {
+  it('waits for the first-page refresh before automatically fetching the next page', () => {
+    historyData = { ...historyData, items: [createReferenceItem('COMPLETED', 1)], hasNext: true }
+    historyIsFetching = true
+    const view = render(createElement(ProjectHistoryList))
+
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+    expect(fetchNextPage).not.toHaveBeenCalled()
+
+    historyIsFetching = false
+    view.rerender(createElement(ProjectHistoryList))
+    act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
+    expect(fetchNextPage).toHaveBeenCalledWith({ cancelRefetch: false })
+  })
+
   it('centers initial loading in the shell viewport while keeping filters outside the state', () => {
     historyIsPending = true
     render(createElement(ProjectHistoryList))
@@ -224,6 +277,18 @@ describe('ProjectHistoryList', () => {
         },
       },
     })).toBe(2500)
+  })
+
+  it.each([
+    ['reference analysis', createReferenceItem('QUEUED', 1), '레퍼런스 1'],
+    ['reference ideation', createPendingIdeationItem('QUEUED'), '처리 중인 기획 인사이트'],
+  ] as const)('renders the in-progress marker and preview for %s', (_kind, item, title) => {
+    historyData = { ...historyData, items: [item], totalElements: 1, totalPages: 1 }
+
+    render(createElement(ProjectHistoryList))
+
+    expect(screen.getByText(title)).toBeTruthy()
+    expect(screen.getByRole('status', { name: '상태: 진행 중' })).toBeTruthy()
   })
 
   it('stops history polling when all loaded items are terminal', () => {
@@ -709,7 +774,7 @@ describe('ProjectHistoryList', () => {
     expect(router.push).toHaveBeenLastCalledWith(`/reference?referenceIdeationId=${commonId}`)
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['user-plan'] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['user-plan'] })
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['project-history', authState.user?.id] })
+    expect(refreshProjectHistoryAfterCreate).toHaveBeenCalledWith(expect.anything(), authState.user?.id)
   })
 
   it('guards duplicate history submissions and reuses key after failure retry', async () => {

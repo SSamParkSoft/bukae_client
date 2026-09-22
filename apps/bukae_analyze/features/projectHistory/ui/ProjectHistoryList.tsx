@@ -14,6 +14,7 @@ import { resolveAppError } from '@/lib/errors/appError'
 import { getHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
+import { PROJECT_HISTORY_PAGE_SIZE, projectHistoryQueryKey, refreshProjectHistoryAfterCreate } from '@/lib/services/historyQuery'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryCommonItem, HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
@@ -30,7 +31,6 @@ import { CategorySettingsModal } from './CategorySettingsModal'
 
 type EmbedLoadQueue = ReturnType<typeof createEmbedLoadQueue>
 
-const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
 const QUERY_GC_TIME = 10 * 60 * 1000
 const HISTORY_POLL_INTERVAL_MS = 2500
@@ -339,9 +339,9 @@ export function ProjectHistoryList() {
   const { categories, isLoading: isCategoriesLoading, error: categoriesError, createCategory, renameCategory, deleteCategory } = useReferenceCategories()
   const shouldReduceMotion = useReducedMotion() === true
   const historyQuery = useInfiniteQuery({
-    queryKey: ['project-history', userKey, itemType, platform, categoryId, sort],
+    queryKey: projectHistoryQueryKey(userKey, { itemType, platform, categoryId, sort }),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => getHistory({ page: pageParam, size: PAGE_SIZE, itemType: itemType ?? undefined, platform: platform ?? undefined, categoryId: categoryId ?? undefined, sort }),
+    queryFn: ({ pageParam }) => getHistory({ page: pageParam, size: PROJECT_HISTORY_PAGE_SIZE, itemType: itemType ?? undefined, platform: platform ?? undefined, categoryId: categoryId ?? undefined, sort }),
     getNextPageParam: (lastPage) => lastPage.hasNext ? lastPage.page + 1 : undefined,
     select: (data) => ({ ...data, pages: data.pages.map(mapHistoryPage) }),
     enabled: userKey !== null,
@@ -362,19 +362,19 @@ export function ProjectHistoryList() {
   })
   const isCommonEligible = isCommonSelectionEligible(items, selectedIds, 'PRO')
   const isFilterDirty = draftItemType !== itemType || draftPlatform !== platform || draftCategoryId !== categoryId
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = historyQuery
+  const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = historyQuery
 
   useEffect(() => {
     const sentinel = loadMoreSentinelRef.current
-    if (!sentinel || !hasNextPage || isFetchingNextPage) return
+    if (!sentinel || !hasNextPage || isFetching) return
     if (typeof IntersectionObserver === 'undefined') return
 
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage()
+      if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage({ cancelRefetch: false })
     }, { rootMargin: '320px' })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+  }, [fetchNextPage, hasNextPage, isFetching])
 
   useEffect(() => {
     if (!undoItems.length) return
@@ -520,9 +520,9 @@ export function ProjectHistoryList() {
       }
       const response = await createReferenceIdeation({ sources }, commonSelectionRef.current.idempotencyKey ?? undefined)
       void invalidateUserPlan(queryClient)
+      void refreshProjectHistoryAfterCreate(queryClient, userKey)
       setSelectedIds([])
       setIsSelectionMode(false)
-      await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })
       router.push(`/reference?referenceIdeationId=${encodeURIComponent(response.referenceIdeationId)}`)
     } catch (error) {
       const kind = resolveAppError(error).kind
