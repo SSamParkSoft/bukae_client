@@ -65,15 +65,15 @@ describe('history service', () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
     await expect(getHistory()).resolves.toMatchObject({ page: 0, size: 5 })
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&sort=NEWEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&includeMetadata=true&sort=NEWEST')
   })
 
   it('encodes platform, sort, and the server page without a status filter', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
-    await getHistory({ page: 2, size: 20, platform: 'INSTAGRAM', categoryId: '55555555-5555-4555-8555-555555555555', sort: 'OLDEST' })
+    await getHistory({ page: 2, size: 20, itemType: 'COMMON', platform: 'INSTAGRAM', categoryId: '55555555-5555-4555-8555-555555555555', sort: 'OLDEST' })
 
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&sort=OLDEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&includeMetadata=true&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&itemType=COMMON&sort=OLDEST')
   })
 
   it('parses both union branches and preserves the exact nested fields', async () => {
@@ -120,7 +120,7 @@ describe('history service', () => {
     })
   })
 
-  it('accepts a Common history item without an unsupported memo field', async () => {
+  it('accepts a Common history item with optional metadata', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
       itemType: 'COMMON',
       itemId: commonAnalysisId,
@@ -131,6 +131,7 @@ describe('history service', () => {
       common: {
         commonAnalysisId,
         title: null,
+        memo: '기획 메모',
         sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
         referenceAnalysisIds: [referenceAnalysisId, '77777777-7777-4777-8777-777777777777'],
         categoryIds: [],
@@ -144,7 +145,7 @@ describe('history service', () => {
     }]))))
 
     await expect(getHistory()).resolves.toMatchObject({
-      items: [{ itemType: 'COMMON', itemId: commonAnalysisId }],
+      items: [{ itemType: 'COMMON', itemId: commonAnalysisId, common: { memo: '기획 메모' } }],
     })
   })
 
@@ -167,6 +168,50 @@ describe('history service', () => {
       ...completedHistorySelectedReferences,
       common: {
         ...completedHistorySelectedReferences.common,
+        selectedReferences: [...completedHistorySelectedReferences.common.selectedReferences].reverse(),
+      },
+    }]))))
+
+    await expect(getHistory()).rejects.toThrow()
+  })
+
+  it.each(['QUEUED', 'ANALYZING', 'PERSISTING'] as const)('accepts source previews for %s ideation history', async (status) => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      ...completedHistorySelectedReferences,
+      status,
+      common: { ...completedHistorySelectedReferences.common, status, contractVersion: 'reference-ideation.v1' },
+    }]))))
+
+    await expect(getHistory()).resolves.toMatchObject({
+      items: [{ status, common: {
+        thumbnailMosaic: completedHistorySelectedReferences.common.thumbnailMosaic,
+        selectedReferences: completedHistorySelectedReferences.common.selectedReferences,
+      } }],
+    })
+  })
+
+  it.each([
+    { status: 'ANALYZING', contractVersion: undefined },
+    { status: 'FAILED', contractVersion: 'reference-ideation.v1' },
+    { status: 'EXPIRED', contractVersion: 'reference-ideation.v1' },
+  ])('rejects source previews outside completed or active ideation history: $status/$contractVersion', async ({ status, contractVersion }) => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      ...completedHistorySelectedReferences,
+      status,
+      common: { ...completedHistorySelectedReferences.common, status, contractVersion },
+    }]))))
+
+    await expect(getHistory()).rejects.toThrow()
+  })
+
+  it('still rejects source-order mismatches in active ideation previews', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
+      ...completedHistorySelectedReferences,
+      status: 'ANALYZING',
+      common: {
+        ...completedHistorySelectedReferences.common,
+        status: 'ANALYZING',
+        contractVersion: 'reference-ideation.v1',
         selectedReferences: [...completedHistorySelectedReferences.common.selectedReferences].reverse(),
       },
     }]))))

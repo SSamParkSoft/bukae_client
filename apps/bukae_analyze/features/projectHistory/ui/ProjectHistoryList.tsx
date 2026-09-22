@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowRight, Check, ChevronDown, EllipsisVertical, ListFilter, RotateCcw, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, EllipsisVertical, ListFilter, RotateCcw, Settings, X } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { PageState } from '@/components/layout/PageState'
 import { PageLoadingState } from '@/components/loading/PageLoadingState'
@@ -14,10 +14,12 @@ import { resolveAppError } from '@/lib/errors/appError'
 import { getHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
+import { PROJECT_HISTORY_PAGE_SIZE, projectHistoryQueryKey, refreshProjectHistoryAfterCreate } from '@/lib/services/historyQuery'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
 import type { HistoryCommonItem, HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
+import type { HistoryItemType } from '@/lib/types/api/history'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
@@ -25,10 +27,10 @@ import { useViewportEmbed } from '../hooks/useViewportEmbed'
 import { createEmbedLoadQueue } from '../lib/embedLoadQueue'
 import { isCommonSelectionEligible, mapReferenceIdeationSources, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
 import { ProjectHistoryActionModal, type ProjectHistoryAction } from './ProjectHistoryActionModal'
+import { CategorySettingsModal } from './CategorySettingsModal'
 
 type EmbedLoadQueue = ReturnType<typeof createEmbedLoadQueue>
 
-const PAGE_SIZE = 20
 const QUERY_STALE_TIME = 5 * 60 * 1000
 const QUERY_GC_TIME = 10 * 60 * 1000
 const HISTORY_POLL_INTERVAL_MS = 2500
@@ -51,7 +53,13 @@ const PLATFORM_FILTERS: Array<{ value: ProjectPlatform | null; label: string; Ic
   { value: 'TIKTOK', label: 'TikTok', Icon: TikTokIcon },
 ]
 
-type OpenFilter = 'category' | 'platform' | null
+type OpenFilter = 'type' | 'category' | 'platform' | null
+
+const TYPE_FILTERS: Array<{ value: Extract<HistoryItemType, 'REFERENCE' | 'COMMON'> | null; label: string }> = [
+  { value: null, label: '전체' },
+  { value: 'COMMON', label: '기획 인사이트' },
+  { value: 'REFERENCE', label: '레퍼런스 분석' },
+]
 
 function parsePlatform(value: string | null): ProjectPlatform | null {
   return value === 'INSTAGRAM' || value === 'YOUTUBE' || value === 'TIKTOK' ? value : null
@@ -59,6 +67,10 @@ function parsePlatform(value: string | null): ProjectPlatform | null {
 
 function parseSort(value: string | null): ProjectHistorySort {
   return value === 'OLDEST' ? 'OLDEST' : 'NEWEST'
+}
+
+function parseItemType(value: string | null): Extract<HistoryItemType, 'REFERENCE' | 'COMMON'> | null {
+  return value === 'REFERENCE' || value === 'COMMON' ? value : null
 }
 
 function isUuid(value: string | null): value is string {
@@ -175,7 +187,7 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
   return { label: '진행 중', textClassName: 'text-amber-100', dotClassName: 'bg-amber-300' }
 }
 
-function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; loadQueue: EmbedLoadQueue; onToggle: () => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
+function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRequested, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; loadQueue: EmbedLoadQueue; onToggle: () => void; onEditRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const platform = itemPlatformLabel(item)
   const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
@@ -227,6 +239,7 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onRename
           {item.itemType === 'PROJECT' ? <p className="line-clamp-2 font-12-rg text-white/65">{item.mainText ?? '메인 텍스트 없음'}</p> : null}
           {item.itemType === 'PROJECT' && item.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.memo}</p> : null}
           {item.itemType === 'REFERENCE' && item.reference.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.reference.memo}</p> : null}
+          {item.itemType === 'COMMON' && item.common.memo ? <p className="line-clamp-2 font-12-rg text-white/65">{item.common.memo}</p> : null}
           {item.itemType === 'REFERENCE' && referenceFailureLabel(item) ? <p role="status" className="font-14-rg text-red-200">{referenceFailureLabel(item)}</p> : null}
           {item.itemType === 'PROJECT' ? <span className={`font-11-rg ${formatExpiration(item.expiresAt, item.remainingDays) && item.remainingDays !== null && item.remainingDays <= 7 ? 'text-red-300 justify-self-end' : 'text-white/55'}`}>{formatExpiration(item.expiresAt, item.remainingDays) ?? (item.retentionStatus === 'LEGACY_EXEMPT' ? '보관기간 적용 제외' : '')}</span> : null}
         </div>
@@ -261,12 +274,12 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onRename
           <span className="sr-only">{selected ? '선택됨' : '선택 안 됨'}</span>
         </label>
       ) : null}
-      <CardMenu item={item} onRenameRequested={onRenameRequested} onDeleteRequested={onDeleteRequested} />
+      <CardMenu item={item} onEditRequested={onEditRequested} onRenameRequested={onRenameRequested} onDeleteRequested={onDeleteRequested} />
     </article>
   )
 }
 
-function CardMenu({ item, onRenameRequested, onDeleteRequested }: { item: HistoryItem; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
+function CardMenu({ item, onEditRequested, onRenameRequested, onDeleteRequested }: { item: HistoryItem; onEditRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion() === true
@@ -279,7 +292,8 @@ function CardMenu({ item, onRenameRequested, onDeleteRequested }: { item: Histor
       </button>
       <AnimatePresence initial={false}>
         {open ? (
-          <motion.div key="project-history-card-menu" role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={transition} className="absolute right-0 top-full mt-2 min-w-28 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
+          <motion.div key="project-history-card-menu" role="menu" initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={transition} className="absolute right-0 top-full mt-2 min-w-40 rounded-xl border border-white/15 bg-[#202020] p-1 shadow-xl">
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); onEditRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">메모·카테고리 편집</button>
             <button type="button" role="menuitem" onClick={() => { setOpen(false); onRenameRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-white hover:bg-white/10">이름 변경</button>
             <button type="button" role="menuitem" onClick={() => { setOpen(false); onDeleteRequested(item, triggerRef) }} className="block w-full rounded-lg px-3 py-2 text-left font-12-md text-red-100 hover:bg-red-400/10">삭제</button>
           </motion.div>
@@ -299,9 +313,11 @@ export function ProjectHistoryList() {
   const platform = parsePlatform(searchParams.get('platform'))
   const sort = parseSort(searchParams.get('sort'))
   const categoryId = isUuid(searchParams.get('categoryId')) ? searchParams.get('categoryId') : null
+  const itemType = parseItemType(searchParams.get('itemType'))
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null)
   const [draftPlatform, setDraftPlatform] = useState<ProjectPlatform | null>(platform)
   const [draftCategoryId, setDraftCategoryId] = useState(categoryId)
+  const [draftItemType, setDraftItemType] = useState(itemType)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [undoItems, setUndoItems] = useState<HistoryItem[]>([])
   const [isUndoing, setIsUndoing] = useState(false)
@@ -311,19 +327,21 @@ export function ProjectHistoryList() {
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null)
   const [action, setAction] = useState<ProjectHistoryAction | null>(null)
   const [isSortOpen, setIsSortOpen] = useState(false)
+  const [isCategorySettingsOpen, setIsCategorySettingsOpen] = useState(false)
   const showExpiredNotice = searchParams.get('notice') === 'project-expired'
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null)
   const sortMenuRef = useRef<HTMLDivElement | null>(null)
+  const categorySettingsTriggerRef = useRef<HTMLButtonElement>(null)
   const batchDeleteTriggerRef = useRef<HTMLButtonElement>(null)
   const commonTriggerRef = useRef<HTMLButtonElement>(null)
   const commonSelectionRef = useRef<{ signature: string; idempotencyKey: string | null }>({ signature: '', idempotencyKey: null })
   const isCreatingCommonRef = useRef(false)
-  const { categories, isLoading: isCategoriesLoading, error: categoriesError } = useReferenceCategories()
+  const { categories, isLoading: isCategoriesLoading, error: categoriesError, createCategory, renameCategory, deleteCategory } = useReferenceCategories()
   const shouldReduceMotion = useReducedMotion() === true
   const historyQuery = useInfiniteQuery({
-    queryKey: ['project-history', userKey, platform, categoryId, sort],
+    queryKey: projectHistoryQueryKey(userKey, { itemType, platform, categoryId, sort }),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => getHistory({ page: pageParam, size: PAGE_SIZE, platform: platform ?? undefined, categoryId: categoryId ?? undefined, sort }),
+    queryFn: ({ pageParam }) => getHistory({ page: pageParam, size: PROJECT_HISTORY_PAGE_SIZE, itemType: itemType ?? undefined, platform: platform ?? undefined, categoryId: categoryId ?? undefined, sort }),
     getNextPageParam: (lastPage) => lastPage.hasNext ? lastPage.page + 1 : undefined,
     select: (data) => ({ ...data, pages: data.pages.map(mapHistoryPage) }),
     enabled: userKey !== null,
@@ -343,20 +361,20 @@ export function ProjectHistoryList() {
     return item ? [item] : []
   })
   const isCommonEligible = isCommonSelectionEligible(items, selectedIds, 'PRO')
-  const isFilterDirty = draftPlatform !== platform || draftCategoryId !== categoryId
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = historyQuery
+  const isFilterDirty = draftItemType !== itemType || draftPlatform !== platform || draftCategoryId !== categoryId
+  const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = historyQuery
 
   useEffect(() => {
     const sentinel = loadMoreSentinelRef.current
-    if (!sentinel || !hasNextPage || isFetchingNextPage) return
+    if (!sentinel || !hasNextPage || isFetching) return
     if (typeof IntersectionObserver === 'undefined') return
 
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage()
+      if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage({ cancelRefetch: false })
     }, { rootMargin: '320px' })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+  }, [fetchNextPage, hasNextPage, isFetching])
 
   useEffect(() => {
     if (!undoItems.length) return
@@ -394,7 +412,7 @@ export function ProjectHistoryList() {
     }
   }, [isSortOpen])
 
-  const updateFilterUrl = (next: { platform?: ProjectPlatform | null; sort?: ProjectHistorySort; categoryId?: string | null }) => {
+  const updateFilterUrl = (next: { itemType?: Extract<HistoryItemType, 'REFERENCE' | 'COMMON'> | null; platform?: ProjectPlatform | null; sort?: ProjectHistorySort; categoryId?: string | null }) => {
     const params = new URLSearchParams(searchParams.toString())
     if (next.platform !== undefined) {
       if (next.platform) params.set('platform', next.platform)
@@ -404,6 +422,10 @@ export function ProjectHistoryList() {
     if (next.categoryId !== undefined) {
       if (next.categoryId) params.set('categoryId', next.categoryId)
       else params.delete('categoryId')
+    }
+    if (next.itemType !== undefined) {
+      if (next.itemType) params.set('itemType', next.itemType)
+      else params.delete('itemType')
     }
     params.delete('page')
     router.push(`/projects?${params.toString()}`)
@@ -425,6 +447,15 @@ export function ProjectHistoryList() {
 
   const openRename = (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => {
     setAction({ type: 'rename', item, returnFocusRef })
+  }
+
+  const openEdit = (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => {
+    setAction({ type: 'edit', item, returnFocusRef })
+  }
+
+  const editHistoryItem = async (item: HistoryItem, memo: string, categoryIds: string[]) => {
+    await updateHistoryItem(item.itemType, item.itemId, { memo, categoryIds })
+    await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })
   }
 
   const openDelete = (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => {
@@ -489,9 +520,9 @@ export function ProjectHistoryList() {
       }
       const response = await createReferenceIdeation({ sources }, commonSelectionRef.current.idempotencyKey ?? undefined)
       void invalidateUserPlan(queryClient)
+      void refreshProjectHistoryAfterCreate(queryClient, userKey)
       setSelectedIds([])
       setIsSelectionMode(false)
-      await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] })
       router.push(`/reference?referenceIdeationId=${encodeURIComponent(response.referenceIdeationId)}`)
     } catch (error) {
       const kind = resolveAppError(error).kind
@@ -508,7 +539,7 @@ export function ProjectHistoryList() {
   }
 
   const selectedCategoryNames = categories.filter((category) => category.categoryId === draftCategoryId).map((category) => category.name)
-  const categoryTriggerLabel = selectedCategoryNames[0] ?? '전체 카테고리'
+  const categoryTriggerLabel = selectedCategoryNames[0] ?? '전체'
   const platformTriggerLabel = PLATFORM_FILTERS.find(({ value }) => value === draftPlatform)?.label ?? '전체'
   const toggleFilter = (nextFilter: Exclude<OpenFilter, null>) => {
     if (openFilter === nextFilter) {
@@ -518,40 +549,46 @@ export function ProjectHistoryList() {
     if (openFilter === null) {
       setDraftPlatform(platform)
       setDraftCategoryId(categoryId)
+      setDraftItemType(itemType)
     }
     setOpenFilter(nextFilter)
   }
 
   const filterControls = (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between" aria-label="분석 기록 필터">
-      <div className="flex w-full min-w-0 flex-wrap items-start justify-between gap-2 sm:w-auto sm:justify-start">
-        <div className="relative min-w-0">
-          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
-            <span className="shrink-0">카테고리</span><span className="max-w-32 truncate text-white/50">{categoryTriggerLabel}</span><ChevronDown className="size-3.5 shrink-0" aria-hidden />
+      <div className="flex w-full min-w-0 flex-nowrap items-start gap-1 sm:w-auto sm:gap-2">
+        <div className="relative min-w-0 flex-auto sm:flex-initial">
+          <button type="button" aria-label="유형" aria-haspopup="listbox" aria-expanded={openFilter === 'type'} onClick={() => toggleFilter('type')} className="inline-flex h-9 w-full min-w-0 items-center gap-1 rounded-full border border-white/10 px-1 font-12-rg text-white/75 hover:border-highlight/50 hover:text-highlight sm:gap-1.5 sm:px-3 sm:font-14-rg"><span className="shrink-0 whitespace-nowrap">유형</span><span className="w-0 min-w-0 flex-auto truncate text-white/50 sm:w-auto sm:flex-initial">{TYPE_FILTERS.find(({ value }) => value === draftItemType)?.label}</span><ChevronDown className="size-3 shrink-0 sm:size-3.5" aria-hidden /></button>
+          {openFilter === 'type' ? <div className="absolute left-0 top-11 z-30 min-w-52 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl" role="listbox" aria-label="유형 목록">{TYPE_FILTERS.map((option) => <button key={option.label} type="button" role="option" aria-selected={draftItemType === option.value} onClick={() => setDraftItemType(option.value)} className="block w-full rounded-lg px-2 py-2 text-left font-14-rg text-white hover:bg-white/10">{option.label}</button>)}{isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ itemType: draftItemType, platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}</div> : null}
+        </div>
+        <div className="relative min-w-0 flex-auto sm:flex-initial">
+          <button type="button" aria-label="카테고리" aria-haspopup="listbox" aria-expanded={openFilter === 'category'} onClick={() => toggleFilter('category')} className="inline-flex h-9 w-full min-w-0 items-center gap-1 rounded-full border border-white/10 px-1 font-12-rg text-white/75 hover:border-highlight/50 hover:text-highlight sm:gap-1.5 sm:px-3 sm:font-14-rg">
+            <span className="shrink-0 whitespace-nowrap">카테고리</span><span className="w-0 min-w-0 flex-auto truncate text-white/50 sm:w-auto sm:max-w-32 sm:flex-initial">{categoryTriggerLabel}</span><ChevronDown className="size-3 shrink-0 sm:size-3.5" aria-hidden />
           </button>
           {openFilter === 'category' ? (
-            <div className="absolute left-0 top-11 z-30 min-w-56 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl" role="listbox" aria-label="카테고리 목록">
+            <div className="absolute left-1/2 top-11 z-30 min-w-56 -translate-x-1/2 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl sm:left-0 sm:translate-x-0" role="listbox" aria-label="카테고리 목록">
               {isCategoriesLoading ? <p role="status" className="px-2 py-2 font-13-rg text-white/60">카테고리 불러오는 중</p> : null}
               {!isCategoriesLoading && categoriesError ? <p role="alert" className="px-2 py-2 font-13-rg text-red-200">카테고리를 불러오지 못했습니다.</p> : null}
               {!isCategoriesLoading && !categoriesError && categories.length === 0 ? <p role="status" className="px-2 py-2 font-13-rg text-white/60">등록된 카테고리가 없습니다</p> : null}
               {!isCategoriesLoading && !categoriesError ? (
                 <>
-                  <button type="button" role="option" aria-selected={draftCategoryId === null} onClick={() => setDraftCategoryId(null)} className="block w-full rounded-lg px-2 py-2 text-left font-16-md text-white hover:bg-white/10">전체 카테고리</button>
+                  <button type="button" role="option" aria-selected={draftCategoryId === null} onClick={() => setDraftCategoryId(null)} className="block w-full rounded-lg px-2 py-2 text-left font-16-md text-white hover:bg-white/10">전체</button>
                   {categories.map((category) => <button key={category.categoryId} type="button" role="option" aria-selected={draftCategoryId === category.categoryId} onClick={() => setDraftCategoryId(category.categoryId)} className="block w-full rounded-lg px-2 py-2 text-left font-14-rg text-white hover:bg-white/10">{category.name}</button>)}
                 </>
               ) : null}
-              {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
+              {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ itemType: draftItemType, platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
+              <button ref={categorySettingsTriggerRef} type="button" aria-label="카테고리 설정" onClick={() => setIsCategorySettingsOpen(true)} className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 font-12-md text-white/75 hover:border-highlight/50"><Settings className="size-3.5" aria-hidden />카테고리 설정</button>
             </div>
           ) : null}
         </div>
-        <div className="relative min-w-0">
-          <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3 font-14-rg text-white/75 hover:border-highlight/50 hover:text-highlight">
-            <span className="shrink-0">플랫폼</span><span className="whitespace-nowrap text-white/50">{platformTriggerLabel}</span><ChevronDown className="size-3.5 shrink-0" aria-hidden />
+        <div className="relative min-w-0 flex-auto sm:flex-initial">
+          <button type="button" aria-label="플랫폼" aria-haspopup="listbox" aria-expanded={openFilter === 'platform'} onClick={() => toggleFilter('platform')} className="inline-flex h-9 w-full min-w-0 items-center gap-1 rounded-full border border-white/10 px-1 font-12-rg text-white/75 hover:border-highlight/50 hover:text-highlight sm:gap-1.5 sm:px-3 sm:font-14-rg">
+            <span className="shrink-0 whitespace-nowrap">플랫폼</span><span className="w-0 min-w-0 flex-auto truncate text-white/50 sm:w-auto sm:flex-initial">{platformTriggerLabel}</span><ChevronDown className="size-3 shrink-0 sm:size-3.5" aria-hidden />
           </button>
           {openFilter === 'platform' ? (
             <div className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-white/15 bg-[#202020] p-2 shadow-xl sm:left-0 sm:right-auto" role="listbox" aria-label="플랫폼 목록">
               {PLATFORM_FILTERS.map(({ value, label, Icon }) => <button key={label} type="button" role="option" aria-selected={draftPlatform === value} onClick={() => setDraftPlatform(value)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left ${value === null ? 'font-16-md' : 'font-14-rg'} text-white hover:bg-white/10`}><Icon className="size-4" aria-hidden="true" />{label}</button>)}
-              {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
+              {isFilterDirty ? <button type="button" onClick={() => { updateFilterUrl({ itemType: draftItemType, platform: draftPlatform, categoryId: draftCategoryId }); setOpenFilter(null) }} className="mt-2 w-full rounded-lg border border-highlight/50 px-3 py-2 font-12-md text-highlight">확인</button> : null}
             </div>
           ) : null}
         </div>
@@ -586,7 +623,7 @@ export function ProjectHistoryList() {
     <div className="space-y-5">
       {showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}
       {filterControls}
-      {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} loadQueue={embedLoadQueue} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onRenameRequested={openRename} onDeleteRequested={openDelete} />)}</div>}
+      {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} loadQueue={embedLoadQueue} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onEditRequested={openEdit} onRenameRequested={openRename} onDeleteRequested={openDelete} />)}</div>}
       {hasNextPage ? (
         <div ref={loadMoreSentinelRef} className="min-h-8">
           {isFetchingNextPage ? (
@@ -605,7 +642,8 @@ export function ProjectHistoryList() {
           <div className="flex items-center gap-2"><button ref={commonTriggerRef} type="button" disabled={!isCommonEligible || isCreatingCommon} onClick={() => void createCommon()} className="rounded-lg border border-highlight/40 px-3 py-2 font-12-md text-highlight disabled:cursor-not-allowed disabled:opacity-35">{isCreatingCommon ? '기획 인사이트 준비 중' : '기획 인사이트'}</button><button ref={batchDeleteTriggerRef} type="button" disabled={!selectedItems.length || isCreatingCommon} onClick={openBatchDelete} className="rounded-lg border border-red-300/30 px-3 py-2 font-12-md text-red-100 disabled:cursor-not-allowed disabled:opacity-35">삭제</button><button type="button" disabled={isCreatingCommon} onClick={() => { setSelectedIds([]); setIsSelectionMode(false) }} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-12-md text-white/70 disabled:opacity-35"><X className="size-3.5" aria-hidden />취소</button></div>
         </motion.div> : null}
       </AnimatePresence>
-      <ProjectHistoryActionModal key={action ? action.type === 'rename' ? `rename:${action.item.itemType}:${action.item.itemId}` : `delete:${action.items.map(({ itemType, itemId }) => `${itemType}:${itemId}`).join('|')}` : 'closed'} action={action} onClose={() => setAction(null)} onRename={renameHistoryItem} onDelete={deleteHistoryItems} />
+      <ProjectHistoryActionModal key={action ? action.type === 'delete' ? `delete:${action.items.map(({ itemType, itemId }) => `${itemType}:${itemId}`).join('|')}` : `${action.type}:${action.item.itemType}:${action.item.itemId}` : 'closed'} action={action} categories={categories} onClose={() => setAction(null)} onEdit={editHistoryItem} onRename={renameHistoryItem} onDelete={deleteHistoryItems} />
+      <CategorySettingsModal open={isCategorySettingsOpen} categories={categories} returnFocusRef={categorySettingsTriggerRef} onClose={() => setIsCategorySettingsOpen(false)} onCreate={async (name) => { await createCategory(name); await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] }) }} onRename={async (id, name) => { await renameCategory(id, name); await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] }) }} onDelete={async (id) => { await deleteCategory(id); if (categoryId === id) updateFilterUrl({ categoryId: null }); if (draftCategoryId === id) setDraftCategoryId(null); await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] }) }} />
       <ProFeatureDialog open={isCommonPlanRequired} title="기획 인사이트" onClose={() => setIsCommonPlanRequired(false)} returnFocusRef={commonTriggerRef} />
     </div>
   )

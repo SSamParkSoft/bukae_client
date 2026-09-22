@@ -8,8 +8,11 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 const mocks = vi.hoisted(() => ({
   createReferenceIdeation: vi.fn(),
   invalidateUserPlan: vi.fn(),
+  refreshProjectHistoryAfterCreate: vi.fn(),
   galleryMode: 'ready' as 'ready' | 'loading' | 'error',
 }))
+const queryClient = {}
+const userId = '99999999-9999-4999-8999-999999999992'
 const firstId = '33333333-3333-4333-8333-000000000001'
 const secondId = '33333333-3333-4333-8333-000000000002'
 
@@ -18,8 +21,10 @@ vi.mock('framer-motion', () => ({
   motion: { div: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => createElement('div', props, children), section: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => createElement('section', props, children) },
   useReducedMotion: () => false,
 }))
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => queryClient }))
+vi.mock('@/store/useAuthStore', () => ({ useAuthStore: (selector: (state: { user: { id: string } }) => unknown) => selector({ user: { id: userId } }) }))
 vi.mock('@/lib/services/planQuery', () => ({ invalidateUserPlan: mocks.invalidateUserPlan }))
+vi.mock('@/lib/services/historyQuery', () => ({ refreshProjectHistoryAfterCreate: mocks.refreshProjectHistoryAfterCreate }))
 vi.mock('@/features/projectHistory/ui/CommonAnalysisHistoryGallery', () => ({
   CommonAnalysisHistoryGallery: ({ onSelectionChange }: { onSelectionChange: (ids: string[], eligible: boolean, sources: Array<{ sourceId: string; referenceAnalysisId: string }>) => void }) => {
     if (mocks.galleryMode === 'loading') return createElement('p', { role: 'status' }, '불러오는 중')
@@ -33,7 +38,7 @@ vi.mock('@/lib/services/referenceIdeation', () => ({ createReferenceIdeation: mo
 
 import { AnalyzeHomeCommonAnalysisModal } from './AnalyzeHomeCommonAnalysisModal'
 
-afterEach(() => { cleanup(); mocks.createReferenceIdeation.mockReset(); mocks.invalidateUserPlan.mockReset(); mocks.galleryMode = 'ready' })
+afterEach(() => { cleanup(); mocks.createReferenceIdeation.mockReset(); mocks.invalidateUserPlan.mockReset(); mocks.refreshProjectHistoryAfterCreate.mockReset(); mocks.galleryMode = 'ready' })
 
 function renderModal(onSubmitted = vi.fn()) {
   return { onSubmitted, ...render(createElement(AnalyzeHomeCommonAnalysisModal, { open: true, returnFocusRef: { current: null }, onClose: vi.fn(), onSubmitted })) }
@@ -126,6 +131,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     fireEvent.click(submit)
     await waitFor(() => expect(mocks.createReferenceIdeation).toHaveBeenCalledWith({ sources: [{ sourceId: '44444444-4444-4444-8444-000000000001', referenceAnalysisId: firstId }, { sourceId: '44444444-4444-4444-8444-000000000002', referenceAnalysisId: secondId }] }, expect.any(String)))
     expect(mocks.invalidateUserPlan).toHaveBeenCalledTimes(1)
+    expect(mocks.refreshProjectHistoryAfterCreate).toHaveBeenCalledWith(queryClient, userId)
     expect(onSubmitted).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000099')
   })
 

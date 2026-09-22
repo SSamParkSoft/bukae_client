@@ -35,7 +35,7 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
       itemId: dto.itemId,
       status: dto.status,
       occurredAt: dto.occurredAt,
-      common: dto.common,
+      common: { ...dto.common, memo: dto.common.memo ?? null },
       href: `/reference?${hrefQuery}=${encodeURIComponent(dto.common.commonAnalysisId)}`,
     }
     return item

@@ -65,6 +65,7 @@ const CommonHistoryUnionSchema = z.object({
     sourceIds: z.array(z.string().uuid()).min(2).max(5),
     referenceAnalysisIds: z.array(z.string().uuid()).min(2).max(5),
     title: z.string().nullable(),
+    memo: z.string().nullable().optional(),
     categoryIds: z.array(z.string().uuid()),
     platforms: z.array(ReferencePlatformSchema),
     failure: z.string().nullable(),
@@ -125,7 +126,9 @@ export const HistoryItemSchema = HistoryItemSchemaBase.superRefine((item, contex
 
   if (item.itemType === 'COMMON' && item.common.selectedReferences) {
     const { selectedReferences, sourceIds } = item.common
-    if (item.status !== 'COMPLETED') context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'Only completed Common history items may contain selectedReferences' })
+    const isActiveIdeation = item.common.contractVersion === 'reference-ideation.v1'
+      && (item.status === 'QUEUED' || item.status === 'ANALYZING' || item.status === 'PERSISTING')
+    if (item.status !== 'COMPLETED' && !isActiveIdeation) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'Only completed Common or active ideation history items may contain selectedReferences' })
     if (selectedReferences.length !== sourceIds.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'selectedReferences must match sourceIds cardinality' })
     if (new Set(selectedReferences.map((reference) => reference.sourceId)).size !== selectedReferences.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'selectedReferences sourceIds must be unique' })
     if (new Set(selectedReferences.map((reference) => reference.referenceAnalysisId)).size !== selectedReferences.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['common', 'selectedReferences'], message: 'selectedReferences referenceAnalysisIds must be unique' })
@@ -169,6 +172,8 @@ export interface HistoryMutationItemDto {
 export interface HistoryMutationRequestDto {
   title?: string
   visibility?: HistoryVisibility
+  memo?: string
+  categoryIds?: string[]
 }
 
 export interface HistoryBatchVisibilityRequestDto {

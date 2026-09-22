@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: 
 vi.mock('./apiClient', () => ({ apiFetch: mocks.apiFetch }))
 vi.mock('./apiError', () => ({ throwServiceResponseError: mocks.throwServiceResponseError }))
 
-import { getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, useReferenceArtifact } from './referenceIntelligence'
+import { deleteReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, updateReferenceCategory, useReferenceArtifact } from './referenceIntelligence'
 
 function responseJson(body: unknown) {
   return { json: vi.fn().mockResolvedValue(body) } as unknown as Response
@@ -121,5 +121,17 @@ describe('reference intelligence transport', () => {
       `/api/v1/reference-analyses/${basicCompleted.referenceAnalysisId}/artifacts/use`,
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ artifactType: 'PROMPT' }) })
     )
+  })
+
+  it('renames and deletes categories through category-specific endpoints', async () => {
+    const categoryId = '88888888-8888-4888-8888-888888888888'
+    const category = { categoryId, name: '수정 이름', createdAt: '2026-09-22T00:00:00Z' }
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(category)).mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await expect(updateReferenceCategory(categoryId, '  수정 이름  ')).resolves.toEqual(category)
+    await expect(deleteReferenceCategory(categoryId)).resolves.toBeUndefined()
+
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(1, `/api/v1/reference-categories/${categoryId}`, expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ name: '수정 이름' }) }))
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(2, `/api/v1/reference-categories/${categoryId}`, { method: 'DELETE' })
   })
 })

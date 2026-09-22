@@ -74,6 +74,7 @@ export const API_ENDPOINTS = {
     result: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/result`,
     history: `${BASE}/reference-analyses`,
     categories: `${BASE}/reference-categories`,
+    category: (categoryId: string) => `${BASE}/reference-categories/${encodeURIComponent(categoryId)}`,
     artifactUse: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/use`,
     guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
     guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,

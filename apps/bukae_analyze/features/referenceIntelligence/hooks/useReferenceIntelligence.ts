@@ -5,13 +5,17 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   createReferenceAnalysis,
   createReferenceCategory,
+  deleteReferenceCategory,
   getHistoryCommonAnalysis,
   getReferenceAnalysis,
   getReferenceCategories,
   getReferenceHistory,
+  updateReferenceCategory,
 } from '@/lib/services/referenceIntelligence'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
+import { refreshProjectHistoryAfterCreate } from '@/lib/services/historyQuery'
 import { mapCommonReferenceResult, mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
+import { useAuthStore } from '@/store/useAuthStore'
 import type {
   CommonReferenceResultDto,
   CommonReferenceStatusResponseDto,
@@ -142,6 +146,7 @@ export function useCommonReferenceIntelligence(commonAnalysisId: string | null) 
 
 export function useReferenceSubmission() {
   const queryClient = useQueryClient()
+  const userId = useAuthStore((auth) => auth.user?.id ?? null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState<ReferenceAnalysisStatusResponseDto | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -153,6 +158,7 @@ export function useReferenceSubmission() {
       const response = await createReferenceAnalysis(request)
       setSubmitted(response)
       void invalidateUserPlan(queryClient)
+      void refreshProjectHistoryAfterCreate(queryClient, userId)
       return response
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : '레퍼런스 분석 요청에 실패했습니다.')
@@ -160,7 +166,7 @@ export function useReferenceSubmission() {
     } finally {
       setIsSubmitting(false)
     }
-  }, [queryClient])
+  }, [queryClient, userId])
 
   return { isSubmitting, submitted, error, submit }
 }
@@ -193,7 +199,20 @@ export function useReferenceCategories() {
     return created
   }, [])
 
-  return { categories, isLoading, error, createCategory }
+  const renameCategory = useCallback(async (categoryId: string, name: string) => {
+    const updated = await updateReferenceCategory(categoryId, name)
+    setCategories((current) => current
+      .map((category) => category.categoryId === categoryId ? updated : category)
+      .sort((left, right) => left.name.localeCompare(right.name)))
+    return updated
+  }, [])
+
+  const deleteCategory = useCallback(async (categoryId: string) => {
+    await deleteReferenceCategory(categoryId)
+    setCategories((current) => current.filter((category) => category.categoryId !== categoryId))
+  }, [])
+
+  return { categories, isLoading, error, createCategory, renameCategory, deleteCategory }
 }
 
 export function useReferenceHistory() {

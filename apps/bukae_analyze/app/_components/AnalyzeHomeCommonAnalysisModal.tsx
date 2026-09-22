@@ -12,6 +12,8 @@ import { CommonAnalysisHistoryGallery } from '@/features/projectHistory/ui/Commo
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
+import { refreshProjectHistoryAfterCreate } from '@/lib/services/historyQuery'
+import { useAuthStore } from '@/store/useAuthStore'
 
 export interface AnalyzeHomeCommonAnalysisModalProps {
   open: boolean
@@ -45,6 +47,7 @@ function CommonAnalysisDialog({
   const submitButtonRef = useRef<HTMLButtonElement>(null)
   const shouldReduceMotion = useReducedMotion() === true
   const queryClient = useQueryClient()
+  const userId = useAuthStore((auth) => auth.user?.id ?? null)
   const submitErrorKind = submitError ? resolveAppError(submitError).kind : null
   const planRequired = submitErrorKind === 'beta_trial_exhausted' || submitErrorKind === 'pro_subscription_required'
 
@@ -72,6 +75,7 @@ function CommonAnalysisDialog({
     try {
       const response = await createReferenceIdeation({ sources: selectedSources }, idempotencyKeyRef.current ?? undefined)
       void invalidateUserPlan(queryClient)
+      void refreshProjectHistoryAfterCreate(queryClient, userId)
       onSubmitted(response.referenceIdeationId)
     } catch (nextError) {
       setSubmitError(nextError)

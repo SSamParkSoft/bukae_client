@@ -116,6 +116,211 @@ function combinedHistoryFixture() {
   }
 }
 
+function pagedHistoryFixture() {
+  const firstPage = historyFixture()
+  const cachedTailId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const cachedTail = {
+    ...firstPage.items[0],
+    itemId: cachedTailId,
+    reference: {
+      ...firstPage.items[0].reference,
+      referenceAnalysisId: cachedTailId,
+      title: '캐시된 2페이지 기록',
+    },
+  }
+
+  return {
+    firstPage: {
+      ...firstPage,
+      totalElements: 3,
+      totalPages: 2,
+      hasNext: true,
+    },
+    secondPage: {
+      ...firstPage,
+      items: [cachedTail],
+      page: 1,
+      totalElements: 3,
+      totalPages: 2,
+      hasPrevious: true,
+      hasNext: false,
+    },
+  }
+}
+
+function activeReferenceHistoryItem() {
+  const fixture = historyFixture()
+  const referenceAnalysisId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+  return {
+    ...fixture.items[0],
+    itemId: referenceAnalysisId,
+    status: 'ANALYZING',
+    reference: {
+      ...fixture.items[0].reference,
+      referenceAnalysisId,
+      title: '새 레퍼런스 분석',
+      status: 'ANALYZING',
+    },
+  }
+}
+
+function activeIdeationHistoryItem() {
+  const selectedReferences = queuedFixture.sources.map((source) => ({
+    sourceId: source.sourceId,
+    referenceAnalysisId: source.referenceAnalysisId,
+    platform: source.platform,
+    platformVideoId: source.platformVideoId,
+    sourceUrl: source.sourceUrl,
+  }))
+
+  return {
+    itemType: 'COMMON',
+    itemId: queuedFixture.referenceIdeationId,
+    status: 'ANALYZING',
+    occurredAt: HISTORY_TIMESTAMP,
+    project: null,
+    reference: null,
+    common: {
+      commonAnalysisId: queuedFixture.referenceIdeationId,
+      contractVersion: 'reference-ideation.v1',
+      status: 'ANALYZING',
+      sourceIds: queuedFixture.sourceIds,
+      referenceAnalysisIds: queuedFixture.sources.map((source) => source.referenceAnalysisId),
+      title: '새 기획 인사이트',
+      categoryIds: [],
+      platforms: ['YOUTUBE'],
+      failure: null,
+      createdAt: HISTORY_TIMESTAMP,
+      updatedAt: HISTORY_TIMESTAMP,
+      thumbnailMosaic: queuedFixture.sources.map((source) => ({
+        sourceId: source.sourceId,
+        platform: source.platform,
+        thumbnailUrl: source.thumbnailUrl,
+      })),
+      selectedReferences,
+    },
+  }
+}
+
+for (const entrypoint of ['reference submission', 'home ideation', 'project selection'] as const) {
+  test(`publishes the new in-progress history row before a slow cached tail after ${entrypoint}`, async ({ page }) => {
+    const pages = pagedHistoryFixture()
+    const isReference = entrypoint === 'reference submission'
+    const activeItem = isReference ? activeReferenceHistoryItem() : activeIdeationHistoryItem()
+    let created = false
+    let latePageRequested = false
+    let releaseLatePage: (() => void) | undefined
+    const latePageReleased = new Promise<void>((resolve) => { releaseLatePage = resolve })
+
+    await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
+    await page.route('https://www.youtube.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>embed</title>' }))
+    await page.route('**/api/v1/history**', async (route) => {
+      const pageNumber = Number(new URL(route.request().url()).searchParams.get('page') ?? '0')
+      if (!created) {
+        await route.fulfill({ json: pageNumber === 0 ? pages.firstPage : pages.secondPage })
+        return
+      }
+      if (pageNumber === 1) {
+        latePageRequested = true
+        await latePageReleased
+        await route.fulfill({ json: pages.secondPage })
+        return
+      }
+      await route.fulfill({
+        json: {
+          ...pages.firstPage,
+          items: [activeItem, ...pages.firstPage.items],
+          totalElements: 4,
+        },
+      })
+    })
+
+    const referenceResponse = {
+      schemaVersion: 'reference-analysis-response.v3',
+      referenceAnalysisId: activeItem.itemId,
+      sourceId: activeItem.reference?.sourceId,
+      sourceUrl: activeItem.reference?.sourceUrl,
+      platform: activeItem.reference?.platform,
+      platformVideoId: activeItem.reference?.platformVideoId,
+      durationSec: 30,
+      title: '새 레퍼런스 분석',
+      memo: null,
+      status: 'ANALYZING',
+      failure: null,
+      createdAt: HISTORY_TIMESTAMP,
+      updatedAt: HISTORY_TIMESTAMP,
+      result: null,
+      promptAvailable: false,
+      reportAvailable: false,
+    }
+    await page.route('**/api/v1/reference-analyses', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      created = true
+      await route.fulfill({ status: 202, json: { ...referenceResponse, durationSec: null, status: 'QUEUED' } })
+    })
+    await page.route(`**/api/v1/reference-analyses/${activeItem.itemId}`, (route) => route.fulfill({ json: referenceResponse }))
+    await page.route('**/api/v1/reference-ideations', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      created = true
+      await route.fulfill({ status: 202, json: queuedFixture })
+    })
+    await page.route(`**/api/v1/reference-ideations/${queuedFixture.referenceIdeationId}`, (route) => route.fulfill({ json: { ...queuedFixture, status: 'ANALYZING' } }))
+
+    await page.goto('/projects')
+    await expect(page.getByRole('heading', { name: '레퍼런스 A', exact: true })).toBeVisible()
+    await page.mouse.wheel(0, 800)
+    await expect(page.getByText('캐시된 2페이지 기록', { exact: true })).toBeVisible()
+
+    if (entrypoint === 'project selection') {
+      await page.getByRole('button', { name: '선택', exact: true }).click()
+      await page.getByRole('heading', { name: '레퍼런스 A', exact: true }).click()
+      await page.getByRole('heading', { name: '레퍼런스 B', exact: true }).click()
+      await expect(page.getByRole('checkbox', { name: '레퍼런스 A 선택', exact: true })).toBeChecked()
+      await expect(page.getByRole('checkbox', { name: '레퍼런스 B 선택', exact: true })).toBeChecked()
+      await page.getByRole('toolbar', { name: '선택한 분석 기록 작업' }).getByRole('button', { name: '기획 인사이트', exact: true }).click()
+    } else {
+      await page.getByRole('button', { name: '홈으로 이동' }).click()
+      if (entrypoint === 'reference submission') {
+        await page.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
+        const dialog = page.getByRole('dialog', { name: '레퍼런스 분석' })
+        await dialog.getByLabel('레퍼런스 URL').fill('https://www.youtube.com/shorts/new-history-row')
+        await dialog.getByRole('button', { name: '레퍼런스 분석', exact: true }).click()
+      } else {
+        await page.getByRole('button', { name: '기획 인사이트', exact: true }).click()
+        const dialog = page.getByRole('dialog', { name: '기획 인사이트' })
+        await dialog.getByRole('button', { name: '레퍼런스 A 선택', exact: true }).click()
+        await dialog.getByRole('button', { name: '레퍼런스 B 선택', exact: true }).click()
+        await dialog.getByRole('button', { name: '기획 인사이트', exact: true }).click()
+      }
+    }
+
+    await expect(page).toHaveURL(isReference
+      ? `/reference?referenceAnalysisId=${activeItem.itemId}`
+      : `/reference?referenceIdeationId=${queuedFixture.referenceIdeationId}`)
+    await page.getByRole('link', { name: '내 프로젝트 보기', exact: true }).click()
+    await expect(page).toHaveURL('/projects')
+    await page.mouse.wheel(0, 800)
+    await expect.poll(() => latePageRequested).toBe(true)
+
+    const newCard = page.getByRole('article').filter({ has: page.getByRole('heading', { name: isReference ? '새 레퍼런스 분석' : '새 기획 인사이트', exact: true }) })
+    await expect(newCard).toBeVisible()
+    await expect(newCard.getByRole('status', { name: '상태: 진행 중' })).toBeVisible()
+    await expect(page.getByText('캐시된 2페이지 기록', { exact: true })).toHaveCount(0)
+    if (!isReference) {
+      await expect(newCard.getByTitle('YouTube Shorts 기획 인사이트 공식 플레이어')).toHaveCount(2)
+    }
+
+    releaseLatePage?.()
+    await expect(page.getByText('캐시된 2페이지 기록', { exact: true })).toBeVisible()
+  })
+}
+
 test('opens reference submission and projects from the ideation polling actions', async ({ page }) => {
   const referenceIdeationId = queuedFixture.referenceIdeationId
   await page.route(`**/api/v1/reference-ideations/${referenceIdeationId}`, (route) => route.fulfill({ json: queuedFixture }))
