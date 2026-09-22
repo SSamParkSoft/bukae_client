@@ -17,6 +17,7 @@ export interface HistoryRequest {
   platform?: HistoryPlatform
   sort?: HistorySort
   categoryId?: string
+  itemType?: HistoryItemType
 }
 
 export async function getHistory({
@@ -25,12 +26,15 @@ export async function getHistory({
   platform,
   sort = 'NEWEST',
   categoryId,
+  itemType,
 }: HistoryRequest = {}): Promise<HistoryPageResponseDto> {
   const params = new URLSearchParams({
     page: String(Math.max(0, page)),
     size: String(Math.min(20, Math.max(1, size))),
+    includeMetadata: 'true',
     ...(platform ? { platform } : {}),
     ...(categoryId ? { categoryId } : {}),
+    ...(itemType ? { itemType } : {}),
     sort,
   })
 

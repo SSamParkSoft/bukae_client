@@ -45,7 +45,7 @@ export interface HistoryCommonItem {
   itemId: string
   status: ReferenceAnalysisStatus
   occurredAt: string | null
-  common: CommonHistoryUnionDto['common']
+  common: CommonHistoryUnionDto['common'] & { memo: string | null }
   href: string
 }
 

@@ -5,10 +5,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   createReferenceAnalysis,
   createReferenceCategory,
+  deleteReferenceCategory,
   getHistoryCommonAnalysis,
   getReferenceAnalysis,
   getReferenceCategories,
   getReferenceHistory,
+  updateReferenceCategory,
 } from '@/lib/services/referenceIntelligence'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { mapCommonReferenceResult, mapReferenceAnalysis } from '@/lib/services/mappers/referenceIntelligenceMapper'
@@ -193,7 +195,20 @@ export function useReferenceCategories() {
     return created
   }, [])
 
-  return { categories, isLoading, error, createCategory }
+  const renameCategory = useCallback(async (categoryId: string, name: string) => {
+    const updated = await updateReferenceCategory(categoryId, name)
+    setCategories((current) => current
+      .map((category) => category.categoryId === categoryId ? updated : category)
+      .sort((left, right) => left.name.localeCompare(right.name)))
+    return updated
+  }, [])
+
+  const deleteCategory = useCallback(async (categoryId: string) => {
+    await deleteReferenceCategory(categoryId)
+    setCategories((current) => current.filter((category) => category.categoryId !== categoryId))
+  }, [])
+
+  return { categories, isLoading, error, createCategory, renameCategory, deleteCategory }
 }
 
 export function useReferenceHistory() {

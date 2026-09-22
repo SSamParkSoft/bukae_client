@@ -131,6 +131,21 @@ export async function createReferenceCategory(name: string): Promise<ReferenceCa
   return ReferenceCategorySchema.parse(await response.json())
 }
 
+export async function updateReferenceCategory(categoryId: string, name: string): Promise<ReferenceCategoryDto> {
+  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.category(categoryId), {
+    method: 'PATCH',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ name: name.trim() }),
+  })
+  await throwServiceResponseError(response, '레퍼런스 카테고리 이름 변경 실패')
+  return ReferenceCategorySchema.parse(await response.json())
+}
+
+export async function deleteReferenceCategory(categoryId: string): Promise<void> {
+  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.category(categoryId), { method: 'DELETE' })
+  await throwServiceResponseError(response, '레퍼런스 카테고리 삭제 실패')
+}
+
 export function parseCommonReferenceResult(value: unknown): CommonReferenceResultDto {
   return CommonReferenceResultSchema.parse(value)
 }

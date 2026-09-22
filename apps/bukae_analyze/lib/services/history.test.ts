@@ -65,15 +65,15 @@ describe('history service', () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
     await expect(getHistory()).resolves.toMatchObject({ page: 0, size: 5 })
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&sort=NEWEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&includeMetadata=true&sort=NEWEST')
   })
 
   it('encodes platform, sort, and the server page without a status filter', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
-    await getHistory({ page: 2, size: 20, platform: 'INSTAGRAM', categoryId: '55555555-5555-4555-8555-555555555555', sort: 'OLDEST' })
+    await getHistory({ page: 2, size: 20, itemType: 'COMMON', platform: 'INSTAGRAM', categoryId: '55555555-5555-4555-8555-555555555555', sort: 'OLDEST' })
 
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&sort=OLDEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&includeMetadata=true&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&itemType=COMMON&sort=OLDEST')
   })
 
   it('parses both union branches and preserves the exact nested fields', async () => {
@@ -120,7 +120,7 @@ describe('history service', () => {
     })
   })
 
-  it('accepts a Common history item without an unsupported memo field', async () => {
+  it('accepts a Common history item with optional metadata', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([{
       itemType: 'COMMON',
       itemId: commonAnalysisId,
@@ -131,6 +131,7 @@ describe('history service', () => {
       common: {
         commonAnalysisId,
         title: null,
+        memo: '기획 메모',
         sourceIds: [sourceId, '66666666-6666-4666-8666-666666666666'],
         referenceAnalysisIds: [referenceAnalysisId, '77777777-7777-4777-8777-777777777777'],
         categoryIds: [],
@@ -144,7 +145,7 @@ describe('history service', () => {
     }]))))
 
     await expect(getHistory()).resolves.toMatchObject({
-      items: [{ itemType: 'COMMON', itemId: commonAnalysisId }],
+      items: [{ itemType: 'COMMON', itemId: commonAnalysisId, common: { memo: '기획 메모' } }],
     })
   })
 

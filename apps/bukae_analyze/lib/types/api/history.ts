@@ -65,6 +65,7 @@ const CommonHistoryUnionSchema = z.object({
     sourceIds: z.array(z.string().uuid()).min(2).max(5),
     referenceAnalysisIds: z.array(z.string().uuid()).min(2).max(5),
     title: z.string().nullable(),
+    memo: z.string().nullable().optional(),
     categoryIds: z.array(z.string().uuid()),
     platforms: z.array(ReferencePlatformSchema),
     failure: z.string().nullable(),
@@ -169,6 +170,8 @@ export interface HistoryMutationItemDto {
 export interface HistoryMutationRequestDto {
   title?: string
   visibility?: HistoryVisibility
+  memo?: string
+  categoryIds?: string[]
 }
 
 export interface HistoryBatchVisibilityRequestDto {

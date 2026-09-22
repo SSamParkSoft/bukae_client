@@ -64,6 +64,29 @@ function renderModal(action: ProjectHistoryAction, overrides?: { onClose?: () =>
 }
 
 describe('ProjectHistoryActionModal', () => {
+  it('submits memo and category edits once while preserving exact input values', async () => {
+    let resolveEdit!: () => void
+    const onEdit = vi.fn(() => new Promise<void>((resolve) => { resolveEdit = resolve }))
+    render(createElement(ProjectHistoryActionModal, {
+      action: { type: 'edit', item, returnFocusRef: { current: null } },
+      categories: [{ categoryId: '33333333-3333-4333-8333-333333333333', name: '제품', createdAt: '2026-09-22T00:00:00Z' }],
+      onClose: vi.fn(),
+      onEdit,
+      onRename: vi.fn(async () => undefined),
+      onDelete: vi.fn(async () => undefined),
+    }))
+
+    fireEvent.change(screen.getByRole('textbox', { name: '메모' }), { target: { value: '  새 메모  ' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: '제품' }))
+    const save = screen.getByRole('button', { name: '저장' })
+    fireEvent.click(save)
+    fireEvent.click(save)
+
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    expect(onEdit).toHaveBeenCalledWith(item, '  새 메모  ', ['33333333-3333-4333-8333-333333333333'])
+    resolveEdit()
+  })
+
   it('renders an accessible rename dialog with the current title and focus', async () => {
     renderModal({ type: 'rename', item, returnFocusRef: { current: document.body.querySelector('button') } })
 

@@ -205,8 +205,8 @@ describe('ProjectHistoryList', () => {
     authState.user = { id: '99999999-9999-4999-8999-999999999991', email: 'second@example.com' }
     view.rerender(createElement(ProjectHistoryList))
 
-    expect(queryKeys[0]).toEqual(['project-history', '99999999-9999-4999-8999-999999999992', null, null, 'NEWEST'])
-    expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, null, 'NEWEST'])
+    expect(queryKeys[0]).toEqual(['project-history', '99999999-9999-4999-8999-999999999992', null, null, null, 'NEWEST'])
+    expect(queryKeys[1]).toEqual(['project-history', '99999999-9999-4999-8999-999999999991', null, null, null, 'NEWEST'])
     expect(queryOptions[0]?.refetchOnMount).toBe('always')
   })
 
@@ -300,6 +300,29 @@ describe('ProjectHistoryList', () => {
     expect(router.push).toHaveBeenCalledTimes(2)
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
     expect(router.push).toHaveBeenLastCalledWith('/projects?platform=YOUTUBE&sort=OLDEST&categoryId=55555555-5555-4555-8555-555555555555')
+  })
+
+  it('keeps item type in the query key and URL only after confirmation', () => {
+    render(createElement(ProjectHistoryList))
+
+    fireEvent.click(screen.getByRole('button', { name: '유형' }))
+    fireEvent.click(screen.getByRole('option', { name: '기획 인사이트' }))
+    expect(router.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '확인' }))
+
+    expect(router.push).toHaveBeenCalledWith('/projects?itemType=COMMON')
+    expect(queryKeys[0]).toEqual(['project-history', authState.user?.id, null, null, null, 'NEWEST'])
+  })
+
+  it('places category settings inside the category filter menu', () => {
+    render(createElement(ProjectHistoryList))
+
+    expect(screen.queryByRole('button', { name: '카테고리 설정' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '카테고리' }))
+    fireEvent.click(screen.getByRole('button', { name: '카테고리 설정' }))
+
+    expect(screen.getByRole('dialog', { name: '카테고리 설정' })).toBeTruthy()
+    expect(screen.getByRole('listbox', { name: '카테고리 목록' })).toBeTruthy()
   })
 
   it('shows and then removes only the expired notice query parameter', () => {
