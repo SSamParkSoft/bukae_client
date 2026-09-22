@@ -55,6 +55,7 @@ export const UserPlanSchema = z.object({
   entitlements: z.object({
     referenceAnalysis: z.boolean(),
     proFeatures: z.boolean(),
+    adminAccess: z.boolean().default(false),
   }).strict(),
 }).strict()
 

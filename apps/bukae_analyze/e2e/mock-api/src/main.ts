@@ -385,6 +385,7 @@ type PlanScenario =
   | 'delayed'
   | 'checkout-beta'
   | 'checkout-active'
+  | 'checkout-admin'
 
 const PLAN_CATALOG = {
   policyVersion: 'unlimited-v1',
@@ -404,6 +405,7 @@ function planScenario(value?: string): PlanScenario {
     case 'delayed':
     case 'checkout-beta':
     case 'checkout-active':
+    case 'checkout-admin':
       return value
     default:
       return 'beta'
@@ -411,7 +413,8 @@ function planScenario(value?: string): PlanScenario {
 }
 
 function userPlanFixture(scenario: PlanScenario) {
-  const isPro = scenario === 'active' || scenario === 'checkout-active' || scenario === 'cancel-scheduled'
+  const isAdmin = scenario === 'checkout-admin'
+  const isPro = scenario === 'active' || scenario === 'checkout-active' || scenario === 'cancel-scheduled' || isAdmin
   const isRestricted = scenario === 'restricted'
   const currentSubscription = isPro || isRestricted ? {
     subscriptionId: isRestricted
@@ -429,7 +432,7 @@ function userPlanFixture(scenario: PlanScenario) {
   return {
     planName: isPro || isRestricted ? 'pro' : 'beta',
     membershipState: isRestricted ? 'RECOVERY_PENDING' : isPro ? 'PRO' : 'BETA',
-    purchaseEnabled: scenario === 'checkout-beta',
+    purchaseEnabled: scenario === 'checkout-beta' || isAdmin,
     currentSubscription,
     catalog: PLAN_CATALOG,
     betaTrial: {
@@ -438,7 +441,7 @@ function userPlanFixture(scenario: PlanScenario) {
       inFlight: 0,
       available: isPro || scenario === 'beta-exhausted' ? 0 : 2,
     },
-    entitlements: { referenceAnalysis: !isRestricted, proFeatures: isPro },
+    entitlements: { referenceAnalysis: !isRestricted, proFeatures: isPro, adminAccess: isAdmin },
   }
 }
 
