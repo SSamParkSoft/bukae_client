@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-type PlanScenario = 'checkout-beta' | 'checkout-active'
+type PlanScenario = 'checkout-beta' | 'checkout-active' | 'checkout-admin'
 type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
 type CheckoutPayload = { amount: number }
 
@@ -26,7 +26,7 @@ async function routeCheckoutOutcome(page: Page, outcome: CheckoutOutcome) {
   })
 }
 
-async function installFakeTossGateway(page: Page, outcome: 'success' | 'fail') {
+async function installFakeTossGateway(page: Page, outcome: 'success' | 'fail' | 'stay') {
   await page.route('https://*.tosspayments.com/**', (route) => route.abort())
   await page.route('https://js.tosspayments.com/v2/standard', async (route) => {
     const body = `
@@ -48,6 +48,7 @@ async function installFakeTossGateway(page: Page, outcome: 'success' | 'fail') {
                   failUrl,
                   customerKey,
                 }));
+                if (outcome === 'stay') return;
                 redirect(outcome === 'fail' ? failUrl : successUrl, outcome === 'fail'
                   ? { code: 'PAY_PROCESS_CANCELED', message: 'provider-secret' }
                   : { authKey: 'e2e-auth-key', customerKey });
@@ -113,6 +114,21 @@ async function readFakeTossCall(page: Page): Promise<Record<string, unknown>> {
 }
 
 test.describe('Toss checkout boundary', () => {
+  test('admin can open mocked checkout while already Pro without external payment', async ({ page }) => {
+    await installFakeTossGateway(page, 'stay')
+    await openPricing(page, 'checkout-admin')
+    const checkout = page.waitForResponse((response) => (
+      response.url().includes('/api/v1/user/billing/checkout-sessions')
+      && response.request().method() === 'POST'
+    ))
+
+    await proCard(page).getByRole('button', { name: '결제창 열기' }).click()
+
+    expect((await checkout).status()).toBe(201)
+    await expect.poll(() => readFakeTossCall(page)).toMatchObject({ method: 'BILLING_AUTH' })
+    await expect(page).toHaveURL(/\/pricing$/)
+  })
+
   test('default monthly Pro billing auth redirects and confirms with the session client key', async ({ page }) => {
     await installFakeTossGateway(page, 'success')
     await openPricing(page, 'checkout-beta')

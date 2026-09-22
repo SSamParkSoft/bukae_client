@@ -43,4 +43,42 @@ describe('PricingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pro 시작하기' }))
     expect(mutate).toHaveBeenCalledWith('PRO_MONTHLY')
   })
+
+  it('lets an admin open checkout while membership recovery is pending', () => {
+    const mutate = vi.fn()
+    mocks.useUserPlan.mockReturnValue({
+      data: {
+        ...plan,
+        membershipState: 'RECOVERY_PENDING',
+        entitlements: { referenceAnalysis: true, proFeatures: true, adminAccess: true },
+      },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+    mocks.useTossCheckout.mockReturnValue({ mutate, isPending: false, isError: false })
+    render(createElement(PricingPage))
+
+    fireEvent.click(screen.getByRole('button', { name: '결제창 열기' }))
+
+    expect(mutate).toHaveBeenCalledWith('PRO_MONTHLY')
+    expect(screen.queryByRole('button', { name: '확인 중' })).toBeNull()
+  })
+
+  it('keeps checkout disabled for an ordinary recovery account', () => {
+    const mutate = vi.fn()
+    mocks.useUserPlan.mockReturnValue({
+      data: { ...plan, membershipState: 'RECOVERY_PENDING' },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+    mocks.useTossCheckout.mockReturnValue({ mutate, isPending: false, isError: false })
+    render(createElement(PricingPage))
+
+    const action = screen.getByRole('button', { name: '확인 중' })
+    expect(action.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(action)
+    expect(mutate).not.toHaveBeenCalled()
+  })
 })

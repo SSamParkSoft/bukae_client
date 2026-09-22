@@ -28,20 +28,24 @@ export function PricingPage() {
   const checkoutMutation = useTossCheckout()
   // const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly')
   const plan = planQuery.data
+  const isAdmin = plan?.entitlements.adminAccess === true
   const isCurrentPro = plan?.membershipState === 'PRO'
   const isRecoveryPending = plan?.membershipState === 'RECOVERY_PENDING'
-  const proActionLabel = isCurrentPro
+  const checkoutBlocked = !isAdmin && (isCurrentPro || isRecoveryPending)
+  const proActionLabel = checkoutMutation.isPending
+    ? '결제 처리 중'
+    : isAdmin
+      ? '결제창 열기'
+      : isCurrentPro
     ? '이용 중'
     : isRecoveryPending
       ? '확인 중'
-        : checkoutMutation.isPending
-        ? '결제 처리 중'
         : plan?.purchaseEnabled
           ? 'Pro 시작하기'
           : '결제 준비 중'
 
   function purchasePro() {
-    if (!plan || isCurrentPro || !plan.purchaseEnabled || checkoutMutation.isPending) return
+    if (!plan || checkoutBlocked || !plan.purchaseEnabled || checkoutMutation.isPending) return
     checkoutMutation.mutate(plan.catalog.proMonthly.productCode)
   }
 
@@ -121,8 +125,7 @@ export function PricingPage() {
                 featureIcon={<Check aria-hidden size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400" />}
                 action={{
                   label: proActionLabel,
-                  disabled: isCurrentPro
-                    || isRecoveryPending
+                  disabled: checkoutBlocked
                     || !plan.purchaseEnabled
                     || checkoutMutation.isPending,
                   onClick: purchasePro,

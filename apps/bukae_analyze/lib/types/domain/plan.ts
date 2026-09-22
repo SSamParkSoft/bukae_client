@@ -47,5 +47,6 @@ export interface UserPlan {
   entitlements: {
     referenceAnalysis: boolean
     proFeatures: boolean
+    adminAccess?: boolean
   }
 }

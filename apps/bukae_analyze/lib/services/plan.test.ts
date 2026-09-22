@@ -26,8 +26,20 @@ describe('plan service', () => {
 
   it('loads the unlimited user plan contract', async () => {
     apiFetch.mockResolvedValue(Response.json(plan))
-    await expect(getUserPlan()).resolves.toEqual(plan)
+    await expect(getUserPlan()).resolves.toEqual({
+      ...plan,
+      entitlements: { ...plan.entitlements, adminAccess: false },
+    })
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/user/plan', { cache: 'no-store' })
+  })
+
+  it('preserves explicit admin access from the plan contract', async () => {
+    const adminPlan = {
+      ...plan,
+      entitlements: { referenceAnalysis: true, proFeatures: true, adminAccess: true },
+    }
+    apiFetch.mockResolvedValue(Response.json(adminPlan))
+    await expect(getUserPlan()).resolves.toEqual(adminPlan)
   })
 
   it('rejects removed ledger and period fields', () => {
