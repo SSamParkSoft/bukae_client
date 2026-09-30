@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileWarning } from 'lucide-react'
 import { PlanAccessErrorGate } from '@/components/errors/PlanAccessErrorGate'
@@ -9,7 +9,6 @@ import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
 import { useGenerationOperationalTracking } from '@/features/shootingGuide/hooks/state/useGenerationOperationalTracking'
-import { useShootingGuideGenerationBootstrap } from '@/features/shootingGuide/hooks/state/useShootingGuideGenerationBootstrap'
 import { getGenerationFailureDetail } from '@/features/shootingGuide/lib/generationState'
 import { getShootingGuideErrorActions } from '@/features/shootingGuide/lib/shootingGuideErrorActions'
 import { resolveShootingGuidePageState } from '@/features/shootingGuide/lib/shootingGuidePageState'
@@ -18,30 +17,17 @@ import { SceneCard } from './SceneCard'
 import type { Generation } from '@/lib/types/domain'
 import type { ResolvedAppError } from '@/lib/errors/appError'
 import { FeedbackPrompt, type FeedbackPromptContent } from '@/components/feedback/FeedbackPrompt'
-import type { ShootingGuideViewModel } from '@/features/shootingGuide/types/viewModel'
-import {
-  buildReferenceTemplateGenerationPayload,
-  getStoredReferenceTemplateDraft,
-  subscribeReferenceTemplateDraftChanges,
-} from '@/lib/storage/referenceTemplateStorage'
 import { useShootingGuideDocumentStore } from '@/store/useShootingGuideDocumentStore'
 
 export function ShootingGuidePageClient({
   projectId,
-  briefVersionId,
   generationRequestId,
-  isHistoryReviewMode,
-  isDirectGenerationMode,
   initialGeneration,
   initialError,
   feedbackPrompt,
 }: {
   projectId: string | null
-  briefVersionId: string | null
   generationRequestId: string | null
-  isHistoryReviewMode: boolean
-  isDirectGenerationMode: boolean
-  isReferenceGuideMode?: boolean
   initialGeneration: Generation | null
   initialError: ResolvedAppError | null
   feedbackPrompt: FeedbackPromptContent
@@ -49,17 +35,7 @@ export function ShootingGuidePageClient({
   const router = useRouter()
   const setDocumentViewModel = useShootingGuideDocumentStore((state) => state.setViewModel)
   const resetDocumentViewModel = useShootingGuideDocumentStore((state) => state.reset)
-  const {
-    activeGenerationRequestId,
-    storedGenerationRequestId,
-    activeGenerationStartError,
-  } = useShootingGuideGenerationBootstrap({
-    projectId,
-    briefVersionId,
-    generationRequestId,
-    initialGeneration,
-    isDirectGenerationMode,
-  })
+  const activeGenerationRequestId = generationRequestId
 
   const { generation, error, generationFailureMessage } = useGenerationPolling(
     projectId,
@@ -70,32 +46,12 @@ export function ShootingGuidePageClient({
   const activeGenerationPollingTimeoutError = useGenerationOperationalTracking({
     projectId,
     activeGenerationRequestId,
-    isHistoryReviewMode,
+    isHistoryReviewMode: true,
     generation,
     generationFailureMessage,
     error,
     initialError,
   })
-  const referenceTemplateDraft = useSyncExternalStore(
-    subscribeReferenceTemplateDraftChanges,
-    () => !isDirectGenerationMode && projectId ? getStoredReferenceTemplateDraft(projectId) : null,
-    () => null
-  )
-  const referenceTemplateOverrides = useMemo(() => {
-    const payload = buildReferenceTemplateGenerationPayload(referenceTemplateDraft)
-    const finalScriptScenesById: Record<string, string> = Object.fromEntries(
-      (payload?.finalScriptScenes ?? []).map((scene) => [scene.sceneId, scene.script])
-    )
-    const finalOverlayScenesById: Record<string, string[]> = {}
-
-    ;(payload?.adaptedScenes ?? []).forEach((scene) => {
-      const sceneId = `reference_scene_${scene.sceneNumber}`
-      finalScriptScenesById[sceneId] = scene.finalScript
-      finalOverlayScenesById[sceneId] = scene.overlayText
-    })
-
-    return { finalScriptScenesById, finalOverlayScenesById }
-  }, [referenceTemplateDraft])
   const {
     pageError,
     viewModel,
@@ -104,51 +60,22 @@ export function ShootingGuidePageClient({
   } = resolveShootingGuidePageState({
     projectId,
     activeGenerationRequestId,
-    briefVersionId,
-    storedGenerationRequestId,
+    storedGenerationRequestId: null,
+    briefVersionId: null,
     generation,
-    finalScriptScenesById: referenceTemplateOverrides.finalScriptScenesById,
-    finalOverlayScenesById: referenceTemplateOverrides.finalOverlayScenesById,
-    startError: activeGenerationStartError,
+    startError: null,
     timeoutError: activeGenerationPollingTimeoutError,
     pollingError: error,
   })
-  const [scriptOverrides, setScriptOverrides] = useState<Record<string, string>>({})
-  const [fixedOverlayOverrides, setFixedOverlayOverrides] = useState<Record<string, string[]>>({})
   const generationFailureDetail = getGenerationFailureDetail(generation)
   useEffect(() => {
     if (pageError?.kind !== 'project_expired') return
     router.replace('/projects?notice=project-expired')
   }, [pageError, router])
-  const editableViewModel = useMemo<ShootingGuideViewModel | null>(() => {
-    if (!viewModel) return null
-
-    return {
-      scenes: viewModel.scenes.map((scene) => {
-        const scriptOverride = scriptOverrides[scene.sceneKey]
-        const fixedOverlayOverride = fixedOverlayOverrides[scene.sceneKey]
-        if (!scriptOverride && fixedOverlayOverride === undefined) return scene
-
-        return {
-          ...scene,
-          audioScriptItems: scriptOverride
-            ? [{ label: '스크립트', lines: [scriptOverride] }]
-            : scene.audioScriptItems,
-          fixedOverlayItems: fixedOverlayOverride !== undefined
-            ? (fixedOverlayOverride.length > 0 ? [{ label: '고정자막', lines: fixedOverlayOverride }] : [])
-            : scene.fixedOverlayItems,
-        }
-      }),
-    }
-  }, [fixedOverlayOverrides, scriptOverrides, viewModel])
   useEffect(() => {
-    setScriptOverrides({})
-    setFixedOverlayOverrides({})
-  }, [activeGenerationRequestId])
-  useEffect(() => {
-    setDocumentViewModel(editableViewModel)
+    setDocumentViewModel(viewModel)
     return () => resetDocumentViewModel()
-  }, [editableViewModel, resetDocumentViewModel, setDocumentViewModel])
+  }, [viewModel, resetDocumentViewModel, setDocumentViewModel])
   const feedbackUrl = useFeedbackUrl({ projectId })
   const generationFailureActions = [
     { label: '처음으로', href: '/', variant: 'secondary' as const },
@@ -195,21 +122,12 @@ export function ShootingGuidePageClient({
               className="mb-6"
             />
           ) : null}
-          {editableViewModel?.scenes.map((scene) => (
+          {viewModel.scenes.map((scene) => (
             <SceneCard
               key={scene.sceneKey}
               scene={scene}
-              onScriptChange={isDirectGenerationMode ? undefined : (sceneKey, script, fixedOverlayLines) => {
-                setScriptOverrides((prev) => ({
-                  ...prev,
-                  [sceneKey]: script,
-                }))
-                setFixedOverlayOverrides((prev) => ({
-                  ...prev,
-                  [sceneKey]: fixedOverlayLines,
-                }))
-              }}
-              readOnly={isDirectGenerationMode}
+              readOnly
+
             />
           ))}
         </>

@@ -17,20 +17,13 @@ export const metadata: Metadata = {
 }
 
 type ShootingGuideSearchParams = Promise<{
-  briefVersionId?: string | string[]
-  directGeneration?: string | string[]
   generationRequestId?: string | string[]
-  mode?: string | string[]
   projectId?: string | string[]
 }>
 
 interface ResolvedShootingGuideSearchParams {
-  briefVersionId: string | null
-  isDirectGenerationMode: boolean
-  isReferenceGuideMode: boolean
-  generationRequestId: string | null
-  isHistoryReviewMode: boolean
-  projectId: string | null
+  generationRequestId: string
+  projectId: string
 }
 
 const SHOOTING_GUIDE_FEEDBACK_PROMPT: FeedbackPromptContent = {
@@ -51,11 +44,8 @@ async function ShootingGuideContent({
   resolvedSearchParams: ResolvedShootingGuideSearchParams
 }) {
   const {
-    briefVersionId: resolvedBriefVersionId,
-    isDirectGenerationMode,
     projectId: resolvedProjectId,
     generationRequestId: resolvedGenerationRequestId,
-    isHistoryReviewMode,
   } = resolvedSearchParams
   const accessToken = await getServerAccessToken()
 
@@ -80,11 +70,7 @@ async function ShootingGuideContent({
   return (
     <ShootingGuidePageClient
       projectId={resolvedProjectId}
-      briefVersionId={resolvedBriefVersionId}
       generationRequestId={resolvedGenerationRequestId}
-      isHistoryReviewMode={isHistoryReviewMode}
-      isDirectGenerationMode={isDirectGenerationMode}
-      isReferenceGuideMode={resolvedSearchParams.isReferenceGuideMode}
       initialGeneration={generation}
       initialError={initialError}
       feedbackPrompt={SHOOTING_GUIDE_FEEDBACK_PROMPT}
@@ -97,18 +83,15 @@ export default async function ShootingGuidePage({
 }: {
   searchParams: ShootingGuideSearchParams
 }) {
-  const { briefVersionId, directGeneration, generationRequestId, mode, projectId } = await searchParams
+  const { generationRequestId, projectId } = await searchParams
   const resolvedProjectId = resolveSingleSearchParam(projectId)
   const resolvedGenerationRequestId = resolveSingleSearchParam(generationRequestId)
+  if (!resolvedProjectId || !resolvedGenerationRequestId) {
+    redirect('/projects')
+  }
   const resolvedSearchParams = {
-    briefVersionId: resolveSingleSearchParam(briefVersionId),
     projectId: resolvedProjectId,
     generationRequestId: resolvedGenerationRequestId,
-    isDirectGenerationMode:
-      resolveSingleSearchParam(directGeneration) === '1' &&
-      Boolean(resolvedProjectId && resolvedGenerationRequestId),
-    isReferenceGuideMode: resolveSingleSearchParam(mode) === 'reference',
-    isHistoryReviewMode: resolveSingleSearchParam(mode) === 'history',
   }
 
   return (

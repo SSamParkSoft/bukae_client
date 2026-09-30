@@ -33,22 +33,3 @@ export async function getBriefWithFetcher(
   await throwIfNotOk(res, '기획안 상세 조회 실패')
   return mapBrief(BriefResponseSchema.parse(await res.json()))
 }
-
-export async function approveBriefWithFetcher(
-  fetcher: ApiFetcher,
-  projectId: string,
-  briefVersionId: string
-): Promise<Brief> {
-  const res = await fetcher(API_ENDPOINTS.projects.briefApprove(projectId, briefVersionId), {
-    method: 'POST',
-  })
-  await throwIfNotOk(res, '기획안 승인 실패')
-  return mapBrief(BriefResponseSchema.parse(await res.json()))
-}
-
-export async function approveBrief(
-  projectId: string,
-  briefVersionId: string
-): Promise<Brief> {
-  return approveBriefWithFetcher(apiFetch, projectId, briefVersionId)
-}

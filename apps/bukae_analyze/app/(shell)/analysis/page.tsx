@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import {
-  AnalysisHandoffStart,
   AnalysisPageContent,
   AnalysisPageProvider,
   AnalysisReferenceUrlBar,
@@ -40,13 +39,8 @@ export default async function AnalysisPage({
     redirect('/')
   }
 
-  if (!initialProjectId && handoffId) {
-    return (
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
-        <hr className="mb-10 border-b border-white/10" />
-        <AnalysisHandoffStart handoffId={handoffId} />
-      </div>
-    )
+  if (handoffId) {
+    redirect('/projects')
   }
 
   if (!initialProjectId) {
