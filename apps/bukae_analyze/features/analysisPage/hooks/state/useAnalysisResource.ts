@@ -12,7 +12,6 @@ import {
 import { getBenchmarkAnalysis } from '@/lib/services/benchmarkAnalysis'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { getProjectPollingState } from '@/lib/services/projects'
-import { storeProjectPlatformType } from '@/lib/storage/generationRequestStorage'
 import { isExpectedUserInputFailureMessage } from '@/lib/utils/failureMessage'
 import { POLLING_MAX_DURATION_MS } from '@/lib/utils/pollingThresholds'
 import {
@@ -130,9 +129,6 @@ export function useAnalysisResource(
   const trackedAnalysisFailureRef = useRef<Set<string>>(new Set())
   const reconciledTerminalPlanRef = useRef<Set<string>>(new Set())
 
-  useEffect(() => {
-    storeProjectPlatformType(projectId, snapshot.platformType)
-  }, [projectId, snapshot.platformType])
 
   useEffect(() => {
     latestResultRef.current = snapshot.result

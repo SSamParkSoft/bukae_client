@@ -24,7 +24,7 @@ export type {
 export type ReferenceAnalysisResult = ReferenceAnalysisResultDto
 export type ReferenceAnalysis = ReferenceAnalysisStatusResponseDto
 
-export type CommonThumbnailMosaicSlot = CommonThumbnailMosaicSlotDto
+export type CommonReferencePreviewSource = Pick<CommonThumbnailMosaicSlotDto, 'sourceId' | 'platform'>
 
 export interface ReferenceHistoryItem {
   referenceAnalysisId: string

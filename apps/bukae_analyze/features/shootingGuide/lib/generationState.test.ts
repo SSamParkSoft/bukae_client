@@ -76,11 +76,7 @@ describe('generationState', () => {
     const state = resolveShootingGuidePageState({
       projectId: 'project-a',
       activeGenerationRequestId: 'generation-a',
-      briefVersionId: 'brief-a',
-      storedGenerationRequestId: null,
       generation: createGeneration(),
-      startError: null,
-      timeoutError: null,
       pollingError: null,
     })
 

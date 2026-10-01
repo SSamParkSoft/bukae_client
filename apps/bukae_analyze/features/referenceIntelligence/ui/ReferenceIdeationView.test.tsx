@@ -79,4 +79,19 @@ describe('ReferenceIdeationView', () => {
     await waitFor(() => expect(within(shared).queryByText('새 포맷')).toBeNull())
     expect(within(shared).getByText('원리')).toBeTruthy()
   })
+  it('ignores old stored thumbnails when an embed is missing or blocked', async () => {
+    const withOldThumbnails: ReferenceIdeation = {
+      ...ideation,
+      sources: [{ ...ideation.sources[0], thumbnailUrl: 'https://storage.test/obsolete.jpg' }, { ...ideation.sources[1], thumbnailUrl: 'https://storage.test/obsolete.jpg' }],
+    }
+    const { container } = render(createElement(ReferenceIdeationView, { ideation: withOldThumbnails }))
+    const player = screen.getByTitle('레퍼런스 A 영상')
+    fireEvent.error(player)
+    expect(container.querySelector('img')).toBeNull()
+    await waitFor(() => expect(screen.getByText('영상 미리보기를 사용할 수 없습니다.')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 B 선택' }))
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('영상 미리보기를 사용할 수 없습니다.')).toBeTruthy()
+  })
+
 })

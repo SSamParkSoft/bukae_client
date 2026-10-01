@@ -1,51 +1,50 @@
 'use client'
 
 import type { CommonReferenceResultDto, CommonSelectedReferenceEmbedDto } from '@/lib/types/api/referenceIntelligence'
-import type { CommonThumbnailMosaicSlot } from '@/lib/types/domain/referenceIntelligence'
+import type { CommonReferencePreviewSource, ReferencePlatform } from '@/lib/types/domain/referenceIntelligence'
 import { ReferenceEmbed } from './ReferenceEmbed'
 
-function platformLabel(platform: CommonThumbnailMosaicSlot['platform']): string {
+function platformLabel(platform: ReferencePlatform | null): string {
   if (platform === 'YOUTUBE') return 'YouTube Shorts'
   if (platform === 'INSTAGRAM') return 'Instagram'
-  return 'TikTok'
+  if (platform === 'TIKTOK') return 'TikTok'
+  return ''
 }
 
-function ThumbnailMosaicCard({ slot }: { slot: CommonThumbnailMosaicSlot }) {
+function ReferencePreviewPlaceholder({ platform }: { platform: ReferencePlatform | null }) {
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.04]">
       <div className="aspect-[9/16] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
-        {slot.thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 레퍼런스 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-        ) : (
-          <div className="flex h-full items-center justify-center px-3 text-center font-12-md text-white/55">{platformLabel(slot.platform)} 미리보기 없음</div>
-        )}
+        <div className="flex h-full items-center justify-center px-3 text-center font-12-md text-white/55">{platformLabel(platform)} 미리보기 없음</div>
       </div>
-      <p className="px-3 py-2 font-12-md text-white/65">{platformLabel(slot.platform)}</p>
+      <p className="px-3 py-2 font-12-md text-white/65">{platformLabel(platform)}</p>
     </div>
   )
 }
 
 export function ReferenceCommonView({
   result,
-  thumbnailMosaic = [],
+  sourceIds,
+  previewSources = [],
   selectedReferences,
 }: {
   result: CommonReferenceResultDto
-  thumbnailMosaic?: CommonThumbnailMosaicSlot[]
+  sourceIds: string[]
+  previewSources?: CommonReferencePreviewSource[]
   selectedReferences?: CommonSelectedReferenceEmbedDto[] | null
 }) {
   return (
     <div className="space-y-5">
-      {thumbnailMosaic.length > 0 ? (
+      {sourceIds.length > 0 ? (
         <section className="space-y-3" aria-label="기획 인사이트 레퍼런스 미리보기">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {thumbnailMosaic.map((slot) => {
-              const selectedReference = selectedReferences?.find((reference) => reference.sourceId === slot.sourceId)
-              const fallback = <ThumbnailMosaicCard slot={slot} />
+            {sourceIds.map((sourceId) => {
+              const selectedReference = selectedReferences?.find((reference) => reference.sourceId === sourceId)
+              const platform = selectedReference?.platform ?? previewSources.find((source) => source.sourceId === sourceId)?.platform ?? null
+              const fallback = <ReferencePreviewPlaceholder platform={platform} />
               return selectedReference?.platformVideoId ? (
-                <ReferenceEmbed key={slot.sourceId} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
-              ) : <div key={slot.sourceId}>{fallback}</div>
+                <ReferenceEmbed key={sourceId} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
+              ) : <div key={sourceId}>{fallback}</div>
             })}
           </div>
         </section>

@@ -69,16 +69,8 @@ export function createProjectWorkflow(params: {
   }
 }
 
-export function isProjectPlanningWorkflow(workflow: ProjectWorkflow): boolean {
-  return workflow.step === 'planning' || workflow.status === 'planningInProgress'
-}
-
 export function isProjectCategorySelectionWorkflow(workflow: ProjectWorkflow): boolean {
   return workflow.step === 'categorySelection' && workflow.status === 'intakeReady'
-}
-
-export function isProjectFinalizedForGeneration(workflow: ProjectWorkflow): boolean {
-  return workflow.step === 'generation' && workflow.status === 'briefApproved'
 }
 
 export function isProjectGenerationCompleted(workflow: ProjectWorkflow): boolean {
@@ -87,11 +79,4 @@ export function isProjectGenerationCompleted(workflow: ProjectWorkflow): boolean
 
 export function isProjectFailedWorkflow(workflow: ProjectWorkflow): boolean {
   return workflow.status === 'failed' || workflow.status === 'cancelled'
-}
-
-export function formatProjectWorkflowState(workflow: ProjectWorkflow): string {
-  return [
-    workflow.rawStep ? `currentStep=${workflow.rawStep}` : null,
-    workflow.rawStatus ? `projectStatus=${workflow.rawStatus}` : null,
-  ].filter(Boolean).join(', ') || '현재 단계를 확인할 수 없습니다'
 }

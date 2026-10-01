@@ -8,7 +8,6 @@ import { PageErrorState } from '@/components/errors/PageErrorState'
 import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
-import { useGenerationOperationalTracking } from '@/features/shootingGuide/hooks/state/useGenerationOperationalTracking'
 import { getGenerationFailureDetail } from '@/features/shootingGuide/lib/generationState'
 import { getShootingGuideErrorActions } from '@/features/shootingGuide/lib/shootingGuideErrorActions'
 import { resolveShootingGuidePageState } from '@/features/shootingGuide/lib/shootingGuidePageState'
@@ -43,15 +42,6 @@ export function ShootingGuidePageClient({
     initialGeneration,
     initialError
   )
-  const activeGenerationPollingTimeoutError = useGenerationOperationalTracking({
-    projectId,
-    activeGenerationRequestId,
-    isHistoryReviewMode: true,
-    generation,
-    generationFailureMessage,
-    error,
-    initialError,
-  })
   const {
     pageError,
     viewModel,
@@ -60,11 +50,7 @@ export function ShootingGuidePageClient({
   } = resolveShootingGuidePageState({
     projectId,
     activeGenerationRequestId,
-    storedGenerationRequestId: null,
-    briefVersionId: null,
     generation,
-    startError: null,
-    timeoutError: activeGenerationPollingTimeoutError,
     pollingError: error,
   })
   const generationFailureDetail = getGenerationFailureDetail(generation)
@@ -126,8 +112,6 @@ export function ShootingGuidePageClient({
             <SceneCard
               key={scene.sceneKey}
               scene={scene}
-              readOnly
-
             />
           ))}
         </>

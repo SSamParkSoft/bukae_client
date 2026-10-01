@@ -26,7 +26,7 @@ vi.mock('../hooks/useReferenceIntelligence', () => ({
   useReferenceIntelligence: () => mocks.individualPollingError
     ? { status: { ...ReferenceAnalysisStatusResponseSchema.parse(basicResponse), status: 'ANALYZING', result: null }, result: null, error: new Error('poll failed'), refresh: vi.fn() }
     : { status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null, refresh: vi.fn() },
-  useCommonReferenceIntelligence: () => ({ status: null, result: null, thumbnailMosaic: [], error: null }),
+  useCommonReferenceIntelligence: () => ({ status: null, result: null, sourceIds: [], previewSources: [], error: null }),
   useReferenceHistory: () => ({ history: { items: [] }, isLoading: false }),
 }))
 

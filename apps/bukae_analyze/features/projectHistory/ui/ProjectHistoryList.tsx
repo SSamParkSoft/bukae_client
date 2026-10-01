@@ -16,7 +16,7 @@ import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { PROJECT_HISTORY_PAGE_SIZE, projectHistoryQueryKey, refreshProjectHistoryAfterCreate } from '@/lib/services/historyQuery'
 import { mapHistoryPage } from '@/lib/services/mappers/historyMapper'
-import type { HistoryCommonItem, HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
+import type { HistoryItem, HistoryReferenceItem } from '@/lib/types/domain/history'
 import type { ReferenceIdeationSourceSelection } from '@/lib/types/domain/referenceIdeation'
 import type { ProjectHistorySort, ProjectPlatform } from '@/lib/types/domain/projectHistory'
 import type { HistoryItemType } from '@/lib/types/api/history'
@@ -121,12 +121,6 @@ function itemTitle(item: HistoryItem): string {
   return item.common.title?.trim() || '기획 인사이트'
 }
 
-function itemThumbnail(item: HistoryItem): string | null {
-  if (item.itemType === 'PROJECT') return item.thumbnailUrl
-  if (item.itemType === 'REFERENCE') return item.reference.thumbnailUrl
-  return item.common.thumbnailMosaic[0]?.thumbnailUrl ?? null
-}
-
 function referenceFailureLabel(item: HistoryReferenceItem): string | null {
   if (!item.reference.failure) return null
   if (item.reference.failure === 'EXPIRED') return '분석 보관 기간이 만료되었습니다.'
@@ -169,13 +163,10 @@ function ReferenceEmbedBackground({
   )
 }
 
-function CommonMosaicSlot({ slot }: { slot: HistoryCommonItem['common']['thumbnailMosaic'][number] }) {
+function CommonPreviewPlaceholder() {
   return (
     <div className="h-full min-h-0 bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30">
-      {slot.thumbnailUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={slot.thumbnailUrl} alt={`${platformLabel(slot.platform)} 기획 인사이트 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-      ) : <div className="flex h-full items-center justify-center px-2 text-center text-[10px] font-normal text-white/45">불러오는 중</div>}
+      <div className="flex h-full items-center justify-center px-2 text-center text-[10px] font-normal text-white/45">불러오는 중</div>
     </div>
   )
 }
@@ -189,11 +180,10 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
 
 function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRequested, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; loadQueue: EmbedLoadQueue; onToggle: () => void; onEditRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const platform = itemPlatformLabel(item)
-  const thumbnail = itemThumbnail(item)
   const title = itemTitle(item)
   const duration = item.itemType === 'PROJECT' ? formatDuration(item.durationSeconds) : null
   const status = statusPresentation(item)
-  const commonGridColumns = item.itemType === 'COMMON' && (item.common.thumbnailMosaic.length === 3 || item.common.thumbnailMosaic.length === 5)
+  const commonGridColumns = item.itemType === 'COMMON' && (item.common.sourceIds.length === 3 || item.common.sourceIds.length === 5)
     ? 'grid-cols-3'
     : 'grid-cols-2'
 
@@ -206,13 +196,13 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRe
             platformVideoId={item.reference.platformVideoId}
             loadQueue={loadQueue}
           />
-        ) : item.itemType === 'COMMON' && item.common.thumbnailMosaic.length > 0 ? (
+        ) : item.itemType === 'COMMON' && item.common.sourceIds.length > 0 ? (
           <div className={`grid h-full ${commonGridColumns} gap-0.5 bg-black/30`}>
-            {item.common.thumbnailMosaic.map((slot) => {
-              const selectedReference = item.common.selectedReferences?.find((reference) => reference.sourceId === slot.sourceId)
-              const fallback = <CommonMosaicSlot slot={slot} />
+            {item.common.sourceIds.map((sourceId) => {
+              const selectedReference = item.common.selectedReferences?.find((reference) => reference.sourceId === sourceId)
+              const fallback = <CommonPreviewPlaceholder />
               return (
-                <div key={slot.sourceId} className="relative min-h-0">
+                <div key={sourceId} className="relative min-h-0">
                   {selectedReference?.platformVideoId ? (
                     <ReferenceEmbedBackground loadQueue={loadQueue} title={`${platformLabel(selectedReference.platform)} 기획 인사이트`} platform={selectedReference.platform} platformVideoId={selectedReference.platformVideoId} fallback={fallback} />
                   ) : fallback}
@@ -220,9 +210,6 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRe
               )
             })}
           </div>
-        ) : thumbnail ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbnail} alt={`${title} 썸네일`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
         ) : (
           <div className="flex h-full items-center justify-center px-3 text-center font-13-md text-white/45">
             <span>썸네일 없음</span>

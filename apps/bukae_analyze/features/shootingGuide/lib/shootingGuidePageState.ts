@@ -18,25 +18,13 @@ export interface ShootingGuidePageState {
 export function resolveShootingGuidePageState(params: {
   projectId: string | null
   activeGenerationRequestId: string | null
-  briefVersionId: string | null
-  storedGenerationRequestId: string | null
   generation: Generation | null
-  finalScriptScenesById?: Record<string, string>
-  finalOverlayScenesById?: Record<string, string[]>
-  startError: ResolvedAppError | null
-  timeoutError: ResolvedAppError | null
   pollingError: ResolvedAppError | null
 }): ShootingGuidePageState {
   const {
     projectId,
     activeGenerationRequestId,
-    briefVersionId,
-    storedGenerationRequestId,
     generation,
-    finalScriptScenesById,
-    finalOverlayScenesById,
-    startError,
-    timeoutError,
     pollingError,
   } = params
   const shootingGuide = generation && isGenerationCompleted(generation)
@@ -44,11 +32,11 @@ export function resolveShootingGuidePageState(params: {
     : null
   const generationFailureMessage = getGenerationFailureMessage(generation)
   const viewModel = shootingGuide
-    ? mapShootingGuideToViewModel(shootingGuide, { finalScriptScenesById, finalOverlayScenesById })
+    ? mapShootingGuideToViewModel(shootingGuide)
     : null
-  const pageError = !projectId || (!activeGenerationRequestId && !briefVersionId && !storedGenerationRequestId)
+  const pageError = !projectId || !activeGenerationRequestId
     ? createAppError('invalid_project_state', 'generation_bootstrap')
-    : startError ?? timeoutError ?? pollingError
+    : pollingError
 
   return {
     pageError,

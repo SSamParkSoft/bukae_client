@@ -10,7 +10,6 @@ import { ShootingGuidePageClient } from './ShootingGuidePageClient'
 const mocks = vi.hoisted(() => ({
   sceneCard: vi.fn(),
   polling: vi.fn(),
-  operationalTracking: vi.fn(),
   resolvePageState: vi.fn(),
   setViewModel: vi.fn(),
   resetViewModel: vi.fn(),
@@ -22,9 +21,6 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/features/shootingGuide/hooks/state/useGenerationPolling', () => ({
   useGenerationPolling: mocks.polling,
-}))
-vi.mock('@/features/shootingGuide/hooks/state/useGenerationOperationalTracking', () => ({
-  useGenerationOperationalTracking: mocks.operationalTracking,
 }))
 vi.mock('@/features/shootingGuide/lib/shootingGuidePageState', () => ({
   resolveShootingGuidePageState: mocks.resolvePageState,
@@ -54,7 +50,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.pageErrorState.mockImplementation(({ title }: { title: string }) => <div>{title}</div>)
   mocks.polling.mockReturnValue({ generation: null, error: null, generationFailureMessage: null })
-  mocks.operationalTracking.mockReturnValue(null)
   mocks.resolvePageState.mockReturnValue({
     pageError: null,
     viewModel: null,
@@ -79,8 +74,7 @@ describe('ShootingGuidePageClient historical read boundary', () => {
   it('uses the explicit generation ID without starting a generation', () => {
     renderClient()
     expect(mocks.polling).toHaveBeenCalledWith('project-a', 'generation-a', null, null)
-    expect(mocks.operationalTracking).toHaveBeenCalledWith(expect.objectContaining({ isHistoryReviewMode: true }))
-    expect(mocks.resolvePageState).toHaveBeenCalledWith(expect.objectContaining({ startError: null, briefVersionId: null }))
+    expect(mocks.resolvePageState).toHaveBeenCalledWith(expect.objectContaining({ activeGenerationRequestId: 'generation-a' }))
   })
 
   it('renders historical scenes read-only and keeps them available to PDF export', () => {
@@ -88,7 +82,6 @@ describe('ShootingGuidePageClient historical read boundary', () => {
     mocks.resolvePageState.mockReturnValue({ pageError: null, viewModel, isLoading: false, loadingLabel: '' })
     mocks.sceneCard.mockReturnValue(null)
     renderClient()
-    expect(mocks.sceneCard.mock.calls[0][0]).toEqual(expect.objectContaining({ readOnly: true }))
     expect(mocks.sceneCard.mock.calls[0][0].onScriptChange).toBeUndefined()
     expect(mocks.setViewModel).toHaveBeenCalledWith(viewModel)
   })
