@@ -44,7 +44,7 @@ export function ReferenceEmbed({ platform, platformVideoId, fitViewport = false,
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
-          onError={() => setBlocked(true)}
+          onErrorCapture={() => setBlocked(true)}
         />
       </div>
     </div>

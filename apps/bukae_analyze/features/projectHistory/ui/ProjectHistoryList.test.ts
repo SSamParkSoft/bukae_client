@@ -624,7 +624,7 @@ describe('ProjectHistoryList', () => {
 
     render(createElement(ProjectHistoryList))
 
-    expect(screen.getByRole('img', { name: 'YouTube Shorts 기획 인사이트 썸네일' })).toBeTruthy()
+    expect(screen.queryByRole('img', { name: /기획 인사이트 썸네일/ })).toBeNull()
     expect(screen.getAllByText('불러오는 중').length).toBeGreaterThan(0)
     expect(screen.getByText('Instagram · TikTok · YouTube Shorts')).toBeTruthy()
     expect(screen.getAllByText('기획 인사이트').length).toBeGreaterThan(0)
@@ -646,7 +646,7 @@ describe('ProjectHistoryList', () => {
     expect(screen.getByText('플랫폼 정보 없음')).toBeTruthy()
   })
 
-  it('lazy-loads valid Common selected references and retains mosaic fallback for null video metadata', async () => {
+  it('lazy-loads valid Common selected references and uses a text placeholder for null video metadata', async () => {
     const validCommon = HistoryItemSchema.parse({
       ...completedHistorySelectedReferences,
       common: {
@@ -675,19 +675,16 @@ describe('ProjectHistoryList', () => {
     act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
     const player = await screen.findByTitle('YouTube Shorts 기획 인사이트 공식 플레이어')
     await waitFor(() => expect(player.getAttribute('src')).toBe('https://www.youtube.com/embed/yt-history-1'))
-    expect(screen.getByRole('img', { name: 'YouTube Shorts 기획 인사이트 썸네일' })).toBeTruthy()
+    expect(screen.queryByRole('img', { name: /기획 인사이트 썸네일/ })).toBeNull()
     expect(screen.getAllByText('불러오는 중').length).toBeGreaterThan(0)
   })
 
-  it('keeps two Common embeds in independent half-width grid cells', async () => {
+  it('keeps two Common embeds in independent half-width grid cells with no thumbnail mosaic', async () => {
     const commonWithTwoEmbeds = HistoryItemSchema.parse({
       ...completedHistorySelectedReferences,
       common: {
         ...completedHistorySelectedReferences.common,
-        thumbnailMosaic: [
-          { sourceId: '11111111-1111-4111-8111-111111111111', platform: 'YOUTUBE', thumbnailUrl: 'https://cdn.example.com/common-youtube.jpg' },
-          { sourceId: '22222222-2222-4222-8222-222222222222', platform: 'TIKTOK', thumbnailUrl: 'https://cdn.example.com/common-tiktok.jpg' },
-        ],
+        thumbnailMosaic: [],
         selectedReferences: [
           completedHistorySelectedReferences.common.selectedReferences[0],
           {

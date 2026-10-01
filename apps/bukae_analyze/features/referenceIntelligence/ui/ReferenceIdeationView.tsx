@@ -73,11 +73,8 @@ function SourceVideo({ source, label, selected }: { source: ReferenceIdeationSou
           allowFullScreen={selected}
           tabIndex={selected ? 0 : -1}
           referrerPolicy="strict-origin-when-cross-origin"
-          onError={() => setBlocked(true)}
+          onErrorCapture={() => setBlocked(true)}
         />
-      ) : source.thumbnailUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={source.thumbnailUrl} alt={`레퍼런스 ${label}`} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-3 bg-white/[0.06] p-2 text-center text-white/50">
           <Film aria-hidden size={selected ? 28 : 18} />

@@ -77,6 +77,18 @@ function commonItem(contractVersion?: 'reference-ideation.v1') {
 }
 
 describe('historyMapper', () => {
+  it('accepts old thumbnail URLs but retains only source slots and embed identities', () => {
+    const legacy = commonItem()
+    const oldReference = { ...referenceItem('COMPLETED', 0), reference: { ...referenceItem('COMPLETED', 0).reference, thumbnailUrl: 'https://storage.test/old.jpg' } }
+    const item = { ...legacy, common: { ...legacy.common, thumbnailMosaic: [{ sourceId, platform: 'YOUTUBE' as const, thumbnailUrl: 'https://storage.test/old.jpg' }] } }
+    const mapped = mapHistoryPage({ items: [item, oldReference], page: 0, size: 20, totalElements: 2, totalPages: 1, hasPrevious: false, hasNext: false })
+    const [common, reference] = mapped.items
+    if (common.itemType !== 'COMMON' || reference.itemType !== 'REFERENCE') throw new Error('Unexpected history item types')
+    expect(common.common.thumbnailMosaic).toEqual([{ sourceId, platform: 'YOUTUBE', thumbnailUrl: null }])
+    expect(common.common.sourceIds).toEqual(legacy.common.sourceIds)
+    expect(reference.reference).toMatchObject({ sourceId, platformVideoId: 'video-0', thumbnailUrl: null })
+  })
+
   it('keeps the legacy Project route and display enrichment', () => {
     const mapped = mapHistoryPage({
       items: [{

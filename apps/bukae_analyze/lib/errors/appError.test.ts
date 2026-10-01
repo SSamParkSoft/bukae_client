@@ -4,7 +4,7 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 
 describe('resolveAppError', () => {
   it('maps 401 to auth_expired', () => {
-    const error = resolveAppError(new ServiceResponseError('인증 실패', 401), 'planning_session_fetch')
+    const error = resolveAppError(new ServiceResponseError('인증 실패', 401), 'analysis_bootstrap')
 
     expect(error.kind).toBe('auth_expired')
     expect(error.status).toBe(401)
@@ -26,14 +26,14 @@ describe('resolveAppError', () => {
     expect(error.status).toBe(410)
   })
 
-  it('uses context copy for planning setup bad requests', () => {
+  it('uses context copy for historical analysis bad requests', () => {
     const error = resolveAppError(
-      new ServiceResponseError('기획 프리세팅 제출 실패', 400),
-      'planning_setup_submit'
+      new ServiceResponseError('분석 조회 실패', 400),
+      'analysis_bootstrap'
     )
 
     expect(error.kind).toBe('invalid_project_state')
-    expect(error.title).toBe('기획 프리세팅을 제출할 수 없습니다')
+    expect(error.title).toBe('분석 결과를 불러올 수 없습니다')
   })
 
   it('maps PLAN001 through PLAN004 without generic status fallback', () => {
@@ -51,7 +51,7 @@ describe('resolveAppError', () => {
   })
 
   it('maps server errors to server_error', () => {
-    const error = resolveAppError(new ServiceResponseError('서버 실패', 503), 'generation_start')
+    const error = resolveAppError(new ServiceResponseError('서버 실패', 503), 'generation_bootstrap')
 
     expect(error.kind).toBe('server_error')
   })
@@ -63,7 +63,7 @@ describe('resolveAppError', () => {
   })
 
   it('keeps string-form status fallback for legacy service errors', () => {
-    const error = resolveAppError(new Error('기획 세션 조회 실패 (404)'), 'planning_session_fetch')
+    const error = resolveAppError(new Error('분석 결과 조회 실패 (404)'), 'analysis_bootstrap')
 
     expect(error.kind).toBe('invalid_project_state')
     expect(error.status).toBe(404)

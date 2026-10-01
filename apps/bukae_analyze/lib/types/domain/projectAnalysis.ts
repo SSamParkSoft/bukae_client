@@ -2,13 +2,6 @@ import type { VideoAnalysisResult } from './videoAnalysis'
 import type { ProjectWorkflow } from './workflow'
 import type { ProjectPlatform } from './projectHistory'
 
-export interface ProjectSession {
-  projectId: string
-  projectStatus: string
-  currentStep: string | null
-  workflow: ProjectWorkflow
-}
-
 export interface ProjectPollingState {
   projectStatus: string
   currentStep: string | null
@@ -17,10 +10,6 @@ export interface ProjectPollingState {
   activeBriefVersionId: string | null
   lastSummary: string | null
   errorMessage: string | null
-}
-
-export interface BenchmarkSubmissionState extends ProjectSession {
-  submissionStatus: string
 }
 
 export interface AnalysisProgressState {

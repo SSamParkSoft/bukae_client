@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { mapVideoAnalysisToViewModel } from '@/features/videoAnalysis/lib/mapVideoAnalysisToViewModel'
 import type { VideoAnalysisViewModel } from '@/features/videoAnalysis/types/viewModel'
-import { markWorkflowStepCompleted } from '@/lib/storage/workflowStepCompletionStorage'
 import type { ResolvedAppError } from '@/lib/errors/appError'
 import type { AnalysisProgressState } from '@/lib/types/domain'
 import type {
@@ -45,7 +44,7 @@ export function useAnalysisPage(
   initialError?: ResolvedAppError | null
 ): AnalysisPageState {
   const [activeTab, setActiveTab] = useState<AnalysisTabId>('thumbnail')
-  const { status, isCompleted, errorType, errorMessage, appError, benchmarkAnalysisId, result, progress } = useAnalysisResource(
+  const { status, errorType, errorMessage, appError, benchmarkAnalysisId, result, progress } = useAnalysisResource(
     projectId,
     initialSnapshot,
     initialError
@@ -60,13 +59,8 @@ export function useAnalysisPage(
     ? '분석은 완료되었지만 화면에 표시할 결과 데이터가 없습니다.'
     : errorMessage
   const hasDisplayableAnalysis = Boolean(viewModel) && !resolvedErrorMessage
-  const hasCompletedAnalysisWorkflow = isCompleted
   const isReady = hasDisplayableAnalysis
 
-  useEffect(() => {
-    if (!hasCompletedAnalysisWorkflow) return
-    markWorkflowStepCompleted(projectId, 'benchmark-analysis')
-  }, [hasCompletedAnalysisWorkflow, projectId])
 
   return {
     projectId,

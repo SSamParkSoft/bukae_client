@@ -138,7 +138,8 @@ export function useCommonReferenceIntelligence(commonAnalysisId: string | null) 
   return {
     status,
     result,
-    thumbnailMosaic: status?.thumbnailMosaic ?? [],
+    sourceIds: status?.sourceIds ?? [],
+    previewSources: status?.thumbnailMosaic.map(({ sourceId, platform }) => ({ sourceId, platform })) ?? [],
     selectedReferences: status?.selectedReferences,
     error,
   }

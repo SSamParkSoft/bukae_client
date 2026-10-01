@@ -46,26 +46,12 @@ export const API_ENDPOINTS = {
       `${BASE}/user/billing/payment-methods/${paymentMethodId}`,
   },
   projects: {
-    list:   `${BASE}/projects`,
     history: `${BASE}/projects/history`,
     detail: (projectId: string) => `${BASE}/projects/${projectId}`,
-    benchmark:         (projectId: string) => `${BASE}/projects/${projectId}/benchmark`,
     benchmarkAnalysis: (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis`,
-    intake:            (projectId: string) => `${BASE}/projects/${projectId}/intake`,
-    planning:          (projectId: string) => `${BASE}/projects/${projectId}/planning`,
-    planningMessages:  (projectId: string) => `${BASE}/projects/${projectId}/planning/messages`,
-    briefs:            (projectId: string) => `${BASE}/projects/${projectId}/briefs`,
-    briefDetail:       (projectId: string, briefVersionId: string) => `${BASE}/projects/${projectId}/briefs/${briefVersionId}`,
-    briefApprove:      (projectId: string, briefVersionId: string) => `${BASE}/projects/${projectId}/briefs/${briefVersionId}/approve`,
-    generations:       (projectId: string) => `${BASE}/projects/${projectId}/generations`,
     generation:        (projectId: string, generationRequestId: string) => `${BASE}/projects/${projectId}/generations/${generationRequestId}`,
     generationArtifact: (projectId: string, generationRequestId: string, artifactType: string) =>
       `${BASE}/projects/${projectId}/generations/${generationRequestId}/artifacts/${artifactType}`,
-    referenceTemplatePreparations: (projectId: string) =>
-      `${BASE}/projects/${projectId}/planning/reference-template/preparations`,
-    referenceTemplatePreparation: (projectId: string, preparationId: string) =>
-      `${BASE}/projects/${projectId}/planning/reference-template/preparations/${preparationId}`,
-    timeline:          (projectId: string) => `${BASE}/projects/${projectId}/timeline`,
     sceneTranscripts:  (projectId: string) => `${BASE}/projects/${projectId}/benchmark-analysis/scene-transcripts`,
   },
   referenceIntelligence: {
@@ -76,7 +62,6 @@ export const API_ENDPOINTS = {
     categories: `${BASE}/reference-categories`,
     category: (categoryId: string) => `${BASE}/reference-categories/${encodeURIComponent(categoryId)}`,
     artifactUse: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/artifacts/use`,
-    guideGenerations: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations`,
     guideGeneration: (referenceAnalysisId: string, generationRequestId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/guide-generations/${generationRequestId}`,
   },
   referenceIdeation: {

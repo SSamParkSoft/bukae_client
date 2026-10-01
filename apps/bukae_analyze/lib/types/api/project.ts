@@ -40,20 +40,6 @@ export const ProjectDetailSchema = z.object({
 
 export type ProjectDetailDto = z.infer<typeof ProjectDetailSchema>
 
-export const BenchmarkSubmissionSchema = z.object({
-  projectId: z.string().uuid(),
-  benchmarkSubmissionId: z.string().uuid(),
-  sourceUrl: z.string(),
-  normalizedSourceUrl: z.string().nullable().optional(),
-  platformType: z.string().nullable().optional(),
-  submissionStatus: z.string(),
-  projectStatus: z.string(),
-  currentStep: z.string().nullable().optional(),
-  submittedAt: z.string(),
-})
-
-export type BenchmarkSubmissionDto = z.infer<typeof BenchmarkSubmissionSchema>
-
 export const ProjectHistorySortSchema = z.enum(['NEWEST', 'OLDEST'])
 export const RetentionPlanSchema = z.enum(['BETA', 'PRO'])
 export const RetentionStatusSchema = z.enum(['ACTIVE', 'LEGACY_EXEMPT'])

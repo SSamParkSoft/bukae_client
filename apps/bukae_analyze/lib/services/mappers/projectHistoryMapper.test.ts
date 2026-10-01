@@ -45,7 +45,7 @@ describe('projectHistoryMapper', () => {
     expect(mapped.items[0]).toMatchObject({
       projectId: '11111111-1111-4111-8111-111111111111',
       mainText: '대표 문구',
-      thumbnailUrl: 'https://storage.test/thumb.jpg',
+      thumbnailUrl: null,
       platformType: 'YOUTUBE',
       platformLabel: 'YouTube Shorts',
       generationCompletedAt: '2026-07-26T12:00:00',

@@ -15,11 +15,8 @@
 
 // 각 도메인별 API 타입을 아래에 re-export
 export * from './auth'
-export * from './planning'
 export * from './referenceIntelligence'
-export * from './brief'
 export * from './generation'
 export * from './plan'
 export * from './billing'
-export * from './referenceGuideGeneration'
 export * from './referenceIdeation'

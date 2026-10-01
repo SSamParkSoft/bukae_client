@@ -104,11 +104,9 @@ describe('SceneCard reference capture carousel', () => {
     expect(document.body.innerHTML).not.toContain(legacyObjectPath)
   })
 
-  it('hides the script editor for direct output mode', () => {
+  it('keeps historical scenes read-only', () => {
     render(createElement(SceneCard, {
       scene: createScene([]),
-      onScriptChange: () => undefined,
-      readOnly: true,
     }))
 
     expect(screen.queryByRole('button', { name: '스크립트 수정' })).toBeNull()

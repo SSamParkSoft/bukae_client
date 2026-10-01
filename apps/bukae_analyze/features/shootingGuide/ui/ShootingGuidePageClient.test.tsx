@@ -8,9 +8,8 @@ import ShootingGuideLoading from '@/app/(shell)/shooting-guide/loading'
 import { ShootingGuidePageClient } from './ShootingGuidePageClient'
 
 const mocks = vi.hoisted(() => ({
-  bootstrap: vi.fn(),
+  sceneCard: vi.fn(),
   polling: vi.fn(),
-  operationalTracking: vi.fn(),
   resolvePageState: vi.fn(),
   setViewModel: vi.fn(),
   resetViewModel: vi.fn(),
@@ -20,14 +19,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
-vi.mock('@/features/shootingGuide/hooks/state/useShootingGuideGenerationBootstrap', () => ({
-  useShootingGuideGenerationBootstrap: mocks.bootstrap,
-}))
 vi.mock('@/features/shootingGuide/hooks/state/useGenerationPolling', () => ({
   useGenerationPolling: mocks.polling,
-}))
-vi.mock('@/features/shootingGuide/hooks/state/useGenerationOperationalTracking', () => ({
-  useGenerationOperationalTracking: mocks.operationalTracking,
 }))
 vi.mock('@/features/shootingGuide/lib/shootingGuidePageState', () => ({
   resolveShootingGuidePageState: mocks.resolvePageState,
@@ -44,7 +37,7 @@ vi.mock('@/store/useShootingGuideDocumentStore', () => ({
     reset: mocks.resetViewModel,
   }),
 }))
-vi.mock('./SceneCard', () => ({ SceneCard: () => null }))
+vi.mock('./SceneCard', () => ({ SceneCard: mocks.sceneCard }))
 vi.mock('@/components/feedback/FeedbackPrompt', () => ({ FeedbackPrompt: () => null }))
 vi.mock('@/components/errors/PlanAccessErrorGate', () => ({ PlanAccessErrorGate: ({ children }: { children: ReactNode }) => <div data-testid="plan-gate">{children}</div> }))
 vi.mock('@/components/errors/PageErrorState', () => ({
@@ -56,13 +49,7 @@ afterEach(cleanup)
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.pageErrorState.mockImplementation(({ title }: { title: string }) => <div>{title}</div>)
-  mocks.bootstrap.mockReturnValue({
-    activeGenerationRequestId: null,
-    storedGenerationRequestId: null,
-    activeGenerationStartError: null,
-  })
   mocks.polling.mockReturnValue({ generation: null, error: null, generationFailureMessage: null })
-  mocks.operationalTracking.mockReturnValue(null)
   mocks.resolvePageState.mockReturnValue({
     pageError: null,
     viewModel: null,
@@ -71,15 +58,11 @@ beforeEach(() => {
   })
 })
 
-function renderClient(isReferenceGuideMode: boolean, isDirectGenerationMode = false) {
+function renderClient() {
   return render(
     <ShootingGuidePageClient
       projectId="project-a"
-      briefVersionId="brief-a"
       generationRequestId="generation-a"
-      isHistoryReviewMode={false}
-      isDirectGenerationMode={isDirectGenerationMode}
-      isReferenceGuideMode={isReferenceGuideMode}
       initialGeneration={null}
       initialError={null}
       feedbackPrompt={{ promptId: 'shooting-guide', title: 'title', description: 'description' }}
@@ -87,17 +70,20 @@ function renderClient(isReferenceGuideMode: boolean, isDirectGenerationMode = fa
   )
 }
 
-describe('ShootingGuidePageClient reference route boundary', () => {
-  it('does not convert the removed reference mode into direct-generation mode', () => {
-    renderClient(true)
-
-    expect(mocks.bootstrap).toHaveBeenCalledWith(expect.objectContaining({ isDirectGenerationMode: false }))
+describe('ShootingGuidePageClient historical read boundary', () => {
+  it('uses the explicit generation ID without starting a generation', () => {
+    renderClient()
+    expect(mocks.polling).toHaveBeenCalledWith('project-a', 'generation-a', null, null)
+    expect(mocks.resolvePageState).toHaveBeenCalledWith(expect.objectContaining({ activeGenerationRequestId: 'generation-a' }))
   })
 
-  it('preserves explicit direct-generation mode independently', () => {
-    renderClient(false, true)
-
-    expect(mocks.bootstrap).toHaveBeenCalledWith(expect.objectContaining({ isDirectGenerationMode: true }))
+  it('renders historical scenes read-only and keeps them available to PDF export', () => {
+    const viewModel = { scenes: [{ sceneKey: 'scene-a' }] }
+    mocks.resolvePageState.mockReturnValue({ pageError: null, viewModel, isLoading: false, loadingLabel: '' })
+    mocks.sceneCard.mockReturnValue(null)
+    renderClient()
+    expect(mocks.sceneCard.mock.calls[0][0].onScriptChange).toBeUndefined()
+    expect(mocks.setViewModel).toHaveBeenCalledWith(viewModel)
   })
 })
 
@@ -120,7 +106,7 @@ describe('ShootingGuidePageClient page states', () => {
       loadingLabel: '',
     })
 
-    renderClient(false)
+    renderClient()
 
     expect(screen.getByText(pageError.title).closest('.absolute.inset-0')).not.toBeNull()
     expect(screen.getByTestId('plan-gate').contains(screen.getByText(pageError.title))).toBe(true)
@@ -133,7 +119,7 @@ describe('ShootingGuidePageClient page states', () => {
   it('centers generation failures and retains the home action', () => {
     mocks.polling.mockReturnValue({ generation: null, error: null, generationFailureMessage: '생성 실패' })
 
-    renderClient(false)
+    renderClient()
 
     expect(screen.getByText('생성 실패').closest('.absolute.inset-0')).not.toBeNull()
     expect(mocks.pageErrorState.mock.calls[0][0]).toEqual(expect.objectContaining({
@@ -150,7 +136,7 @@ describe('ShootingGuidePageClient page states', () => {
       loadingLabel: '촬영가이드를 생성 중입니다.',
     })
 
-    renderClient(false)
+    renderClient()
 
     expect(screen.getByTestId('loading').parentElement?.className).toBe('relative min-h-[640px]')
   })

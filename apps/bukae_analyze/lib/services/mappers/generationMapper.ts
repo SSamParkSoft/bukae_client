@@ -1,5 +1,5 @@
-import type { GenerationArtifactDto, GenerationRequestDto, GenerationResponseDto } from '@/lib/types/api/generation'
-import type { Generation, GenerationArtifact, GenerationFailure, GenerationStartCommand } from '@/lib/types/domain'
+import type { GenerationArtifactDto, GenerationResponseDto } from '@/lib/types/api/generation'
+import type { Generation, GenerationArtifact, GenerationFailure } from '@/lib/types/domain'
 import { createGenerationWorkflow, createProjectWorkflow } from '@/lib/types/domain'
 import type { ShootingGuide, ShootingScene, ShootingSceneReferenceCapture } from '@/lib/types/domain/shootingGuide'
 
@@ -566,38 +566,5 @@ export function mapGeneration(dto: GenerationResponseDto): Generation {
     startedAt: parseOptionalDate(dto.startedAt),
     completedAt: parseOptionalDate(dto.completedAt),
     updatedAt: parseOptionalDate(dto.updatedAt),
-  }
-}
-
-// --- Command → DTO 변환 ---
-
-export function mapGenerationStartToDto(command: GenerationStartCommand): GenerationRequestDto {
-  const referenceTemplate = command.referenceTemplate
-  const referenceTemplatePayload: Record<string, unknown> | undefined = referenceTemplate
-    ? {
-      displayFramework: referenceTemplate.displayFramework,
-      finalScriptScenes: referenceTemplate.finalScriptScenes,
-      replacementDirectives: referenceTemplate.replacementDirectives,
-      adaptedScenes: referenceTemplate.adaptedScenes,
-      slots: [...referenceTemplate.aiSlots, ...referenceTemplate.customSlots],
-      aiSlots: referenceTemplate.aiSlots,
-      customSlots: referenceTemplate.customSlots,
-      slotValues: referenceTemplate.slotValues,
-      generationContext: referenceTemplate.generationContext,
-    }
-    : undefined
-
-  return {
-    briefVersionId: command.briefVersionId,
-    platformType: command.platformType,
-    generationMode: command.generationMode,
-    variantCount: command.variantCount,
-    ...(command.selectedCreationMode ? { selectedCreationMode: command.selectedCreationMode } : {}),
-    ...(referenceTemplate
-      ? {
-        referenceTemplatePreparationId: referenceTemplate.preparationId,
-        referenceTemplatePayload,
-      }
-      : {}),
   }
 }
