@@ -102,89 +102,31 @@ export function VideoCard({
   type?: 'ai' | 'fitness' | 'design'
   className?: string
 }) {
-  const title =
-    type === 'ai'
-      ? 'AI 도구 활용법'
-      : type === 'fitness'
-        ? '운동 자세 교정'
-        : '콘텐츠 구성'
+  const video = type === 'ai'
+    ? { title: '퇴근 후 10분 저녁', category: '요리 · 일상', duration: '0:38' }
+    : type === 'fitness'
+      ? { title: '앉아서 굳은 몸 풀기', category: '운동 · 스트레칭', duration: '0:42' }
+      : { title: '작은 책상 정리하기', category: '공간 · 일상', duration: '0:31' }
 
   return (
     <div
       className={`video-card ${type} ${className}`}
       role="img"
-      aria-label={`${title} 예시 썸네일`}
+      aria-label={`${video.title}, ${video.duration}, 재생되지 않는 영상 예시`}
     >
+      <div className="poster-art" aria-hidden="true" />
       <div className="video-top">
-        <Platform
-          name={
-            type === 'fitness'
-              ? 'instagram'
-              : type === 'design'
-                ? 'tiktok'
-                : 'youtube'
-          }
-        />
-        <span>BUKAE ORIGINAL EXAMPLE</span>
-      </div>
-      <div className="poster-art" aria-hidden="true">
-        {type === 'ai' ? (
-          <>
-            <span className="token t1">WHY</span>
-            <span className="token t2">WHY</span>
-            <span className="token t3">WHY?</span>
-            <span className="poster-line" />
-          </>
-        ) : type === 'fitness' ? (
-          <>
-            <span className="posture">
-              FORM
-              <br />
-              FIRST.
-            </span>
-            <div className="angle">90° ↗</div>
-          </>
-        ) : (
-          <span className="design-type">
-            LESS.
-            <br />
-            BUT
-            <br />
-            BETTER.
-          </span>
-        )}
+        <Platform name={type === 'fitness' ? 'instagram' : type === 'design' ? 'tiktok' : 'youtube'} />
+        <span>영상 예시</span>
       </div>
       <div className="video-bottom">
-        <span className="video-category">
-          {type === 'ai'
-            ? 'AI WORKFLOW'
-            : type === 'fitness'
-              ? 'MOVEMENT LAB'
-              : 'CREATIVE NOTES'}
-        </span>
-        <strong>
-          {type === 'ai' ? (
-            <>
-              토큰이 새는 이유,
-              <br />
-              질문에 있습니다.
-            </>
-          ) : type === 'fitness' ? (
-            <>
-              따라 했는데,
-              <br />왜 다를까요?
-            </>
-          ) : (
-            <>
-              좋은 영상에는
-              <br />순서가 있습니다.
-            </>
-          )}
-        </strong>
+        <span className="video-category">{video.category}</span>
+        <strong>{video.title}</strong>
         <div className="video-foot">
-          <span>직접 디자인한 예시</span>
-          <Icon kind="play" />
+          <span className="video-duration"><Icon kind="play" />{video.duration}</span>
+          <span>미리보기 이미지</span>
         </div>
+        <div className="video-progress" aria-hidden="true"><span /></div>
       </div>
     </div>
   )

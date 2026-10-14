@@ -43,6 +43,9 @@ export function LandingPage() {
         <div className="travel-card" aria-hidden="true">
           <VideoCard />
         </div>
+        <div className="analysis-travel-card" aria-hidden="true">
+          <VideoCard />
+        </div>
       </div>
       <HomeFooter />
     </>

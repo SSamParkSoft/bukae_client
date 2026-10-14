@@ -58,39 +58,78 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
             scrub: 0.5,
           },
         })
-        gsap.from('.url-field input, .url-arrival', {
-          opacity: 0,
+        const urlField = el.querySelector<HTMLElement>('.url-field')!
+        const analysisCard = el.querySelector<HTMLElement>('.analysis-travel-card')!
+        const previewAnchor = el.querySelector<HTMLElement>('.url-preview-anchor')!
+        const analysisAnchor = el.querySelector<HTMLElement>('.analysis-anchor')!
+        const analysisIntro = el.querySelector<HTMLElement>('.analysis-intro')!
+        const cardPoint = (anchor: HTMLElement) => {
+          const box = el.getBoundingClientRect()
+          const rect = anchor.getBoundingClientRect()
+          return { x: rect.left - box.left, y: rect.top - box.top, scale: rect.width / 180 }
+        }
+        el.classList.add('has-analysis-travel')
+        gsap.set(analysisCard, { ...cardPoint(previewAnchor), autoAlpha: 0, transformOrigin: '0 0' })
+        const analysisDetails = '.analysis-panel, .analysis-media-label, .analysis-index, .analysis-media .media-caption'
+        gsap.set(`.url-field input, .url-arrival, .analysis-intro, ${analysisDetails}`, { opacity: 0 })
+        gsap.set('.url-placeholder', { opacity: 1 })
+        gsap.timeline({
           scrollTrigger: {
+            id: 'landing-url-input',
             trigger: '.input-stage',
             scroller,
-            start: 'center 65%',
-            end: 'bottom 65%',
-            scrub: true,
+            start: 'top 30%',
+            endTrigger: urlField,
+            end: 'center 62%',
+            scrub: 0.3,
+            invalidateOnRefresh: true,
           },
         })
-        gsap.utils.toArray<HTMLElement>('.analysis-row').forEach((row, index) => {
-          gsap
-            .timeline({
-              scrollTrigger: {
-                trigger: row,
-                scroller,
-                start: 'top 78%',
-                end: 'bottom 48%',
-                scrub: 0.4,
-              },
-            })
-            .fromTo(
-              row,
-              { borderLeftColor: '#343438', backgroundColor: '#151517' },
-              { borderLeftColor: '#b8faf6', backgroundColor: '#232a2a' },
-            )
-            .fromTo(
-              `.segment-${index}`,
-              { backgroundColor: '#171c1d', borderColor: '#3d4c4d', color: '#cad6d6' },
-              { backgroundColor: '#253f3c', borderColor: '#8ab7b2', color: '#e2fffb' },
-              0,
-            )
+          .fromTo('.url-connection', { scaleY: 0 }, { scaleY: 1, duration: 0.65, ease: 'none' })
+          .to('.url-placeholder', { opacity: 0, duration: 0.1 })
+          .to(urlField, { borderColor: '#b8faf6', backgroundColor: '#202c2b', duration: 0.2 })
+          .to('.url-field input', { opacity: 1, duration: 0.2 }, '<')
+          .to('.url-arrival', { opacity: 1, duration: 0.2 })
+          .to(analysisCard, { autoAlpha: 1, duration: 0.2 }, '<')
+        let introBottom = cardPoint(analysisIntro).y + analysisIntro.offsetHeight
+        const revealIntro = () => {
+          const cardY = Number(gsap.getProperty(analysisCard, 'y'))
+          // Reveal the section heading only after the moving card clears its text.
+          gsap.set(analysisIntro, { opacity: gsap.utils.clamp(0, 1, (cardY - introBottom) / 32) })
+        }
+        gsap.timeline({
+          onUpdate: revealIntro,
+          scrollTrigger: {
+            id: 'landing-analysis-card',
+            trigger: previewAnchor,
+            scroller,
+            start: 'top 45%',
+            endTrigger: analysisAnchor,
+            end: 'top 35%',
+            scrub: 0.3,
+            invalidateOnRefresh: true,
+            onRefresh: () => {
+              introBottom = cardPoint(analysisIntro).y + analysisIntro.offsetHeight
+              revealIntro()
+            },
+          },
         })
+          .to('.url-arrival-copy, .url-check', { opacity: 0, duration: 0.1, ease: 'none' }, 0)
+          .fromTo(analysisCard, {
+            x: () => cardPoint(previewAnchor).x,
+            y: () => cardPoint(previewAnchor).y,
+            scale: () => cardPoint(previewAnchor).scale,
+          }, {
+            x: () => cardPoint(analysisAnchor).x,
+            y: () => cardPoint(analysisAnchor).y,
+            scale: () => cardPoint(analysisAnchor).scale,
+            duration: 1,
+            ease: 'none',
+          }, 0)
+          .fromTo('.analysis-wire', { '--analysis-lines-progress': 0 }, {
+            '--analysis-lines-progress': 1, duration: 0.3, ease: 'none',
+          })
+          .to(analysisDetails, { opacity: 1, duration: 0.2, ease: 'none' })
         gsap
           .timeline({
             scrollTrigger: {
@@ -146,6 +185,7 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
             },
           })
         })
+        return () => el.classList.remove('has-analysis-travel')
       })
 
       mm.add(
@@ -205,7 +245,7 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
           })
 
           const card = el.querySelector<HTMLElement>('.travel-card')!
-          const anchors = ['.hero-anchor', '.input-anchor', '.analysis-anchor'].map(
+          const anchors = ['.hero-anchor', '.input-anchor'].map(
             (selector) => el.querySelector<HTMLElement>(selector)!,
           )
           const point = (index: number) => {
@@ -228,14 +268,14 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
           const renderCard = () => {
             gsap.set(card, sampleCardJourney(stops, journey.progress))
           }
-          const story = gsap.timeline({
+          gsap.timeline({
             onUpdate: renderCard,
             scrollTrigger: {
               trigger: '.hero-anchor',
               scroller,
               start: 'top 30%',
-              endTrigger: '.analysis',
-              end: 'top 40%',
+              endTrigger: '.input-anchor',
+              end: 'top 50%',
               scrub: 0.35,
               invalidateOnRefresh: true,
               onRefresh: () => {
@@ -244,36 +284,7 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
               },
             },
           })
-          const inputDistance = () =>
-            Math.max(
-              100,
-              point(1).y -
-                scroller.clientHeight * 0.5 -
-                (point(0).y - scroller.clientHeight * 0.3),
-            )
-          const pauseDistance = () => scroller.clientHeight * 0.38
-          const analysisDistance = () =>
-            Math.max(
-              100,
-              el.querySelector('.analysis')!.getBoundingClientRect().top -
-                el.getBoundingClientRect().top -
-                scroller.clientHeight * 0.4 -
-                (point(1).y - scroller.clientHeight * 0.12),
-            )
-          const buildJourney = () => {
-            story.clear()
-            const first = inputDistance()
-            const second = analysisDistance()
-            story
-              .fromTo(
-                journey,
-                { progress: 0 },
-                { progress: 1, duration: first, ease: 'power1.inOut' },
-              )
-              .to(journey, { progress: 1, duration: pauseDistance() })
-              .to(journey, { progress: 2, duration: second, ease: 'power1.inOut' })
-          }
-          buildJourney()
+            .fromTo(journey, { progress: 0 }, { progress: 1, duration: 1, ease: 'power1.inOut' })
 
           return () => {
             el.classList.remove('has-travel')

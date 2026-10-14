@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { Icon, Kicker, VideoCard } from '../components'
 import './synthesis.css'
@@ -40,6 +40,28 @@ function InsightDisclosure({ children }: { children: React.ReactNode }) {
 
 export default function Synthesis() {
   const [isReversed, setIsReversed] = useState(false)
+  const resultsRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const results = resultsRef.current
+    if (!results) return
+    const previews = Array.from(results.querySelectorAll<HTMLElement>('.insight-card-preview'))
+    const copies = previews.map((preview) => preview.firstElementChild as HTMLElement)
+    const visuals = previews.map((preview) => preview.lastElementChild as HTMLElement)
+    const syncHeights = () => {
+      const copyHeight = `${Math.max(...copies.map((copy) => copy.offsetHeight))}px`
+      const visualHeight = `${Math.max(...visuals.map((visual) => visual.offsetHeight))}px`
+      if (results.style.getPropertyValue('--insight-copy-height') === copyHeight &&
+          results.style.getPropertyValue('--insight-visual-height') === visualHeight) return
+      results.style.setProperty('--insight-copy-height', copyHeight)
+      results.style.setProperty('--insight-visual-height', visualHeight)
+      ScrollTrigger.refresh()
+    }
+    const observer = new ResizeObserver(syncHeights)
+    copies.concat(visuals).forEach((element) => observer.observe(element))
+    syncHeights()
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <>
@@ -73,12 +95,12 @@ export default function Synthesis() {
             <VideoCard />
             <div>
               <span className="eyebrow">REFERENCE A</span>
-              <h3>AI 도구 활용법</h3>
-              <p>토큰을 비효율적으로 사용하는 문제</p>
+              <h3>퇴근 후 10분 저녁</h3>
+              <p>바쁜 저녁에도 간단히 만드는 한 끼</p>
               <div className="extract extract-a">
-                많이 물으면 더 좋다?
+                완성 음식 먼저
                 <br />
-                <strong>질문의 맥락부터 교정하기</strong>
+                <strong>재료와 조리 순서 → 완성 확인</strong>
               </div>
             </div>
           </article>
@@ -86,12 +108,12 @@ export default function Synthesis() {
             <VideoCard type="fitness" />
             <div>
               <span className="eyebrow">REFERENCE B</span>
-              <h3>운동 자세 교정</h3>
-              <p>동작의 겉모습만 따라 하는 문제</p>
+              <h3>앉아서 굳은 몸 풀기</h3>
+              <p>의자에서 따라 하는 가벼운 스트레칭</p>
               <div className="extract extract-b">
-                모양만 같으면 될까?
+                편안해진 움직임 먼저
                 <br />
-                <strong>움직임의 원리부터 이해하기</strong>
+                <strong>동작 순서 → 전후 비교</strong>
               </div>
             </div>
           </article>
@@ -111,17 +133,19 @@ export default function Synthesis() {
 
         <div className="common-structure">
           <h3>내 콘텐츠에 맞게 고를 수 있는 기획인사이트</h3>
-          <p>주제와 표현 방식을 서로 바꿔보고, 공통 원리는 새로운 소재와 형식으로 확장합니다.</p>
+          <p>주제와 표현 방식을 서로 바꿔보고, 두 영상의 전개 순서를 새 소재에 활용하거나 새로운 형식으로 풀어봅니다.</p>
         </div>
 
-        <div className="insight-results">
+        <div ref={resultsRef} className="insight-results">
           <article className="insight-card insight-transfer">
             <div className="insight-card-preview">
-              <span className="insight-number">01</span>
-              <h3>주제 × 표현 방식</h3>
-              <p className="insight-description">
-                한 영상의 주제를 다른 영상의 설명 방식으로 풀어봅니다.
-              </p>
+              <div className="insight-card-copy">
+                <span className="insight-number">01</span>
+                <h3>주제 × 표현 방식</h3>
+                <p className="insight-description">
+                  한 영상의 주제를 다른 영상의 설명 방식으로 풀어봅니다.
+                </p>
+              </div>
               <div className="transfer-preview" aria-label="주제와 표현 방식">
                 <span>주제</span>
                 <span aria-hidden="true">↔</span>
@@ -165,9 +189,9 @@ export default function Synthesis() {
                     표현 방식
                   </p>
                   <p className="transfer-subtitle">
-                    AI 도구 활용법을 운동 자세 교정 방식으로
+                    10분 저녁을 스트레칭 영상의 전후 비교 방식으로
                   </p>
-                  <h4>AI 질문, 틀린 자세와 바른 자세로 비교하기</h4>
+                  <h4>10분 저녁, 만들기 전과 후를 비교하기</h4>
                 </div>
 
                 <div
@@ -188,9 +212,9 @@ export default function Synthesis() {
                     표현 방식
                   </p>
                   <p className="transfer-subtitle">
-                    운동 자세 교정을 AI 도구 활용법 방식으로
+                    스트레칭을 요리 영상의 준비와 순서 소개 방식으로
                   </p>
-                  <h4>운동 자세, 질문에서 원인과 교정법 찾기</h4>
+                  <h4>스트레칭, 준비부터 동작 순서까지 보여주기</h4>
                 </div>
               </div>
 
@@ -199,15 +223,15 @@ export default function Synthesis() {
                   className={`transfer-example ${!isReversed ? 'is-active' : ''}`}
                   aria-hidden={isReversed}
                 >
-                  막연한 질문과 맥락을 갖춘 질문을 나란히 보여주고,
-                  목적·상황·조건을 질문 전 체크리스트로 제안합니다.
+                  완성된 달걀볶음밥을 먼저 보여주고, 냉장고 속 재료가
+                  한 접시로 바뀌는 과정을 담은 뒤 조리 전후를 나란히 비교합니다.
                 </p>
                 <p
                   className={`transfer-example ${isReversed ? 'is-active' : ''}`}
                   aria-hidden={!isReversed}
                 >
-                  “왜 같은 동작인데 자극이 다를까?”라는 질문에서 시작해
-                  원인을 설명하고 세 가지 자세 체크리스트로 마무리합니다.
+                  어깨를 편하게 돌리는 모습을 먼저 보여주고, 의자와 앉는 자세를
+                  준비한 뒤 목·어깨·허리를 푸는 동작을 순서대로 보여줍니다.
                 </p>
               </div>
             </InsightDisclosure>
@@ -215,47 +239,50 @@ export default function Synthesis() {
 
           <article className="insight-card insight-framework">
             <div className="insight-card-preview">
-              <span className="insight-number">02</span>
-              <h3>공통 프레임워크 활용</h3>
-              <p className="insight-description">
-                두 영상이 공유하는 설득 순서를 새 주제에 적용합니다.
-              </p>
+              <div className="insight-card-copy">
+                <span className="insight-number">02</span>
+                <h3>두 영상의 전개 순서 활용</h3>
+                <p className="insight-description">
+                  결과를 먼저 보여주고, 따라 할 순서를 알려준 뒤 변화를 확인합니다.
+                </p>
+              </div>
               <p className="framework-flow">
-                오해 <Icon /> 원인 <Icon /> 작은 교정
+                결과 먼저 <Icon /> 따라 할 순서 <Icon /> 변화 확인
               </p>
             </div>
             <InsightDisclosure>
-              <h4>오래 앉기보다, 제대로 기억하는 공부법</h4>
+              <h4>퇴근 후 5분, 책상 정리하기</h4>
               <p>
-                공부법을 주제로 “오래 앉아 있으면 잘 외운다”는 오해를 짚고,
-                복습 간격이 원인임을 설명한 뒤 오늘 적용할 작은 교정을
-                제안합니다.
+                정돈된 책상을 먼저 보여주고, 컵 치우기·종이 분류하기·키보드 닦기를
+                순서대로 담은 뒤 정리 전후의 책상을 비교합니다.
               </p>
             </InsightDisclosure>
           </article>
 
           <article className="insight-card insight-format">
             <div className="insight-card-preview">
-              <span className="insight-number">03</span>
-              <h3>새로운 포맷 제안</h3>
-              <p className="insight-description">
-                두 영상의 공통 원리를 대비가 선명한 포맷으로 바꿉니다.
-              </p>
+              <div className="insight-card-copy">
+                <span className="insight-number">03</span>
+                <h3>새로운 포맷 제안</h3>
+                <p className="insight-description">
+                  요리와 스트레칭을 퇴근 후 일상을 담은 영상으로 엮어봅니다.
+                </p>
+              </div>
               <div
                 className="format-comparison"
-                aria-label="따라 하기 대 이해하기"
+                aria-label="10분 저녁과 몸 풀기"
               >
-                <span>따라 하기</span>
-                <small aria-hidden="true">vs</small>
-                <span>이해하기</span>
+                <span>10분 저녁</span>
+                <small aria-hidden="true">+</small>
+                <span>몸 풀기</span>
               </div>
             </div>
             <InsightDisclosure>
-              <h4>따라 한 사람 vs 이해한 사람</h4>
+              <h4>밥 짓고 몸 풀고, 퇴근 후 나를 챙기는 시간</h4>
               <p>
-                “따라 하기 vs 이해하기” 두 실험을 같은 조건에서 진행하고,
-                결과보다 원리를 이해한 쪽이 다음 상황에 어떻게 대응하는지
-                비교합니다.
+                완성된 저녁과 편안하게 어깨를 돌리는 모습을 먼저 보여줍니다.
+                밥을 익히는 동안 의자에서 몸을 풀고, 마지막에 한 끼와 스트레칭을
+                마친 모습을 담아 퇴근 후 루틴으로 만듭니다.
               </p>
             </InsightDisclosure>
           </article>

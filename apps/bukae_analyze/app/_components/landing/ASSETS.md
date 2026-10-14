@@ -16,7 +16,7 @@
 - TikTok 출처(아이콘 패키지 메타데이터): https://tiktok.com
 - Simple Icons 배포·라이선스: https://github.com/simple-icons/simple-icons (아이콘은 CC0, 각 브랜드 상표권은 해당 권리자 소유).
 - SUIT: https://github.com/sunn-us/SUIT (SIL Open Font License). Analyze 앱의 기존 전역 SUIT 설정을 재사용합니다.
-- 썸네일: 프로젝트에서 직접 구성한 타이포그래피 포스터입니다. 실제 크리에이터, 얼굴, 영상 성과, 조회수, 분석 결과를 사용하거나 만들어내지 않았습니다.
+- 썸네일: `public/landing/video-scenes.webp`는 2026-10-14 생성한 가상의 요리·스트레칭·책상 정리 장면입니다. AI 생성 이미지이며 실제 크리에이터나 영상의 캡처가 아닙니다. 카드의 재생시간과 분석 내용도 서비스 이해를 위한 예시이고, 재생 기능은 없습니다. 세 장면을 하나의 WebP로 묶고 카드별 배경 위치로 표시합니다.
 - 일반 UI 아이콘·연결선: 일관된 1.5px 선의 SVG와 GSAP 드로잉입니다.
 
 랜딩 컴포넌트는 별도 외부 이미지나 API를 요청하지 않습니다.
