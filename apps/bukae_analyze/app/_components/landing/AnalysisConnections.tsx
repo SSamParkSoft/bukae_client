@@ -102,6 +102,7 @@ export function AnalysisConnections() {
         <path
           key={index}
           className="analysis-connection-path"
+          pathLength={1}
           d={connectionPath(geometry.source, target)}
         />
       ))}

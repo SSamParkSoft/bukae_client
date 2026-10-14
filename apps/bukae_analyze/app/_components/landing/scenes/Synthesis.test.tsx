@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const scrollTrigger = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: scrollTrigger }))
@@ -14,9 +14,50 @@ vi.mock('../components', () => ({
 
 import Synthesis from './Synthesis'
 
-afterEach(cleanup)
+let resizeCallback: ResizeObserverCallback
+const disconnect = vi.fn()
+
+beforeEach(() => {
+  disconnect.mockClear()
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: ResizeObserverCallback) { resizeCallback = callback }
+    observe = vi.fn()
+    disconnect = disconnect
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('Synthesis insights', () => {
+  it('matches preview rows to their tallest content and shrinks them after reflow', () => {
+    let copyHeight = 140
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('insight-card-copy')) {
+        return this.textContent?.includes('두 영상의 전개 순서') ? copyHeight : 100
+      }
+      if (this.classList.contains('framework-flow')) return 60
+      return 54
+    })
+    const { container, unmount } = render(<Synthesis />)
+    const results = container.querySelector<HTMLElement>('.insight-results')!
+
+    expect(results.style.getPropertyValue('--insight-copy-height')).toBe('140px')
+    expect(results.style.getPropertyValue('--insight-visual-height')).toBe('60px')
+
+    fireEvent.click(screen.getAllByRole('button', { name: '기획 예시' })[1])
+    expect(results.style.getPropertyValue('--insight-copy-height')).toBe('140px')
+
+    copyHeight = 90
+    resizeCallback([], {} as ResizeObserver)
+    expect(results.style.getPropertyValue('--insight-copy-height')).toBe('100px')
+    unmount()
+    expect(disconnect).toHaveBeenCalledOnce()
+  })
+
   it('starts collapsed and opens each card independently', () => {
     const { container } = render(<Synthesis />)
     const toggles = screen.getAllByRole('button', { name: '기획 예시' })
@@ -42,7 +83,7 @@ describe('Synthesis insights', () => {
     expect(contents[2]?.getAttribute('aria-hidden')).toBe('true')
     expect(
       screen.getByRole('heading', {
-        name: '오래 앉기보다, 제대로 기억하는 공부법',
+        name: '퇴근 후 5분, 책상 정리하기',
       }),
     ).toBeTruthy()
   })
@@ -60,7 +101,7 @@ describe('Synthesis insights', () => {
     })
     expect(
       screen.getByRole('heading', {
-        name: 'AI 질문, 틀린 자세와 바른 자세로 비교하기',
+        name: '10분 저녁, 만들기 전과 후를 비교하기',
       }),
     ).toBeTruthy()
     expect(screen.getByLabelText('A 주제 × B 표현 방식')).toBeTruthy()
@@ -69,7 +110,7 @@ describe('Synthesis insights', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: '운동 자세, 질문에서 원인과 교정법 찾기',
+        name: '스트레칭, 준비부터 동작 순서까지 보여주기',
       }),
     ).toBeTruthy()
     expect(screen.getByLabelText('B 주제 × A 표현 방식')).toBeTruthy()
@@ -83,7 +124,7 @@ describe('Synthesis insights', () => {
     fireEvent.click(disclosureToggles[0] as HTMLElement)
     expect(
       screen.getByRole('heading', {
-        name: '운동 자세, 질문에서 원인과 교정법 찾기',
+        name: '스트레칭, 준비부터 동작 순서까지 보여주기',
       }),
     ).toBeTruthy()
     expect(disclosureToggles[1]?.getAttribute('aria-expanded')).toBe('false')

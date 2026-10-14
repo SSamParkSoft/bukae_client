@@ -64,7 +64,9 @@
   @media (min-width: 801px) {
     .insight-card:first-child::before, .insight-card:last-child::before { display: none; }
   }
-  .insight-card-preview { height: 200px; }
+  .insight-card-preview { display: grid; grid-template-rows: var(--insight-copy-height, auto) var(--insight-visual-height, auto); row-gap: 22px; align-content: start; min-height: 200px; padding-bottom: 20px; }
+  .insight-card-preview > * { align-self: start; }
+  .insight-card-preview > :last-child { margin-top: 0; }
   .transfer-preview { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 22px; padding: 16px 12px; border: 1px solid #5b5b5b; border-radius: 7px; background: #292929; color: #dedede; font-size: 14px; line-height: 1.6; }
   .insight-number { color: #a4a4a4; font-size: 12px; letter-spacing: 2px; }
   .insight-card h3 { margin-top: 12px; font-size: 23px; line-height: 1.4; letter-spacing: -.7px; }
@@ -116,11 +118,11 @@
   .insight-field p { color: #d4d4d4; font-size: 15px; line-height: 1.8; }
   .insight-card .example-pill { margin-top: 22px; }
   @media (min-width: 1101px) and (max-width: 1359px) {
-    .insight-card-preview { height: 225px; }
+    .insight-card-preview { min-height: 225px; }
   }
   @media (min-width: 801px) and (max-width: 1100px) {
     .insight-card { padding: 18px; }
-    .insight-card-preview { height: 250px; }
+    .insight-card-preview { min-height: 250px; }
     .insight-card h3 { font-size: 20px; }
     .insight-card h4 { font-size: 19px; }
   }
@@ -129,7 +131,7 @@
     .insight-results::before { top: -32px; bottom: 0; left: 7px; right: auto; width: 1px; height: auto; border: 0; border-radius: 0; background: linear-gradient(#ffffffa6 92%, transparent); clip-path: inset(0 0 calc((1 - var(--insight-lines-progress, 1)) * 100%) 0); }
     .insight-results::after { display: none; }
     .insight-card { padding: 22px 18px; }
-    .insight-card-preview { height: 220px; }
+    .insight-card-preview { min-height: 220px; }
     .insight-card::before { top: 14px; left: -18px; width: 17px; height: 17px; border-left: 1px solid #ffffffa6; border-bottom: 1px solid #ffffffa6; border-bottom-left-radius: 12px; background: none; }
     .insight-card h3 { font-size: 22px; }
     .insight-card h4 { font-size: 20px; }

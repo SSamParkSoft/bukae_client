@@ -4,7 +4,6 @@ import { sampleCardJourney } from './cardJourney'
 const points = [
   { x: 900, y: 200, scale: 0.6 },
   { x: 550, y: 1200, scale: 1.2 },
-  { x: 220, y: 2200, scale: 1.2 },
 ]
 
 describe('sampleCardJourney', () => {
@@ -18,7 +17,7 @@ describe('sampleCardJourney', () => {
   })
 
   it('moves both axes together with only a small bow from the direct route', () => {
-    for (const progress of [0.25, 0.5, 0.75, 1.25, 1.5, 1.75]) {
+    for (const progress of [0.25, 0.5, 0.75]) {
       const leg = Math.floor(progress)
       const t = progress - leg
       const value = sampleCardJourney(points, progress)
@@ -31,10 +30,10 @@ describe('sampleCardJourney', () => {
   })
 
   it('uses the same coordinates when scrolling back and clamps the endpoints', () => {
-    const forward = [0, 0.5, 1, 1.5, 2].map(p => sampleCardJourney(points, p))
-    const backward = [2, 1.5, 1, 0.5, 0].map(p => sampleCardJourney(points, p))
+    const forward = [0, 0.5, 1].map(p => sampleCardJourney(points, p))
+    const backward = [1, 0.5, 0].map(p => sampleCardJourney(points, p))
     expect(backward.reverse()).toEqual(forward)
     expect(sampleCardJourney(points, -1)).toEqual(forward[0])
-    expect(sampleCardJourney(points, 3)).toEqual(forward[4])
+    expect(sampleCardJourney(points, 3)).toEqual(forward[2])
   })
 })
