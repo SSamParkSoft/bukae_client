@@ -61,6 +61,22 @@ function pageResponse(items: unknown[]) {
 describe('history service', () => {
   beforeEach(() => apiFetch.mockReset())
 
+  it('accepts slice responses without totals and preserves legacy totals', async () => {
+    const slice = { items: [], page: 1, size: 20, hasPrevious: true, hasNext: true }
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify(slice)))
+    const result = await getHistory({ page: 1 })
+    expect(result).toEqual(slice)
+    expect(result).not.toHaveProperty('totalElements')
+    expect(result).not.toHaveProperty('totalPages')
+    apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ ...slice, totalElements: 47, totalPages: 3 })))
+    await expect(getHistory({ page: 1 })).resolves.toEqual({ ...slice, totalElements: 47, totalPages: 3 })
+  })
+
+  it('rejects slice responses without the authoritative hasNext flag', async () => {
+    apiFetch.mockResolvedValue(new Response(JSON.stringify({ items: [], page: 0, size: 20, hasPrevious: false })))
+    await expect(getHistory()).rejects.toThrow()
+  })
+
   it('requests the combined history with the 0-based default page contract', async () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 

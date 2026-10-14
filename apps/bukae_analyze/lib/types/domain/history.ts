@@ -55,8 +55,8 @@ export interface HistoryPage {
   items: HistoryItem[]
   page: number
   size: number
-  totalElements: number
-  totalPages: number
+  totalElements?: number
+  totalPages?: number
   hasPrevious: boolean
   hasNext: boolean
 }

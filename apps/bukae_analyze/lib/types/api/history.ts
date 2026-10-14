@@ -142,8 +142,8 @@ export const HistoryPageResponseSchema = z.object({
   items: z.array(HistoryItemSchema),
   page: z.number().int().nonnegative(),
   size: z.number().int().positive(),
-  totalElements: z.number().int().nonnegative(),
-  totalPages: z.number().int().nonnegative(),
+  totalElements: z.number().int().nonnegative().optional(),
+  totalPages: z.number().int().nonnegative().optional(),
   hasPrevious: z.boolean(),
   hasNext: z.boolean(),
 })
