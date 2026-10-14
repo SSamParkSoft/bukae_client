@@ -64,8 +64,8 @@ export function mapHistoryPage(page: HistoryPageResponseDto): HistoryPage {
     items: page.items.map(mapHistoryItem),
     page: page.page,
     size: page.size,
-    totalElements: page.totalElements,
-    totalPages: page.totalPages,
+    ...(page.totalElements !== undefined ? { totalElements: page.totalElements } : {}),
+    ...(page.totalPages !== undefined ? { totalPages: page.totalPages } : {}),
     hasPrevious: page.hasPrevious,
     hasNext: page.hasNext,
   }

@@ -1097,8 +1097,6 @@ class MockApiController {
       items: [],
       page: 0,
       size: 20,
-      totalElements: 0,
-      totalPages: 0,
       hasPrevious: false,
       hasNext: false,
     }

@@ -117,7 +117,8 @@ function combinedHistoryFixture() {
 }
 
 function pagedHistoryFixture() {
-  const firstPage = historyFixture()
+  const { items, page, size, hasPrevious, hasNext } = historyFixture()
+  const firstPage = { items, page, size, hasPrevious, hasNext }
   const cachedTailId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
   const cachedTail = {
     ...firstPage.items[0],
@@ -132,16 +133,12 @@ function pagedHistoryFixture() {
   return {
     firstPage: {
       ...firstPage,
-      totalElements: 3,
-      totalPages: 2,
       hasNext: true,
     },
     secondPage: {
       ...firstPage,
       items: [cachedTail],
       page: 1,
-      totalElements: 3,
-      totalPages: 2,
       hasPrevious: true,
       hasNext: false,
     },
@@ -230,7 +227,6 @@ for (const entrypoint of ['reference submission', 'home ideation', 'project sele
         json: {
           ...pages.firstPage,
           items: [activeItem, ...pages.firstPage.items],
-          totalElements: 4,
         },
       })
     })
@@ -669,4 +665,48 @@ test('opens new ideation rows from combined project history through the new deta
   await expect.poll(() => detailRequests).toEqual([`/api/v1/reference-ideations/${fixture.newIdeationId}`])
   expect(legacyRequests).toEqual([])
   await expect(page.getByText('주제 전환', { exact: true })).toHaveCount(0)
+})
+
+test('loads all 30 slice history rows without totals and keeps filters and in-progress status', async ({ page }) => {
+  const template = historyFixture().items[0]
+  const items = Array.from({ length: 30 }, (_, index) => {
+    const id = `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12, '0')}`
+    const status = index === 0 ? 'ANALYZING' : 'COMPLETED'
+    return { ...template, itemId: id, status, reference: { ...template.reference, referenceAnalysisId: id, title: `기록 ${index + 1}`, status } }
+  })
+  const requestedPages: number[] = []
+  let releaseTail: (() => void) | undefined
+  const tailReady = new Promise<void>((resolve) => { releaseTail = resolve })
+  await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
+  await page.route('https://www.youtube.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>embed</title>' }))
+  await page.route('**/api/v1/history**', async (route) => {
+    const url = new URL(route.request().url())
+    const pageNumber = Number(url.searchParams.get('page') ?? 0)
+    requestedPages.push(pageNumber)
+    if (pageNumber === 1) await tailReady
+    const filtered = url.searchParams.get('platform') === 'INSTAGRAM' ? [] : items
+    await route.fulfill({ json: { items: filtered.slice(pageNumber * 20, (pageNumber + 1) * 20), page: pageNumber, size: 20, hasPrevious: pageNumber > 0, hasNext: (pageNumber + 1) * 20 < filtered.length } })
+  })
+  await page.goto('/projects')
+  await expect(page.getByRole('article')).toHaveCount(20)
+  await expect(page.getByRole('article').first().getByText('진행 중', { exact: true })).toBeVisible()
+  await page.getByRole('article').last().scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 1200)
+  await expect(page.getByRole('status', { name: '추가 분석 기록을 불러오는 중', exact: true })).toBeVisible()
+  releaseTail?.()
+  await expect(page.getByRole('article')).toHaveCount(30)
+  const titles = await page.getByRole('article').getByRole('heading').allTextContents()
+  expect(titles).toEqual(items.map((item) => item.reference.title))
+  expect(new Set(titles).size).toBe(30)
+  expect(requestedPages).toContain(1)
+  expect(requestedPages).not.toContain(2)
+  await page.getByRole('button', { name: '플랫폼', exact: true }).click()
+  await page.getByRole('option', { name: 'Instagram', exact: true }).click()
+  await page.getByRole('button', { name: '확인', exact: true }).click()
+  await expect(page).toHaveURL(/platform=INSTAGRAM/)
+  await expect(page.getByText('현재 필터에 해당하는 분석 기록이 아직 없어요.')).toBeVisible()
+  await page.getByRole('button', { name: '플랫폼', exact: true }).click()
+  await page.getByRole('option', { name: '전체', exact: true }).click()
+  await page.getByRole('button', { name: '확인', exact: true }).click()
+  await expect(page.getByRole('article').first().getByText('진행 중', { exact: true })).toBeVisible()
 })

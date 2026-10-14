@@ -1,5 +1,7 @@
-import { QueryClient, type InfiniteData } from '@tanstack/react-query'
+import { InfiniteQueryObserver, QueryClient, type InfiniteData } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import completedHistoryItem from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/history-common-item-completed-selected-references.json'
+import { HistoryItemSchema } from '@/lib/types/api/history'
 import type { HistoryPageResponseDto } from '@/lib/types/api/history'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -8,13 +10,12 @@ vi.mock('./history', () => ({ getHistory: mocks.getHistory }))
 
 import { projectHistoryQueryKey, refreshProjectHistoryAfterCreate } from './historyQuery'
 
-function page(pageNumber: number, totalElements: number, hasNext = false): HistoryPageResponseDto {
+function page(pageNumber: number, totalElements: number | undefined, hasNext = false): HistoryPageResponseDto {
   return {
     items: [],
     page: pageNumber,
     size: 20,
-    totalElements,
-    totalPages: hasNext ? pageNumber + 2 : pageNumber + 1,
+    ...(totalElements === undefined ? {} : { totalElements, totalPages: hasNext ? pageNumber + 2 : pageNumber + 1 }),
     hasPrevious: pageNumber > 0,
     hasNext,
   }
@@ -55,13 +56,13 @@ describe('refreshProjectHistoryAfterCreate', () => {
     await vi.waitFor(() => expect(mocks.getHistory).toHaveBeenCalledWith({ page: 0, size: 20 }))
     expect(queryClient.getQueryData<InfiniteData<HistoryPageResponseDto, number>>(key)).toEqual(infinite(page(0, 40, true)))
 
-    resolveFresh?.(page(0, 1))
+    resolveFresh?.(page(0, undefined))
     await refresh
-    expect(queryClient.getQueryData<InfiniteData<HistoryPageResponseDto, number>>(key)).toEqual(infinite(page(0, 1)))
+    expect(queryClient.getQueryData<InfiniteData<HistoryPageResponseDto, number>>(key)).toEqual(infinite(page(0, undefined)))
 
     resolveStale?.(page(0, 99))
     await staleFetch.catch(() => undefined)
-    expect(queryClient.getQueryData<InfiniteData<HistoryPageResponseDto, number>>(key)).toEqual(infinite(page(0, 1)))
+    expect(queryClient.getQueryData<InfiniteData<HistoryPageResponseDto, number>>(key)).toEqual(infinite(page(0, undefined)))
   })
 
   it('trims only the captured user histories while preserving filters and other users', async () => {
@@ -100,5 +101,35 @@ describe('refreshProjectHistoryAfterCreate', () => {
 
     expect(mocks.getHistory).not.toHaveBeenCalled()
     expect(queryClient.getQueryData(capturedKey)).toEqual(infinite(page(0, 40, true), page(1, 40)))
+  })
+})
+
+describe('slice pagination', () => {
+  it('appends all 30 rows in server order using hasNext without totals', async () => {
+    const items = Array.from({ length: 30 }, (_, index) => {
+      const id = `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12, '0')}`
+      return HistoryItemSchema.parse({ ...completedHistoryItem, itemId: id, common: { ...completedHistoryItem.common, commonAnalysisId: id } })
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const requestedPages: number[] = []
+    const observer = new InfiniteQueryObserver(queryClient, {
+      queryKey: projectHistoryQueryKey('slice-user'),
+      initialPageParam: 0,
+      queryFn: async ({ pageParam }) => {
+        requestedPages.push(pageParam)
+        return { ...page(pageParam, undefined, pageParam === 0), items: items.slice(pageParam * 20, (pageParam + 1) * 20) }
+      },
+      getNextPageParam: (lastPage) => lastPage.hasNext ? lastPage.page + 1 : undefined,
+    })
+    await observer.refetch()
+    expect(observer.getCurrentResult().hasNextPage).toBe(true)
+    await observer.fetchNextPage()
+    const result = observer.getCurrentResult()
+    expect(result.data?.pages.flatMap((page) => page.items.map((item) => item.itemId))).toEqual(items.map((item) => item.itemId))
+    expect(new Set(result.data?.pages.flatMap((page) => page.items.map((item) => item.itemId))).size).toBe(30)
+    expect(result.hasNextPage).toBe(false)
+    await observer.fetchNextPage()
+    expect(requestedPages).toEqual([0, 1])
+    queryClient.clear()
   })
 })

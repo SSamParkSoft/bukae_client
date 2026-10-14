@@ -183,3 +183,13 @@ describe('historyMapper', () => {
     })).toThrow()
   })
 })
+
+describe('history page rolling compatibility', () => {
+  it('leaves missing totals absent and preserves accurate legacy totals', () => {
+    const slice = { items: [], page: 1, size: 20, hasPrevious: true, hasNext: true }
+    expect(mapHistoryPage(slice)).toEqual(slice)
+    expect(mapHistoryPage(slice)).not.toHaveProperty('totalElements')
+    expect(mapHistoryPage(slice)).not.toHaveProperty('totalPages')
+    expect(mapHistoryPage({ ...slice, totalElements: 47, totalPages: 3 })).toEqual({ ...slice, totalElements: 47, totalPages: 3 })
+  })
+})
