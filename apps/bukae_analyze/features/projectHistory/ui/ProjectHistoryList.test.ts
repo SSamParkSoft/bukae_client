@@ -213,6 +213,16 @@ afterEach(() => {
 })
 
 describe('ProjectHistoryList', () => {
+  it.each([
+    ['SOURCE_AGE_RESTRICTED', '연령 제한이 있는 영상은 분석할 수 없습니다. 다른 영상 링크를 입력해 주세요.'],
+    ['SOURCE_ACCESS_RESTRICTED', '원본 플랫폼에서 접근이 제한된 영상입니다. 공개된 다른 영상 링크를 입력해 주세요.'],
+  ] as const)('renders %s in failed history cards', (code, message) => {
+    const item = createReferenceItem('FAILED', 1)
+    historyData = { ...historyData, items: [HistoryItemSchema.parse({ ...item, reference: { ...item.reference, failure: code } })] }
+    render(createElement(ProjectHistoryList))
+    expect(screen.getByText(message)).toBeTruthy()
+  })
+
   it('waits for the first-page refresh before automatically fetching the next page', () => {
     historyData = { ...historyData, items: [createReferenceItem('COMPLETED', 1)], hasNext: true }
     historyIsFetching = true

@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { PageState } from '@/components/layout/PageState'
 import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
+import { referenceFailureMessage } from '@/lib/errors/referenceFailure'
 import { resolveAppError } from '@/lib/errors/appError'
 import { getHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
@@ -123,10 +124,7 @@ function itemTitle(item: HistoryItem): string {
 
 function referenceFailureLabel(item: HistoryReferenceItem): string | null {
   if (!item.reference.failure) return null
-  if (item.reference.failure === 'EXPIRED') return '분석 보관 기간이 만료되었습니다.'
-  if (item.reference.failure === 'DURATION_EXCEEDED') return '분석할 수 있는 영상 길이를 초과했습니다.'
-  if (item.reference.failure === 'UNSUPPORTED_PLATFORM') return '지원하지 않는 플랫폼의 레퍼런스입니다.'
-  return '레퍼런스 분석을 완료하지 못했습니다.'
+  return referenceFailureMessage(item.reference.failure)
 }
 
 function ReferenceEmbedBackground({

@@ -10,7 +10,7 @@ import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import type { useReferenceIdeation } from '../hooks/useReferenceIdeation'
 import type { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar'
 
-const mocks = vi.hoisted(() => ({ searchParams: new URLSearchParams(), push: vi.fn(), individualPollingError: false, ideation: vi.fn<() => ReturnType<typeof useReferenceIdeation>>(() => ({ status: null, result: null, error: null, isPolling: false, refresh: vi.fn() })), sidebar: vi.fn<(props: ComponentProps<typeof ReferenceIdeationActionSidebar>) => null>(() => null) }))
+const mocks = vi.hoisted(() => ({ searchParams: new URLSearchParams(), push: vi.fn(), individualPollingError: false, individualFailureCode: null as string | null, ideation: vi.fn<() => ReturnType<typeof useReferenceIdeation>>(() => ({ status: null, result: null, error: null, isPolling: false, refresh: vi.fn() })), sidebar: vi.fn<(props: ComponentProps<typeof ReferenceIdeationActionSidebar>) => null>(() => null) }))
 vi.mock('../hooks/useReferenceIdeation', () => ({ useReferenceIdeation: mocks.ideation }))
 vi.mock('./ReferenceIdeationActionSidebar', () => ({ ReferenceIdeationActionSidebar: mocks.sidebar }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }), useSearchParams: () => mocks.searchParams }))
@@ -23,7 +23,9 @@ vi.mock('./ReferenceActionSidebar', () => ({
     createElement('button', { 'aria-label': '레퍼런스 리포트 생성하기' }))
 }))
 vi.mock('../hooks/useReferenceIntelligence', () => ({
-  useReferenceIntelligence: () => mocks.individualPollingError
+  useReferenceIntelligence: () => mocks.individualFailureCode
+    ? { status: { ...ReferenceAnalysisStatusResponseSchema.parse(basicResponse), status: 'FAILED', result: null, failure: { code: mocks.individualFailureCode, message: 'RAW_PROVIDER_SECRET', retryable: false } }, result: null, error: null, refresh: vi.fn() }
+    : mocks.individualPollingError
     ? { status: { ...ReferenceAnalysisStatusResponseSchema.parse(basicResponse), status: 'ANALYZING', result: null }, result: null, error: new Error('poll failed'), refresh: vi.fn() }
     : { status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null, refresh: vi.fn() },
   useCommonReferenceIntelligence: () => ({ status: null, result: null, sourceIds: [], previewSources: [], error: null }),
@@ -37,11 +39,23 @@ afterEach(() => {
   mocks.ideation.mockReset()
   mocks.ideation.mockReturnValue({ status: null, result: null, error: null, isPolling: false, refresh: vi.fn() })
   mocks.sidebar.mockClear()
+  mocks.individualFailureCode = null
   mocks.individualPollingError = false
   vi.restoreAllMocks()
 })
 
 describe('ReferenceIntelligencePage', () => {
+  it.each([
+    ['SOURCE_AGE_RESTRICTED', '연령 제한이 있는 영상은 분석할 수 없습니다. 다른 영상 링크를 입력해 주세요.'],
+    ['SOURCE_ACCESS_RESTRICTED', '원본 플랫폼에서 접근이 제한된 영상입니다. 공개된 다른 영상 링크를 입력해 주세요.'],
+  ])('renders safe desktop copy for %s', (code, message) => {
+    mocks.individualFailureCode = code
+    mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
+    render(createElement(ReferenceIntelligencePage))
+    expect(screen.getByRole('alert').textContent).toContain(message)
+    expect(screen.queryByText(/RAW_PROVIDER_SECRET/)).toBeNull()
+  })
+
   it('keeps prompt and report artifact actions for V3 results', () => {
     mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
     render(createElement(ReferenceIntelligencePage))

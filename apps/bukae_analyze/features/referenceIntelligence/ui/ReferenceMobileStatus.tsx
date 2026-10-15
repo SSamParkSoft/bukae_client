@@ -1,11 +1,14 @@
 'use client'
 
+import { referenceFailureMessage } from '@/lib/errors/referenceFailure'
+import type { ReferenceAnalysisFailure } from '@/lib/types/domain/referenceIntelligence'
 import { useState } from 'react'
 import Link from 'next/link'
 import { KakaoShareButton } from '@/components/KakaoShareButton'
 import { KAKAO_SHARE_ORIGIN, shareWithKakao } from '@/lib/services/kakaoShare'
 
-export function ReferenceMobileStatus({ status, resultPath, analysisName }: {
+export function ReferenceMobileStatus({ status, resultPath, analysisName, failureCode }: {
+  failureCode?: ReferenceAnalysisFailure['code']
   status: string
   resultPath: string
   analysisName: '레퍼런스 분석' | '기획 인사이트'
@@ -46,6 +49,7 @@ export function ReferenceMobileStatus({ status, resultPath, analysisName }: {
           {isFailed || status === 'LOAD_FAILED' ? '자세한 상태는 PC 웹에서 확인해주세요.' : '자세한 결과는 PC 웹에서 확인해주세요.'}
         </p>
       </div>
+      {isFailed && failureCode ? <p role="alert" className="mt-4 font-14-rg leading-relaxed text-red-200">{referenceFailureMessage(failureCode)}</p> : null}
       <p className="mt-2 font-13-rg leading-relaxed text-white/50">
         카카오톡에 링크를 보내두면<br />PC에서 이어서 볼 수 있어요.
       </p>
