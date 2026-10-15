@@ -123,6 +123,9 @@ export function ReferenceSubmissionForm({
                     className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-white outline-none"
                     placeholder="레퍼런스 이름"
                   />
+                  <span className="mt-2 block text-[12px] leading-relaxed text-white/40">
+                    비워두면 원본 제목·설명의 첫 줄을 사용해요. 직접 입력한 제목이 우선해요.
+                  </span>
                 </label>
                 <ReferenceCategorySelector
                   categories={categories}

@@ -103,6 +103,7 @@ describe('ReferenceSubmissionForm', () => {
     expect(screen.getByRole('button', { name: '추가 정보 - 제목, 카테고리, 메모' }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByPlaceholderText('레퍼런스 이름')).toBeTruthy()
     expect(screen.getByText('프로젝트 목록에 표시돼요')).toBeTruthy()
+    expect(screen.getByText('비워두면 원본 제목·설명의 첫 줄을 사용해요. 직접 입력한 제목이 우선해요.')).toBeTruthy()
     expect(screen.getByText('프로젝트를 분류하고 필터링해요')).toBeTruthy()
     expect(screen.getByText('프로젝트 목록에 함께 표시돼요')).toBeTruthy()
   })
