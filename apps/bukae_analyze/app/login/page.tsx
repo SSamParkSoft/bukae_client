@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { LoginWithGoogleButton } from './LoginWithGoogleButton'
-import { TestAccountLoginForm } from './TestAccountLoginForm'
+// 테스트 계정 로그인 재활성화 시 아래 import와 JSX 주석을 함께 해제하세요.
+// import { TestAccountLoginForm } from './TestAccountLoginForm'
 import { LoginPageTransition } from './LoginPageTransition'
 import { HomeFooter } from '@/app/_components/HomeFooter'
 import { AnalyzeHomeHeroCopy } from '@/app/_components/AnalyzeHomeHeroCopy'
@@ -38,7 +39,8 @@ export default async function LoginPage() {
           {/* 버튼 + 약관 안내 */}
           <div className="flex flex-col items-center gap-8">
             <LoginWithGoogleButton href={LOGIN_HREF} />
-            <TestAccountLoginForm />
+            {/* 테스트 계정 로그인은 일시적으로 숨깁니다. 컴포넌트와 인증 로직은 재사용을 위해 유지합니다. */}
+            {/* <TestAccountLoginForm /> */}
 
             <p className="px-5 text-[clamp(12px,3.2vw,14px)] font-medium leading-relaxed text-white/80 tracking-[-0.04em] text-center sm:px-0 sm:text-[16px]">
               로그인 시 서비스 이용약관 및 개인정보 처리방침에 동의하게 됩니다.
