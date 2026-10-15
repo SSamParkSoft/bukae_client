@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import basicResponse from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   invalidateUserPlan: vi.fn(),
   refreshProjectHistoryAfterCreate: vi.fn(),
 }))
-const queryClient = {}
+const queryClient = new QueryClient()
 const userId = '99999999-9999-4999-8999-999999999992'
 vi.mock('@/lib/services/referenceIntelligence', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/referenceIntelligence')>()),
@@ -19,7 +20,10 @@ vi.mock('@/lib/services/referenceIntelligence', async (importOriginal) => ({
   getReferenceAnalysis: mocks.getReferenceAnalysis,
   getHistoryCommonAnalysis: mocks.getHistoryCommonAnalysis,
 }))
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => queryClient }))
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => queryClient,
+}))
 vi.mock('@/store/useAuthStore', () => ({ useAuthStore: (selector: (state: { user: { id: string } }) => unknown) => selector({ user: { id: userId } }) }))
 vi.mock('@/lib/services/planQuery', () => ({ invalidateUserPlan: mocks.invalidateUserPlan }))
 vi.mock('@/lib/services/historyQuery', () => ({ refreshProjectHistoryAfterCreate: mocks.refreshProjectHistoryAfterCreate }))
@@ -29,6 +33,10 @@ import selectedReferencesCompleted from '@/e2e/mock-api/src/fixtures/reference-c
 import { useCommonReferenceIntelligence, useReferenceIntelligence, useReferenceSubmission } from './useReferenceIntelligence'
 
 afterEach(() => {
+  cleanup()
+  queryClient.clear()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
   mocks.createReferenceAnalysis.mockReset()
   mocks.getReferenceAnalysis.mockReset()
   mocks.getHistoryCommonAnalysis.mockReset()
@@ -37,6 +45,57 @@ afterEach(() => {
 })
 
 describe('useReferenceIntelligence', () => {
+  it('refreshes cached history when a title arrives without resetting loaded pages or refreshing every poll', async () => {
+    vi.useFakeTimers()
+    const queryKey = ['project-history', userId, null, null, null, 'NEWEST']
+    const history = { pages: [{ items: [] }, { items: [] }], pageParams: [0, 1] }
+    queryClient.setQueryData(queryKey, history)
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const pending = { ...basicResponse, status: 'ANALYZING', result: null, title: null }
+    mocks.getReferenceAnalysis
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValue({ ...pending, title: '원본 캡션 첫 줄' })
+    const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
+    await act(async () => {})
+    expect(invalidate).not.toHaveBeenCalled()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+    expect(result.current.status?.title).toBe('원본 캡션 첫 줄')
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['project-history', userId] })
+    expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryData(queryKey)).toEqual(history)
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    await act(async () => { await result.current.refresh() })
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    expect(mocks.refreshProjectHistoryAfterCreate).not.toHaveBeenCalled()
+
+    mocks.getReferenceAnalysis.mockResolvedValue({ ...basicResponse, title: '사용자 수정 제목' })
+    await act(async () => { await result.current.refresh() })
+    expect(invalidate).toHaveBeenCalledTimes(2)
+  })
+
+  it('preserves missing-title behavior and refreshes after a manual title update', async () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    mocks.getReferenceAnalysis.mockResolvedValue({ ...basicResponse, title: null })
+    const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
+    await waitFor(() => expect(result.current.status?.status).toBe('COMPLETED'))
+    expect(invalidate).not.toHaveBeenCalled()
+
+    mocks.getReferenceAnalysis.mockResolvedValue({ ...basicResponse, title: '직접 입력한 제목' })
+    await act(async () => { await result.current.refresh() })
+    expect(result.current.status?.title).toBe('직접 입력한 제목')
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['project-history', userId] })
+  })
+
+  it('invalidates stale history when the first status response already has a title', async () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    mocks.getReferenceAnalysis.mockResolvedValue({ ...basicResponse, title: '이미 확인된 원본 제목' })
+    const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
+    await waitFor(() => expect(result.current.status?.title).toBe('이미 확인된 원본 제목'))
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['project-history', userId] })
+  })
+
   it('loads a current v3 completed result with retained entitlement state', async () => {
     mocks.getReferenceAnalysis.mockResolvedValue(basicResponse)
     const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))

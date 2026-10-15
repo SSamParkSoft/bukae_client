@@ -57,6 +57,8 @@ function createEmptyReferenceIntelligenceState(referenceAnalysisId: string | nul
 }
 
 export function useReferenceIntelligence(referenceAnalysisId: string | null) {
+  const queryClient = useQueryClient()
+  const userId = useAuthStore((auth) => auth.user?.id ?? null)
   const [state, setState] = useState<ReferenceIntelligenceState>(() => createEmptyReferenceIntelligenceState(referenceAnalysisId))
 
   const refresh = useCallback(async () => {
@@ -102,6 +104,12 @@ export function useReferenceIntelligence(referenceAnalysisId: string | null) {
   const visibleState = state.referenceAnalysisId === referenceAnalysisId
     ? state
     : createEmptyReferenceIntelligenceState(referenceAnalysisId)
+  const title = visibleState.status?.title
+
+  useEffect(() => {
+    if (!userId || !title?.trim()) return
+    void queryClient.invalidateQueries({ queryKey: ['project-history', userId] })
+  }, [queryClient, userId, referenceAnalysisId, title])
 
   return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh }
 }
