@@ -16,6 +16,7 @@ import { ReferenceEmbed, type ReferenceSeekRequest } from './ReferenceEmbed'
 import { ReferenceCommonView } from './ReferenceCommonView'
 import { ReferenceIdeationView } from './ReferenceIdeationView'
 import { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar'
+import { referenceFailureMessage } from '@/lib/errors/referenceFailure'
 import { ReferenceMobileStatus } from './ReferenceMobileStatus'
 import { ReferenceSubmissionForm } from './ReferenceSubmissionForm'
 import { ReferenceSubmissionModal } from './ReferenceSubmissionModal'
@@ -158,7 +159,7 @@ export function ReferenceIntelligencePage() {
   const hasPageError = Boolean(error || completedAnalysis?.timestampValidationError || commonError || ideation.error || isIndividualFailure || isIdeationFailure || isCommonFailure)
   const individualStatusContent = status && !isPolling && analysisId && !(status.status === 'COMPLETED' && !isMobile) ? (
     <div className="space-y-3">
-      {isIndividualFailure ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석을 완료하지 못했습니다{status.failure ? ` · ${status.failure.message}` : ''}</p> : null}
+      {isIndividualFailure ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">분석을 완료하지 못했습니다{status.failure ? ` · ${referenceFailureMessage(status.failure.code)}` : ''}</p> : null}
       {status.status !== 'COMPLETED' ? <ReferenceAnalysisActions onOpenSubmissionModal={handleOpenSubmissionModal} triggerRef={submissionTriggerRef} showProjects={false} /> : null}
     </div>
   ) : null
@@ -178,6 +179,7 @@ export function ReferenceIntelligencePage() {
           <ReferenceMobileStatus
             key={resultPath}
             status={mobileStatus?.status ?? 'LOAD_FAILED'}
+            failureCode={analysisId ? status?.failure?.code : undefined}
             resultPath={resultPath}
             analysisName={analysisId ? '레퍼런스 분석' : '기획 인사이트'}
           />

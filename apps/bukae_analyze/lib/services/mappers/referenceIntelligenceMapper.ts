@@ -1,3 +1,4 @@
+import { referenceFailureMessage } from '@/lib/errors/referenceFailure'
 import type {
   CommonReferenceResultDto,
   ReferenceAnalysisResultDto,
@@ -34,6 +35,7 @@ export function mapIndividualReferenceResult(dto: ReferenceAnalysisResultDto): R
 export function mapReferenceAnalysis(dto: ReferenceAnalysisStatusResponseDto): ReferenceAnalysis {
   return {
     ...dto,
+    failure: dto.failure ? { ...dto.failure, message: referenceFailureMessage(dto.failure.code) } : null,
     result: dto.result ? mapIndividualReferenceResult(dto.result) : null,
   }
 }
@@ -72,5 +74,5 @@ export function mapCommonReferenceResult(dto: CommonReferenceResultDto): CommonR
 export function mapReferenceStatus(
   dto: ReferenceAnalysisStatusResponseDto
 ): { status: ReferenceAnalysisStatusResponseDto['status']; failure: ReferenceAnalysisStatusResponseDto['failure'] } {
-  return { status: dto.status, failure: dto.failure }
+  return { status: dto.status, failure: dto.failure ? { ...dto.failure, message: referenceFailureMessage(dto.failure.code) } : null }
 }
