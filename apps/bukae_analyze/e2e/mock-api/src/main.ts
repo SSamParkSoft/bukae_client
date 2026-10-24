@@ -17,6 +17,7 @@ import {
   Redirect,
   Res,
 } from '@nestjs/common'
+import { McpConnectionsMockController } from './mcp-connections.controller'
 import { NestFactory } from '@nestjs/core'
 import { randomUUID } from 'node:crypto'
 import completedReferenceAnalysis from './fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
@@ -1520,7 +1521,7 @@ class MockApiController {
 }
 
 @Module({
-  controllers: [MockApiController],
+  controllers: [MockApiController, McpConnectionsMockController],
 })
 class MockApiModule {}
 

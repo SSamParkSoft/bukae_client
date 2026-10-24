@@ -7,6 +7,7 @@ import type { CurrentUser } from '@/lib/services/auth'
 
 const accountPanelCallbacks = vi.hoisted(() => ({ onOpenWithdrawal: vi.fn() }))
 
+vi.mock('./ConnectedAppsPanel', () => ({ ConnectedAppsPanel: () => createElement('div', null, '연결된 앱 패널') }))
 vi.mock('./AccountSettingsPanel', () => ({
   AccountSettingsPanel: (props: {
     onOpenWithdrawal: () => void
@@ -205,4 +206,17 @@ describe('SettingsDialog', () => {
     expect(document.activeElement).toBe(settingsTrigger)
     settingsTrigger.remove()
   })
+})
+
+
+it('hides connected apps by default and exposes it only with an explicit flag', () => {
+  vi.stubEnv('NEXT_PUBLIC_MCP_ENABLED', '')
+  const props = { open: true, onClose: vi.fn(), returnFocusRef: { current: null }, currentUser, isLoggingOut: false, onLogout: vi.fn() }
+  const view = render(createElement(SettingsDialog, props))
+  expect(screen.queryByRole('tab', { name: '연결된 앱' })).toBeNull()
+  vi.stubEnv('NEXT_PUBLIC_MCP_ENABLED', 'true')
+  view.rerender(createElement(SettingsDialog, props))
+  fireEvent.click(screen.getByRole('tab', { name: '연결된 앱' }))
+  expect(screen.getByText('연결된 앱 패널')).toBeTruthy()
+  vi.unstubAllEnvs()
 })
