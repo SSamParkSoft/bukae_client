@@ -10,6 +10,11 @@ test('connected apps confirms revoke through the web BFF and keeps another conne
   await page.getByRole('button', { name: '설정', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '설정', exact: true })
   await settings.getByRole('tab', { name: '연결된 앱' }).click()
+  await expect(settings.getByRole('textbox', { name: 'MCP 서버 URL' })).toHaveValue('https://mcp.bukae.co.kr/mcp')
+  await expect(settings.getByText(/URL만으로는 연결할 수 없습니다/)).toBeVisible()
+  await expect(settings.getByText(/새 분석 생성은 지원하지 않습니다/)).toBeVisible()
+  await settings.getByRole('button', { name: 'MCP URL 복사' }).click()
+  await expect(settings.getByText(/MCP URL을 복사했습니다|복사하지 못했습니다/)).toBeVisible()
   await expect(settings.getByText('테스트 앱 A', { exact: true })).toBeVisible()
   await expect(settings.getByText('레퍼런스 조회').first()).toBeVisible()
 

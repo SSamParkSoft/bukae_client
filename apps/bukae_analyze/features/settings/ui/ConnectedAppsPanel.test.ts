@@ -9,8 +9,42 @@ const connections = [
   { id: 'one', clientName: '앱 하나', scopes: ['bukae:read'], connectedAt: '2026-10-24T00:00:00Z' },
   { id: 'two', clientName: '앱 둘', scopes: ['unknown'], connectedAt: '2026-10-24T00:00:00Z' },
 ]
-afterEach(() => { cleanup(); vi.resetAllMocks() })
+afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals() })
 describe('connected apps', () => {
+  it('shows pilot setup and read-only limits even without connections', async () => {
+    api.getMcpConnections.mockResolvedValue([])
+    render(createElement(ConnectedAppsPanel))
+    await screen.findByText('연결된 앱이 없습니다.')
+    const url = screen.getByRole('textbox', { name: 'MCP 서버 URL' }) as HTMLInputElement
+    expect(url.value).toBe('https://mcp.bukae.co.kr/mcp')
+    expect(url.readOnly).toBe(true)
+    expect(screen.getByText(/사전 등록된 연결만/)).toBeTruthy()
+    expect(screen.getByText(/URL만으로는 연결할 수 없습니다/)).toBeTruthy()
+    expect(screen.getByText(/새 분석 생성은 지원하지 않습니다/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Claude 공식 연결 안내' }).getAttribute('href')).toBe('https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp')
+    expect(screen.queryByRole('textbox', { name: /Client/ })).toBeNull()
+  })
+  it('copies the server URL and announces success', async () => {
+    api.getMcpConnections.mockResolvedValue([])
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    render(createElement(ConnectedAppsPanel))
+    await screen.findByText('연결된 앱이 없습니다.')
+    fireEvent.click(screen.getByRole('button', { name: 'MCP URL 복사' }))
+    await screen.findByRole('status')
+    expect(screen.getByRole('status').textContent).toBe('MCP URL을 복사했습니다.')
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('https://mcp.bukae.co.kr/mcp')
+  })
+  it.each(['unavailable', 'denied'])('offers manual copy when clipboard is %s', async (permission) => {
+    api.getMcpConnections.mockResolvedValue([])
+    const clipboard = permission === 'denied' ? { writeText: vi.fn().mockRejectedValue(new Error()) } : undefined
+    vi.stubGlobal('navigator', { clipboard })
+    render(createElement(ConnectedAppsPanel))
+    await screen.findByText('연결된 앱이 없습니다.')
+    fireEvent.click(screen.getByRole('button', { name: 'MCP URL 복사' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('복사하지 못했습니다. 위 URL을 선택해 직접 복사해 주세요.')
+    expect((screen.getByRole('textbox', { name: 'MCP 서버 URL' }) as HTMLInputElement).value).toBe('https://mcp.bukae.co.kr/mcp')
+  })
   it('shows loading then empty state', async () => {
     api.getMcpConnections.mockResolvedValue([])
     render(createElement(ConnectedAppsPanel))
