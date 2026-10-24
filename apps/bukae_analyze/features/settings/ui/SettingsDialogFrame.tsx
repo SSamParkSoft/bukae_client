@@ -1,22 +1,23 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Download, CreditCard, ReceiptText, UserRound, X, type LucideIcon } from 'lucide-react'
+import { Download, CreditCard, ReceiptText, Link2, UserRound, X, type LucideIcon } from 'lucide-react'
 import { useDialogFocus } from '@/features/settings/hooks/useDialogFocus'
 
-export type SettingsTabId = 'account' | 'subscription' | 'billing'
+export type SettingsTabId = 'account' | 'subscription' | 'billing' | 'connectedApps'
 
 const SETTINGS_TABS: Array<{ id: SettingsTabId; label: string; icon: LucideIcon }> = [
   { id: 'account', label: '계정', icon: UserRound },
   { id: 'subscription', label: '구독', icon: CreditCard },
   { id: 'billing', label: '결제 및 청구', icon: ReceiptText },
+  { id: 'connectedApps', label: '연결된 앱', icon: Link2 },
 ]
 
 export interface SettingsDialogFrameProps {
   open: boolean
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
-  panels: Record<SettingsTabId, ReactNode>
+  panels: Record<Exclude<SettingsTabId, 'connectedApps'>, ReactNode> & { connectedApps?: ReactNode }
   onDownload: () => void
   downloadDisabled?: boolean
   downloadLabel?: string
@@ -43,7 +44,8 @@ export function SettingsDialogFrame({
 
   if (!open) return null
 
-  const activeTabIndex = SETTINGS_TABS.findIndex((tab) => tab.id === activeTab)
+  const tabs = SETTINGS_TABS.filter((tab) => tab.id !== 'connectedApps' || panels.connectedApps !== undefined)
+  const activeTabIndex = tabs.findIndex((tab) => tab.id === activeTab)
   const activePanelId = `settings-panel-${activeTab}`
 
   const selectTab = (tab: SettingsTabId, shouldFocus = false) => {
@@ -55,14 +57,14 @@ export function SettingsDialogFrame({
     const currentIndex = activeTabIndex >= 0 ? activeTabIndex : 0
     let nextIndex: number | null = null
 
-    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % SETTINGS_TABS.length
-    if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length
+    if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length
     if (event.key === 'Home') nextIndex = 0
-    if (event.key === 'End') nextIndex = SETTINGS_TABS.length - 1
+    if (event.key === 'End') nextIndex = tabs.length - 1
     if (nextIndex === null) return
 
     event.preventDefault()
-    const nextTab = SETTINGS_TABS[nextIndex]
+    const nextTab = tabs[nextIndex]
     if (nextTab) selectTab(nextTab.id, true)
   }
 
@@ -95,7 +97,7 @@ export function SettingsDialogFrame({
           </div>
           <div className="mt-3 flex min-w-0 gap-1 overflow-x-auto pb-1 sm:mt-5 sm:block sm:overflow-visible sm:pb-0">
             <div role="tablist" aria-label="설정 메뉴" className="flex shrink-0 gap-1 sm:block sm:space-y-1">
-              {SETTINGS_TABS.map((tab) => {
+              {tabs.map((tab) => {
                 const Icon = tab.icon
                 return (
                   <button

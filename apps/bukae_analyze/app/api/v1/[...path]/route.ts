@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { isMcpManagementPath } from '@/lib/server/mcpManagementPath'
 import { SERVER_ACCESS_TOKEN_COOKIE } from '@/lib/auth/sessionCookie'
 import { captureAppError, classifyApiError } from '@/lib/monitoring/sentry'
 
@@ -30,6 +31,11 @@ function resolveRoutePattern(segments: string[]): string {
 }
 
 async function proxyRequest(request: NextRequest, segments: string[]): Promise<Response> {
+  // Dedicated MCP routes own CSRF checks. Reject extra/encoded path variants here
+  // so this permissive legacy proxy cannot become a second mutation path.
+  if (isMcpManagementPath(segments)) {
+    return NextResponse.json({ message: '지원하지 않는 요청입니다.' }, { status: 404 })
+  }
   if (!UPSTREAM_BASE) {
     captureAppError(new Error('Upstream API base URL is not configured'), {
       flow: 'api_proxy',

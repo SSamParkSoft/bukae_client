@@ -123,7 +123,7 @@ test('desktop settings exposes account, plan, and billing read-only flows', asyn
   expect(Math.round(dialogBox?.height ?? 0)).toBe(600)
   const sidebarBox = await dialog.locator('aside').boundingBox()
   expect(Math.round(sidebarBox?.width ?? 0)).toBe(180)
-  await expect(dialog.getByRole('tab')).toHaveCount(3)
+  await expect(dialog.getByRole('tab')).toHaveCount(process.env.NEXT_PUBLIC_MCP_ENABLED === 'true' ? 4 : 3)
   await expect(dialog.getByText('Google 계정으로 로그인됨')).toBeVisible()
 
   await dialog.getByRole('tab', { name: '결제 및 청구' }).click()

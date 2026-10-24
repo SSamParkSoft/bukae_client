@@ -7,6 +7,7 @@ import type { CurrentUser } from '@/lib/services/auth'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
 import { AccountSettingsPanel } from './AccountSettingsPanel'
 import { AccountWithdrawalDialog } from './AccountWithdrawalDialog'
+import { ConnectedAppsPanel } from './ConnectedAppsPanel'
 import { BillingSettingsPanel } from './BillingSettingsPanel'
 import { SettingsDialogFrame } from './SettingsDialogFrame'
 import { SubscriptionSettingsPanel } from './SubscriptionSettingsPanel'
@@ -89,6 +90,9 @@ export function SettingsDialog({
             ),
             subscription: <SubscriptionSettingsPanel />,
             billing: <BillingSettingsPanel />,
+            ...(process.env.NEXT_PUBLIC_MCP_ENABLED === 'true'
+              ? { connectedApps: <ConnectedAppsPanel key={currentUser.id} /> }
+              : {}),
           }}
         />
       </ModalPortal>
