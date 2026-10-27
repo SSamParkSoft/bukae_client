@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ getMcpConnections: vi.fn(), revokeMcpConnection: vi.fn() }))
 vi.mock('@/lib/services/mcpConnections', () => api)
@@ -11,18 +11,41 @@ const connections = [
 ]
 afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals() })
 describe('connected apps', () => {
-  it('shows pilot setup and read-only limits even without connections', async () => {
+  it('shows automatic registration guidance and read-only limits without connections', async () => {
     api.getMcpConnections.mockResolvedValue([])
     render(createElement(ConnectedAppsPanel))
     await screen.findByText('연결된 앱이 없습니다.')
     const url = screen.getByRole('textbox', { name: 'MCP 서버 URL' }) as HTMLInputElement
     expect(url.value).toBe('https://mcp.bukae.co.kr/mcp')
     expect(url.readOnly).toBe(true)
-    expect(screen.getByText(/사전 등록된 연결만/)).toBeTruthy()
-    expect(screen.getByText(/URL만으로는 연결할 수 없습니다/)).toBeTruthy()
+    expect(screen.getByText(/ChatGPT와 Claude/)).toBeTruthy()
+    expect(screen.getByText(/자동으로 등록/)).toBeTruthy()
+    expect(screen.getByText(/지금 로그인/)).toBeTruthy()
+    expect(screen.getByText(/Client ID나 Client Secret을 직접 발급받거나 입력할 필요가 없습니다/)).toBeTruthy()
+    expect(screen.getByText(/실제 앱 연동은 아직 검증 전/)).toBeTruthy()
+    expect(screen.queryByText(/사전 등록된 연결만|부캐에 문의해 주세요/)).toBeNull()
+    expect(screen.getByText(/외부 앱의 계정을 식별하지 않습니다/)).toBeTruthy()
     expect(screen.getByText(/새 분석 생성은 지원하지 않습니다/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Claude 공식 연결 안내' }).getAttribute('href')).toBe('https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp')
     expect(screen.queryByRole('textbox', { name: /Client/ })).toBeNull()
+  })
+  it('revokes only the selected registration while preserving the same app and another app', async () => {
+    const registrations = [
+      { id: 'chatgpt-one', clientName: 'ChatGPT', scopes: ['reference:read'], connectedAt: '2026-10-24T00:00:00Z' },
+      { id: 'chatgpt-two', clientName: 'ChatGPT', scopes: ['reference:read'], connectedAt: '2026-10-25T00:00:00Z' },
+      { id: 'claude', clientName: 'Claude', scopes: ['reference:read'], connectedAt: '2026-10-24T00:00:00Z' },
+    ]
+    api.getMcpConnections.mockResolvedValueOnce(registrations).mockResolvedValueOnce(registrations.slice(1))
+    api.revokeMcpConnection.mockResolvedValue(undefined)
+    render(createElement(ConnectedAppsPanel))
+    await screen.findByText('Claude')
+    const selected = screen.getAllByRole('heading', { name: 'ChatGPT' })[0].closest('li')!
+    fireEvent.click(within(selected).getByRole('button', { name: 'ChatGPT 연결 해제' }))
+    expect(within(selected).getByText(/선택한 연결만 해제/)).toBeTruthy()
+    fireEvent.click(within(selected).getByRole('button', { name: '연결 해제 확인' }))
+    await waitFor(() => expect(screen.getAllByRole('heading', { name: 'ChatGPT' })).toHaveLength(1))
+    expect(screen.getByRole('heading', { name: 'Claude' })).toBeTruthy()
+    expect(api.revokeMcpConnection).toHaveBeenCalledExactlyOnceWith('chatgpt-one')
   })
   it('copies the server URL and announces success', async () => {
     api.getMcpConnections.mockResolvedValue([])
