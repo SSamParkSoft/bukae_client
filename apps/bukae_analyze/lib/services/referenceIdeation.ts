@@ -67,7 +67,7 @@ export async function getReferenceIdeationWithFetcher(
   return mapReferenceIdeation(ReferenceIdeationResponseSchema.parse(await response.json()))
 }
 
-export async function useReferenceIdeationArtifactWithFetcher(
+export async function recordReferenceIdeationArtifactUseWithFetcher(
   fetcher: ApiFetcher,
   referenceIdeationId: string,
   artifactType: ReferenceIdeationArtifactType,
@@ -115,12 +115,13 @@ export function getReferenceIdeation(referenceIdeationId: string): Promise<Refer
   return getReferenceIdeationWithFetcher(apiFetch, referenceIdeationId)
 }
 
-export function useReferenceIdeationArtifact(
+/** 이벤트에서 호출하는 API 함수다. use 접두사는 React Compiler가 훅으로 처리하므로 사용하지 않는다. */
+export function recordReferenceIdeationArtifactUse(
   referenceIdeationId: string,
   artifactType: ReferenceIdeationArtifactType,
   idempotencyKey: string
 ): Promise<ReferenceIdeationArtifactUse> {
-  return useReferenceIdeationArtifactWithFetcher(apiFetch, referenceIdeationId, artifactType, idempotencyKey)
+  return recordReferenceIdeationArtifactUseWithFetcher(apiFetch, referenceIdeationId, artifactType, idempotencyKey)
 }
 
 export function getReferenceIdeationHistory(

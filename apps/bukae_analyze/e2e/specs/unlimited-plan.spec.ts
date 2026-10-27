@@ -58,13 +58,52 @@ test('a past Pro ideation stays usable and records the actual prompt copy', asyn
   await page.getByRole('button', { name: '프롬프트 만들기' }).click()
   const promptDialog = page.getByRole('dialog', { name: '프롬프트 만들기' })
   await expect(promptDialog).toBeVisible()
+  const displayedPrompt = await promptDialog.locator('pre').innerText()
+  expect(displayedPrompt).toContain('# BUKAE 기획 인사이트 기반 영상 기획')
+  expect(displayedPrompt).toContain('라디오 버튼')
+  expect(displayedPrompt).toContain('A-T1')
+  expect(displayedPrompt).toContain('B-T1')
+  expect(displayedPrompt).not.toContain('준비되셨을까요?')
+  for (const idea of ideation.result.ideas) expect(displayedPrompt).toContain(idea.title)
   expect(artifactRequests).toEqual([])
   await promptDialog.getByRole('button', { name: '복사하기' }).click()
   await expect.poll(() => artifactRequests.length).toBe(1)
   expect(artifactRequests[0]?.body).toEqual({ artifactType: 'PROMPT' })
   expect(artifactRequests[0]?.key).toBeTruthy()
   await expect(promptDialog.getByRole('button', { name: '복사 완료' })).toBeVisible()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe('')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(displayedPrompt)
+})
+
+test('an individual project displays and copies the adaptive planning prompt with its evidence', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('Playwright baseURL is required for clipboard permissions')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
+  const analysis = { ...completedAnalysis, promptAvailable: true, reportAvailable: true }
+  const analysisId = analysis.referenceAnalysisId
+  const artifactRequests: unknown[] = []
+  await page.route(`**/api/v1/reference-analyses/${analysisId}`, async (route) => {
+    await route.fulfill({ json: analysis })
+  })
+  await page.route(`**/api/v1/reference-analyses/${analysisId}/artifacts/use`, async (route) => {
+    artifactRequests.push(route.request().postDataJSON())
+    await route.fulfill({ json: { referenceAnalysisId: analysisId, artifactType: 'PROMPT', allowed: true } })
+  })
+
+  await page.goto(`/reference?referenceAnalysisId=${analysisId}`)
+  await page.getByRole('button', { name: '프롬프트 만들기', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '프롬프트 만들기' })
+  await expect(dialog).toBeVisible()
+  const displayedPrompt = await dialog.locator('pre').innerText()
+  expect(displayedPrompt).toContain('# BUKAE 레퍼런스 기반 영상 기획')
+  expect(displayedPrompt).toContain('라디오 버튼')
+  expect(displayedPrompt).toContain('transcriptSegmentIds')
+  expect(displayedPrompt).toContain(analysis.result.videoSummary.content)
+  expect(displayedPrompt).toContain(analysis.result.transcriptSegments[0]!.text)
+  expect(displayedPrompt).not.toContain('준비되셨을까요?')
+  expect(artifactRequests).toEqual([])
+  await dialog.getByRole('button', { name: '복사하기', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: '복사 완료', exact: true })).toBeVisible()
+  expect(artifactRequests).toEqual([{ artifactType: 'PROMPT' }])
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(displayedPrompt)
 })
 
 for (const resource of ['analysis', 'ideation'] as const) {

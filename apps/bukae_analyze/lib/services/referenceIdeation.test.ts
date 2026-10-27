@@ -35,8 +35,8 @@ import {
   createReferenceIdeationWithFetcher,
   getReferenceIdeationHistoryWithFetcher,
   getReferenceIdeationWithFetcher,
-  useReferenceIdeationArtifact,
-  useReferenceIdeationArtifactWithFetcher,
+  recordReferenceIdeationArtifactUse,
+  recordReferenceIdeationArtifactUseWithFetcher,
 } from './referenceIdeation'
 import { ServiceResponseError } from './apiError'
 import type { ReferenceIdeationArtifactType } from '@/lib/types/domain/referenceIdeation'
@@ -154,7 +154,7 @@ describe('reference ideation artifact use', () => {
     ['REPORT', reportUse],
   ] as const)('posts %s with the explicit trimmed key and returns the allowed action', async (artifactType, fixture) => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(fixture))
-    await expect(useReferenceIdeationArtifactWithFetcher(
+    await expect(recordReferenceIdeationArtifactUseWithFetcher(
       mocks.apiFetch, promptUse.commonAnalysisId, artifactType, '  action-key  '
     )).resolves.toEqual(fixture)
     expect(mocks.apiFetch).toHaveBeenCalledWith(
@@ -169,12 +169,12 @@ describe('reference ideation artifact use', () => {
 
   it('uses the browser fetcher and preserves a replay response', async () => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(replayUse))
-    await expect(useReferenceIdeationArtifact(promptUse.commonAnalysisId, 'PROMPT', 'replay-key'))
+    await expect(recordReferenceIdeationArtifactUse(promptUse.commonAnalysisId, 'PROMPT', 'replay-key'))
       .resolves.toEqual(replayUse)
   })
 
   it.each([undefined, null, '', '   ', 'x'.repeat(129)])('rejects invalid key %s before I/O', async (key) => {
-    await expect(useReferenceIdeationArtifactWithFetcher(
+    await expect(recordReferenceIdeationArtifactUseWithFetcher(
       mocks.apiFetch, promptUse.commonAnalysisId, 'PROMPT', key as string
     )).rejects.toThrow()
     expect(mocks.apiFetch).not.toHaveBeenCalled()
@@ -182,19 +182,19 @@ describe('reference ideation artifact use', () => {
 
   it('accepts a key with exactly 128 characters after trimming', async () => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(promptUse))
-    await useReferenceIdeationArtifactWithFetcher(
+    await recordReferenceIdeationArtifactUseWithFetcher(
       mocks.apiFetch, promptUse.commonAnalysisId, 'PROMPT', ` ${'x'.repeat(128)} `
     )
     expect(mocks.apiFetch.mock.calls[0]?.[1].headers['Idempotency-Key']).toBe('x'.repeat(128))
   })
 
   it.each(['', 'not-a-uuid', '../artifacts', `${promptUse.commonAnalysisId}/extra`])('rejects invalid ID %s before I/O', async (id) => {
-    await expect(useReferenceIdeationArtifactWithFetcher(mocks.apiFetch, id, 'PROMPT', 'key')).rejects.toThrow()
+    await expect(recordReferenceIdeationArtifactUseWithFetcher(mocks.apiFetch, id, 'PROMPT', 'key')).rejects.toThrow()
     expect(mocks.apiFetch).not.toHaveBeenCalled()
   })
 
   it.each(['PDF', 'prompt', '', null, undefined])('rejects invalid artifact %s before I/O', async (artifactType) => {
-    await expect(useReferenceIdeationArtifactWithFetcher(
+    await expect(recordReferenceIdeationArtifactUseWithFetcher(
       mocks.apiFetch, promptUse.commonAnalysisId, artifactType as ReferenceIdeationArtifactType, 'key'
     )).rejects.toThrow()
     expect(mocks.apiFetch).not.toHaveBeenCalled()
@@ -206,7 +206,7 @@ describe('reference ideation artifact use', () => {
     { ...promptUse, allowed: false },
   ])('rejects responses that do not allow the requested ideation and artifact', async (body) => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(body))
-    await expect(useReferenceIdeationArtifactWithFetcher(
+    await expect(recordReferenceIdeationArtifactUseWithFetcher(
       mocks.apiFetch, promptUse.commonAnalysisId, 'PROMPT', 'key'
     )).rejects.toThrow()
   })
@@ -237,7 +237,7 @@ describe('reference ideation artifact use', () => {
   ])('preserves HTTP %s service error code %s', async (status, code) => {
     const body = { code, message: '서버 오류' }
     mocks.apiFetch.mockResolvedValueOnce(Response.json(body, { status: Number(status) }))
-    const error = await useReferenceIdeationArtifactWithFetcher(
+    const error = await recordReferenceIdeationArtifactUseWithFetcher(
       mocks.apiFetch, promptUse.commonAnalysisId, 'PROMPT', 'key'
     ).catch((cause: unknown) => cause)
     expect(error).toBeInstanceOf(ServiceResponseError)

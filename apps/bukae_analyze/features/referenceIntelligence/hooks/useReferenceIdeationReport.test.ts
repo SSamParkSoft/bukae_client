@@ -8,7 +8,7 @@ import fixture from '@/e2e/mock-api/src/fixtures/reference-ideation-public-v1/fi
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 
 const mocks = vi.hoisted(() => ({ detail: vi.fn(), use: vi.fn(), sources: vi.fn(), build: vi.fn(), blob: vi.fn() }))
-vi.mock('@/lib/services/referenceIdeation', () => ({ getReferenceIdeation: mocks.detail, useReferenceIdeationArtifact: mocks.use }))
+vi.mock('@/lib/services/referenceIdeation', () => ({ getReferenceIdeation: mocks.detail, recordReferenceIdeationArtifactUse: mocks.use }))
 vi.mock('@/lib/services/referenceIdeationPrompt', () => ({ getReferenceIdeationPromptSources: mocks.sources }))
 vi.mock('../lib/referenceIdeationReport', () => ({ buildReferenceIdeationReport: mocks.build }))
 vi.mock('../lib/referenceIdeationReportPdf', () => ({ createReferenceIdeationReportBlob: mocks.blob }))

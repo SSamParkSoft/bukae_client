@@ -9,7 +9,7 @@ import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import { ServiceResponseError } from '@/lib/services/apiError'
 
 const mocks = vi.hoisted(() => ({ detail: vi.fn(), use: vi.fn(), sources: vi.fn(), build: vi.fn() }))
-vi.mock('@/lib/services/referenceIdeation', () => ({ getReferenceIdeation: mocks.detail, useReferenceIdeationArtifact: mocks.use }))
+vi.mock('@/lib/services/referenceIdeation', () => ({ getReferenceIdeation: mocks.detail, recordReferenceIdeationArtifactUse: mocks.use }))
 vi.mock('@/lib/services/referenceIdeationPrompt', () => ({ getReferenceIdeationPromptSources: mocks.sources }))
 vi.mock('../lib/referenceIdeationPrompt', () => ({ buildReferenceIdeationPrompt: mocks.build }))
 vi.mock('@/store/useAuthStore', () => ({ useAuthStore: Object.assign(
