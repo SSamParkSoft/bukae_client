@@ -9,6 +9,7 @@ import type {
   ReferenceFailure,
   ReferenceHistoryItemDto,
   ReferencePlatform,
+  ReferenceSourceMetadataSummaryDto,
 } from '@/lib/types/api/referenceIntelligence'
 
 export type {
@@ -53,3 +54,5 @@ export function toReferenceHistoryItem(dto: ReferenceHistoryItemDto): ReferenceH
     categoryIds: [...dto.categoryIds],
   }
 }
+
+export type ReferenceSourceMetadataSummary = ReferenceSourceMetadataSummaryDto

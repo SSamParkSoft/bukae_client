@@ -51,6 +51,7 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
       title: dto.reference.title ?? '',
       memo: dto.reference.memo ?? null,
       sourceUrl: dto.reference.sourceUrl ?? null,
+      sourceMetadata: dto.reference.sourceMetadata ?? null,
       thumbnailUrl: null,
     },
     href: `/reference?referenceAnalysisId=${encodeURIComponent(dto.reference.referenceAnalysisId)}`,

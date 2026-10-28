@@ -1,5 +1,21 @@
 import { z } from 'zod'
 
+// Shared public list projection: missing metrics mean unavailable, never zero.
+// Java Long counters can exceed JS safe integers; compact display is approximate,
+// but a valid server count must not reject the entire history page.
+const SourceMetricSchema = z.number().nonnegative().refine(Number.isInteger).nullable().optional()
+export const ReferenceSourceMetadataSummarySchema = z.object({
+  schemaVersion: z.string().nullable().optional(),
+  collectedAt: z.string().nullable().optional(),
+  viewCount: SourceMetricSchema,
+  likeCount: SourceMetricSchema,
+  commentCount: SourceMetricSchema,
+  shareCount: SourceMetricSchema,
+  saveCount: SourceMetricSchema,
+  viewCountSource: z.string().nullable().optional(),
+})
+export type ReferenceSourceMetadataSummaryDto = z.infer<typeof ReferenceSourceMetadataSummarySchema>
+
 export const ReferencePlatformSchema = z.enum(['INSTAGRAM', 'YOUTUBE', 'TIKTOK'])
 export const ReferenceAnalysisStatusSchema = z.enum([
   'QUEUED',

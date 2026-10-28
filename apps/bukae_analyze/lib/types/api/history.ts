@@ -12,6 +12,7 @@ import {
   ReferenceAnalysisStatusSchema,
   ReferenceFailureSchema,
   ReferencePlatformSchema,
+  ReferenceSourceMetadataSummarySchema,
 } from './referenceIntelligence'
 
 const ProjectHistoryUnionSchema = z.object({
@@ -34,6 +35,7 @@ const ReferenceHistoryUnionSchema = z.object({
   occurredAt: z.string(),
   project: z.null(),
   reference: z.object({
+    sourceMetadata: ReferenceSourceMetadataSummarySchema.nullable().optional(),
     referenceAnalysisId: z.string().uuid(),
     sourceId: z.string().uuid(),
     title: z.string().nullable(),
