@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowRight, Check, ChevronDown, EllipsisVertical, ListFilter, RotateCcw, Settings, X } from 'lucide-react'
+import { ArrowRight, Bookmark, Eye, Heart, MessageCircle, Upload, Check, ChevronDown, EllipsisVertical, ListFilter, RotateCcw, Settings, X } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { PageState } from '@/components/layout/PageState'
 import { PageLoadingState } from '@/components/loading/PageLoadingState'
@@ -24,6 +24,8 @@ import type { HistoryItemType } from '@/lib/types/api/history'
 import { useReferenceCategories } from '@/features/referenceIntelligence/hooks/useReferenceIntelligence'
 import { getTentativeEmbedUrl } from '@/features/referenceIntelligence/lib/embed'
 import { InstagramIcon, TikTokIcon, YouTubeShortsIcon } from '@/components/platform/PlatformIcons'
+import { formatSourceCollectionTime, formatSourceMetric } from '../lib/sourceMetadata'
+import type { ReferenceSourceMetadataSummary } from '@/lib/types/domain/referenceIntelligence'
 import { useViewportEmbed } from '../hooks/useViewportEmbed'
 import { createEmbedLoadQueue } from '../lib/embedLoadQueue'
 import { isCommonSelectionEligible, mapReferenceIdeationSources, selectionCountLabel, toggleGallerySelection } from '../lib/gallerySelection'
@@ -176,6 +178,26 @@ function statusPresentation(item: HistoryItem): { label: string; textClassName: 
   return { label: '진행 중', textClassName: 'text-amber-100', dotClassName: 'bg-amber-300' }
 }
 
+function SourceMetadataOverlay({ metadata }: { metadata: ReferenceSourceMetadataSummary | null | undefined }) {
+  const metrics = [
+    { label: '좋아요', value: metadata?.likeCount, Icon: Heart },
+    { label: '댓글', value: metadata?.commentCount, Icon: MessageCircle },
+    { label: '공유', value: metadata?.shareCount, Icon: Upload },
+    { label: '저장', value: metadata?.saveCount, Icon: Bookmark },
+  ].filter(({ value }) => value != null)
+  const collectedAt = formatSourceCollectionTime(metadata?.collectedAt)
+  return (
+    <div data-source-metadata className="relative z-[1] mx-3 mt-14 flex min-h-0 min-w-0 flex-1 flex-col opacity-0 transition-opacity motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100 sm:mx-5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto [justify-content:safe_center] sm:gap-3">
+      {metadata?.viewCount != null ? <div><span className="flex items-center gap-1.5 text-xs text-white/70"><Eye className="size-3.5" aria-hidden />조회수</span><strong className="mt-1 block text-[clamp(24px,2.4vw,33px)] leading-tight font-bold text-white tabular-nums">{formatSourceMetric(metadata.viewCount)}</strong></div> : null}
+      {metrics.length ? <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{metrics.map(({ label, value, Icon }) => <div key={label} className="min-w-0"><dt className="flex items-center gap-1 text-[11px] text-white/65"><Icon className="size-3.5 shrink-0" aria-hidden />{label}</dt><dd className="ml-[18px] mt-0.5 text-sm font-semibold text-white tabular-nums">{formatSourceMetric(value!)}</dd></div>)}</dl> : null}
+      {collectedAt ? <time dateTime={metadata?.collectedAt ?? undefined} className="text-[10px] leading-tight text-white/50">{collectedAt}</time> : null}
+      </div>
+      <span className="mt-3 flex shrink-0 items-center justify-between border-t border-white/15 pt-2 text-xs font-semibold text-highlight">분석 보기 <ArrowRight className="size-3.5" aria-hidden /></span>
+    </div>
+  )
+}
+
 function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRequested, onRenameRequested, onDeleteRequested }: { item: HistoryItem; selected: boolean; selectionMode: boolean; loadQueue: EmbedLoadQueue; onToggle: () => void; onEditRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onRenameRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void; onDeleteRequested: (item: HistoryItem, returnFocusRef: RefObject<HTMLElement | null>) => void }) {
   const platform = itemPlatformLabel(item)
   const title = itemTitle(item)
@@ -187,6 +209,7 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRe
 
   const cardContent = (
     <>
+        <div className="absolute inset-0">
         {item.itemType === 'REFERENCE' ? (
           <ReferenceEmbedBackground
             title={title}
@@ -213,10 +236,15 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRe
             <span>썸네일 없음</span>
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3 pt-16">
+        </div>
+        {!selectionMode && item.itemType === 'REFERENCE' ? <>
+          <span aria-hidden className="pointer-events-none absolute inset-0 bg-black/70 opacity-0 transition-opacity motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100" />
+          <SourceMetadataOverlay metadata={item.reference.sourceMetadata} />
+        </> : <div className="flex-1" />}
+        <div className={`${item.itemType === 'REFERENCE' ? 'relative z-[1] mt-auto shrink-0 pt-4' : 'absolute inset-x-0 bottom-0 pt-16'} space-y-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-3`}>
           <div className="flex items-center justify-between gap-2 font-12-md text-white/70">
             <span>{platform}</span>
-            <span>{item.occurredAt ? formatDate(item.occurredAt) : '날짜 없음'}</span>
+            <span className="shrink-0 whitespace-nowrap">{item.occurredAt ? formatDate(item.occurredAt) : '날짜 없음'}</span>
           </div>
           {title ? <h3 className="line-clamp-2 font-15-bd leading-5 text-white">{title}</h3> : null}
           {duration ? <span className="font-12-rg text-white/60">{duration}</span> : null}
@@ -232,9 +260,9 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRe
           <span aria-hidden className={`size-2 rounded-full ${status.dotClassName}`} />
           {status.label}
         </span>
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100">
+        {selectionMode || item.itemType !== 'REFERENCE' ? <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100">
           <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-2 font-12-md text-white">{selectionMode ? (selected ? '선택 해제' : '선택') : '열어보기'} {!selectionMode ? <ArrowRight className="size-3.5" aria-hidden /> : null}</span>
-        </span>
+        </span> : null}
     </>
   )
 
@@ -246,7 +274,7 @@ function ItemCard({ item, selected, selectionMode, loadQueue, onToggle, onEditRe
           event.preventDefault()
           onToggle()
         } : undefined}
-        className="block aspect-[9/16] min-h-[250px] bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30"
+        className={`relative flex w-full min-w-0 aspect-[9/16] ${item.itemType === 'REFERENCE' ? 'min-h-[330px]' : 'min-h-[250px]'} flex-col bg-gradient-to-br from-highlight/20 via-white/[0.06] to-black/30`}
       >
         {cardContent}
       </Link>

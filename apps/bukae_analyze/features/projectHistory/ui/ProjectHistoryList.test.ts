@@ -727,6 +727,21 @@ describe('ProjectHistoryList', () => {
     await waitFor(() => expect(tiktokPlayer.getAttribute('src')).toBe('https://www.tiktok.com/player/v1/7675757408563563796'))
   })
 
+  it('shows available snapshot metrics including real zero and omits unavailable metrics', () => {
+    const reference = createReferenceItem('COMPLETED', 1)
+    historyData = { items: [{ ...reference, reference: { ...reference.reference, sourceMetadata: { viewCount: 0, likeCount: 123, shareCount: null, collectedAt: '2026-10-27T05:30:00Z' } } }], page: 0, size: 20, hasPrevious: false, hasNext: false }
+    render(createElement(ProjectHistoryList))
+    const overlay = cardLink('레퍼런스 1').querySelector('[data-source-metadata]') as HTMLElement
+    expect(within(overlay).getByText('0')).toBeTruthy()
+    expect(within(overlay).getByText('123')).toBeTruthy()
+    expect(within(overlay).queryByText('공유')).toBeNull()
+    expect(within(overlay).queryByText('댓글')).toBeNull()
+    expect(within(overlay).getByText('10.27 14:30 수집 (KST)')).toBeTruthy()
+    expect(within(overlay).getByText('분석 보기')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^선택$/ }))
+    expect(cardLink('레퍼런스 1').querySelector('[data-source-metadata]')).toBeNull()
+  })
+
   it.each([
     [2, 'grid-cols-2'],
     [3, 'grid-cols-3'],
@@ -748,7 +763,7 @@ describe('ProjectHistoryList', () => {
 
     const { container } = render(createElement(ProjectHistoryList))
 
-    const grid = container.querySelector('a > div.grid')
+    const grid = container.querySelector('a > div.absolute > div.grid')
     expect(grid?.className).toContain(gridClass)
     expect(grid?.children).toHaveLength(slotCount)
   })

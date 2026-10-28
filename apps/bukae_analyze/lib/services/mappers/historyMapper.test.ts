@@ -77,6 +77,14 @@ function commonItem(contractVersion?: 'reference-ideation.v1') {
 }
 
 describe('historyMapper', () => {
+  it.each([undefined, null, { viewCount: 9007199254740992 }, { viewCount: JSON.parse('9223372036854775807') as number }, { collectedAt: '2026-10-27T05:30:00Z', viewCount: 0, likeCount: 123, commentCount: null }])('preserves optional collection snapshots through schema and mapper: %j', (sourceMetadata) => {
+    const raw = referenceItem('COMPLETED', 0)
+    const dto = HistoryItemSchema.parse({ ...raw, reference: { ...raw.reference, sourceMetadata } })
+    const mapped = mapHistoryPage({ items: [dto], page: 0, size: 20, hasPrevious: false, hasNext: false }).items[0]
+    if (mapped.itemType !== 'REFERENCE') throw new Error('Unexpected item')
+    expect(mapped.reference.sourceMetadata).toEqual(sourceMetadata ?? null)
+  })
+
   it('accepts old thumbnail URLs but retains only source slots and embed identities', () => {
     const legacy = commonItem()
     const oldReference = { ...referenceItem('COMPLETED', 0), reference: { ...referenceItem('COMPLETED', 0).reference, thumbnailUrl: 'https://storage.test/old.jpg' } }

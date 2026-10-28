@@ -1,3 +1,4 @@
+import type { ReferenceSourceMetadataSummary } from './referenceIntelligence'
 import type { HistoryPlatform, HistorySort, CommonHistoryUnionDto } from '@/lib/types/api/history'
 import type {
   ReferenceAnalysisStatus,
@@ -35,6 +36,7 @@ export interface HistoryReferenceItem {
     createdAt: string
     updatedAt: string
     categoryIds: string[]
+    sourceMetadata?: ReferenceSourceMetadataSummary | null
     thumbnailUrl: string | null
   }
   href: string

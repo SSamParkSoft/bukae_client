@@ -179,3 +179,87 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await page.screenshot({ path: test.info().outputPath(`projects-${viewport.width}.png`), fullPage: true })
   })
 }
+
+for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+  test(`reference metadata hover preserves card actions at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    const state = await mockProjectManagement(page)
+    const reference = state.items[0]
+    if (reference.itemType !== 'REFERENCE') throw new Error('Expected reference fixture')
+    reference.reference.sourceMetadata = {
+      collectedAt: '2026-10-27T05:30:00Z', viewCount: 3284000,
+      likeCount: 0, commentCount: 1892, shareCount: 12000, saveCount: 34000,
+    }
+    await page.goto('/projects')
+    const card = page.locator('article').filter({ has: page.getByRole('heading', { name: '일반 분석 카드', exact: true }) })
+    await expect(card).toBeVisible()
+    const overlay = card.locator('[data-source-metadata]')
+    await expect(overlay).toHaveCSS('opacity', '0')
+    if (viewport.width === 1440) await card.hover()
+    await card.getByRole('link').focus()
+    await expect(overlay).toHaveCSS('opacity', '1')
+    await expect(overlay).toContainText('328.4만')
+    await expect(overlay.locator('dl > div').filter({ hasText: '좋아요' }).locator('dd')).toHaveText('0')
+    await expect(overlay).toContainText('10.27 14:30 수집 (KST)')
+    await expect(card.getByRole('status', { name: '상태: 완료' })).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath(`actual-hover-${viewport.width}.png`) })
+    if (viewport.width === 390) {
+      const stamp = overlay.locator('time')
+      await stamp.scrollIntoViewIfNeeded()
+      const stampBounds = await stamp.boundingBox()
+      const statsBounds = await overlay.locator('div').first().boundingBox()
+      expect(stampBounds!.y).toBeGreaterThanOrEqual(statsBounds!.y)
+      expect(stampBounds!.y + stampBounds!.height).toBeLessThanOrEqual(statsBounds!.y + statsBounds!.height + 1)
+      await expect(overlay.locator('dd').last()).toHaveText('3.4만')
+      await page.screenshot({ path: test.info().outputPath('actual-hover-390-scrolled.png') })
+    }
+    const footer = card.getByRole('heading', { name: '일반 분석 카드', exact: true })
+    const overlayBox = await overlay.boundingBox()
+    const footerBox = await footer.boundingBox()
+    expect(overlayBox!.y + overlayBox!.height).toBeLessThanOrEqual(footerBox!.y)
+    // Selection is still the existing whole-card action, without a nested CTA.
+    await page.getByRole('button', { name: '선택', exact: true }).click()
+    await expect(overlay).toHaveCount(0)
+    await card.getByRole('link').click()
+    await expect(card.getByRole('checkbox', { name: '일반 분석 카드 선택' })).toBeChecked()
+    await page.getByRole('button', { name: '취소', exact: true }).click()
+    // Old snapshots keep a usable analysis link and omit unavailable counters.
+    reference.reference.sourceMetadata = null
+    await page.reload()
+    await card.getByRole('link').focus()
+    await expect(card.locator('[data-source-metadata]')).toContainText('분석 보기')
+    await expect(card.locator('[data-source-metadata] dl')).toHaveCount(0)
+    await page.screenshot({ path: test.info().outputPath(`actual-no-metadata-${viewport.width}.png`) })
+    await expect(card.getByRole('link')).toHaveAttribute('href', `/reference?referenceAnalysisId=${referenceId}`)
+    await card.getByRole('link').press('Enter')
+    await expect(page).toHaveURL(new RegExp(`referenceAnalysisId=${referenceId}`))
+  })
+}
+
+
+test('narrow reference cards keep long titles and memos below metadata', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 })
+  const state = await mockProjectManagement(page)
+  const item = state.items[0]
+  if (item.itemType !== 'REFERENCE') throw new Error('Expected reference')
+  item.reference.title = '아주 긴 제목도 카드 너비를 넘어가지 않도록 확인하는 제목입니다 '.repeat(3)
+  item.reference.memo = '아주 긴 메모 내용입니다 '.repeat(15)
+  item.reference.sourceMetadata = { viewCount: 3284000, likeCount: 216000, commentCount: 1892, shareCount: 12000, saveCount: 34000, collectedAt: '2026-10-27T05:30:00Z' }
+  await page.goto('/projects')
+  const card = page.locator('article').first()
+  await card.getByRole('link').focus()
+  await expect(card.locator('[data-source-metadata]')).toHaveCSS('opacity', '1')
+  await page.screenshot({ path: test.info().outputPath('actual-long-narrow.png') })
+  const stats = card.locator('[data-source-metadata] > div')
+  await stats.locator('time').scrollIntoViewIfNeeded()
+  const stampBounds = await stats.locator('time').boundingBox()
+  const statsBounds = await stats.boundingBox()
+  expect(stampBounds!.y + stampBounds!.height).toBeLessThanOrEqual(statsBounds!.y + statsBounds!.height + 1)
+  expect(stampBounds!.y).toBeGreaterThanOrEqual(statsBounds!.y)
+  await expect(stats.locator('dd').last()).toHaveText('3.4만')
+  await page.screenshot({ path: test.info().outputPath('actual-long-narrow-scrolled.png') })
+  const overlay = await card.locator('[data-source-metadata]').boundingBox()
+  const footer = await card.getByRole('heading').boundingBox()
+  expect(overlay!.y + overlay!.height).toBeLessThanOrEqual(footer!.y)
+  expect(await card.evaluate((element) => Array.from(element.querySelectorAll('[data-source-metadata], h3')).every((child) => child.getBoundingClientRect().right <= element.getBoundingClientRect().right))).toBe(true)
+})
