@@ -6,6 +6,7 @@ import { formatReferenceTime } from '../lib/referenceReport'
 import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { Camera, Captions, ChevronDown, Clapperboard, ClipboardList, Layers3, ScanEye, ScrollText, Volume2 } from 'lucide-react'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
+import { ReferenceSourceMetadata } from './ReferenceSourceMetadata'
 
 export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: { analysis: ReferenceAnalysisView; showEmbed?: boolean; onSeek?: (seconds: number) => void }) {
   const result = analysis.result
@@ -20,6 +21,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
   return (
     <div className="space-y-8">
       {showEmbed ? <ReferenceEmbed platform={analysis.platform} platformVideoId={analysis.platformVideoId} /> : null}
+      <ReferenceSourceMetadata platform={analysis.platform} platformVideoId={analysis.platformVideoId} durationSec={analysis.durationSec} sourceMetadata={analysis.sourceMetadata} />
       <section aria-labelledby="reference-summary-title" className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
         <h2 id="reference-summary-title" className="flex items-center gap-2 font-18-bd text-white"><ClipboardList aria-hidden size={20} className="text-highlight" />핵심 요약</h2>
         <p className="mt-4 font-14-rg leading-relaxed text-white/80">{result.videoSummary.content}</p>
