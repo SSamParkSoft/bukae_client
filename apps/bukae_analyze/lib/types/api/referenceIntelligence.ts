@@ -16,6 +16,36 @@ export const ReferenceSourceMetadataSummarySchema = z.object({
 })
 export type ReferenceSourceMetadataSummaryDto = z.infer<typeof ReferenceSourceMetadataSummarySchema>
 
+// Detail/status responses gain this snapshot as collection finishes, before
+// analysis completes. Keep it optional for pending and older saved analyses.
+export const ReferenceSourceMetadataSchema = ReferenceSourceMetadataSummarySchema.extend({
+  title: z.string().nullable().optional(),
+  caption: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  publishedAt: z.string().nullable().optional(),
+  author: z.object({
+    id: z.string().nullable().optional(),
+    username: z.string().nullable().optional(),
+    displayName: z.string().nullable().optional(),
+  }).nullable().optional(),
+  hashtags: z.array(z.string()).nullable().optional(),
+  comments: z.object({
+    selection: z.enum(['LATEST', 'PROVIDER_ORDER']),
+    limit: z.number().int().min(0).max(10),
+    returnedCount: z.number().int().min(0).max(10),
+    items: z.array(z.object({
+      id: z.string().nullable().optional(),
+      text: z.string(),
+      likeCount: SourceMetricSchema,
+      replyCount: SourceMetricSchema,
+      publishedAt: z.string().nullable().optional(),
+      authorUsername: z.string().nullable().optional(),
+      textTruncated: z.boolean().nullable().optional(),
+    })).max(10),
+  }).nullable().optional(),
+  truncatedFields: z.array(z.string()).nullable().optional(),
+})
+
 export const ReferencePlatformSchema = z.enum(['INSTAGRAM', 'YOUTUBE', 'TIKTOK'])
 export const ReferenceAnalysisStatusSchema = z.enum([
   'QUEUED',
@@ -187,6 +217,7 @@ export const ReferenceAnalysisResponseSchema = z.object({
   result: ReferenceAnalysisResultSchema.nullable(),
   promptAvailable: z.boolean(),
   reportAvailable: z.boolean(),
+  sourceMetadata: ReferenceSourceMetadataSchema.nullable().optional(),
 }).strict().superRefine((value, context) => {
   if ((value.status === 'QUEUED' || value.status === 'METADATA_PENDING') && value.durationSec !== null) {
     context.addIssue({ code: 'custom', path: ['durationSec'], message: `${value.status} responses require null durationSec` })
