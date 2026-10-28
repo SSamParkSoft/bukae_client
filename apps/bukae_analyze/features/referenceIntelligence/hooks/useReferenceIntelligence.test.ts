@@ -30,6 +30,7 @@ vi.mock('@/lib/services/historyQuery', () => ({ refreshProjectHistoryAfterCreate
 
 import commonCompleted from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/get-response-completed.json'
 import selectedReferencesCompleted from '@/e2e/mock-api/src/fixtures/reference-common-public-v3/get-response-completed-selected-references.json'
+import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { useCommonReferenceIntelligence, useReferenceIntelligence, useReferenceSubmission } from './useReferenceIntelligence'
 
 afterEach(() => {
@@ -45,6 +46,30 @@ afterEach(() => {
 })
 
 describe('useReferenceIntelligence', () => {
+  it('keeps polling when collected metadata first arrives and reaches the completed result', async () => {
+    vi.useFakeTimers()
+    const sourceMetadata = { schemaVersion: 'reference-source-metadata.v1', collectedAt: '2026-10-28T06:43:20Z', viewCount: 42, likeCount: 0 }
+    const responses = [
+      { ...basicResponse, status: 'METADATA_PENDING', durationSec: null, result: null },
+      { ...basicResponse, status: 'ANALYZING', result: null, sourceMetadata },
+      { ...basicResponse, sourceMetadata },
+    ]
+    // Exercise the transport validation boundary instead of returning already trusted fixtures.
+    mocks.getReferenceAnalysis.mockImplementation(async () => ReferenceAnalysisStatusResponseSchema.parse(responses.shift()))
+    const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
+    await act(async () => {})
+    expect(result.current.status?.status).toBe('METADATA_PENDING')
+    await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+    expect(result.current.error).toBeNull()
+    expect(result.current.status?.status).toBe('ANALYZING')
+    await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+    expect(result.current.error).toBeNull()
+    expect(result.current.status?.status).toBe('COMPLETED')
+    expect(result.current.result).toEqual(basicResponse.result)
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(mocks.getReferenceAnalysis).toHaveBeenCalledTimes(3)
+  })
+
   it('refreshes cached history when a title arrives without resetting loaded pages or refreshing every poll', async () => {
     vi.useFakeTimers()
     const queryKey = ['project-history', userId, null, null, null, 'NEWEST']

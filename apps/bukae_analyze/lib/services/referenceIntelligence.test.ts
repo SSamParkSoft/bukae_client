@@ -50,6 +50,30 @@ describe('reference intelligence transport', () => {
     expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...basicCompleted, contractVersion: 'v3' })).toThrow()
   })
 
+  it.each(['INSTAGRAM', 'YOUTUBE', 'TIKTOK'])('accepts collected source metadata in %s status responses', async (platform) => {
+    const sourceMetadata = {
+      schemaVersion: 'reference-source-metadata.v1', collectedAt: '2026-10-28T06:43:20Z',
+      viewCount: 290807, likeCount: 0, commentCount: 64,
+      caption: '원본 캡션', description: '영상 설명', title: '원본 제목', publishedAt: '2026-10-09T04:00:06Z',
+      author: { id: 'author-1', username: 'creator', displayName: '제작자' }, hashtags: ['영상'],
+      comments: { selection: 'LATEST', limit: 10, returnedCount: 1, items: [{ text: '댓글', likeCount: 0, textTruncated: true }] },
+      truncatedFields: ['comments'],
+    }
+    const response = { ...basicCompleted, platform, sourceMetadata }
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(response))
+    await expect(getReferenceAnalysis(response.referenceAnalysisId)).resolves.toEqual(response)
+    expect(ReferenceAnalysisStatusResponseSchema.parse(response).sourceMetadata).not.toHaveProperty('shareCount')
+    expect(() => ReferenceAnalysisStatusResponseSchema.parse({ ...response, unrelated: true })).toThrow()
+  })
+
+  it('accepts snapshots absent or null before collection and counts above JS safe integer range', () => {
+    const pending = { ...basicCompleted, status: 'METADATA_PENDING', durationSec: null, result: null }
+    expect(ReferenceAnalysisStatusResponseSchema.parse(pending)).toEqual(pending)
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...pending, sourceMetadata: null })).toMatchObject({ sourceMetadata: null })
+    const sourceMetadata = { schemaVersion: 'reference-source-metadata.v1', collectedAt: '2026-10-28T06:43:20Z', viewCount: Number.MAX_SAFE_INTEGER + 1 }
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...basicCompleted, sourceMetadata }).sourceMetadata).toEqual(sourceMetadata)
+  })
+
   it('accepts the version-unsupported detail failure and rejects unknown failure codes', () => {
     const versionUnsupported = {
       ...basicFailed,
