@@ -31,6 +31,19 @@ beforeEach(() => {
 })
 
 describe('ReferenceIndividualView', () => {
+  it('projects source metadata above the completed core summary', () => {
+    const response = ReferenceAnalysisStatusResponseSchema.parse({ ...basicResponse, sourceMetadata: { description: '원본 캡션', likeCount: 0 } })
+    const analysis = toReferenceAnalysisView(response)
+    expect(analysis.sourceMetadata).toEqual(response.sourceMetadata)
+    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
+    const metadata = screen.getByRole('region', { name: '원본 콘텐츠' })
+    expect(metadata.textContent).toContain('원본 캡션')
+    expect(metadata.nextElementSibling?.getAttribute('aria-labelledby')).toBe('reference-summary-title')
+    expect(screen.getByLabelText('좋아요 0')).toBeTruthy()
+    expect(toReferenceAnalysisView(ReferenceAnalysisStatusResponseSchema.parse(basicResponse)).sourceMetadata).toBeUndefined()
+    expect(toReferenceAnalysisView(ReferenceAnalysisStatusResponseSchema.parse({ ...basicResponse, sourceMetadata: null })).sourceMetadata).toBeNull()
+  })
+
   it('animates independent directing and scene disclosures while preserving their content', () => {
     const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
     const analysis = toReferenceAnalysisView(response)

@@ -1,5 +1,5 @@
 import type { ReferenceAnalysisStatusResponseDto, ReferencePlatform } from '@/lib/types/api/referenceIntelligence'
-import type { ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysis, ReferenceAnalysisResult } from '@/lib/types/domain/referenceIntelligence'
 import { validateReferenceAnalysisTimestamps } from './referenceTimestampValidation'
 
 export type ReferenceAnalysisResultView = {
@@ -43,6 +43,7 @@ export type ReferenceAnalysisView = {
   platform: ReferencePlatform
   platformVideoId: string
   durationSec: number | null
+  sourceMetadata?: ReferenceAnalysis['sourceMetadata']
   result: ReferenceAnalysisResultView | null
   timestampValidationError: string | null
 }
@@ -58,6 +59,7 @@ export function toReferenceAnalysisView(status: ReferenceAnalysisStatusResponseD
     platform: status.platform,
     platformVideoId: status.platformVideoId,
     durationSec,
+    sourceMetadata: status.sourceMetadata,
     result: rawResult,
     timestampValidationError: timestampValidation.ok ? null : timestampValidation.message,
   }
