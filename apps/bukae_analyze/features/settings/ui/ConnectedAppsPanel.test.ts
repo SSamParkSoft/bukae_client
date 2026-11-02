@@ -6,12 +6,12 @@ const api = vi.hoisted(() => ({ getMcpConnections: vi.fn(), revokeMcpConnection:
 vi.mock('@/lib/services/mcpConnections', () => api)
 import { ConnectedAppsPanel } from './ConnectedAppsPanel'
 const connections = [
-  { id: 'one', clientName: '앱 하나', scopes: ['bukae:read'], connectedAt: '2026-10-24T00:00:00Z' },
+  { id: 'one', clientName: '앱 하나', scopes: ['reference:read', 'reference:create'], connectedAt: '2026-10-24T00:00:00Z' },
   { id: 'two', clientName: '앱 둘', scopes: ['unknown'], connectedAt: '2026-10-24T00:00:00Z' },
 ]
 afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals() })
 describe('connected apps', () => {
-  it('shows automatic registration guidance and read-only limits without connections', async () => {
+  it('shows automatic registration and granted-scope guidance without connections', async () => {
     api.getMcpConnections.mockResolvedValue([])
     render(createElement(ConnectedAppsPanel))
     await screen.findByText('연결된 앱이 없습니다.')
@@ -25,7 +25,8 @@ describe('connected apps', () => {
     expect(screen.getByText(/실제 앱 연동은 아직 검증 전/)).toBeTruthy()
     expect(screen.queryByText(/사전 등록된 연결만|부캐에 문의해 주세요/)).toBeNull()
     expect(screen.getByText(/외부 앱의 계정을 식별하지 않습니다/)).toBeTruthy()
-    expect(screen.getByText(/새 분석 생성은 지원하지 않습니다/)).toBeTruthy()
+    expect(screen.getByText(/허용한 권한에 따라 사용할 수 있는 기능이 다릅니다/)).toBeTruthy()
+    expect(screen.queryByText(/새 분석 생성은 지원하지 않습니다/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Claude 공식 연결 안내' }).getAttribute('href')).toBe('https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp')
     expect(screen.queryByRole('textbox', { name: /Client/ })).toBeNull()
   })
@@ -46,6 +47,13 @@ describe('connected apps', () => {
     await waitFor(() => expect(screen.getAllByRole('heading', { name: 'ChatGPT' })).toHaveLength(1))
     expect(screen.getByRole('heading', { name: 'Claude' })).toBeTruthy()
     expect(api.revokeMcpConnection).toHaveBeenCalledExactlyOnceWith('chatgpt-one')
+  })
+  it('labels read and create scopes while preserving the unknown-scope fallback', async () => {
+    api.getMcpConnections.mockResolvedValue(connections)
+    render(createElement(ConnectedAppsPanel))
+    expect(await screen.findByText('레퍼런스 조회')).toBeTruthy()
+    expect(screen.getByText('레퍼런스 분석 접수')).toBeTruthy()
+    expect(screen.getAllByText('추가 접근 권한')).toHaveLength(1)
   })
   it('copies the server URL and announces success', async () => {
     api.getMcpConnections.mockResolvedValue([])
