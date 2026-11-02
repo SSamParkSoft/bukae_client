@@ -12,7 +12,8 @@ export class McpConnectionsMockController {
   list(@Headers('authorization') authorization: string) {
     this.requireWebSession(authorization)
     return { connections: ['a', 'b'].filter((id) => !this.revoked.has(id)).map((id) => ({
-      id: `e2e-app-${id}`, clientName: `테스트 앱 ${id.toUpperCase()}`, scopes: ['reference:read'], connectedAt: '2026-10-24T00:00:00Z',
+      id: `e2e-app-${id}`, clientName: id === 'a' ? 'ChatGPT (dynamic registration)' : 'Claude (dynamic registration)',
+      scopes: id === 'a' ? ['reference:read', 'reference:create'] : ['reference:read'], connectedAt: '2026-10-24T00:00:00Z',
     })) }
   }
 

@@ -1,59 +1,80 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ getMcpConnections: vi.fn(), revokeMcpConnection: vi.fn() }))
 vi.mock('@/lib/services/mcpConnections', () => api)
 import { ConnectedAppsPanel } from './ConnectedAppsPanel'
 const connections = [
-  { id: 'one', clientName: '앱 하나', scopes: ['reference:read', 'reference:create'], connectedAt: '2026-10-24T00:00:00Z' },
+  { id: 'one', clientName: '앱 하나', scopes: ['bukae:read'], connectedAt: '2026-10-24T00:00:00Z' },
   { id: 'two', clientName: '앱 둘', scopes: ['unknown'], connectedAt: '2026-10-24T00:00:00Z' },
 ]
-afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 describe('connected apps', () => {
-  it('shows automatic registration and granted-scope guidance without connections', async () => {
+  it('shows friendly setup and disables the guide until configured', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MCP_CONNECTION_GUIDE_URL', '')
     api.getMcpConnections.mockResolvedValue([])
     render(createElement(ConnectedAppsPanel))
     await screen.findByText('연결된 앱이 없습니다.')
-    const url = screen.getByRole('textbox', { name: 'MCP 서버 URL' }) as HTMLInputElement
+    const url = screen.getByRole('textbox', { name: '연결 주소' }) as HTMLInputElement
     expect(url.value).toBe('https://mcp.bukae.co.kr/mcp')
     expect(url.readOnly).toBe(true)
-    expect(screen.getByText(/ChatGPT와 Claude/)).toBeTruthy()
-    expect(screen.getByText(/자동으로 등록/)).toBeTruthy()
-    expect(screen.getByText(/지금 로그인/)).toBeTruthy()
-    expect(screen.getByText(/Client ID나 Client Secret을 직접 발급받거나 입력할 필요가 없습니다/)).toBeTruthy()
-    expect(screen.getByText(/실제 앱 연동은 아직 검증 전/)).toBeTruthy()
-    expect(screen.queryByText(/사전 등록된 연결만|부캐에 문의해 주세요/)).toBeNull()
-    expect(screen.getByText(/외부 앱의 계정을 식별하지 않습니다/)).toBeTruthy()
-    expect(screen.getByText(/허용한 권한에 따라 사용할 수 있는 기능이 다릅니다/)).toBeTruthy()
-    expect(screen.queryByText(/새 분석 생성은 지원하지 않습니다/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Claude 공식 연결 안내' }).getAttribute('href')).toBe('https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp')
-    expect(screen.queryByRole('textbox', { name: /Client/ })).toBeNull()
+    expect(screen.getByText('ChatGPT·Claude에서도 부캐를 사용해 보세요.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '연결 안내 준비 중' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByText(/Client Secret|사전 등록|지원하지 않습니다/)).toBeNull()
   })
-  it('revokes only the selected registration while preserving the same app and another app', async () => {
-    const registrations = [
-      { id: 'chatgpt-one', clientName: 'ChatGPT', scopes: ['reference:read'], connectedAt: '2026-10-24T00:00:00Z' },
-      { id: 'chatgpt-two', clientName: 'ChatGPT', scopes: ['reference:read'], connectedAt: '2026-10-25T00:00:00Z' },
-      { id: 'claude', clientName: 'Claude', scopes: ['reference:read'], connectedAt: '2026-10-24T00:00:00Z' },
-    ]
-    api.getMcpConnections.mockResolvedValueOnce(registrations).mockResolvedValueOnce(registrations.slice(1))
+  it('links to one configured connection guide', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MCP_CONNECTION_GUIDE_URL', 'https://www.notion.so/connection-guide')
+    api.getMcpConnections.mockResolvedValue([])
+    render(createElement(ConnectedAppsPanel))
+    await screen.findByText('연결된 앱이 없습니다.')
+    const guide = screen.getByRole('link', { name: '연결 방법 보기' })
+    expect(guide.getAttribute('href')).toBe('https://www.notion.so/connection-guide')
+    expect(guide.getAttribute('rel')).toContain('noopener')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+  })
+  it.each(['javascript:alert(1)', 'http://example.com/guide', 'invalid', 'https://user:secret@example.com'])('disables an unsafe or invalid guide URL: %s', async (value) => {
+    vi.stubEnv('NEXT_PUBLIC_MCP_CONNECTION_GUIDE_URL', value)
+    api.getMcpConnections.mockResolvedValue([])
+    render(createElement(ConnectedAppsPanel))
+    await screen.findByText('연결된 앱이 없습니다.')
+    expect(screen.queryByRole('link')).toBeNull()
+    expect((screen.getByRole('button', { name: '연결 안내 준비 중' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+  it('normalizes only exact platform names and shows actual permissions and precise dates', async () => {
+    api.getMcpConnections.mockResolvedValue([
+      { ...connections[0], clientName: 'ChatGPT (dynamic registration)', scopes: ['reference:read', 'reference:create'] },
+      { ...connections[1], clientName: 'Claude (dynamic registration)', scopes: ['future:permission'] },
+      { ...connections[0], id: 'three', clientName: 'ChatGPT custom <script>', connectedAt: '2026-10-24T00:00:01Z' },
+      { ...connections[0], id: 'four', clientName: 'ChatGPT' },
+      { ...connections[0], id: 'five', clientName: 'Claude' },
+    ])
+    const { container } = render(createElement(ConnectedAppsPanel))
+    await screen.findByText('ChatGPT custom <script>')
+    expect(screen.getAllByRole('heading', { name: 'ChatGPT' })).toHaveLength(2)
+    expect(screen.getAllByRole('heading', { name: 'Claude' })).toHaveLength(2)
+    expect(screen.getByText('새 영상 분석')).toBeTruthy()
+    expect(screen.getByText('추가 접근 권한 (future:permission)')).toBeTruthy()
+    expect(container.querySelectorAll('script')).toHaveLength(0)
+    const times = container.querySelectorAll('time')
+    expect(times).toHaveLength(5)
+    expect(times[0].textContent).not.toBe(times[2].textContent)
+    expect(container.querySelectorAll('[data-platform="chatgpt"]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-platform="claude"]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-platform="generic"]')).toHaveLength(1)
+  })
+  it('revokes only the chosen connection when platform labels repeat', async () => {
+    const duplicateApps = connections.map((connection) => ({ ...connection, clientName: 'ChatGPT (dynamic registration)' }))
+    api.getMcpConnections.mockResolvedValueOnce(duplicateApps).mockResolvedValueOnce([duplicateApps[0]])
     api.revokeMcpConnection.mockResolvedValue(undefined)
     render(createElement(ConnectedAppsPanel))
-    await screen.findByText('Claude')
-    const selected = screen.getAllByRole('heading', { name: 'ChatGPT' })[0].closest('li')!
-    fireEvent.click(within(selected).getByRole('button', { name: 'ChatGPT 연결 해제' }))
-    expect(within(selected).getByText(/선택한 연결만 해제/)).toBeTruthy()
-    fireEvent.click(within(selected).getByRole('button', { name: '연결 해제 확인' }))
+    const buttons = await screen.findAllByRole('button', { name: 'ChatGPT 연결 해제' })
+    fireEvent.click(buttons[1])
+    expect(screen.getByText(/이미 전달된 결과는 삭제되지 않아요/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '연결 해제 확인' }))
+    await waitFor(() => expect(api.revokeMcpConnection).toHaveBeenCalledExactlyOnceWith('two'))
     await waitFor(() => expect(screen.getAllByRole('heading', { name: 'ChatGPT' })).toHaveLength(1))
-    expect(screen.getByRole('heading', { name: 'Claude' })).toBeTruthy()
-    expect(api.revokeMcpConnection).toHaveBeenCalledExactlyOnceWith('chatgpt-one')
-  })
-  it('labels read and create scopes while preserving the unknown-scope fallback', async () => {
-    api.getMcpConnections.mockResolvedValue(connections)
-    render(createElement(ConnectedAppsPanel))
-    expect(await screen.findByText('레퍼런스 조회')).toBeTruthy()
-    expect(screen.getByText('레퍼런스 분석 접수')).toBeTruthy()
-    expect(screen.getAllByText('추가 접근 권한')).toHaveLength(1)
   })
   it('copies the server URL and announces success', async () => {
     api.getMcpConnections.mockResolvedValue([])
@@ -61,9 +82,9 @@ describe('connected apps', () => {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     render(createElement(ConnectedAppsPanel))
     await screen.findByText('연결된 앱이 없습니다.')
-    fireEvent.click(screen.getByRole('button', { name: 'MCP URL 복사' }))
+    fireEvent.click(screen.getByRole('button', { name: '주소 복사' }))
     await screen.findByRole('status')
-    expect(screen.getByRole('status').textContent).toBe('MCP URL을 복사했습니다.')
+    expect(screen.getByRole('status').textContent).toBe('연결 주소를 복사했습니다.')
     expect(writeText).toHaveBeenCalledExactlyOnceWith('https://mcp.bukae.co.kr/mcp')
   })
   it.each(['unavailable', 'denied'])('offers manual copy when clipboard is %s', async (permission) => {
@@ -72,9 +93,9 @@ describe('connected apps', () => {
     vi.stubGlobal('navigator', { clipboard })
     render(createElement(ConnectedAppsPanel))
     await screen.findByText('연결된 앱이 없습니다.')
-    fireEvent.click(screen.getByRole('button', { name: 'MCP URL 복사' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('복사하지 못했습니다. 위 URL을 선택해 직접 복사해 주세요.')
-    expect((screen.getByRole('textbox', { name: 'MCP 서버 URL' }) as HTMLInputElement).value).toBe('https://mcp.bukae.co.kr/mcp')
+    fireEvent.click(screen.getByRole('button', { name: '주소 복사' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('복사하지 못했습니다. 위 주소를 선택해 직접 복사해 주세요.')
+    expect((screen.getByRole('textbox', { name: '연결 주소' }) as HTMLInputElement).value).toBe('https://mcp.bukae.co.kr/mcp')
   })
   it('shows loading then empty state', async () => {
     api.getMcpConnections.mockResolvedValue([])

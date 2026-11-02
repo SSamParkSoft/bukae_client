@@ -57,6 +57,7 @@ export const API_ENDPOINTS = {
   referenceIntelligence: {
     analyses: `${BASE}/reference-analyses`,
     analysis: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}`,
+    planningGuide: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${encodeURIComponent(referenceAnalysisId)}/planning-guide`,
     result: (referenceAnalysisId: string) => `${BASE}/reference-analyses/${referenceAnalysisId}/result`,
     history: `${BASE}/reference-analyses`,
     categories: `${BASE}/reference-categories`,

@@ -4,6 +4,8 @@ import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/reference
 import { toReferenceAnalysisView } from './referenceViewTypes'
 import { buildInteractiveReferencePrompt, createReferencePromptData, createReferencePromptProjection } from './prompt'
 
+const serverInstructions = '서버에서 받은 공통 기획 지침\n${원문 그대로}'
+
 function createProjection() {
   const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
   return createReferencePromptProjection(toReferenceAnalysisView(response).result!, response.durationSec)
@@ -13,7 +15,7 @@ describe('reference planning prompt', () => {
   it('exports every analysis value with resolvable transcript references instead of repeated dialogue', () => {
     const projection = createProjection()
     const before = structuredClone(projection)
-    const prompt = buildInteractiveReferencePrompt(projection)
+    const prompt = buildInteractiveReferencePrompt(projection, serverInstructions)
     const data = JSON.parse(prompt.match(/```json\n([\s\S]*?)\n```/)![1]!) as ReturnType<typeof createReferencePromptData>
     const transcriptById = new Map(data.transcriptSegments.map(({ id, ...segment }) => [id, segment]))
 
@@ -28,7 +30,7 @@ describe('reference planning prompt', () => {
     }).toEqual(projection)
     expect(data.transcriptSegments[0]?.id).toBe('T1')
     expect(projection).toEqual(before)
-    expect(buildInteractiveReferencePrompt(projection)).toBe(prompt)
+    expect(buildInteractiveReferencePrompt(projection, serverInstructions)).toBe(prompt)
   })
 
   it('keeps repeated speech at different times distinct and long source text unchanged', () => {
@@ -41,7 +43,7 @@ describe('reference planning prompt', () => {
     const data = createReferencePromptData(projection, 'A')
     expect(data.transcriptSegments).toEqual(segments.map((segment, index) => ({ id: `A-T${index + 1}`, ...segment })))
     expect(data.frameworkStages[0]?.transcriptSegmentIds).toEqual(['A-T2', 'A-T1'])
-    const prompt = buildInteractiveReferencePrompt(projection)
+    const prompt = buildInteractiveReferencePrompt(projection, serverInstructions)
     const exported = JSON.parse(prompt.match(/```json\n([\s\S]*?)\n```/)![1]!)
     expect(exported.transcriptSegments[0].text).toBe(text)
   })
@@ -63,16 +65,12 @@ describe('reference planning prompt', () => {
     expect(data.frameworkStages.every((stage) => stage.transcriptSegmentIds.length === 0)).toBe(true)
   })
 
-  it('uses the approved adaptive flow and capability-aware selection rules without welcome gates', () => {
-    const prompt = buildInteractiveReferencePrompt(createProjection())
-    for (const required of [
-      '관찰 기록', '사용자 조건', '핵심 기획안', '전체 대본', '장면별 제작안',
-      '한 응답에서는 하나의 핵심 결정만 질문한다',
-      '라디오 버튼', '복수 선택', '번호가 붙은', '직접 입력',
-      '기본 선택이나 추천 표시를 사용자의 동의로 간주하지 않는다',
-    ]) expect(prompt).toContain(required)
-    for (const obsolete of ['준비되셨을까요?', '## Conversation Welcome', '## 8개 준비 체크리스트', 'Final Review Gate']) {
-      expect(prompt).not.toContain(obsolete)
-    }
+  it('inserts the server instructions verbatim before the unchanged analysis wrapper', () => {
+    const prompt = buildInteractiveReferencePrompt(createProjection(), serverInstructions)
+    expect(prompt.startsWith(`${serverInstructions}\n\n## 레퍼런스 분석 자료`)).toBe(true)
+    expect(prompt).toContain('timecode는 원본 영상의 위치다.')
+    expect(prompt).toContain('단계의 transcriptSegmentIds는 전체 대사의 id(T1, T2 등)를 참조한다.')
+    expect(prompt).toContain('이제 위 자료와 사용자가 이미 제공한 정보를 바탕으로')
+    expect(prompt).not.toContain('## 목적')
   })
 })

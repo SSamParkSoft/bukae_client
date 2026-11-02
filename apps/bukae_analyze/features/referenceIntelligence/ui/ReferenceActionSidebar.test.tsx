@@ -10,7 +10,8 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { createReferencePromptProjection } from '../lib/prompt'
 
-const mocks = vi.hoisted(() => ({ use: vi.fn(), membershipState: 'BETA' as 'BETA' | 'PRO' | 'RECOVERY_PENDING' }))
+const mocks = vi.hoisted(() => ({ guide: vi.fn(), use: vi.fn(), membershipState: 'BETA' as 'BETA' | 'PRO' | 'RECOVERY_PENDING' }))
+vi.mock('@/lib/services/referencePlanningGuide', () => ({ getReferencePlanningGuide: mocks.guide }))
 vi.mock('@/lib/services/referenceIntelligence', () => ({ useReferenceArtifact: mocks.use }))
 vi.mock('@/features/plan/hooks/useUserPlan', () => ({ useUserPlan: () => ({ data: { membershipState: mocks.membershipState } }) }))
 
@@ -33,6 +34,7 @@ function renderSidebar(promptAvailable: boolean, reportAvailable: boolean) {
 }
 
 beforeEach(() => {
+  mocks.guide.mockReset().mockResolvedValue({ version: 'reference-analysis-planning-guide.v1', instructions: '공통 기획 지침' })
   mocks.membershipState = 'BETA'
   mocks.use.mockReset().mockResolvedValue({ referenceAnalysisId: response.referenceAnalysisId, artifactType: 'PROMPT', allowed: true })
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } })
@@ -47,7 +49,7 @@ describe('ReferenceActionSidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
     expect(await screen.findByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
     expect(mocks.use).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '복사하기' }))
     await waitFor(() => expect(mocks.use).toHaveBeenCalledWith(response.referenceAnalysisId, 'PROMPT', expect.any(String)))
   })
 
@@ -100,9 +102,9 @@ describe('ReferenceActionSidebar', () => {
     renderSidebar(true, true)
     fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
 
-    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '복사하기' }))
     await waitFor(() => expect(mocks.use).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '복사하기' }))
     await waitFor(() => expect(mocks.use).toHaveBeenCalledTimes(2))
 
     expect(mocks.use.mock.calls[0]?.[2]).toBe(mocks.use.mock.calls[1]?.[2])
