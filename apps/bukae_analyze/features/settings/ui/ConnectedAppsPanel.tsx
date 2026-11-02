@@ -106,7 +106,7 @@ export function ConnectedAppsPanel() {
         <ol className="list-decimal space-y-2 pl-5">
           <li>사용할 AI 앱에서 사용자 지정 MCP 연결을 추가하고 위 URL을 입력하세요. OAuth 자동 등록을 선택하거나 앱이 자동으로 감지한 설정으로 진행하세요.</li>
           <li>Claude에 로그인 방식이 표시되면 “지금 로그인”과 “자동으로 등록”을 선택하세요. 연결 과정에서 부캐 계정으로 로그인하고, 요청 권한을 확인한 뒤 동의하세요.</li>
-          <li>연결 후 AI 앱에서 기존 분석 결과와 기획 인사이트의 목록·상세 조회를 요청하세요. 새 분석 생성은 지원하지 않습니다.</li>
+          <li>연결 후 AI 앱에서 부캐 기능을 요청하세요. 허용한 권한에 따라 사용할 수 있는 기능이 다릅니다.</li>
         </ol>
         <p>앱 요금제·계정에 따라 사용자 지정 연결 지원 여부가 다릅니다. 앱의 기능 지원과 부캐 연결 성공은 별개이며, 실제 앱 연동은 아직 검증 전입니다. <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer" className="text-highlight underline underline-offset-2">Claude 공식 연결 안내</a></p>
         <p>같은 앱도 등록마다 별도 연결로 표시될 수 있습니다. 연결일을 확인해 해제할 연결을 선택하세요. 이 목록은 외부 앱의 계정을 식별하지 않습니다.</p>
@@ -126,7 +126,7 @@ export function ConnectedAppsPanel() {
             <h4 className="font-15-md break-words">{connection.clientName}</h4>
             <p className="font-12-reg text-white/55">연결일 {new Date(connection.connectedAt).toLocaleString('ko-KR')}</p>
             <ul aria-label="허용한 권한" className="font-13-reg text-white/70">
-              {connection.scopes.map((scope) => <li key={scope}>{scope === 'reference:read' ? '레퍼런스 조회' : '추가 접근 권한'}</li>)}
+              {connection.scopes.map((scope) => <li key={scope}>{scope === 'reference:read' ? '레퍼런스 조회' : scope === 'reference:create' ? '레퍼런스 분석 접수' : '추가 접근 권한'}</li>)}
             </ul>
             {confirmId === connection.id ? (
               <div className="space-y-3">
