@@ -7,6 +7,7 @@ import { ServiceResponseError } from '@/lib/services/apiError'
 import { resolveAppError } from '@/lib/errors/appError'
 import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
 import { useReferenceArtifact as recordReferenceArtifactUse } from '@/lib/services/referenceIntelligence'
+import { getReferencePlanningGuide } from '@/lib/services/referencePlanningGuide'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
 import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
 import type { ReferenceArtifactType } from '@/lib/types/api/referenceIntelligence'
@@ -29,7 +30,12 @@ export interface ReferenceActionSidebarProps {
   submissionTriggerRef: RefObject<HTMLButtonElement | null>
 }
 
-export function ReferenceActionSidebar({
+export function ReferenceActionSidebar(props: ReferenceActionSidebarProps) {
+  // An analysis switch owns a fresh action session; old requests cannot revive its modal or clipboard.
+  return <ReferenceActionSidebarSession key={props.referenceAnalysisId} {...props} />
+}
+
+function ReferenceActionSidebarSession({
   referenceAnalysisId,
   promptAvailable,
   reportAvailable,
@@ -48,6 +54,8 @@ export function ReferenceActionSidebar({
   const [isPromptConfirmOpen, setIsPromptConfirmOpen] = useState(false)
   const [isReportConfirmOpen, setIsReportConfirmOpen] = useState(false)
   const [isPromptOpen, setIsPromptOpen] = useState(false)
+  const [promptLoadState, setPromptLoadState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const promptRequestRef = useRef(0)
   const [promptText, setPromptText] = useState<string | null>(null)
   const [isAgentPickerOpen, setIsAgentPickerOpen] = useState(false)
   const [reportState, setReportState] = useState<ReportPanelState>('idle')
@@ -130,17 +138,54 @@ export function ReferenceActionSidebar({
     }
   }, [])
 
-  const openPrompt = () => {
-    setPromptText(buildInteractiveReferencePrompt(projection))
+  // Reset before rendering so restoring access cannot reveal an earlier prompt session.
+  const [previousPromptAvailable, setPreviousPromptAvailable] = useState(promptAvailable)
+  if (previousPromptAvailable !== promptAvailable) {
+    setPreviousPromptAvailable(promptAvailable)
+    setIsPromptOpen(false)
+    setPromptText(null)
+  }
+
+  useEffect(() => {
+    // Policy changes invalidate in-flight guide responses even if the analysis id stays the same.
+    return () => { promptRequestRef.current += 1 }
+  }, [promptAvailable])
+
+  const closePrompt = () => {
+    promptRequestRef.current += 1
+    setIsPromptOpen(false)
+  }
+
+  const openPrompt = async () => {
+    if (!promptAvailable) return
+    const request = ++promptRequestRef.current
+    setPromptText(null)
+    setPromptUseMessage(null)
+    setPromptPlanRequired(false)
+    setPromptLoadState('loading')
     setIsPromptConfirmOpen(false)
     setIsAgentPickerOpen(false)
     setIsPromptOpen(true)
+    try {
+      const guide = await getReferencePlanningGuide(referenceAnalysisId)
+      if (!isMountedRef.current || request !== promptRequestRef.current) return
+      setPromptText(buildInteractiveReferencePrompt(projection, guide.instructions))
+      setPromptLoadState('idle')
+    } catch (error) {
+      if (!isMountedRef.current || request !== promptRequestRef.current) return
+      setPromptPlanRequired(['beta_trial_exhausted', 'pro_subscription_required'].includes(resolveAppError(error, 'unknown').kind))
+      setPromptUseMessage(getArtifactUseErrorMessage(error, '기획 지침'))
+      setPromptLoadState('error')
+    }
   }
 
   const copyPrompt = async () => {
+    if (!promptAvailable || !promptText || promptLoadState !== 'idle') return
+    const request = promptRequestRef.current
     const allowed = await recordArtifactUse('PROMPT', promptUseState, setPromptUseState, setPromptUseMessage, setPromptPlanRequired, '프롬프트')
-    if (!allowed || !isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return
+    if (!allowed || !isMountedRef.current || request !== promptRequestRef.current) return
     const copied = await copyPromptText(promptText).catch(() => false)
+    if (!isMountedRef.current || request !== promptRequestRef.current) return
     if (copied) {
       actionKeysRef.current.PROMPT = undefined
       setIsAgentPickerOpen(true)
@@ -227,10 +272,10 @@ export function ReferenceActionSidebar({
     <>
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="레퍼런스 분석" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
-        <ActionIcon label="프롬프트 만들기" description={promptAvailable ? '프롬프트를 확인하고 복사합니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.'} locked={!promptAvailable} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptAvailable ? openPrompt() : openPromptConfirm()} buttonRef={promptTriggerRef} disabled={promptUseState === 'using'} />
+        <ActionIcon label="프롬프트 만들기" description={promptAvailable ? '프롬프트를 확인하고 복사합니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.'} locked={!promptAvailable} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptAvailable ? void openPrompt() : openPromptConfirm()} buttonRef={promptTriggerRef} disabled={promptUseState === 'using' || (isPromptOpen && promptLoadState === 'loading')} />
         <ActionIcon label="레퍼런스 리포트 생성하기" description={reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : recoveryPending ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.'} locked={!reportAvailable} icon={<FileText aria-hidden size={20} />} onClick={() => reportAvailable ? void startReportGeneration() : setIsReportConfirmOpen(true)} buttonRef={reportTriggerRef} disabled={isReportBusy || reportUseState === 'using'} />
       </div>
-      {promptUseMessage && !promptPlanRequired ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUseMessage}</p> : null}
+      {promptUseMessage && !promptPlanRequired && !isPromptOpen ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUseMessage}</p> : null}
       <ProFeatureDialog open={(isPromptConfirmOpen && !promptRecoveryPending) || promptPlanRequired} title="프롬프트 만들기" onClose={() => { setIsPromptConfirmOpen(false); setPromptPlanRequired(false); setIsPromptOpen(false) }} returnFocusRef={promptTriggerRef} />
       {isPromptConfirmOpen && promptRecoveryPending ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트 만들기</h2><p className="mt-3 font-13-rg text-white/75">요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.</p><div className="mt-5 flex justify-end"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
       <ProFeatureDialog open={(isReportConfirmOpen && !recoveryPending) || reportPlanRequired} title="레퍼런스 리포트 생성하기" onClose={() => { setIsReportConfirmOpen(false); setReportPlanRequired(false); setActivePanel(null) }} returnFocusRef={reportTriggerRef} />
@@ -245,7 +290,7 @@ export function ReferenceActionSidebar({
           {activePanel === 'report' && !reportPlanRequired ? <ReportPanel state={reportState} message={reportMessage} objectUrl={reportObjectUrl} /> : null}
         </aside>
       </div>
-      {isPromptOpen && promptText && !promptPlanRequired ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={() => setIsPromptOpen(false)} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div><ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} /></div></div></div> : null}
+      {isPromptOpen && promptAvailable && !promptPlanRequired ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-dialog-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><div className="flex items-center justify-between gap-4"><h2 id="reference-prompt-dialog-title" className="font-16-bd text-white">프롬프트 만들기</h2><button type="button" aria-label="프롬프트 만들기 모달 닫기" onClick={closePrompt} className="inline-flex size-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"><X aria-hidden size={18} /></button></div><div>{promptLoadState === 'loading' ? <p role="status" className="py-4 font-13-rg text-white/70">기획 지침을 불러오는 중입니다…</p> : promptLoadState === 'error' ? <div className="space-y-3 py-4"><p role="alert" className="font-13-rg text-red-200">{promptUseMessage}</p><button type="button" onClick={() => void openPrompt()} className="rounded-lg bg-highlight px-4 py-2 font-13-bd text-black">다시 시도</button></div> : promptText ? <ReferencePromptPanel promptText={promptText} isAgentPickerOpen={isAgentPickerOpen} onCloseAgentPicker={() => setIsAgentPickerOpen(false)} onCopy={copyPrompt} copyError={promptUseMessage} /> : null}</div></div></div> : null}
     </>
   )
 }
