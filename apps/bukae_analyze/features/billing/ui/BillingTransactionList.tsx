@@ -1,5 +1,6 @@
 'use client'
 
+import { isRetryableReadError } from '@/lib/errors/appError'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useBillingTransactions } from '@/features/billing/hooks/useBillingTransactions'
@@ -32,17 +33,17 @@ export function BillingTransactionList({ onSelect }: BillingTransactionListProps
     )
   }
 
-  if (transactionsQuery.isError) {
+  if (transactionsQuery.isError && !transactionsQuery.data) {
     return (
-      <section className="rounded-2xl border border-red-400/30 bg-red-500/10 p-5">
-        <p className="font-14-md text-red-100">결제내역을 불러오지 못했습니다.</p>
-        <button
+      <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+        <p className="font-14-md text-white/80">결제내역을 불러오지 못했습니다.</p>
+{isRetryableReadError(transactionsQuery.error) ?         <button
           type="button"
           onClick={() => { void transactionsQuery.refetch() }}
-          className="mt-4 rounded-full border border-red-200/20 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+          className="mt-4 rounded-full border border-white/20 px-4 py-2 font-13-md text-highlight transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
         >
           다시 시도
-        </button>
+        </button> : null}
       </section>
     )
   }
@@ -58,6 +59,7 @@ export function BillingTransactionList({ onSelect }: BillingTransactionListProps
 
   return (
     <div className="space-y-4">
+      {transactionsQuery.isError ? <p role="alert" className="font-13-rg text-white/70">최신 상태를 확인하지 못했어요. {isRetryableReadError(transactionsQuery.error) ? <button type="button" onClick={() => { void transactionsQuery.refetch() }} className="text-highlight underline">다시 시도</button> : null}</p> : null}
       <div className="space-y-3">
         {pageData.items.map((transaction) => {
           const viewModel = createBillingSummaryViewModel(transaction)

@@ -51,9 +51,8 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'gallery select two' }))
     fireEvent.click(screen.getByRole('button', { name: '기획 인사이트' }))
 
-    expect(await screen.findByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요' })).toBeTruthy()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    expect(screen.getByText('PRO')).toBeTruthy()
     expect(screen.getByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
     expect(screen.getByRole('link', { name: '요금제 확인' }).getAttribute('href')).toBe('/pricing')
     expect(screen.getByText('2개 선택됨')).toBeTruthy()
@@ -63,7 +62,7 @@ describe('AnalyzeHomeCommonAnalysisModal', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '요금제 안내 닫기' })))
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    await waitFor(() => expect(screen.queryByText('PRO')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요' })).toBeNull())
     expect(screen.getByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
     expect(screen.getByText('2개 선택됨')).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '기획 인사이트' }))

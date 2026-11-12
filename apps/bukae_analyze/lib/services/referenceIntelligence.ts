@@ -37,7 +37,7 @@ export async function createReferenceAnalysis(
   request: CreateReferenceAnalysisRequestDto,
   idempotencyKey = createIdempotencyKey()
 ): Promise<ReferenceAnalysisStatusResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.analyses, {
+  const response = await apiFetch(`${API_ENDPOINTS.referenceIntelligence.analyses}?errorContract=v2`, {
     method: 'POST',
     headers: jsonHeaders(idempotencyKey),
     body: JSON.stringify(request),
@@ -49,7 +49,7 @@ export async function createReferenceAnalysis(
 export async function getReferenceAnalysis(
   referenceAnalysisId: string
 ): Promise<ReferenceAnalysisStatusResponseDto> {
-  const response = await apiFetch(API_ENDPOINTS.referenceIntelligence.analysis(referenceAnalysisId), { cache: 'no-store' })
+  const response = await apiFetch(`${API_ENDPOINTS.referenceIntelligence.analysis(referenceAnalysisId)}?errorContract=v2`, { cache: 'no-store' })
   await throwServiceResponseError(response, '레퍼런스 분석 상태 조회 실패')
   return ReferenceAnalysisStatusResponseSchema.parse(await response.json())
 }
@@ -90,6 +90,7 @@ export async function getReferenceHistory({
   categoryId?: string
 } = {}): Promise<ReferenceHistoryResponseDto> {
   const params = new URLSearchParams({
+    errorContract: 'v2',
     page: String(Math.max(0, page)),
     size: String(Math.min(20, Math.max(1, size))),
     sort,

@@ -10,13 +10,15 @@ function FocusHarness({
   onClose,
   returnFocusRef,
   initialFocusRef,
+  inertBackground,
 }: {
   open: boolean
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
   initialFocusRef?: RefObject<HTMLElement | null>
+  inertBackground?: boolean
 }) {
-  const dialogRef = useDialogFocus({ open, onClose, returnFocusRef, initialFocusRef })
+  const dialogRef = useDialogFocus({ open, onClose, returnFocusRef, initialFocusRef, inertBackground })
 
   return createElement(
     'div',
@@ -88,4 +90,19 @@ describe('useDialogFocus', () => {
     fireEvent.keyDown(buttons[0]!, { key: 'Tab', shiftKey: true })
     expect(document.activeElement).toBe(buttons[1])
   })
+  it('makes only the dialog background inert and restores its previous state', () => {
+    const background = document.createElement('main')
+    const alreadyInert = document.createElement('aside')
+    alreadyInert.inert = true
+    document.body.append(background, alreadyInert)
+    const view = render(createElement(FocusHarness, { open: true, onClose: vi.fn(), returnFocusRef: { current: null }, inertBackground: true }))
+    expect(background.inert).toBe(true)
+    expect(view.container.inert).not.toBe(true)
+    view.unmount()
+    expect(background.inert).toBeFalsy()
+    expect(alreadyInert.inert).toBe(true)
+    background.remove()
+    alreadyInert.remove()
+  })
+
 })

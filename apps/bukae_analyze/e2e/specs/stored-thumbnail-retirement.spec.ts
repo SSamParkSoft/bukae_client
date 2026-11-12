@@ -35,7 +35,7 @@ for (const thumbnailState of ['old', 'null', 'empty'] as const) {
 }
 
 test('ideation ignores old thumbnails while source selection and error placeholders remain usable', async ({ page }) => {
-  await page.route(`**/api/v1/reference-ideations/${ideation.referenceIdeationId}`, (route) => route.fulfill({ json: { ...ideation, sources: ideation.sources.map((source) => ({ ...source, thumbnailUrl: oldThumbnail })) } }))
+  await page.route((url) => url.pathname === `/api/v1/reference-ideations/${ideation.referenceIdeationId}`, (route) => route.fulfill({ json: { ...ideation, sources: ideation.sources.map((source) => ({ ...source, thumbnailUrl: oldThumbnail })) } }))
   await page.goto(`/reference?referenceIdeationId=${ideation.referenceIdeationId}`)
   const results = page.getByTestId('reference-ideation-results')
   await expect(page.getByTitle('레퍼런스 A 영상')).toBeVisible()

@@ -249,7 +249,8 @@ for (const entrypoint of ['reference submission', 'home ideation', 'project sele
       promptAvailable: false,
       reportAvailable: false,
     }
-    await page.route('**/api/v1/reference-analyses', async (route) => {
+    await page.route((url) => url.pathname === '/api/v1/reference-analyses', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
       if (route.request().method() !== 'POST') {
         await route.continue()
         return
@@ -257,8 +258,9 @@ for (const entrypoint of ['reference submission', 'home ideation', 'project sele
       created = true
       await route.fulfill({ status: 202, json: { ...referenceResponse, durationSec: null, status: 'QUEUED' } })
     })
-    await page.route(`**/api/v1/reference-analyses/${activeItem.itemId}`, (route) => route.fulfill({ json: referenceResponse }))
-    await page.route('**/api/v1/reference-ideations', async (route) => {
+    await page.route((url) => url.pathname === `/api/v1/reference-analyses/${activeItem.itemId}`, (route) => route.fulfill({ json: referenceResponse }))
+    await page.route((url) => url.pathname === '/api/v1/reference-ideations', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
       if (route.request().method() !== 'POST') {
         await route.continue()
         return
@@ -266,7 +268,7 @@ for (const entrypoint of ['reference submission', 'home ideation', 'project sele
       created = true
       await route.fulfill({ status: 202, json: queuedFixture })
     })
-    await page.route(`**/api/v1/reference-ideations/${queuedFixture.referenceIdeationId}`, (route) => route.fulfill({ json: { ...queuedFixture, status: 'ANALYZING' } }))
+    await page.route((url) => url.pathname === `/api/v1/reference-ideations/${queuedFixture.referenceIdeationId}`, (route) => route.fulfill({ json: { ...queuedFixture, status: 'ANALYZING' } }))
 
     await page.goto('/projects')
     await expect(page.getByRole('heading', { name: '레퍼런스 A', exact: true })).toBeVisible()
@@ -319,7 +321,7 @@ for (const entrypoint of ['reference submission', 'home ideation', 'project sele
 
 test('opens reference submission and projects from the ideation polling actions', async ({ page }) => {
   const referenceIdeationId = queuedFixture.referenceIdeationId
-  await page.route(`**/api/v1/reference-ideations/${referenceIdeationId}`, (route) => route.fulfill({ json: queuedFixture }))
+  await page.route((url) => url.pathname === `/api/v1/reference-ideations/${referenceIdeationId}`, (route) => route.fulfill({ json: queuedFixture }))
   await page.goto(`/reference?referenceIdeationId=${referenceIdeationId}`)
 
   const loadingLabel = page.getByText('기획 인사이트를 만들고 있어요.', { exact: true })
@@ -374,7 +376,8 @@ test('submits two completed references and polls the new ideation through comple
     })
   })
 
-  await page.route('**/api/v1/reference-ideations', async (route) => {
+  await page.route((url) => url.pathname === '/api/v1/reference-ideations', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
     if (route.request().method() !== 'POST') {
       await route.continue()
       return
@@ -391,7 +394,7 @@ test('submits two completed references and polls the new ideation through comple
     })
   })
 
-  await page.route(`**/api/v1/reference-ideations/${referenceIdeationId}`, async (route) => {
+  await page.route((url) => url.pathname === `/api/v1/reference-ideations/${referenceIdeationId}`, async (route) => {
     detailStatuses.push('')
     const detailNumber = detailStatuses.length
     if (detailNumber === 1) {
@@ -475,7 +478,8 @@ test('shows the shared Pro guidance for planning insights and preserves the sele
   let createRequests = 0
   await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/v1/history**', (route) => route.fulfill({ json: historyFixture() }))
-  await page.route('**/api/v1/reference-ideations', async (route) => {
+  await page.route((url) => url.pathname === '/api/v1/reference-ideations', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
     createRequests += 1
     await route.fulfill({ status: 403, json: { code: 'PLAN002', message: 'Pro 구독이 필요합니다.' } })
   })
@@ -491,8 +495,8 @@ test('shows the shared Pro guidance for planning insights and preserves the sele
 
   const proDialog = page.getByRole('dialog').filter({ has: page.getByRole('link', { name: '요금제 확인' }) })
   await expect(proDialog).toBeVisible()
-  await expect(proDialog.getByText('PRO', { exact: true })).toBeVisible()
-  await expect(proDialog.getByRole('heading', { name: '기획 인사이트' })).toBeVisible()
+  await expect(proDialog.getByRole('heading', { name: 'Pro 구독이 필요한 기능이에요' })).toBeVisible()
+  await expect(proDialog.getByRole('heading', { name: 'Pro 구독이 필요한 기능이에요' })).toBeVisible()
   await expect(proDialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden')
@@ -512,7 +516,8 @@ test('shows Pro guidance from project selection without losing references or ret
   const requestKeys: Array<string | undefined> = []
   await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/v1/history**', (route) => route.fulfill({ json: historyFixture() }))
-  await page.route('**/api/v1/reference-ideations', async (route) => {
+  await page.route((url) => url.pathname === '/api/v1/reference-ideations', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
     requestKeys.push(route.request().headers()['idempotency-key'])
     await route.fulfill({ status: 403, json: { code: 'PLAN002', message: 'Pro 구독이 필요합니다.' } })
   })
@@ -522,12 +527,12 @@ test('shows Pro guidance from project selection without losing references or ret
   await page.getByText('레퍼런스 A', { exact: true }).click()
   await page.getByText('레퍼런스 B', { exact: true }).click()
   const trigger = page.getByRole('button', { name: '기획 인사이트', exact: true })
-  const dialog = page.getByRole('dialog', { name: '기획 인사이트', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요', exact: true })
 
   for (const [index, closeMethod] of ['Escape', 'button'].entries()) {
     await trigger.click()
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('PRO', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Pro 구독이 필요한 기능이에요' })).toBeVisible()
     await expect(dialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
     await expect(page.getByText('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')).toHaveCount(0)
     if (closeMethod === 'Escape') await page.keyboard.press('Escape')
@@ -649,7 +654,7 @@ test('opens new ideation rows from combined project history through the new deta
     })
   })
 
-  await page.route(`**/api/v1/reference-ideations/${fixture.newIdeationId}`, async (route) => {
+  await page.route((url) => url.pathname === `/api/v1/reference-ideations/${fixture.newIdeationId}`, async (route) => {
     detailRequests.push(new URL(route.request().url()).pathname)
     await route.fulfill({
       status: 200,

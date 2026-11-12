@@ -1,21 +1,22 @@
 // @vitest-environment jsdom
 
 import { createElement, type ComponentProps } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import basicResponse from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import completedIdeation from '@/e2e/mock-api/src/fixtures/reference-ideation-public-v1/fixtures/response-completed.json'
 import type { ReferenceIdeation } from '@/lib/types/domain/referenceIdeation'
 import type { useReferenceIdeation } from '../hooks/useReferenceIdeation'
 import type { ReferenceIdeationActionSidebar } from './ReferenceIdeationActionSidebar'
 
-const mocks = vi.hoisted(() => ({ searchParams: new URLSearchParams(), push: vi.fn(), individualPollingError: false, individualFailureCode: null as string | null, ideation: vi.fn<() => ReturnType<typeof useReferenceIdeation>>(() => ({ status: null, result: null, error: null, isPolling: false, refresh: vi.fn() })), sidebar: vi.fn<(props: ComponentProps<typeof ReferenceIdeationActionSidebar>) => null>(() => null) }))
+const mocks = vi.hoisted(() => ({ searchParams: new URLSearchParams(), push: vi.fn(), individualPollingError: false, completedReadError: false, individualFailureCode: null as string | null, ideation: vi.fn<() => ReturnType<typeof useReferenceIdeation>>(() => ({ status: null, result: null, error: null, isPolling: false, canReanalyze: false, isReanalyzing: false, actionError: null, reanalyze: vi.fn(), refresh: vi.fn() })), sidebar: vi.fn<(props: ComponentProps<typeof ReferenceIdeationActionSidebar>) => null>(() => null) }))
 vi.mock('../hooks/useReferenceIdeation', () => ({ useReferenceIdeation: mocks.ideation }))
 vi.mock('./ReferenceIdeationActionSidebar', () => ({ ReferenceIdeationActionSidebar: mocks.sidebar }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }), useSearchParams: () => mocks.searchParams }))
 vi.mock('@/components/loading/AnalysisLoadingOverlay', () => ({ AnalysisLoadingOverlay: () => null }))
-vi.mock('./ReferenceSubmissionModal', () => ({ ReferenceSubmissionModal: () => null }))
+vi.mock('./ReferenceSubmissionModal', () => ({ ReferenceSubmissionModal: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? createElement('div', { role: 'dialog', 'aria-label': '새 분석 입력' }, createElement('button', { type: 'button', onClick: onClose }, '입력 닫기')) : null }))
 vi.mock('./ReferenceEmbed', () => ({ ReferenceEmbed: () => createElement('div') }))
 vi.mock('./ReferenceActionSidebar', () => ({
   ReferenceActionSidebar: () => createElement('div', null,
@@ -27,7 +28,7 @@ vi.mock('../hooks/useReferenceIntelligence', () => ({
     ? { status: { ...ReferenceAnalysisStatusResponseSchema.parse(basicResponse), status: 'FAILED', result: null, failure: { code: mocks.individualFailureCode, message: 'RAW_PROVIDER_SECRET', retryable: false } }, result: null, error: null, refresh: vi.fn() }
     : mocks.individualPollingError
     ? { status: { ...ReferenceAnalysisStatusResponseSchema.parse(basicResponse), status: 'ANALYZING', result: null }, result: null, error: new Error('poll failed'), refresh: vi.fn() }
-    : { status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: null, refresh: vi.fn() },
+    : { status: ReferenceAnalysisStatusResponseSchema.parse(basicResponse), result: basicResponse.result, error: mocks.completedReadError ? new TypeError('Failed to fetch') : null, refresh: vi.fn() },
   useCommonReferenceIntelligence: () => ({ status: null, result: null, sourceIds: [], previewSources: [], error: null }),
   useReferenceHistory: () => ({ history: { items: [] }, isLoading: false }),
 }))
@@ -37,23 +38,26 @@ import { ReferenceIntelligencePage } from './ReferenceIntelligencePage'
 afterEach(() => {
   cleanup()
   mocks.ideation.mockReset()
-  mocks.ideation.mockReturnValue({ status: null, result: null, error: null, isPolling: false, refresh: vi.fn() })
+  mocks.ideation.mockReturnValue({ status: null, result: null, error: null, isPolling: false, canReanalyze: false, isReanalyzing: false, actionError: null, reanalyze: vi.fn(), refresh: vi.fn() })
   mocks.sidebar.mockClear()
   mocks.individualFailureCode = null
   mocks.individualPollingError = false
+  mocks.completedReadError = false
   vi.restoreAllMocks()
 })
 
 describe('ReferenceIntelligencePage', () => {
   it.each([
-    ['SOURCE_AGE_RESTRICTED', '연령 제한이 있는 영상은 분석할 수 없습니다. 다른 영상 링크를 입력해 주세요.'],
-    ['SOURCE_ACCESS_RESTRICTED', '원본 플랫폼에서 접근이 제한된 영상입니다. 공개된 다른 영상 링크를 입력해 주세요.'],
+    ['SOURCE_AGE_RESTRICTED', '연령 제한이 없는 공개 영상 링크를 사용해 주세요.'],
+    ['SOURCE_ACCESS_RESTRICTED', '비공개이거나 접근이 제한된 영상이에요. 공개된 다른 영상 링크를 사용해 주세요.'],
   ])('renders safe desktop copy for %s', (code, message) => {
     mocks.individualFailureCode = code
     mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
     render(createElement(ReferenceIntelligencePage))
     expect(screen.getByRole('alert').textContent).toContain(message)
     expect(screen.queryByText(/RAW_PROVIDER_SECRET/)).toBeNull()
+    expect(screen.queryByRole('button', { name: '다시 분석하기' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: '레퍼런스 분석' })).toHaveLength(1)
   })
 
   it('keeps prompt and report artifact actions for V3 results', () => {
@@ -75,7 +79,7 @@ describe('ReferenceIntelligencePage', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const item = completedIdeation as ReferenceIdeation
     const refresh = vi.fn()
-    mocks.ideation.mockReturnValue({ status: item, result: item.result, error: null, isPolling: false, refresh })
+    mocks.ideation.mockReturnValue({ status: item, result: item.result, error: null, isPolling: false, canReanalyze: false, isReanalyzing: false, actionError: null, reanalyze: vi.fn(), refresh })
     mocks.searchParams = new URLSearchParams(`referenceIdeationId=${item.referenceIdeationId}`)
     const { rerender } = render(createElement(ReferenceIntelligencePage))
     rerender(createElement(ReferenceIntelligencePage))
@@ -85,7 +89,7 @@ describe('ReferenceIntelligencePage', () => {
 
   it.each(['query-error', 'FAILED', 'EXPIRED'])('centers the %s ideation error in the shared page frame', (failure) => {
     const item = { ...completedIdeation, status: failure, result: null } as ReferenceIdeation
-    mocks.ideation.mockReturnValue({ status: failure === 'query-error' ? null : item, result: null, error: failure === 'query-error' ? new Error('network') : null, isPolling: false, refresh: vi.fn() })
+    mocks.ideation.mockReturnValue({ status: failure === 'query-error' ? null : item, result: null, error: failure === 'query-error' ? new Error('network') : null, isPolling: false, canReanalyze: false, isReanalyzing: false, actionError: null, reanalyze: vi.fn(), refresh: vi.fn() })
     mocks.searchParams = new URLSearchParams(`referenceIdeationId=${completedIdeation.referenceIdeationId}`)
     render(createElement(ReferenceIntelligencePage))
     expect(screen.getByRole('alert').closest('[data-page-state]')).not.toBeNull()
@@ -93,7 +97,7 @@ describe('ReferenceIntelligencePage', () => {
 
   it.each(['QUEUED', 'ANALYZING', 'PERSISTING'] as const)('keeps the %s ideation loading actions available outside the page-state layout', (status) => {
     const item = { ...completedIdeation, status, result: null } as ReferenceIdeation
-    mocks.ideation.mockReturnValue({ status: item, result: null, error: null, isPolling: true, refresh: vi.fn() })
+    mocks.ideation.mockReturnValue({ status: item, result: null, error: null, isPolling: true, canReanalyze: false, isReanalyzing: false, actionError: null, reanalyze: vi.fn(), refresh: vi.fn() })
     mocks.searchParams = new URLSearchParams(`referenceIdeationId=${item.referenceIdeationId}`)
     const { container } = render(createElement(ReferenceIntelligencePage))
     expect(container.querySelector('[data-page-state]')).toBeNull()
@@ -108,7 +112,53 @@ describe('ReferenceIntelligencePage', () => {
     const { container } = render(createElement(ReferenceIntelligencePage))
     expect(screen.getByRole('alert').closest('[data-page-state]')).not.toBeNull()
     expect(container.querySelector('.relative.min-h-\\[520px\\]')).toBeNull()
-    expect(screen.getByRole('button', { name: '레퍼런스 분석' }).closest('[data-page-state]')).not.toBeNull()
-    expect(screen.getByRole('link', { name: '내 프로젝트 보기' }).getAttribute('href')).toBe('/projects')
+    expect(screen.getByRole('button', { name: '레퍼런스 분석' }).closest('[data-page-state]')).toBeNull()
+    expect(screen.getByRole('link', { name: '목록으로' }).getAttribute('href')).toBe('/projects')
   })
+  it('submits allowed ideation recovery and moves to the accepted new ID', async () => {
+    const item = { ...completedIdeation, status: 'FAILED', result: null } as ReferenceIdeation
+    const reanalyze = vi.fn().mockResolvedValue('replacement')
+    mocks.ideation.mockReturnValue({ status: item, result: null, error: null, isPolling: false, refresh: vi.fn(), canReanalyze: true, isReanalyzing: false, actionError: null, reanalyze })
+    mocks.searchParams = new URLSearchParams(`referenceIdeationId=${item.referenceIdeationId}`)
+    render(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '다시 기획하기' }))
+    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/reference?referenceIdeationId=replacement'))
+    expect(reanalyze).toHaveBeenCalledTimes(1)
+  })
+
+  it('retains completed results and artifact actions after a same-ID refresh failure', () => {
+    mocks.completedReadError = true
+    mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
+    render(createElement(ReferenceIntelligencePage))
+    expect(screen.getByRole('alert').textContent).toContain('최신 상태를 확인하지 못했어요')
+    expect(screen.getByLabelText('프롬프트 만들기')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '결과를 가져오지 못했어요' })).toBeNull()
+  })
+
+  it('defers a late recovery plan rejection until the open input dialog closes', async () => {
+    const item = { ...completedIdeation, status: 'FAILED', result: null } as ReferenceIdeation
+    const reanalyze = vi.fn().mockResolvedValue(null)
+    const recovery = { status: item, result: null, error: null, isPolling: false, refresh: vi.fn(), canReanalyze: true, isReanalyzing: false, actionError: null as unknown, reanalyze }
+    mocks.ideation.mockReturnValue(recovery)
+    mocks.searchParams = new URLSearchParams(`referenceIdeationId=${item.referenceIdeationId}`)
+    const view = render(createElement(ReferenceIntelligencePage))
+    const recoveryButton = screen.getByRole('button', { name: '다시 기획하기' })
+    recoveryButton.focus()
+    fireEvent.click(recoveryButton)
+    mocks.ideation.mockReturnValue({ ...recovery, isReanalyzing: true })
+    view.rerender(createElement(ReferenceIntelligencePage))
+    fireEvent.click(screen.getByRole('button', { name: '레퍼런스 분석' }))
+    mocks.ideation.mockReturnValue({ ...recovery, actionError: new ServiceResponseError('create', 403, '{"code":"PLAN001"}') })
+    view.rerender(createElement(ReferenceIntelligencePage))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByRole('dialog', { name: '새 분석 입력' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Beta 체험을 모두 사용했어요' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '입력 닫기' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByRole('dialog', { name: 'Beta 체험을 모두 사용했어요' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '요금제 안내 닫기' }))
+    await vi.waitFor(() => expect(document.activeElement).toBe(recoveryButton))
+  })
+
 })

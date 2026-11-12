@@ -22,12 +22,13 @@ for (const enteredTitle of ['', '직접 입력한 레퍼런스']) {
     })
     await page.route('**/api/v1/reference-categories**', (route) => route.fulfill({ json: [] }))
     await page.route('https://www.youtube.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>embed</title>' }))
-    await page.route('**/api/v1/reference-analyses', async (route) => {
+    await page.route((url) => url.pathname === '/api/v1/reference-analyses', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
       expect(route.request().postDataJSON().title).toBe(enteredTitle || null)
       created = true
       await route.fulfill({ status: 202, json: { ...status(), status: 'QUEUED', durationSec: null } })
     })
-    await page.route(`**/api/v1/reference-analyses/${completedReference.referenceAnalysisId}`, async (route) => {
+    await page.route((url) => url.pathname === `/api/v1/reference-analyses/${completedReference.referenceAnalysisId}`, async (route) => {
       statusRequests += 1
       metadataResolved = statusRequests >= 2
       await route.fulfill({ json: status() })
@@ -102,7 +103,8 @@ test('shows Beta exhaustion guidance when the server denies a new analysis', asy
     const request = route.request()
     await route.continue({ headers: { ...request.headers(), 'x-e2e-plan-scenario': 'beta-exhausted' } })
   })
-  await page.route('**/api/v1/reference-analyses', async (route) => {
+  await page.route((url) => url.pathname === '/api/v1/reference-analyses', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
     await route.fulfill({ status: 402, contentType: 'application/json', body: JSON.stringify({ code: 'PLAN001', message: 'Beta trial exhausted' }) })
   })
 

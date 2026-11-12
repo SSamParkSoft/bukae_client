@@ -46,8 +46,8 @@ describe('ReferenceIdeationActionSidebar', () => {
     view.rerender(createElement(ReferenceIdeationActionSidebar, props(false, false)))
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    expect(screen.getByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
-    expect(screen.getByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요' })).toBeTruthy()
+    expect(screen.getByText('이 기능은 Pro 구독으로 이용할 수 있어요. 요금제와 제공 기능을 확인해 보세요.')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
 
     prompt.phase = 'idle'
@@ -58,8 +58,8 @@ describe('ReferenceIdeationActionSidebar', () => {
     view.rerender(createElement(ReferenceIdeationActionSidebar, props(false, false)))
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    expect(screen.getByRole('dialog', { name: '레퍼런스 기획 리포트' })).toBeTruthy()
-    expect(screen.getByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요' })).toBeTruthy()
+    expect(screen.getByText('이 기능은 Pro 구독으로 이용할 수 있어요. 요금제와 제공 기능을 확인해 보세요.')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
   })
 })

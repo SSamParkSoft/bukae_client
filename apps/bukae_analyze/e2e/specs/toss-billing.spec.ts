@@ -167,8 +167,8 @@ test.describe('Toss checkout boundary', () => {
     })
     await clickProCheckout(page)
 
-    await expect(page.getByRole('heading', { name: '결제가 완료되지 않았어요' })).toBeVisible()
-    await expect(page.getByText('결제를 취소했어요. 원하시면 다시 시도해 주세요.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: '결제를 취소했어요' })).toBeVisible()
+    await expect(page.getByText('결제창을 닫았어요.')).toBeVisible()
     await expect(page.getByText('provider-secret')).toHaveCount(0)
     expect(confirmCount).toBe(0)
   })
@@ -181,8 +181,8 @@ test.describe('Toss checkout boundary', () => {
       await clickProCheckout(page)
 
       await response
-      await expect(page.getByRole('heading', { name: '결제를 확인하고 있어요' })).toBeVisible()
-      await expect(page.getByText('결제내역에서 상태를 다시 확인해 주세요.')).toBeVisible()
+      await expect(page.getByRole('heading', { name: '결제 상태를 확인하고 있어요' })).toBeVisible()
+      await expect(page.getByText('홈으로 돌아가 설정의 결제내역에서 상태를 확인해 주세요.')).toBeVisible()
       await expect(page.getByRole('heading', { name: '결제가 완료됐어요' })).toHaveCount(0)
     })
   }

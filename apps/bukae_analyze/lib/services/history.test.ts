@@ -81,7 +81,7 @@ describe('history service', () => {
     apiFetch.mockResolvedValue(new Response(JSON.stringify(pageResponse([]))))
 
     await expect(getHistory()).resolves.toMatchObject({ page: 0, size: 5 })
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&includeMetadata=true&sort=NEWEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=0&size=20&includeMetadata=true&errorContract=v2&sort=NEWEST')
   })
 
   it('encodes platform, sort, and the server page without a status filter', async () => {
@@ -89,7 +89,7 @@ describe('history service', () => {
 
     await getHistory({ page: 2, size: 20, itemType: 'COMMON', platform: 'INSTAGRAM', categoryId: '55555555-5555-4555-8555-555555555555', sort: 'OLDEST' })
 
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&includeMetadata=true&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&itemType=COMMON&sort=OLDEST')
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/history?page=2&size=20&includeMetadata=true&errorContract=v2&platform=INSTAGRAM&categoryId=55555555-5555-4555-8555-555555555555&itemType=COMMON&sort=OLDEST')
   })
 
   it('parses both union branches and preserves the exact nested fields', async () => {

@@ -1,5 +1,7 @@
 'use client'
 
+import { isRetryableReadError } from '@/lib/errors/appError'
+
 import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
@@ -69,18 +71,20 @@ export function PricingPage() {
         {planQuery.isPending ? <div className="mt-8"><PricingPageSkeleton /></div> : null}
 
         {planQuery.isError && !plan ? (
-          <div className="mt-8 rounded-3xl border border-red-200/30 bg-red-500/10 p-6">
-            <p className="font-14-md text-red-100">요금제 정보를 불러오지 못했습니다.</p>
+          <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+            <p className="font-14-md text-white/80">요금제 정보를 불러오지 못했습니다.</p>
             <button
+              hidden={!isRetryableReadError(planQuery.error)}
               type="button"
               onClick={() => { void planQuery.refetch() }}
-              className="mt-4 rounded-full border border-red-200/30 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10"
+              className="mt-4 rounded-full border border-white/20 px-4 py-2 font-13-md text-highlight transition-colors hover:bg-white/10"
             >
               다시 시도
             </button>
           </div>
         ) : null}
 
+        {planQuery.isError && plan ? <p role="alert" className="mt-6 font-13-rg text-white/70">최신 상태를 확인하지 못했어요. <button hidden={!isRetryableReadError(planQuery.error)} type="button" onClick={() => { void planQuery.refetch() }} className="text-highlight underline">다시 시도</button></p> : null}
         {plan ? (
           <div className="mt-8 space-y-6">
             {/*
@@ -134,7 +138,7 @@ export function PricingPage() {
             </div>
 
             {checkoutMutation.isError ? (
-              <p role="alert" className="font-13-md text-red-100">
+              <p role="alert" className="font-13-md text-white/80">
                 {formatTossCheckoutError(checkoutMutation.error)}
               </p>
             ) : null}

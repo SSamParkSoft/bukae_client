@@ -64,6 +64,8 @@ function ReferenceActionSidebarSession({
   const [reportUseState, setReportUseState] = useState<ArtifactUseState>('idle')
   const [promptUseMessage, setPromptUseMessage] = useState<string | null>(null)
   const [promptPlanRequired, setPromptPlanRequired] = useState(false)
+  const [promptPlanTitle, setPromptPlanTitle] = useState('Pro 구독이 필요한 기능이에요')
+  const [reportPlanTitle, setReportPlanTitle] = useState('Pro 구독이 필요한 기능이에요')
   const [promptRecoveryPending, setPromptRecoveryPending] = useState(false)
   const [reportPlanRequired, setReportPlanRequired] = useState(false)
   const [reportObjectUrl, setReportObjectUrl] = useState<string | null>(null)
@@ -107,7 +109,10 @@ function ReferenceActionSidebarSession({
       return true
     } catch (error) {
       if (!isMountedRef.current || currentReferenceAnalysisIdRef.current !== referenceAnalysisId) return false
-      setPlanRequired(['beta_trial_exhausted', 'pro_subscription_required'].includes(resolveAppError(error, 'unknown').kind))
+      const resolved = resolveAppError(error, 'unknown')
+      setPlanRequired(['beta_trial_exhausted', 'pro_subscription_required'].includes(resolved.kind))
+      if (artifactType === 'PROMPT') setPromptPlanTitle(resolved.title)
+      else setReportPlanTitle(resolved.title)
       setState('error')
       setMessage(getArtifactUseErrorMessage(error, label))
       return false
@@ -173,7 +178,9 @@ function ReferenceActionSidebarSession({
       setPromptLoadState('idle')
     } catch (error) {
       if (!isMountedRef.current || request !== promptRequestRef.current) return
-      setPromptPlanRequired(['beta_trial_exhausted', 'pro_subscription_required'].includes(resolveAppError(error, 'unknown').kind))
+      const resolved = resolveAppError(error, 'unknown')
+      setPromptPlanRequired(['beta_trial_exhausted', 'pro_subscription_required'].includes(resolved.kind))
+      setPromptPlanTitle(resolved.title)
       setPromptUseMessage(getArtifactUseErrorMessage(error, '기획 지침'))
       setPromptLoadState('error')
     }
@@ -261,6 +268,7 @@ function ReferenceActionSidebarSession({
 
   const openPromptConfirm = () => {
     setPromptPlanRequired(!recoveryPending)
+    setPromptPlanTitle('Pro 구독이 필요한 기능이에요')
     setPromptRecoveryPending(recoveryPending)
     setPromptUseMessage(null)
     setIsPromptConfirmOpen(true)
@@ -273,12 +281,12 @@ function ReferenceActionSidebarSession({
       <div className="fixed right-0 top-1/2 z-[60] flex -translate-y-1/2 flex-col gap-2 rounded-l-xl border border-r-0 border-white/15 bg-[#171717] p-2 shadow-xl">
         <ActionIcon label="레퍼런스 분석" description="새 레퍼런스 영상을 분석합니다." icon={<Plus aria-hidden size={20} />} onClick={onOpenSubmissionModal} buttonRef={submissionTriggerRef} />
         <ActionIcon label="프롬프트 만들기" description={promptAvailable ? '프롬프트를 확인하고 복사합니다.' : 'Pro 요금제에서 프롬프트를 만들 수 있습니다.'} locked={!promptAvailable} icon={<ClipboardPenLine aria-hidden size={20} />} onClick={() => promptAvailable ? void openPrompt() : openPromptConfirm()} buttonRef={promptTriggerRef} disabled={promptUseState === 'using' || (isPromptOpen && promptLoadState === 'loading')} />
-        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : recoveryPending ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.'} locked={!reportAvailable} icon={<FileText aria-hidden size={20} />} onClick={() => reportAvailable ? void startReportGeneration() : setIsReportConfirmOpen(true)} buttonRef={reportTriggerRef} disabled={isReportBusy || reportUseState === 'using'} />
+        <ActionIcon label="레퍼런스 리포트 생성하기" description={reportAvailable ? 'PDF를 생성하고 다운로드합니다.' : recoveryPending ? '요금제 상태를 확인하고 있습니다.' : 'Pro 요금제에서 PDF를 만들 수 있습니다.'} locked={!reportAvailable} icon={<FileText aria-hidden size={20} />} onClick={() => { if (reportAvailable) void startReportGeneration(); else { setReportPlanTitle('Pro 구독이 필요한 기능이에요'); setIsReportConfirmOpen(true) } }} buttonRef={reportTriggerRef} disabled={isReportBusy || reportUseState === 'using'} />
       </div>
       {promptUseMessage && !promptPlanRequired && !isPromptOpen ? <p role="alert" className="fixed right-3 top-3 z-[80] max-w-[280px] rounded-lg border border-red-400/30 bg-red-500/10 p-3 font-12-md text-red-100">{promptUseMessage}</p> : null}
-      <ProFeatureDialog open={(isPromptConfirmOpen && !promptRecoveryPending) || promptPlanRequired} title="프롬프트 만들기" onClose={() => { setIsPromptConfirmOpen(false); setPromptPlanRequired(false); setIsPromptOpen(false) }} returnFocusRef={promptTriggerRef} />
+      <ProFeatureDialog open={(isPromptConfirmOpen && !promptRecoveryPending) || promptPlanRequired} title={promptPlanTitle} onClose={() => { setIsPromptConfirmOpen(false); setPromptPlanRequired(false); setIsPromptOpen(false) }} returnFocusRef={promptTriggerRef} />
       {isPromptConfirmOpen && promptRecoveryPending ? <div role="dialog" aria-modal="true" aria-labelledby="reference-prompt-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-prompt-confirm-title" className="font-16-bd text-white">프롬프트 만들기</h2><p className="mt-3 font-13-rg text-white/75">요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.</p><div className="mt-5 flex justify-end"><button type="button" onClick={() => setIsPromptConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
-      <ProFeatureDialog open={(isReportConfirmOpen && !recoveryPending) || reportPlanRequired} title="레퍼런스 리포트 생성하기" onClose={() => { setIsReportConfirmOpen(false); setReportPlanRequired(false); setActivePanel(null) }} returnFocusRef={reportTriggerRef} />
+      <ProFeatureDialog open={(isReportConfirmOpen && !recoveryPending) || reportPlanRequired} title={reportPlanTitle} onClose={() => { setIsReportConfirmOpen(false); setReportPlanRequired(false); setActivePanel(null) }} returnFocusRef={reportTriggerRef} />
       {isReportConfirmOpen && recoveryPending ? <div role="dialog" aria-modal="true" aria-labelledby="reference-report-confirm-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171717] p-5 shadow-2xl"><h2 id="reference-report-confirm-title" className="font-16-bd text-white">요금제 상태를 확인하고 있습니다</h2><p className="mt-3 font-13-rg text-white/75">결제 처리가 끝난 뒤 다시 시도해 주세요.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsReportConfirmOpen(false)} className="rounded-lg px-4 py-2 font-13-md text-white/70 transition-colors hover:bg-white/10 hover:text-white">닫기</button></div></div></div> : null}
       <div className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition ${activePanel && !reportPlanRequired ? 'pointer-events-auto bg-black/50 opacity-100' : 'pointer-events-none bg-transparent opacity-0'}`} aria-hidden={!activePanel || reportPlanRequired}>
         <button type="button" tabIndex={activePanel && !reportPlanRequired ? 0 : -1} aria-label="작업 패널 닫기" onClick={closePanel} disabled={isReportBusy} className="absolute inset-0 cursor-default disabled:cursor-wait" />
@@ -298,10 +306,8 @@ function ReferenceActionSidebarSession({
 function getArtifactUseErrorMessage(error: unknown, label: string): string {
   const serviceError = error instanceof ServiceResponseError ? error : null
   const status = serviceError?.status ?? null
-  const planError = resolveAppError(error, 'unknown').kind
-  if (planError === 'pro_subscription_required') return 'Pro 구독이 필요한 기능입니다.'
-  if (planError === 'plan_access_pending') return '요금제 상태를 확인하고 있습니다. 잠시 후 다시 시도해주세요.'
-  if (planError === 'plan_operation_conflict') return '같은 요청이 이미 처리 중입니다. 잠시 후 다시 시도해주세요.'
+  const resolved = resolveAppError(error, 'unknown')
+  if (['beta_trial_exhausted', 'pro_subscription_required', 'plan_access_pending', 'plan_operation_conflict'].includes(resolved.kind)) return resolved.message
   if (status === 404) return `${label}을 사용할 수 있는 분석을 찾지 못했습니다.`
   if (status === 409) return `${label}을 현재 사용할 수 없습니다.`
   if (status === 400) return `${label} 요청을 확인해주세요.`

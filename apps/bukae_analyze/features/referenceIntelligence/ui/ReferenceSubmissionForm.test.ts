@@ -59,8 +59,8 @@ describe('ReferenceSubmissionForm', () => {
   })
 
   it.each([
-    ['PLAN003', '결제 처리가 끝난 뒤 다시 시도해 주세요.'],
-    ['PLAN004', '진행 중인 작업 상태를 확인한 뒤 다시 시도해 주세요.'],
+    ['PLAN003', '요금제 상태가 확인되면 다시 이용할 수 있어요. 잠시 후 확인해 주세요.'],
+    ['PLAN004', '같은 요청을 바로 다시 보내기 전에 목록에서 작업 상태를 확인해 주세요.'],
   ])('shows retry guidance without an upgrade link for %s', (code, message) => {
     mocks.submitError = new ServiceResponseError('레퍼런스 분석 요청 실패', 409, JSON.stringify({ code })).message
     render(createElement(ReferenceSubmissionForm, { onSubmitted: vi.fn() }))

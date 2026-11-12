@@ -41,8 +41,8 @@ describe('reference ideation prompt source loading', () => {
     const result = getReferenceIdeationPromptSources(ideation)
 
     expect(mocks.apiFetch).toHaveBeenCalledTimes(2)
-    expect(mocks.apiFetch).toHaveBeenNthCalledWith(1, `/api/v1/reference-analyses/${first.referenceAnalysisId}`, { cache: 'no-store' })
-    expect(mocks.apiFetch).toHaveBeenNthCalledWith(2, `/api/v1/reference-analyses/${second.referenceAnalysisId}`, { cache: 'no-store' })
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(1, `/api/v1/reference-analyses/${first.referenceAnalysisId}?errorContract=v2`, { cache: 'no-store' })
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(2, `/api/v1/reference-analyses/${second.referenceAnalysisId}?errorContract=v2`, { cache: 'no-store' })
     await Promise.resolve()
     resolveFirst(Response.json(first))
 

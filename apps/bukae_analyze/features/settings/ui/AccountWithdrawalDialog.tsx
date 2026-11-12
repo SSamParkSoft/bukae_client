@@ -47,7 +47,7 @@ export function AccountWithdrawalDialog({
       >
         <p className="font-13-md text-red-200/75">계정 관리</p>
         <h2 id="account-withdrawal-dialog-title" className="mt-2 font-24-md text-white">회원탈퇴</h2>
-        <div className="mt-5 space-y-3 rounded-xl border border-red-300/20 bg-red-500/10 p-4 font-14-rg leading-6 text-red-50/85">
+        <div className="mt-5 space-y-3 space-y-2 font-14-rg leading-6 text-highlight/85">
           <p>프로젝트와 분석 결과가 삭제되며 복구할 수 없습니다.</p>
           <p>계정의 서비스 이용 권한은 즉시 종료됩니다.</p>
           <p>결제 및 환불 법정 보존 기록은 별도로 보관될 수 있습니다.</p>
@@ -57,23 +57,23 @@ export function AccountWithdrawalDialog({
           {withdrawal.isPending ? (
             <p className="font-14-md text-white/65">탈퇴 가능 여부를 확인하는 중입니다.</p>
           ) : withdrawal.isError && !latestCheck ? (
-            <div className="rounded-xl border border-red-300/20 bg-red-500/10 p-4">
-              <p className="font-14-md text-red-100">계정 상태를 확인하지 못했습니다.</p>
+            <div className="space-y-2">
+              <p className="font-14-md text-white/80">계정 상태를 확인하지 못했습니다.</p>
               <button
                 type="button"
                 onClick={() => { void withdrawal.refetch() }}
-                className="mt-3 rounded-full border border-red-200/30 px-4 py-2 font-13-md text-red-50 hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+                className="mt-3 rounded-full border border-white/20 px-4 py-2 font-13-md text-highlight hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
               >
                 다시 시도
               </button>
             </div>
           ) : submitError ? (
-            <div className="rounded-xl border border-red-300/20 bg-red-500/10 p-4">
-              <p className="font-14-md text-red-100">회원탈퇴 요청을 완료하지 못했습니다.</p>
+            <div className="space-y-2">
+              <p className="font-14-md text-white/80">회원탈퇴 요청을 완료하지 못했습니다.</p>
               <button
                 type="button"
                 onClick={withdrawal.resetSubmit}
-                className="mt-3 rounded-full border border-red-200/30 px-4 py-2 font-13-md text-red-50 hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+                className="mt-3 rounded-full border border-white/20 px-4 py-2 font-13-md text-highlight hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
               >
                 다시 시도
               </button>

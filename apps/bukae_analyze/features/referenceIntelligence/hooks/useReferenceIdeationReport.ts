@@ -13,8 +13,8 @@ import { buildReferenceIdeationReport, type ReferenceIdeationReportData } from '
 import { getReferenceIdeationArtifactErrorMessage } from '../lib/referenceIdeationArtifactError'
 
 type Phase = 'idle' | 'preparing' | 'confirm' | 'using' | 'generating' | 'ready' | 'error'
-type State = { identity: string; phase: Phase; objectUrl: string | null; error: string | null; planRequired: boolean; retryStep: 'prepare' | 'use' | 'generate' }
-const emptyState: Omit<State, 'identity'> = { phase: 'idle', objectUrl: null, error: null, planRequired: false, retryStep: 'prepare' }
+type State = { identity: string; phase: Phase; objectUrl: string | null; error: string | null; planRequired: boolean; planTitle: string | null; retryStep: 'prepare' | 'use' | 'generate' }
+const emptyState: Omit<State, 'identity'> = { phase: 'idle', objectUrl: null, error: null, planRequired: false, planTitle: null, retryStep: 'prepare' }
 
 export function useReferenceIdeationReport(ideation: ReferenceIdeation, onResourceRefresh: () => Promise<ReferenceIdeation | null>, membershipState: MembershipState | null = null) {
   const queryClient = useQueryClient()
@@ -93,12 +93,13 @@ export function useReferenceIdeationReport(ideation: ReferenceIdeation, onResour
       if (latest.status !== 'COMPLETED' || !latest.result) throw new Error('Unavailable ideation')
       if (!latest.reportAvailable) {
         if (membershipState === 'RECOVERY_PENDING') setState({ identity, ...emptyState, phase: 'error', error: '요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.' })
-        else setState({ identity, ...emptyState, phase: 'error', planRequired: true, error: 'Pro 구독이 필요한 기능입니다.' })
+        else setState({ identity, ...emptyState, phase: 'error', planRequired: true, planTitle: 'Pro 구독이 필요한 기능이에요', error: 'Pro 구독이 필요한 기능입니다.' })
       }
       else await recordAndGenerate(epoch)
     } catch (error) {
-      const kind = resolveAppError(error, 'unknown').kind
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: actionKeyRef.current ? 'use' : 'prepare', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), error: getReferenceIdeationArtifactErrorMessage(error, true, 'REPORT') })
+      const resolved = resolveAppError(error, 'unknown')
+      const kind = resolved.kind
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: actionKeyRef.current ? 'use' : 'prepare', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), planTitle: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind) ? resolved.title : null, error: getReferenceIdeationArtifactErrorMessage(error, true, 'REPORT') })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }
@@ -109,8 +110,9 @@ export function useReferenceIdeationReport(ideation: ReferenceIdeation, onResour
     busyRef.current = true
     const epoch = epochRef.current
     try { await recordAndGenerate(epoch) } catch (error) {
-      const kind = resolveAppError(error, 'unknown').kind
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: 'use', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), error: getReferenceIdeationArtifactErrorMessage(error, false, 'REPORT') })
+      const resolved = resolveAppError(error, 'unknown')
+      const kind = resolved.kind
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', retryStep: 'use', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), planTitle: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind) ? resolved.title : null, error: getReferenceIdeationArtifactErrorMessage(error, false, 'REPORT') })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }

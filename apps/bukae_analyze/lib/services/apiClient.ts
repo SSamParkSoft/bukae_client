@@ -50,7 +50,7 @@ function redirectToLoginAfterAuthFailure(): void {
   if (typeof window === 'undefined') return
   if (window.location.pathname === '/login') return
 
-  window.location.assign('/login')
+  window.location.assign('/login?notice=session-expired')
 }
 
 export const apiFetch: ApiFetcher = async (

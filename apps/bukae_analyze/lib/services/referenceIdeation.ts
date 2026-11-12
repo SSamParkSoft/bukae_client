@@ -49,7 +49,7 @@ export async function createReferenceIdeationWithFetcher(
   idempotencyKey = createIdempotencyKey()
 ): Promise<ReferenceIdeation> {
   const parsedRequest: CreateReferenceIdeationRequestDto = CreateReferenceIdeationRequestSchema.parse(request)
-  const response = await fetcher(API_ENDPOINTS.referenceIdeation.create, {
+  const response = await fetcher(`${API_ENDPOINTS.referenceIdeation.create}?errorContract=v2`, {
     method: 'POST',
     headers: jsonHeaders(idempotencyKey),
     body: JSON.stringify(parsedRequest),
@@ -62,7 +62,7 @@ export async function getReferenceIdeationWithFetcher(
   fetcher: ApiFetcher,
   referenceIdeationId: string
 ): Promise<ReferenceIdeation> {
-  const response = await fetcher(API_ENDPOINTS.referenceIdeation.detail(referenceIdeationId), { cache: 'no-store' })
+  const response = await fetcher(`${API_ENDPOINTS.referenceIdeation.detail(referenceIdeationId)}?errorContract=v2`, { cache: 'no-store' })
   await throwServiceResponseError(response, '레퍼런스 아이디어 조회 실패')
   return mapReferenceIdeation(ReferenceIdeationResponseSchema.parse(await response.json()))
 }
@@ -96,6 +96,7 @@ export async function getReferenceIdeationHistoryWithFetcher(
   const normalizedLimit = normalizeHistoryNumber(limit, 'limit')
   const normalizedOffset = normalizeHistoryNumber(offset, 'offset')
   const params = new URLSearchParams({
+    errorContract: 'v2',
     limit: String(Math.min(100, Math.max(1, normalizedLimit))),
     offset: String(Math.max(0, normalizedOffset)),
   })

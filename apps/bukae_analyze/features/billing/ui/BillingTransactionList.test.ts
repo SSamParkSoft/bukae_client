@@ -94,6 +94,7 @@ describe('BillingTransactionList', () => {
       fetchStatus: 'fetching',
       isPending: false,
       isError: true,
+      error: new TypeError('Failed to fetch'),
       refetch,
     })
     view.rerender(createElement(BillingTransactionList, { onSelect: vi.fn() }))
@@ -130,4 +131,14 @@ describe('BillingTransactionList', () => {
     expect(screen.getByRole('button', { name: /Pro 월간.*9,900원.*결제 완료/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Pro 6개월.*9,900원.*결제 완료/ })).toBeTruthy()
   })
+  it('retains existing payments when refreshing fails', () => {
+    const refetch = vi.fn()
+    useBillingTransactions.mockReturnValue({ data: page, fetchStatus: 'idle', isPending: false, isError: true, error: new TypeError('Failed to fetch'), refetch })
+    render(createElement(BillingTransactionList, { onSelect: vi.fn() }))
+    expect(screen.getByRole('button', { name: /Pro 6개월.*41,400원.*결제 완료/ })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('최신 상태를 확인하지 못했어요.')
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(refetch).toHaveBeenCalledOnce()
+  })
+
 })

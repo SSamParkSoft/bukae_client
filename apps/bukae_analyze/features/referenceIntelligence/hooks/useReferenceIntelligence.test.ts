@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import basicResponse from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 
 const mocks = vi.hoisted(() => ({
+  owner: '99999999-9999-4999-8999-999999999992' as string | null,
   createReferenceAnalysis: vi.fn(),
   getReferenceAnalysis: vi.fn(),
   getHistoryCommonAnalysis: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQueryClient: () => queryClient,
 }))
-vi.mock('@/store/useAuthStore', () => ({ useAuthStore: (selector: (state: { user: { id: string } }) => unknown) => selector({ user: { id: userId } }) }))
+vi.mock('@/store/useAuthStore', () => ({ useAuthStore: (selector: (state: { user: { id: string } | null }) => unknown) => selector({ user: mocks.owner ? { id: mocks.owner } : null }) }))
 vi.mock('@/lib/services/planQuery', () => ({ invalidateUserPlan: mocks.invalidateUserPlan }))
 vi.mock('@/lib/services/historyQuery', () => ({ refreshProjectHistoryAfterCreate: mocks.refreshProjectHistoryAfterCreate }))
 
@@ -35,6 +36,7 @@ import { useCommonReferenceIntelligence, useReferenceIntelligence, useReferenceS
 
 afterEach(() => {
   cleanup()
+  mocks.owner = userId
   queryClient.clear()
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -157,4 +159,88 @@ describe('useReferenceSubmission', () => {
     expect(mocks.refreshProjectHistoryAfterCreate).toHaveBeenCalledWith(queryClient, userId)
     expect(result.current.submitted).toBe(basicResponse)
   })
+})
+
+describe('reference recovery boundaries', () => {
+  it('keeps a valid same-ID result on refresh failure and clears it on ID switch', async () => {
+    mocks.getReferenceAnalysis.mockResolvedValueOnce(basicResponse).mockRejectedValue(new TypeError('offline'))
+    const { result, rerender } = renderHook(({ id }) => useReferenceIntelligence(id), { initialProps: { id: basicResponse.referenceAnalysisId } })
+    await waitFor(() => expect(result.current.result).toEqual(basicResponse.result))
+    await act(async () => { await result.current.refresh() })
+    expect(result.current.result).toEqual(basicResponse.result)
+    expect(result.current.error).toBeInstanceOf(TypeError)
+    rerender({ id: 'different-id' })
+    expect(result.current.result).toBeNull()
+    await act(async () => {})
+  })
+
+  it('requires captured categoryIds and keeps metadata exactly on a new analysis', async () => {
+    const failed = { ...basicResponse, status: 'FAILED', result: null, failure: { code: 'MODEL_OUTPUT_INVALID', message: '', retryable: true }, title: 'original title', memo: 'original memo' }
+    mocks.getReferenceAnalysis.mockResolvedValue(failed)
+    const { result } = renderHook(() => useReferenceIntelligence(basicResponse.referenceAnalysisId))
+    await waitFor(() => expect(result.current.status?.status).toBe('FAILED'))
+    expect(result.current.canReanalyze).toBe(false)
+    mocks.getReferenceAnalysis.mockResolvedValue({ ...failed, categoryIds: ['category-b', 'category-a'] })
+    await act(async () => { await result.current.refresh() })
+    expect(result.current.canReanalyze).toBe(true)
+    mocks.createReferenceAnalysis.mockResolvedValue({ referenceAnalysisId: 'new-analysis' })
+    await act(async () => { expect(await result.current.reanalyze()).toBe('new-analysis') })
+    expect(mocks.createReferenceAnalysis).toHaveBeenCalledWith({ sourceUrl: basicResponse.sourceUrl, title: 'original title', memo: 'original memo', categoryIds: ['category-b', 'category-a'] }, expect.any(String))
+    expect(result.current.status?.status).toBe('FAILED')
+  })
+
+  it('ignores a manual refresh response after the visible ID changes', async () => {
+    let finish!: (response: unknown) => void
+    mocks.getReferenceAnalysis.mockResolvedValueOnce(basicResponse).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve })).mockResolvedValue({ ...basicResponse, referenceAnalysisId: 'new-id', title: 'new title' })
+    const { result, rerender } = renderHook(({ id }) => useReferenceIntelligence(id), { initialProps: { id: basicResponse.referenceAnalysisId } })
+    await waitFor(() => expect(result.current.result).not.toBeNull())
+    let refresh!: Promise<unknown>
+    act(() => { refresh = result.current.refresh() })
+    rerender({ id: 'new-id' })
+    await act(async () => {})
+    await act(async () => { finish(basicResponse); await refresh })
+    expect(result.current.status?.title).toBe('new title')
+  })
+})
+
+it.each(['analysis', 'common'])('resumes %s polling after a manual GET retry', async (kind) => {
+  vi.useFakeTimers()
+  const fetch = kind === 'analysis' ? mocks.getReferenceAnalysis : mocks.getHistoryCommonAnalysis
+  const completed = kind === 'analysis' ? basicResponse : commonCompleted
+  fetch.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce({ ...completed, status: 'ANALYZING', result: null }).mockResolvedValue(completed)
+  const { result } = renderHook(() => {
+    const analysis = useReferenceIntelligence(kind === 'analysis' ? basicResponse.referenceAnalysisId : null)
+    const common = useCommonReferenceIntelligence(kind === 'common' ? commonCompleted.commonAnalysisId : null)
+    return kind === 'analysis' ? analysis : common
+  })
+  await act(async () => {})
+  expect(result.current.error).toBeInstanceOf(TypeError)
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.status?.status).toBe('ANALYZING')
+  await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+  expect(result.current.status?.status).toBe('COMPLETED')
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
+
+ it('fences legacy Common results across owner changes at the same URL and logout', async () => {
+  let finishOld!: (response: unknown) => void
+  mocks.getHistoryCommonAnalysis.mockResolvedValueOnce(commonCompleted)
+    .mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve }))
+    .mockResolvedValue({ ...commonCompleted, title: 'owner-b-title' })
+  const { result, rerender } = renderHook(() => useCommonReferenceIntelligence(commonCompleted.commonAnalysisId))
+  await waitFor(() => expect(result.current.result).not.toBeNull())
+  let old!: Promise<unknown>
+  act(() => { old = result.current.refresh() })
+  mocks.owner = 'owner-b'
+  rerender()
+  expect(result.current.result).toBeNull()
+  await act(async () => {})
+  await act(async () => { finishOld(commonCompleted); await old })
+  expect(result.current.status?.title).toBe('owner-b-title')
+  mocks.owner = null
+  rerender()
+  expect(result.current.result).toBeNull()
+  const calls = mocks.getHistoryCommonAnalysis.mock.calls.length
+  await act(async () => { await result.current.refresh() })
+  expect(mocks.getHistoryCommonAnalysis).toHaveBeenCalledTimes(calls)
 })

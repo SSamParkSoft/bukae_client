@@ -111,7 +111,7 @@ describe('ShootingGuidePageClient page states', () => {
     expect(screen.getByText(pageError.title).closest('.absolute.inset-0')).not.toBeNull()
     expect(screen.getByTestId('plan-gate').contains(screen.getByText(pageError.title))).toBe(true)
     expect(mocks.pageErrorState.mock.calls[0][0]).toEqual(expect.objectContaining({
-      actions: expect.arrayContaining([expect.objectContaining({ label: '새로고침' })]),
+      actions: expect.arrayContaining([expect.objectContaining({ label: '다시 시도' })]),
     }))
     expect(mocks.pageErrorState.mock.calls[0][0].className).toBeUndefined()
   })
@@ -123,7 +123,7 @@ describe('ShootingGuidePageClient page states', () => {
 
     expect(screen.getByText('생성 실패').closest('.absolute.inset-0')).not.toBeNull()
     expect(mocks.pageErrorState.mock.calls[0][0]).toEqual(expect.objectContaining({
-      actions: [expect.objectContaining({ label: '처음으로', href: '/' })],
+      actions: [expect.objectContaining({ label: '목록으로', href: '/projects' })],
     }))
     expect(mocks.pageErrorState.mock.calls[0][0].className).toBeUndefined()
   })
@@ -140,4 +140,14 @@ describe('ShootingGuidePageClient page states', () => {
 
     expect(screen.getByTestId('loading').parentElement?.className).toBe('relative min-h-[640px]')
   })
+  it('shows stalled polling with a read retry and no generation action', () => {
+    const retry = vi.fn()
+    mocks.polling.mockReturnValue({ generation: null, error: null, generationFailureMessage: null, isStalled: true, retry })
+    renderClient()
+    expect(mocks.pageErrorState.mock.calls[0][0]).toEqual(expect.objectContaining({
+      title: '작업 상태 조회가 멈췄어요',
+      actions: [{ label: '다시 시도', onClick: retry }, expect.objectContaining({ href: '/projects' })],
+    }))
+  })
+
 })

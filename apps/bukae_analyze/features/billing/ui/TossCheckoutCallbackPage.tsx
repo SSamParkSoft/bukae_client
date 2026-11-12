@@ -8,7 +8,7 @@ import {
   getBillingCheckoutSession,
 } from '@/lib/services/billing'
 import type { BillingCheckoutStatus } from '@/lib/types/domain/billing'
-import { parseTossCheckoutCallback, safeTossFailureMessage } from '../lib/tossCheckoutCallback'
+import { parseTossCheckoutCallback } from '../lib/tossCheckoutCallback'
 
 export interface TossCheckoutCallbackPageProps {
   mode: 'success' | 'fail'
@@ -17,7 +17,7 @@ export interface TossCheckoutCallbackPageProps {
 
 type CallbackState =
   | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; title: string; message: string; canReturnToPricing?: boolean }
   | { kind: 'status'; status: BillingCheckoutStatus }
 
 function invalidateBillingCaches(queryClient: ReturnType<typeof useQueryClient>): Promise<void[]> {
@@ -28,15 +28,15 @@ function invalidateBillingCaches(queryClient: ReturnType<typeof useQueryClient>)
   ])
 }
 
-function CallbackActions() {
+function CallbackActions({ canReturnToPricing = false }: { canReturnToPricing?: boolean }) {
   return (
     <div className="flex gap-3">
       <Link className="rounded-lg border border-white/20 px-4 py-2" href="/">
-        처음으로
+        홈으로
       </Link>
-      <Link className="rounded-lg bg-cyan-200 px-4 py-2 text-slate-950" href="/pricing">
-        요금제로 돌아가기
-      </Link>
+      {canReturnToPricing ? <Link className="rounded-lg bg-cyan-200 px-4 py-2 text-slate-950" href="/pricing">
+        요금제로
+      </Link> : null}
     </div>
   )
 }
@@ -49,8 +49,10 @@ export function TossCheckoutCallbackPage({ mode, params }: TossCheckoutCallbackP
     [mode, params],
   )
   const [state, setState] = useState<CallbackState>(() => mode === 'fail'
-    ? { kind: 'error', message: safeTossFailureMessage(params.code, params.message) }
-    : callback ? { kind: 'loading' } : { kind: 'error', message: '결제 확인 정보가 올바르지 않아요.' })
+    ? params.code === 'PAY_PROCESS_CANCELED'
+      ? { kind: 'error', title: '결제를 취소했어요', message: '결제창을 닫았어요.', canReturnToPricing: true }
+      : { kind: 'error', title: '결제 상태를 확인하지 못했어요', message: '홈으로 돌아가 설정의 결제내역에서 상태를 확인해 주세요.' }
+    : callback ? { kind: 'loading' } : { kind: 'error', title: '결제 확인 정보를 확인할 수 없어요', message: '홈으로 돌아가 설정의 결제내역에서 상태를 확인해 주세요.' })
 
   useEffect(() => {
     if (mode === 'fail') {
@@ -77,7 +79,7 @@ export function TossCheckoutCallbackPage({ mode, params }: TossCheckoutCallbackP
         if (active) setState({ kind: 'status', status })
       },
       () => {
-        if (active) setState({ kind: 'error', message: '결제를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.' })
+        if (active) setState({ kind: 'error', title: '결제 상태를 확인하지 못했어요', message: '홈으로 돌아가 설정의 결제내역에서 상태를 확인해 주세요.' })
       },
     )
 
@@ -93,9 +95,9 @@ export function TossCheckoutCallbackPage({ mode, params }: TossCheckoutCallbackP
   if (state.kind === 'error') {
     return (
       <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-8">
-        <h1 className="text-2xl font-semibold">결제가 완료되지 않았어요</h1>
+        <h1 className="text-2xl font-semibold">{state.title}</h1>
         <p className="text-white/70">{state.message}</p>
-        <CallbackActions />
+        <CallbackActions canReturnToPricing={state.canReturnToPricing} />
       </main>
     )
   }
@@ -106,18 +108,18 @@ export function TossCheckoutCallbackPage({ mode, params }: TossCheckoutCallbackP
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-8">
       <h1 className="text-2xl font-semibold">
-        {isPaid ? '결제가 완료됐어요' : isReview ? '결제를 확인하고 있어요' : isFailed ? '결제가 완료되지 않았어요' : '결제 상태를 확인하고 있어요'}
+        {isPaid ? '결제가 완료됐어요' : isReview ? '결제 상태를 확인하고 있어요' : isFailed ? '결제가 완료되지 않았어요' : '결제 상태를 확인하고 있어요'}
       </h1>
       <p className="text-white/70">
         {isReview
-          ? '결제내역에서 상태를 다시 확인해 주세요.'
+          ? '홈으로 돌아가 설정의 결제내역에서 상태를 확인해 주세요.'
           : isFailed
             ? '결제 상태를 확인한 뒤 다시 시도해 주세요.'
           : isPaid
             ? '결제내역과 요금제를 갱신했어요.'
             : '결제 상태를 다시 확인해 주세요.'}
       </p>
-      <CallbackActions />
+      <CallbackActions canReturnToPricing={isFailed} />
     </main>
   )
 }

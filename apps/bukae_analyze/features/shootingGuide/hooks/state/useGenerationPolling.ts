@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { resolveAppError, type ResolvedAppError } from '@/lib/errors/appError'
 import { getGeneration } from '@/lib/services/generations'
@@ -14,6 +14,8 @@ export interface GenerationPollingState {
   generation: Generation | null
   error: ResolvedAppError | null
   generationFailureMessage: string | null
+  isStalled: boolean
+  retry: () => void
 }
 
 export function useGenerationPolling(
@@ -22,10 +24,13 @@ export function useGenerationPolling(
   initialGeneration: Generation | null,
   initialError: ResolvedAppError | null
 ): GenerationPollingState {
+  const [stalledRequestId, setStalledRequestId] = useState<string | null>(null)
   const pollingStartedAtRef = useRef<number | null>(null)
 
   useEffect(() => {
     pollingStartedAtRef.current = Date.now()
+    const timer = setTimeout(() => setStalledRequestId(generationRequestId), POLLING_MAX_DURATION_MS)
+    return () => clearTimeout(timer)
   }, [generationRequestId])
 
   const query = useQuery({
@@ -59,5 +64,10 @@ export function useGenerationPolling(
     ? null
     : queryError ?? (!generation ? initialError : null)
 
-  return { generation, error, generationFailureMessage }
+  return {
+    generation, error, generationFailureMessage,
+    isStalled: Boolean(generationRequestId && stalledRequestId === generationRequestId) && !isGenerationCompleted(generation) && !generationFailureMessage,
+    // This only reads the existing request; legacy generation is never restarted.
+    retry: () => { void query.refetch() },
+  }
 }

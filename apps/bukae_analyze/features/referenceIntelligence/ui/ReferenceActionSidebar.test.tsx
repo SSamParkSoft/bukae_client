@@ -57,7 +57,7 @@ describe('ReferenceActionSidebar', () => {
     renderSidebar(false, false)
     const promptTrigger = screen.getByRole('button', { name: '프롬프트 만들기' })
     fireEvent.click(promptTrigger)
-    expect(await screen.findByRole('dialog', { name: '프롬프트 만들기' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요' })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
     expect(mocks.use).not.toHaveBeenCalled()
     expect(screen.queryByText(/# BUKAE 레퍼런스 기반/)).toBeNull()
@@ -67,7 +67,7 @@ describe('ReferenceActionSidebar', () => {
 
     const reportTrigger = screen.getByRole('button', { name: '레퍼런스 리포트 생성하기' })
     fireEvent.click(reportTrigger)
-    expect(await screen.findByRole('dialog', { name: '레퍼런스 리포트 생성하기' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Pro 구독이 필요한 기능이에요' })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
     expect(mocks.use).not.toHaveBeenCalled()
 
@@ -110,4 +110,13 @@ describe('ReferenceActionSidebar', () => {
     expect(mocks.use.mock.calls[0]?.[2]).toBe(mocks.use.mock.calls[1]?.[2])
     expect(navigator.clipboard.writeText).toHaveBeenCalledOnce()
   })
+  it('keeps the Beta exhaustion reason when an available artifact request is rejected', async () => {
+    mocks.guide.mockRejectedValue(new ServiceResponseError('guide', 403, '{"code":"PLAN001"}'))
+    renderSidebar(true, false)
+    fireEvent.click(screen.getByRole('button', { name: '프롬프트 만들기' }))
+    expect(await screen.findByRole('dialog', { name: 'Beta 체험을 모두 사용했어요' })).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: '요금제 확인' })).toBeTruthy()
+  })
+
 })

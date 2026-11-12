@@ -32,6 +32,7 @@ export async function getHistory({
     page: String(Math.max(0, page)),
     size: String(Math.min(20, Math.max(1, size))),
     includeMetadata: 'true',
+    errorContract: 'v2',
     ...(platform ? { platform } : {}),
     ...(categoryId ? { categoryId } : {}),
     ...(itemType ? { itemType } : {}),

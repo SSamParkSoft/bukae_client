@@ -76,3 +76,13 @@ describe('useReferenceIdeationPrompt', () => {
     expect(mocks.use).not.toHaveBeenCalled()
   })
 })
+
+ it.each([['PLAN001', 'Beta 체험을 모두 사용했어요'], ['PLAN002', 'Pro 구독이 필요한 기능이에요']])('preserves structured %s plan title and clears it on close', async (code, title) => {
+  mocks.detail.mockRejectedValueOnce(new ServiceResponseError('denied', 403, JSON.stringify({ code })))
+  const hook = renderHook(() => useReferenceIdeationPrompt(ideation, vi.fn()), { wrapper })
+  await act(() => hook.result.current.start())
+  expect(hook.result.current.planRequired).toBe(true)
+  expect(hook.result.current.planTitle).toBe(title)
+  act(() => hook.result.current.close())
+  expect(hook.result.current.planTitle).toBeNull()
+})

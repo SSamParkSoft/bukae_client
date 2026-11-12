@@ -123,7 +123,10 @@ test('desktop settings exposes account, plan, and billing read-only flows', asyn
   expect(Math.round(dialogBox?.height ?? 0)).toBe(600)
   const sidebarBox = await dialog.locator('aside').boundingBox()
   expect(Math.round(sidebarBox?.width ?? 0)).toBe(180)
-  await expect(dialog.getByRole('tab')).toHaveCount(process.env.NEXT_PUBLIC_MCP_ENABLED === 'true' ? 4 : 3)
+  // MCP is a build-time optional tab; its own spec covers that feature.
+  await expect(dialog.getByRole('tab', { name: '계정', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('tab', { name: '구독', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('tab', { name: '결제 및 청구', exact: true })).toBeVisible()
   await expect(dialog.getByText('Google 계정으로 로그인됨')).toBeVisible()
 
   await dialog.getByRole('tab', { name: '결제 및 청구' }).click()
@@ -158,9 +161,11 @@ test('desktop settings exposes account, plan, and billing read-only flows', asyn
   expect(runtimeErrors).toEqual([])
 })
 
-test('my-page preserves page query when redirecting to projects', async ({ page }) => {
-  await page.goto('/my-page?page=2')
-  await expect(page).toHaveURL(/\/projects\?page=2$/)
+test('my-page server redirect preserves the page query', async ({ request }) => {
+  // The infinite-scroll projects client subsequently removes the obsolete page query.
+  const response = await request.get('/my-page?page=2', { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  expect(response.headers().location).toBe('/projects?page=2')
 })
 
 test('Beta 204 keeps the pricing CTA and hides refund controls', async ({ page }) => {

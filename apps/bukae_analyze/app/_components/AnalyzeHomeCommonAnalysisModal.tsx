@@ -165,7 +165,7 @@ function CommonAnalysisDialog({
       </motion.section>
       <ProFeatureDialog
         open={planRequired}
-        title="기획 인사이트"
+        title={submitErrorKind === 'beta_trial_exhausted' ? 'Beta 체험을 모두 사용했어요' : 'Pro 구독이 필요한 기능이에요'}
         onClose={() => {
           setResumeSelectionFocus(true)
           setSubmitError(null)

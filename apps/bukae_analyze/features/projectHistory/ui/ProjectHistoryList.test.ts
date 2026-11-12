@@ -214,8 +214,8 @@ afterEach(() => {
 
 describe('ProjectHistoryList', () => {
   it.each([
-    ['SOURCE_AGE_RESTRICTED', '연령 제한이 있는 영상은 분석할 수 없습니다. 다른 영상 링크를 입력해 주세요.'],
-    ['SOURCE_ACCESS_RESTRICTED', '원본 플랫폼에서 접근이 제한된 영상입니다. 공개된 다른 영상 링크를 입력해 주세요.'],
+    ['SOURCE_AGE_RESTRICTED', '연령 제한이 없는 공개 영상 링크를 사용해 주세요.'],
+    ['SOURCE_ACCESS_RESTRICTED', '비공개이거나 접근이 제한된 영상이에요. 공개된 다른 영상 링크를 사용해 주세요.'],
   ] as const)('renders %s in failed history cards', (code, message) => {
     const item = createReferenceItem('FAILED', 1)
     historyData = { ...historyData, items: [HistoryItemSchema.parse({ ...item, reference: { ...item.reference, failure: code } })] }
@@ -257,8 +257,8 @@ describe('ProjectHistoryList', () => {
     expect(state).not.toBeNull()
     expect(state?.contains(screen.getByRole('button', { name: '카테고리' }))).toBe(false)
     expect(state?.parentElement?.className).not.toContain('relative')
-    expect(screen.getByRole('alert').textContent).toBe('분석 기록을 불러오지 못했습니다.')
-    expect(screen.getByRole('alert').classList.contains('mx-auto')).toBe(true)
+    expect(screen.getByRole('heading', { name: '분석 기록을 가져오지 못했어요' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '홈으로' }).getAttribute('href')).toBe('/')
     expect(screen.getByRole('alert').classList.contains('text-center')).toBe(true)
   })
 
@@ -486,8 +486,8 @@ describe('ProjectHistoryList', () => {
     expect(screen.queryByText('결과 저장 중')).toBeNull()
     expect(screen.getByText('레퍼런스 1').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(1)}`)
     expect(screen.getByText('레퍼런스 6').closest('a')?.getAttribute('href')).toBe(`/reference?referenceAnalysisId=${referenceId(6)}`)
-    expect(screen.getByText('분석 보관 기간이 만료되었습니다.')).toBeTruthy()
-    expect(screen.getByText('레퍼런스 분석을 완료하지 못했습니다.').className).toContain('font-14-rg')
+    expect(screen.getByText('보관 기간이 만료되어 이 결과를 확인할 수 없어요.')).toBeTruthy()
+    expect(screen.getByText('요청을 처리하는 중 문제가 발생했어요. 목록에서 작업 상태를 확인해 주세요.').className).toContain('font-14-rg')
     expect(screen.queryByRole('button', { name: '더 불러오기' })).toBeNull()
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
     act(() => intersectionCallbacks.forEach((callback) => callback([{ isIntersecting: true }])))
@@ -851,8 +851,7 @@ describe('ProjectHistoryList', () => {
     const submit = screen.getByRole('button', { name: '기획 인사이트' })
     fireEvent.click(submit)
 
-    expect(await screen.findByRole('dialog', { name: '기획 인사이트' })).toBeTruthy()
-    expect(screen.getByText('Pro 구독이 필요한 기능이에요')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: code === 'PLAN001' ? 'Beta 체험을 모두 사용했어요' : 'Pro 구독이 필요한 기능이에요' })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: '요금제 확인' })).toHaveLength(1)
     expect(screen.queryByText('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')).toBeNull()
     expect(screen.getByText('2개 선택 중')).toBeTruthy()
