@@ -8,8 +8,8 @@ import { mapCommonReferenceResult, mapReferenceAnalysis } from './referenceIntel
 
 describe('reference intelligence mappers', () => {
   it('falls back safely for unknown future failure codes', () => {
-    expect(referenceFailureMessage('FUTURE_PROVIDER_ERROR')).toBe('레퍼런스 분석을 완료하지 못했습니다.')
-    expect(referenceFailureMessage('toString')).toBe('레퍼런스 분석을 완료하지 못했습니다.')
+    expect(referenceFailureMessage('FUTURE_PROVIDER_ERROR')).toBe('요청을 처리하는 중 문제가 발생했어요. 목록에서 작업 상태를 확인해 주세요.')
+    expect(referenceFailureMessage('toString')).toBe('요청을 처리하는 중 문제가 발생했어요. 목록에서 작업 상태를 확인해 주세요.')
   })
 
   it('copies v3 integrated interpretation and evidence', () => {
@@ -22,9 +22,9 @@ describe('reference intelligence mappers', () => {
   })
 
   it.each([
-    ['SOURCE_AGE_RESTRICTED', '연령 제한이 있는 영상은 분석할 수 없습니다. 다른 영상 링크를 입력해 주세요.'],
-    ['SOURCE_ACCESS_RESTRICTED', '원본 플랫폼에서 접근이 제한된 영상입니다. 공개된 다른 영상 링크를 입력해 주세요.'],
-    ['INTERNAL', '레퍼런스 분석을 완료하지 못했습니다.'],
+    ['SOURCE_AGE_RESTRICTED', '연령 제한이 없는 공개 영상 링크를 사용해 주세요.'],
+    ['SOURCE_ACCESS_RESTRICTED', '비공개이거나 접근이 제한된 영상이에요. 공개된 다른 영상 링크를 사용해 주세요.'],
+    ['INTERNAL', '요청을 처리하는 중 문제가 발생했어요. 목록에서 작업 상태를 확인해 주세요.'],
   ])('owns the message for %s instead of rendering server text', (code, message) => {
     const response = ReferenceAnalysisStatusResponseSchema.parse({
       ...basicFailed,

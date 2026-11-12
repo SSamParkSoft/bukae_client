@@ -7,6 +7,7 @@ vi.mock('@/lib/services/referenceIdeation', () => ({ getReferenceIdeation: mocks
 vi.mock('@/store/useAuthStore', () => ({
   useAuthStore: (selector: (state: { user: { id: string } | null }) => unknown) => selector({ user: mocks.userId ? { id: mocks.userId } : null }),
 }))
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }))
 import { useReferenceIdeation } from './useReferenceIdeation'
 
 beforeEach(() => { vi.useFakeTimers(); mocks.get.mockReset(); mocks.userId = 'owner-a' })
@@ -76,4 +77,35 @@ describe('useReferenceIdeation', () => {
     expect(result.current.isPolling).toBe(false)
     expect(mocks.get).toHaveBeenCalledTimes(1)
   })
+})
+
+it('retains a valid result on same-ID refresh failure and fences refresh after ID switch', async () => {
+  const current = { status: 'COMPLETED', result: { ideas: ['retained'] } }
+  mocks.get.mockResolvedValueOnce(current).mockRejectedValueOnce(new TypeError('offline'))
+  const { result, rerender } = renderHook(({ id }) => useReferenceIdeation(id), { initialProps: { id: 'old' } })
+  await act(async () => {})
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.result).toEqual(current.result)
+  expect(result.current.error).toBeInstanceOf(TypeError)
+  let finish!: (response: unknown) => void
+  mocks.get.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve })).mockResolvedValue({ status: 'COMPLETED', result: { ideas: ['new'] } })
+  let old!: Promise<unknown>
+  act(() => { old = result.current.refresh() })
+  rerender({ id: 'new' })
+  expect(result.current.result).toBeNull()
+  await act(async () => {})
+  await act(async () => { finish(current); await old })
+  expect(result.current.result).toEqual({ ideas: ['new'] })
+})
+
+it('resumes ideation polling after a manual GET retry', async () => {
+  mocks.get.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce({ status: 'ANALYZING', result: null }).mockResolvedValue({ status: 'COMPLETED', result: { ideas: [] } })
+  const { result } = renderHook(() => useReferenceIdeation('ideation-a'))
+  await act(async () => {})
+  expect(result.current.error).toBeInstanceOf(TypeError)
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.status?.status).toBe('ANALYZING')
+  await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+  expect(result.current.status?.status).toBe('COMPLETED')
+  expect(mocks.get).toHaveBeenCalledTimes(3)
 })

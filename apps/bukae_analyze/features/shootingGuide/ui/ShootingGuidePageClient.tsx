@@ -9,7 +9,6 @@ import { PageState } from '@/components/layout/PageState'
 import { AnalysisLoadingOverlay } from '@/components/loading/AnalysisLoadingOverlay'
 import { useGenerationPolling } from '@/features/shootingGuide/hooks/state/useGenerationPolling'
 import { getGenerationFailureDetail } from '@/features/shootingGuide/lib/generationState'
-import { getShootingGuideErrorActions } from '@/features/shootingGuide/lib/shootingGuideErrorActions'
 import { resolveShootingGuidePageState } from '@/features/shootingGuide/lib/shootingGuidePageState'
 import { useFeedbackUrl } from '@/lib/hooks/useFeedbackUrl'
 import { SceneCard } from './SceneCard'
@@ -36,7 +35,7 @@ export function ShootingGuidePageClient({
   const resetDocumentViewModel = useShootingGuideDocumentStore((state) => state.reset)
   const activeGenerationRequestId = generationRequestId
 
-  const { generation, error, generationFailureMessage } = useGenerationPolling(
+  const { generation, error, generationFailureMessage, isStalled, retry } = useGenerationPolling(
     projectId,
     activeGenerationRequestId,
     initialGeneration,
@@ -64,12 +63,13 @@ export function ShootingGuidePageClient({
   }, [viewModel, resetDocumentViewModel, setDocumentViewModel])
   const feedbackUrl = useFeedbackUrl({ projectId })
   const generationFailureActions = [
-    { label: '처음으로', href: '/', variant: 'secondary' as const },
+    { label: '목록으로', href: '/projects', variant: 'secondary' as const },
     ...(feedbackUrl
       ? [{ label: '버그 신고하기', href: feedbackUrl, external: true }]
       : []),
   ]
-  if (pageError) {
+  const canRetryRead = pageError?.kind === 'network_error' || pageError?.kind === 'server_error' || pageError?.status === 408 || pageError?.status === 429
+  if (pageError && !viewModel) {
     return (
       <PlanAccessErrorGate error={pageError}>
         <PageState>
@@ -77,7 +77,10 @@ export function ShootingGuidePageClient({
             title={pageError.title}
             description={pageError.message}
             icon={FileWarning}
-            actions={getShootingGuideErrorActions(pageError, () => router.refresh())}
+            actions={[
+              ...(canRetryRead ? [{ label: '다시 시도', onClick: retry }] : []),
+              { label: '목록으로', href: '/projects', variant: 'secondary' as const },
+            ]}
           />
         </PageState>
       </PlanAccessErrorGate>
@@ -97,8 +100,13 @@ export function ShootingGuidePageClient({
     )
   }
 
+  if (isStalled && !viewModel) {
+    return <PageState><PageErrorState title="작업 상태 조회가 멈췄어요" description="작업 완료 여부를 아직 확인하지 못했어요. 기존 작업의 상태를 다시 확인해 주세요." actions={[{ label: '다시 시도', onClick: retry }, { label: '목록으로', href: '/projects', variant: 'secondary' }]} /></PageState>
+  }
+
   return (
     <div className="relative min-h-[640px]">
+      {pageError ? <p role="alert" className="mb-4 text-sm text-white/70">최신 상태를 확인하지 못했어요. {canRetryRead ? <button type="button" onClick={retry} className="text-highlight underline">다시 시도</button> : null}</p> : null}
       {viewModel ? (
         <>
           {projectId ? (

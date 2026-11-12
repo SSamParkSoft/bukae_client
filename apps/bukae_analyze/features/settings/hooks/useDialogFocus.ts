@@ -16,6 +16,7 @@ interface UseDialogFocusOptions {
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
   initialFocusRef?: RefObject<HTMLElement | null>
+  inertBackground?: boolean
 }
 
 export function useDialogFocus({
@@ -23,6 +24,7 @@ export function useDialogFocus({
   onClose,
   returnFocusRef,
   initialFocusRef,
+  inertBackground = false,
 }: UseDialogFocusOptions) {
   const dialogRef = useRef<HTMLDivElement>(null)
 
@@ -32,6 +34,13 @@ export function useDialogFocus({
     const previousOverflow = document.body.style.overflow
     const returnFocusElement = returnFocusRef.current
     document.body.style.overflow = 'hidden'
+
+    // A portal's own body child must remain interactive; only its background is inert.
+    const background = inertBackground
+      ? Array.from(document.body.children).filter((node): node is HTMLElement => node instanceof HTMLElement && !node.contains(dialogRef.current))
+      : []
+    const previousInert = background.map((node) => node.inert)
+    background.forEach((node) => { node.inert = true })
 
     const focusable = () => Array.from(
       dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [],
@@ -74,10 +83,11 @@ export function useDialogFocus({
     return () => {
       window.cancelAnimationFrame(frame)
       document.removeEventListener('keydown', handleKeyDown)
+      background.forEach((node, index) => { node.inert = previousInert[index] })
       document.body.style.overflow = previousOverflow
       returnFocusElement?.focus()
     }
-  }, [initialFocusRef, onClose, open, returnFocusRef])
+  }, [inertBackground, initialFocusRef, onClose, open, returnFocusRef])
 
   return dialogRef
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { isRetryableReadError } from '@/lib/errors/appError'
 import { useState } from 'react'
 import { ArrowLeft, Clipboard } from 'lucide-react'
 import { useBillingTransaction } from '@/features/billing/hooks/useBillingTransaction'
@@ -30,18 +31,18 @@ export function BillingTransactionDetail({
     )
   }
 
-  if (transactionQuery.isError || !transactionQuery.data) {
+  if (!transactionQuery.data) {
     return (
-      <section className="rounded-2xl border border-red-400/30 bg-red-500/10 p-5">
-        <p className="font-14-md text-red-100">결제 상세를 불러오지 못했습니다.</p>
+      <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+        <p className="font-14-md text-white/80">결제 상세를 불러오지 못했습니다.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button
+{isRetryableReadError(transactionQuery.error) ?           <button
             type="button"
             onClick={() => { void transactionQuery.refetch() }}
-            className="rounded-full border border-red-200/20 px-4 py-2 font-13-md text-red-50 transition-colors hover:bg-red-100/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+            className="rounded-full border border-white/20 px-4 py-2 font-13-md text-highlight transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
           >
             다시 시도
-          </button>
+          </button> : null}
           <button
             type="button"
             onClick={onBack}
@@ -68,6 +69,7 @@ export function BillingTransactionDetail({
 
   return (
     <section aria-labelledby="billing-transaction-detail-title" className="space-y-5">
+      {transactionQuery.isError ? <p role="alert" className="font-13-rg text-white/70">최신 상태를 확인하지 못했어요. {isRetryableReadError(transactionQuery.error) ? <button type="button" onClick={() => { void transactionQuery.refetch() }} className="text-highlight underline">다시 시도</button> : null}</p> : null}
       <button
         type="button"
         onClick={onBack}

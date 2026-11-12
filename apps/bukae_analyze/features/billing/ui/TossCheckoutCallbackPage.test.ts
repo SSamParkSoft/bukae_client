@@ -81,7 +81,7 @@ describe('TossCheckoutCallbackPage', () => {
       { wrapper: wrapper(queryClient) },
     )
 
-    expect(view.getByText('결제가 완료되지 않았어요. 결제창을 다시 열어주세요.')).toBeTruthy()
+    expect(view.getByRole('heading', { name: '결제 상태를 확인하지 못했어요' })).toBeTruthy()
     expect(view.queryByText('secret provider response')).toBeNull()
   })
 
@@ -128,7 +128,26 @@ describe('TossCheckoutCallbackPage', () => {
       { wrapper: wrapper(queryClient) },
     )
 
-    await waitFor(() => expect(view.getByRole('heading', { name: '결제를 확인하고 있어요' })).toBeTruthy())
+    await waitFor(() => expect(view.getByRole('heading', { name: '결제 상태를 확인하고 있어요' })).toBeTruthy())
     expect(view.queryByRole('heading', { name: '결제가 완료됐어요' })).toBeNull()
   })
+  it('keeps communication failure uncertain and removes purchase action', async () => {
+    confirmBillingAuthorization.mockRejectedValue(new Error('network'))
+    const view = render(createElement(TossCheckoutCallbackPage, {
+      mode: 'success', params: { checkoutSessionId: sessionId, authKey: 'auth', customerKey: 'customer' },
+    }), { wrapper: wrapper(new QueryClient()) })
+    await waitFor(() => expect(view.getByRole('heading', { name: '결제 상태를 확인하지 못했어요' })).toBeTruthy())
+    expect(view.queryByRole('link', { name: '요금제로' })).toBeNull()
+    expect(view.getByText('홈으로 돌아가 설정의 결제내역에서 상태를 확인해 주세요.')).toBeTruthy()
+  })
+
+  it('distinguishes cancellation from authoritative payment failure', () => {
+    const view = render(createElement(TossCheckoutCallbackPage, {
+      mode: 'fail', params: { code: 'PAY_PROCESS_CANCELED', message: 'unsafe' },
+    }), { wrapper: wrapper(new QueryClient()) })
+    expect(view.getByRole('heading', { name: '결제를 취소했어요' })).toBeTruthy()
+    expect(view.getByRole('link', { name: '요금제로' })).toBeTruthy()
+    expect(view.queryByText('unsafe')).toBeNull()
+  })
+
 })

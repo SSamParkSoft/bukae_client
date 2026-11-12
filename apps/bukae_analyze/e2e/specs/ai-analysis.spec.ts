@@ -11,5 +11,5 @@ test('renders completed analysis fixture', async ({ page }) => {
 test('renders failed analysis fixture', async ({ page }) => {
   await page.goto('/analysis?projectId=e2e-analysis-failed')
 
-  await expect(page.getByRole('heading', { name: '분석에 실패했습니다' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '작업을 완료하지 못했어요' })).toBeVisible()
 })

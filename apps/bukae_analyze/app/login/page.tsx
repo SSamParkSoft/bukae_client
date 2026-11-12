@@ -20,7 +20,10 @@ export const metadata: Metadata = {
   description: 'Bukae 계정으로 로그인합니다.',
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams
+  // Only known notices become UI copy; OAuth/provider query text is untrusted.
+  const notice = params?.notice === 'session-expired' ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : params?.notice === 'auth-failed' ? '로그인을 완료하지 못했어요. 다시 로그인해 주세요.' : null
   const currentUser = await getServerCurrentUser()
 
   if (currentUser) {
@@ -38,6 +41,7 @@ export default async function LoginPage() {
 
           {/* 버튼 + 약관 안내 */}
           <div className="flex flex-col items-center gap-8">
+            {notice ? <p role="status" className="px-5 text-center text-sm text-white/70">{notice}</p> : null}
             <LoginWithGoogleButton href={LOGIN_HREF} />
             {/* 테스트 계정 로그인은 일시적으로 숨깁니다. 컴포넌트와 인증 로직은 재사용을 위해 유지합니다. */}
             {/* <TestAccountLoginForm /> */}

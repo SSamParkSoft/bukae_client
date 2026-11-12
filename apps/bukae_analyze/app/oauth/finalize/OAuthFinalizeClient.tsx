@@ -115,7 +115,7 @@ export function OAuthFinalizeClient() {
       }).then((clearResult) => {
         if (!canApply() || clearResult === false) return
         useAuthStore.getState().clearUser()
-        router.replace('/login')
+        router.replace('/login?notice=auth-failed')
       }).catch((clearError) => {
         reportOperationalError(clearError, {
           eventName: 'auth_finalize_failed',
@@ -137,7 +137,7 @@ export function OAuthFinalizeClient() {
         })
         if (!canApply()) return
         useAuthStore.getState().clearUser()
-        router.replace('/login')
+        router.replace('/login?notice=auth-failed')
       })
     })
 

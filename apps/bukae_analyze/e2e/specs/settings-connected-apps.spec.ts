@@ -12,7 +12,7 @@ test('connected apps confirms revoke through the web BFF and keeps another conne
   await settings.getByRole('tab', { name: '연결된 앱' }).click()
   await expect(settings.getByRole('textbox', { name: '연결 주소' })).toHaveValue('https://mcp.bukae.co.kr/mcp')
   await expect(settings.getByText('ChatGPT·Claude에서도 부캐를 사용해 보세요.')).toBeVisible()
-  await expect(settings.getByRole('button', { name: '연결 안내 준비 중' })).toBeDisabled()
+  await expect(settings.getByRole('link', { name: '연결 방법 보기' })).toHaveAttribute('href', /^https:\/\//)
   await settings.getByRole('button', { name: '주소 복사' }).click()
   await expect(settings.getByText(/연결 주소를 복사했습니다|복사하지 못했습니다/)).toBeVisible()
   await expect(settings.getByText('ChatGPT', { exact: true })).toBeVisible()

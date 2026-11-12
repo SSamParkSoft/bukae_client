@@ -24,9 +24,11 @@ import type {
   ReferenceAnalysisStatusResponseDto,
 } from '@/lib/types/api/referenceIntelligence'
 import { toReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
-import type { ReferenceAnalysis, ReferenceAnalysisResult, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
+import type { ReferenceAnalysis, ReferenceCategory, ReferenceHistoryItem } from '@/lib/types/domain/referenceIntelligence'
 
-const POLL_INTERVAL_MS = 2500
+import { useReferenceReanalysis } from '../state/useReanalysis'
+import { useResultPolling } from '../state/useResultPolling'
+
 const REFERENCE_IN_PROGRESS_STATUSES = new Set([
   'QUEUED',
   'METADATA_PENDING',
@@ -45,111 +47,37 @@ function sortReferenceHistory<T extends { status: string; createdAt: string }>(i
   })
 }
 
-type ReferenceIntelligenceState = {
-  referenceAnalysisId: string | null
-  status: ReferenceAnalysis | null
-  result: ReferenceAnalysisResult | null
-  error: unknown
-}
-
-function createEmptyReferenceIntelligenceState(referenceAnalysisId: string | null): ReferenceIntelligenceState {
-  return { referenceAnalysisId, status: null, result: null, error: null }
-}
+const referenceInProgress = (status: ReferenceAnalysis) => REFERENCE_IN_PROGRESS_STATUSES.has(status.status)
+const commonInProgress = (status: CommonReferenceStatusResponseDto) => COMMON_IN_PROGRESS_STATUSES.has(status.status)
 
 export function useReferenceIntelligence(referenceAnalysisId: string | null) {
   const queryClient = useQueryClient()
   const userId = useAuthStore((auth) => auth.user?.id ?? null)
-  const [state, setState] = useState<ReferenceIntelligenceState>(() => createEmptyReferenceIntelligenceState(referenceAnalysisId))
-
-  const refresh = useCallback(async () => {
-    if (!referenceAnalysisId) return null
-    const next = await getReferenceAnalysis(referenceAnalysisId)
-    const mapped = mapReferenceAnalysis(next)
-    setState((current) => current.referenceAnalysisId === referenceAnalysisId
-      ? { ...current, status: mapped, result: mapped.result, error: null }
-      : { referenceAnalysisId, status: mapped, result: mapped.result, error: null })
-    return mapped
-  }, [referenceAnalysisId])
-
-  useEffect(() => {
-    if (!referenceAnalysisId) return
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const poll = async () => {
-      try {
-        const next = await getReferenceAnalysis(referenceAnalysisId)
-        if (cancelled) return
-        const mapped = mapReferenceAnalysis(next)
-        setState((current) => current.referenceAnalysisId === referenceAnalysisId
-          ? { ...current, status: mapped, result: mapped.result, error: null }
-          : { referenceAnalysisId, status: mapped, result: mapped.result, error: null })
-        if (next.status !== 'COMPLETED' && next.status !== 'FAILED' && next.status !== 'EXPIRED') {
-          timer = setTimeout(poll, POLL_INTERVAL_MS)
-        }
-      } catch (nextError) {
-        if (!cancelled) {
-          setState((current) => current.referenceAnalysisId === referenceAnalysisId
-            ? { ...current, error: nextError }
-            : { referenceAnalysisId, status: null, result: null, error: nextError })
-        }
-      }
-    }
-    void poll()
-    return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-    }
-  }, [referenceAnalysisId])
-
-  const visibleState = state.referenceAnalysisId === referenceAnalysisId
-    ? state
-    : createEmptyReferenceIntelligenceState(referenceAnalysisId)
-  const title = visibleState.status?.title
+  const fetchResult = useCallback(async () => mapReferenceAnalysis(await getReferenceAnalysis(referenceAnalysisId!)), [referenceAnalysisId])
+  const { status, error, refresh } = useResultPolling(userId && referenceAnalysisId ? `${userId}:${referenceAnalysisId}` : null, fetchResult, referenceInProgress)
+  const title = status?.title
 
   useEffect(() => {
     if (!userId || !title?.trim()) return
     void queryClient.invalidateQueries({ queryKey: ['project-history', userId] })
   }, [queryClient, userId, referenceAnalysisId, title])
 
-  return { status: visibleState.status, result: visibleState.result, error: visibleState.error, refresh }
+  const reanalysis = useReferenceReanalysis(status, referenceAnalysisId, userId)
+  return { status, result: status?.result ?? null, error, refresh, ...reanalysis }
 }
 
 export function useCommonReferenceIntelligence(commonAnalysisId: string | null) {
-  const [status, setStatus] = useState<CommonReferenceStatusResponseDto | null>(null)
-  const [result, setResult] = useState<CommonReferenceResultDto | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  useEffect(() => {
-    if (!commonAnalysisId) return
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-
-    const poll = async () => {
-      try {
-        const next = await getHistoryCommonAnalysis(commonAnalysisId, { includeSelectedReferences: true })
-        if (cancelled) return
-        setStatus(next)
-        if (next.result) setResult(mapCommonReferenceResult(next.result))
-        if (COMMON_IN_PROGRESS_STATUSES.has(next.status)) timer = setTimeout(poll, POLL_INTERVAL_MS)
-      } catch (nextError) {
-        if (!cancelled) setError(nextError)
-      }
-    }
-
-    void poll()
-    return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-    }
-  }, [commonAnalysisId])
-
+  const owner = useAuthStore((auth) => auth.user?.id ?? null)
+  const fetchResult = useCallback(() => getHistoryCommonAnalysis(commonAnalysisId!, { includeSelectedReferences: true }), [commonAnalysisId])
+  const { status, error, refresh } = useResultPolling(owner && commonAnalysisId ? `${owner}:${commonAnalysisId}` : null, fetchResult, commonInProgress)
   return {
     status,
-    result,
+    result: status?.result ? mapCommonReferenceResult(status.result) : null,
     sourceIds: status?.sourceIds ?? [],
     previewSources: status?.thumbnailMosaic.map(({ sourceId, platform }) => ({ sourceId, platform })) ?? [],
     selectedReferences: status?.selectedReferences,
     error,
+    refresh,
   }
 }
 

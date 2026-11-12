@@ -7,11 +7,12 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, Bookmark, Eye, Heart, MessageCircle, Upload, Check, ChevronDown, EllipsisVertical, ListFilter, RotateCcw, Settings, X } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
+import { PageErrorState } from '@/components/errors/PageErrorState'
 import { PageState } from '@/components/layout/PageState'
 import { PageLoadingState } from '@/components/loading/PageLoadingState'
 import { ProFeatureDialog } from '@/features/plan/ui/ProFeatureDialog'
 import { referenceFailureMessage } from '@/lib/errors/referenceFailure'
-import { resolveAppError } from '@/lib/errors/appError'
+import { isRetryableReadError, resolveAppError } from '@/lib/errors/appError'
 import { getHistory, updateHistoryItem, updateHistoryItems } from '@/lib/services/history'
 import { createReferenceIdeation } from '@/lib/services/referenceIdeation'
 import { invalidateUserPlan } from '@/lib/services/planQuery'
@@ -336,7 +337,7 @@ export function ProjectHistoryList() {
   const [isUndoing, setIsUndoing] = useState(false)
   const [isSelectionMode, setIsSelectionMode] = useState(false)
   const [isCreatingCommon, setIsCreatingCommon] = useState(false)
-  const [isCommonPlanRequired, setIsCommonPlanRequired] = useState(false)
+  const [commonPlanError, setCommonPlanError] = useState<'beta_trial_exhausted' | 'pro_subscription_required' | null>(null)
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null)
   const [action, setAction] = useState<ProjectHistoryAction | null>(null)
   const [isSortOpen, setIsSortOpen] = useState(false)
@@ -541,7 +542,7 @@ export function ProjectHistoryList() {
       const kind = resolveAppError(error).kind
       if (kind === 'beta_trial_exhausted' || kind === 'pro_subscription_required') {
         setSelectionNotice(null)
-        setIsCommonPlanRequired(true)
+        setCommonPlanError(kind)
       } else {
         setSelectionNotice('기획 인사이트를 시작하지 못했어요. 다시 시도해주세요')
       }
@@ -629,13 +630,14 @@ export function ProjectHistoryList() {
   }
 
   if (historyQuery.isError && !items.length) {
-    return <div className="space-y-5">{showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}{filterControls}<PageState><div role="alert" className="mx-auto w-fit max-w-full rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center font-15-md text-red-100">분석 기록을 불러오지 못했습니다.</div></PageState></div>
+    return <div className="space-y-5">{showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}{filterControls}<PageState><PageErrorState title="분석 기록을 가져오지 못했어요" description="잠시 후 다시 확인해 주세요." actions={[...(isRetryableReadError(historyQuery.error) ? [{ label: '다시 시도', onClick: () => { void historyQuery.refetch() } }] : []), { label: '홈으로', href: '/', variant: 'secondary' as const }]} /></PageState></div>
   }
 
   return (
     <div className="space-y-5">
       {showExpiredNotice ? <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 font-14-md text-red-100">보관기간이 만료되어 삭제된 프로젝트입니다</div> : null}
       {filterControls}
+      {historyQuery.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 font-14-rg text-white/70"><span>최신 상태를 확인하지 못했어요.</span>{isRetryableReadError(historyQuery.error) ? <button type="button" onClick={() => { void historyQuery.refetch() }} className="text-highlight underline">다시 시도</button> : null}</div> : null}
       {!items.length ? <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 font-15-md text-white/60">현재 필터에 해당하는 분석 기록이 아직 없어요.</div> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{items.map((item) => <ItemCard key={`${item.itemType}-${item.itemId}`} loadQueue={embedLoadQueue} item={item} selected={selectedIds.includes(item.itemId)} selectionMode={isSelectionMode} onToggle={() => toggleItemSelection(item)} onEditRequested={openEdit} onRenameRequested={openRename} onDeleteRequested={openDelete} />)}</div>}
       {hasNextPage ? (
         <div ref={loadMoreSentinelRef} className="min-h-8">
@@ -657,7 +659,7 @@ export function ProjectHistoryList() {
       </AnimatePresence>
       <ProjectHistoryActionModal key={action ? action.type === 'delete' ? `delete:${action.items.map(({ itemType, itemId }) => `${itemType}:${itemId}`).join('|')}` : `${action.type}:${action.item.itemType}:${action.item.itemId}` : 'closed'} action={action} categories={categories} onClose={() => setAction(null)} onEdit={editHistoryItem} onRename={renameHistoryItem} onDelete={deleteHistoryItems} />
       <CategorySettingsModal open={isCategorySettingsOpen} categories={categories} returnFocusRef={categorySettingsTriggerRef} onClose={() => setIsCategorySettingsOpen(false)} onCreate={async (name) => { await createCategory(name); await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] }) }} onRename={async (id, name) => { await renameCategory(id, name); await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] }) }} onDelete={async (id) => { await deleteCategory(id); if (categoryId === id) updateFilterUrl({ categoryId: null }); if (draftCategoryId === id) setDraftCategoryId(null); await queryClient.invalidateQueries({ queryKey: ['project-history', userKey] }) }} />
-      <ProFeatureDialog open={isCommonPlanRequired} title="기획 인사이트" onClose={() => setIsCommonPlanRequired(false)} returnFocusRef={commonTriggerRef} />
+      <ProFeatureDialog open={Boolean(commonPlanError)} title={commonPlanError === 'beta_trial_exhausted' ? 'Beta 체험을 모두 사용했어요' : 'Pro 구독이 필요한 기능이에요'} onClose={() => setCommonPlanError(null)} returnFocusRef={commonTriggerRef} />
     </div>
   )
 }

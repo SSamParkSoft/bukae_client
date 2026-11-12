@@ -12,7 +12,7 @@ export function ReferenceIdeationReportDialog({ report, triggerRef }: {
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   if (report.phase === 'error' && report.planRequired) {
-    return <ProFeatureDialog open title="레퍼런스 기획 리포트" onClose={report.close} returnFocusRef={triggerRef} />
+    return <ProFeatureDialog open title={report.planTitle ?? 'Pro 구독이 필요한 기능이에요'} onClose={report.close} returnFocusRef={triggerRef} />
   }
 
   return <ReferenceIdeationReportContentDialog report={report} triggerRef={triggerRef} />

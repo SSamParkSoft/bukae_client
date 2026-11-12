@@ -126,7 +126,7 @@ describe('OAuthFinalizeClient', () => {
     render(createElement(OAuthFinalizeClient))
 
     await waitFor(() => expect(mocks.clearServerAccessToken).toHaveBeenCalledWith(expect.objectContaining({ generation: expect.any(Number), canRun: expect.any(Function) })))
-    await waitFor(() => expect(mocks.router.replace).toHaveBeenCalledWith('/login'))
+    await waitFor(() => expect(mocks.router.replace).toHaveBeenCalledWith('/login?notice=auth-failed'))
     expect(useAuthStore.getState().user).toBeNull()
   })
 })

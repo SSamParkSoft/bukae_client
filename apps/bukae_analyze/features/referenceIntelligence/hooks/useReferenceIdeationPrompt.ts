@@ -14,8 +14,8 @@ import { copyPromptText } from '../lib/prompt'
 import { getReferenceIdeationArtifactErrorMessage } from '../lib/referenceIdeationArtifactError'
 
 type Phase = 'idle' | 'preparing' | 'confirm' | 'using' | 'ready' | 'error'
-type State = { identity: string; phase: Phase; promptText: string | null; error: string | null; planRequired: boolean; retryStep: 'prepare' | 'use'; copied: boolean; copyError: string | null }
-const emptyState: Omit<State, 'identity'> = { phase: 'idle', promptText: null, error: null, planRequired: false, retryStep: 'prepare', copied: false, copyError: null }
+type State = { identity: string; phase: Phase; promptText: string | null; error: string | null; planRequired: boolean; planTitle: string | null; retryStep: 'prepare' | 'use'; copied: boolean; copyError: string | null }
+const emptyState: Omit<State, 'identity'> = { phase: 'idle', promptText: null, error: null, planRequired: false, planTitle: null, retryStep: 'prepare', copied: false, copyError: null }
 
 export function useReferenceIdeationPrompt(ideation: ReferenceIdeation, onResourceRefresh: () => Promise<ReferenceIdeation | null>, membershipState: MembershipState | null = null) {
   const queryClient = useQueryClient()
@@ -58,11 +58,12 @@ export function useReferenceIdeationPrompt(ideation: ReferenceIdeation, onResour
       const latest = await getReferenceIdeation(id)
       if (!isCurrent(epoch)) return
       if (latest.status !== 'COMPLETED' || !latest.result) throw new Error('Unavailable ideation')
-      if (!latest.promptAvailable) setState({ identity, ...emptyState, phase: 'error', planRequired: membershipState !== 'RECOVERY_PENDING', error: membershipState === 'RECOVERY_PENDING' ? '요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.' : 'Pro 구독이 필요한 기능입니다.' })
+      if (!latest.promptAvailable) setState({ identity, ...emptyState, phase: 'error', planRequired: membershipState !== 'RECOVERY_PENDING', planTitle: membershipState !== 'RECOVERY_PENDING' ? 'Pro 구독이 필요한 기능이에요' : null, error: membershipState === 'RECOVERY_PENDING' ? '요금제 상태를 확인하고 있습니다. 결제 처리가 끝난 뒤 다시 시도해 주세요.' : 'Pro 구독이 필요한 기능입니다.' })
       else await prepare(epoch)
     } catch (error) {
-      const kind = resolveAppError(error, 'unknown').kind
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), error: getReferenceIdeationArtifactErrorMessage(error, true) })
+      const resolved = resolveAppError(error, 'unknown')
+      const kind = resolved.kind
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), planTitle: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind) ? resolved.title : null, error: getReferenceIdeationArtifactErrorMessage(error, true) })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }
@@ -89,8 +90,9 @@ export function useReferenceIdeationPrompt(ideation: ReferenceIdeation, onResour
       if (copied) actionKeyRef.current = null
       setState({ identity, ...emptyState, phase: 'ready', promptText, copied, copyError: copied ? null : '복사하지 못했습니다. 프롬프트를 직접 선택해 복사해주세요.' })
     } catch (error) {
-      const kind = resolveAppError(error, 'unknown').kind
-      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', promptText, retryStep: 'use', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), error: getReferenceIdeationArtifactErrorMessage(error, false) })
+      const resolved = resolveAppError(error, 'unknown')
+      const kind = resolved.kind
+      if (isCurrent(epoch)) setState({ identity, ...emptyState, phase: 'error', promptText, retryStep: 'use', planRequired: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind), planTitle: ['beta_trial_exhausted', 'pro_subscription_required'].includes(kind) ? resolved.title : null, error: getReferenceIdeationArtifactErrorMessage(error, false) })
     } finally {
       if (isCurrent(epoch)) busyRef.current = false
     }

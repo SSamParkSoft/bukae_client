@@ -71,6 +71,9 @@ export const ReferenceFailureSchema = z.enum([
   'DURATION_EXCEEDED',
   'DURATION_CONTRACT_INVALID',
   'PROVIDER_RATE_LIMITED',
+  'KOREAN_NARRATIVE_REQUIRED',
+  'MODEL_OUTPUT_INVALID',
+  'PROVIDER_TEMPORARY_ERROR',
   'SOURCE_UNAVAILABLE',
   'SOURCE_AGE_RESTRICTED',
   'SOURCE_ACCESS_RESTRICTED',
@@ -195,7 +198,7 @@ export const ReferenceAnalysisResultSchema = z.object({
 })
 
 export const ReferenceAnalysisFailureSchema = z.object({
-  code: z.enum(['PROVIDER_RATE_LIMITED', 'SOURCE_UNAVAILABLE', 'SOURCE_AGE_RESTRICTED', 'SOURCE_ACCESS_RESTRICTED', 'REFERENCE_DURATION_CONTRACT_INVALID', 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED', 'EXPIRED', 'INTERNAL']),
+  code: z.enum([...ReferenceFailureSchema.options, 'REFERENCE_DURATION_CONTRACT_INVALID', 'REFERENCE_ANALYSIS_VERSION_UNSUPPORTED']),
   message: z.string(),
   retryable: z.boolean(),
 }).strict()
@@ -210,6 +213,8 @@ export const ReferenceAnalysisResponseSchema = z.object({
   durationSec: z.number().positive().max(180).nullable(),
   title: z.string().nullable(),
   memo: z.string().nullable(),
+  // Missing on old backends: absence must not be treated as an empty selection.
+  categoryIds: z.array(IdentifierSchema).optional(),
   status: ReferenceAnalysisStatusSchema,
   failure: ReferenceAnalysisFailureSchema.nullable(),
   createdAt: z.string(),

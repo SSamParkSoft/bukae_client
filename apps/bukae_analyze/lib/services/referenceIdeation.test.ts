@@ -99,7 +99,7 @@ describe('reference ideation public V1 bundle', () => {
 
     await expect(createReferenceIdeationWithFetcher(mocks.apiFetch, createRequest, 'ideation-key'))
       .resolves.toEqual(queued)
-    expect(mocks.apiFetch).toHaveBeenCalledWith('/api/v1/reference-ideations', expect.objectContaining({
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/api/v1/reference-ideations?errorContract=v2', expect.objectContaining({
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'ideation-key' },
       body: JSON.stringify(createRequest),
@@ -120,8 +120,8 @@ describe('reference ideation public V1 bundle', () => {
 
     await expect(getReferenceIdeationWithFetcher(mocks.apiFetch, completed.referenceIdeationId)).resolves.toEqual(completed)
     await expect(getReferenceIdeationHistoryWithFetcher(mocks.apiFetch, { limit: 120, offset: -3 })).resolves.toEqual(history)
-    expect(mocks.apiFetch).toHaveBeenNthCalledWith(1, `/api/v1/reference-ideations/${completed.referenceIdeationId}`, { cache: 'no-store' })
-    expect(mocks.apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/reference-ideations?limit=100&offset=0')
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(1, `/api/v1/reference-ideations/${completed.referenceIdeationId}?errorContract=v2`, { cache: 'no-store' })
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/reference-ideations?errorContract=v2&limit=100&offset=0')
   })
 
   it.each(['promptAvailable', 'reportAvailable'] as const)('rejects invalid %s values and preserves true', (field) => {

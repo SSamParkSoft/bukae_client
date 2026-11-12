@@ -12,7 +12,7 @@ const messages: Record<string, string> = {
   PLAN001: 'Beta 체험을 모두 사용했습니다.',
   PLAN002: 'Pro 구독이 필요한 기능입니다.',
   PLAN003: '요금제 상태를 확인하고 있습니다. 잠시 후 다시 시도해주세요.',
-  PLAN004: '같은 요청이 이미 처리 중입니다. 잠시 후 다시 시도해주세요.',
+  PLAN004: '요청 상태를 확인해 주세요. 목록에서 작업 상태를 확인할 수 있어요.',
 }
 
 export function getReferenceIdeationArtifactErrorMessage(error: unknown, preparing: boolean, artifactType: ReferenceIdeationArtifactType = 'PROMPT'): string {

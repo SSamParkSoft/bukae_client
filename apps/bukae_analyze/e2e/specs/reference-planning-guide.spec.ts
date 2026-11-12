@@ -8,7 +8,7 @@ test('planning guide fetch failure retries, then copy records use and preserves 
   const id = completed.referenceAnalysisId
   let requests = 0
   let uses = 0
-  await page.route(`**/api/v1/reference-analyses/${id}`, (route) => route.fulfill({ json: { ...completed, promptAvailable: true } }))
+  await page.route((url) => url.pathname === `/api/v1/reference-analyses/${id}`, (route) => route.fulfill({ json: { ...completed, promptAvailable: true } }))
   await page.route(`**/api/v1/reference-analyses/${id}/planning-guide`, (route) => {
     requests += 1
     return requests === 1 ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: guide })
@@ -37,7 +37,7 @@ test('closing a loading guide prevents its delayed response from reopening the p
   const id = completed.referenceAnalysisId
   let finish!: () => void
   const released = new Promise<void>((resolve) => { finish = resolve })
-  await page.route(`**/api/v1/reference-analyses/${id}`, (route) => route.fulfill({ json: { ...completed, promptAvailable: true } }))
+  await page.route((url) => url.pathname === `/api/v1/reference-analyses/${id}`, (route) => route.fulfill({ json: { ...completed, promptAvailable: true } }))
   await page.route(`**/api/v1/reference-analyses/${id}/planning-guide`, async (route) => {
     await released
     await route.fulfill({ json: guide })
@@ -58,8 +58,8 @@ test('switching analysis while a guide loads discards the old guide response', a
   const nextId = '00000000-0000-0000-0000-000000000099'
   let finish!: () => void
   const released = new Promise<void>((resolve) => { finish = resolve })
-  await page.route(`**/api/v1/reference-analyses/${id}`, (route) => route.fulfill({ json: { ...completed, promptAvailable: true } }))
-  await page.route(`**/api/v1/reference-analyses/${nextId}`, (route) => route.fulfill({ json: {
+  await page.route((url) => url.pathname === `/api/v1/reference-analyses/${id}`, (route) => route.fulfill({ json: { ...completed, promptAvailable: true } }))
+  await page.route((url) => url.pathname === `/api/v1/reference-analyses/${nextId}`, (route) => route.fulfill({ json: {
     ...completed, referenceAnalysisId: nextId, promptAvailable: true,
     result: { ...completed.result, videoSummary: { ...completed.result.videoSummary, content: '다음 분석의 내용' } },
   } }))

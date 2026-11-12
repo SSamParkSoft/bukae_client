@@ -4,19 +4,19 @@ import { PageErrorState } from '@/components/errors/PageErrorState'
 import { PageState } from '@/components/layout/PageState'
 
 export default function ShellError({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }) {
   return (
     <PageState>
       <PageErrorState
-        title="작업 화면을 불러오지 못했습니다"
-        description="현재 단계에서 오류가 발생했습니다. 같은 문제가 반복되면 처음 화면에서 다시 분석을 시작해주세요."
+        title="작업 화면을 불러오지 못했어요"
+        description="현재 화면을 표시하지 못했어요. 다시 시도하거나 홈으로 이동해 주세요."
         actions={[
-          { label: '새로고침', onClick: reset },
-          { label: '처음으로', href: '/', variant: 'secondary' },
+          { label: '새로고침', onClick: retry },
+          { label: '홈으로', href: '/', variant: 'secondary' },
         ]}
       />
     </PageState>

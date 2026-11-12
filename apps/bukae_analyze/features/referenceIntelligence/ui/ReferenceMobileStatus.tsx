@@ -1,9 +1,10 @@
 'use client'
 
-import { referenceFailureMessage } from '@/lib/errors/referenceFailure'
+import { referenceFailurePresentation } from '@/lib/errors/referenceFailure'
 import type { ReferenceAnalysisFailure } from '@/lib/types/domain/referenceIntelligence'
 import { useState } from 'react'
 import Link from 'next/link'
+import { PageErrorState } from '@/components/errors/PageErrorState'
 import { KakaoShareButton } from '@/components/KakaoShareButton'
 import { KAKAO_SHARE_ORIGIN, shareWithKakao } from '@/lib/services/kakaoShare'
 
@@ -40,6 +41,13 @@ export function ReferenceMobileStatus({ status, resultPath, analysisName, failur
     }
   }
 
+  if (isFailed || status === 'LOAD_FAILED') {
+    const presentation = status === 'LOAD_FAILED'
+      ? { title: '결과를 가져오지 못했어요', description: '연결 상태를 확인한 뒤 다시 시도해 주세요.' }
+      : referenceFailurePresentation(status === 'EXPIRED' ? 'EXPIRED' : failureCode ?? 'INTERNAL', analysisName === '기획 인사이트' ? 'ideation' : 'analysis')
+    return <PageErrorState {...presentation} actions={[{ label: '목록으로', href: '/projects' }]} />
+  }
+
   return (
     <section className="mx-auto w-full max-w-sm rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-7 text-center">
       <div role="status" aria-live="polite">
@@ -49,7 +57,6 @@ export function ReferenceMobileStatus({ status, resultPath, analysisName, failur
           {isFailed || status === 'LOAD_FAILED' ? '자세한 상태는 PC 웹에서 확인해주세요.' : '자세한 결과는 PC 웹에서 확인해주세요.'}
         </p>
       </div>
-      {isFailed && failureCode ? <p role="alert" className="mt-4 font-14-rg leading-relaxed text-red-200">{referenceFailureMessage(failureCode)}</p> : null}
       <p className="mt-2 font-13-rg leading-relaxed text-white/50">
         카카오톡에 링크를 보내두면<br />PC에서 이어서 볼 수 있어요.
       </p>

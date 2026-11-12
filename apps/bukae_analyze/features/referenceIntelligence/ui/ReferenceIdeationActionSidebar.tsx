@@ -71,7 +71,7 @@ function IdeationPromptDialog({ prompt, triggerRef }: {
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   if (prompt.phase === 'error' && prompt.planRequired) {
-    return <ProFeatureDialog open title="프롬프트 만들기" onClose={prompt.close} returnFocusRef={triggerRef} />
+    return <ProFeatureDialog open title={prompt.planTitle ?? 'Pro 구독이 필요한 기능이에요'} onClose={prompt.close} returnFocusRef={triggerRef} />
   }
 
   return <IdeationPromptContentDialog prompt={prompt} triggerRef={triggerRef} />

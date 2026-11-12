@@ -43,11 +43,11 @@ test('a past Pro ideation stays usable and records the actual prompt copy', asyn
     artifactRequests.push({ body: route.request().postDataJSON(), key: route.request().headers()['idempotency-key'] })
     await route.fulfill({ json: { commonAnalysisId: ideationId, artifactType: 'PROMPT', allowed: true } })
   })
-  await page.route(`**/api/v1/reference-ideations/${ideationId}`, async (route) => {
+  await page.route((url) => url.pathname === `/api/v1/reference-ideations/${ideationId}`, async (route) => {
     await route.fulfill({ json: ideation })
   })
   for (const source of ideation.sources) {
-    await page.route(`**/api/v1/reference-analyses/${source.referenceAnalysisId}`, async (route) => {
+    await page.route((url) => url.pathname === `/api/v1/reference-analyses/${source.referenceAnalysisId}`, async (route) => {
       await route.fulfill({ json: sourceAnalysis(source) })
     })
   }
@@ -74,15 +74,18 @@ test('a past Pro ideation stays usable and records the actual prompt copy', asyn
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(displayedPrompt)
 })
 
-test('an individual project displays and copies the adaptive planning prompt with its evidence', async ({ page, baseURL }) => {
+test('an individual project displays and copies the shared planning guide with its evidence', async ({ page, baseURL }) => {
   if (!baseURL) throw new Error('Playwright baseURL is required for clipboard permissions')
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
   const analysis = { ...completedAnalysis, promptAvailable: true, reportAvailable: true }
   const analysisId = analysis.referenceAnalysisId
   const artifactRequests: unknown[] = []
-  await page.route(`**/api/v1/reference-analyses/${analysisId}`, async (route) => {
+  await page.route((url) => url.pathname === `/api/v1/reference-analyses/${analysisId}`, async (route) => {
     await route.fulfill({ json: analysis })
   })
+  await page.route(`**/api/v1/reference-analyses/${analysisId}/planning-guide`, (route) => route.fulfill({
+    json: { version: 'reference-analysis-planning-guide.v1', instructions: '# BUKAE 레퍼런스 기반 영상 기획\n라디오 버튼으로 다음 기획을 선택하세요.' },
+  }))
   await page.route(`**/api/v1/reference-analyses/${analysisId}/artifacts/use`, async (route) => {
     artifactRequests.push(route.request().postDataJSON())
     await route.fulfill({ json: { referenceAnalysisId: analysisId, artifactType: 'PROMPT', allowed: true } })
@@ -121,17 +124,17 @@ for (const resource of ['analysis', 'ideation'] as const) {
 
       if (resource === 'analysis') {
         const analysis = { ...completedAnalysis, promptAvailable: false, reportAvailable: false }
-        await page.route(`**/api/v1/reference-analyses/${analysis.referenceAnalysisId}`, async (route) => {
+        await page.route((url) => url.pathname === `/api/v1/reference-analyses/${analysis.referenceAnalysisId}`, async (route) => {
           await route.fulfill({ json: analysis })
         })
         await page.goto(`/reference?referenceAnalysisId=${analysis.referenceAnalysisId}`)
       } else {
         const ideation = { ...completedIdeation, promptAvailable: false, reportAvailable: false }
-        await page.route(`**/api/v1/reference-ideations/${ideation.referenceIdeationId}`, async (route) => {
+        await page.route((url) => url.pathname === `/api/v1/reference-ideations/${ideation.referenceIdeationId}`, async (route) => {
           await route.fulfill({ json: ideation })
         })
         for (const source of ideation.sources) {
-          await page.route(`**/api/v1/reference-analyses/${source.referenceAnalysisId}`, async (route) => {
+          await page.route((url) => url.pathname === `/api/v1/reference-analyses/${source.referenceAnalysisId}`, async (route) => {
             await route.fulfill({ json: sourceAnalysis(source) })
           })
         }
@@ -146,11 +149,11 @@ for (const resource of ['analysis', 'ideation'] as const) {
         await trigger.click()
         const dialog = page.getByRole('dialog').filter({ has: page.getByRole('link', { name: '요금제 확인' }) })
         await expect(dialog).toBeVisible()
-        await expect(dialog.getByText('PRO', { exact: true })).toBeVisible()
+        await expect(dialog.getByRole('heading', { name: 'Pro 구독이 필요한 기능이에요' })).toBeVisible()
         await expect(dialog.getByText('Pro 구독이 필요한 기능이에요')).toBeVisible()
         await expect(dialog.getByRole('link', { name: '요금제 확인' })).toHaveAttribute('href', '/pricing')
         if (action === 'prompt') await page.keyboard.press('Escape')
-        else await dialog.getByRole('button', { name: /닫기/ }).click()
+        else await dialog.getByRole('button', { name: '닫기', exact: true }).click()
         await expect(dialog).toHaveCount(0)
         await expect(trigger).toBeFocused()
       }

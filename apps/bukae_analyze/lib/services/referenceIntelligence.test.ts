@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), throwServiceResponseError: 
 vi.mock('./apiClient', () => ({ apiFetch: mocks.apiFetch }))
 vi.mock('./apiError', () => ({ throwServiceResponseError: mocks.throwServiceResponseError }))
 
-import { deleteReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, updateReferenceCategory, useReferenceArtifact } from './referenceIntelligence'
+import { createReferenceAnalysis, deleteReferenceCategory, getHistoryCommonAnalysis, getReferenceAnalysis, getReferenceHistory, updateReferenceCategory, useReferenceArtifact } from './referenceIntelligence'
 
 function responseJson(body: unknown) {
   return { json: vi.fn().mockResolvedValue(body) } as unknown as Response
@@ -43,6 +43,23 @@ const referenceHistoryResponse = {
 
 describe('reference intelligence transport', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it.each(['KOREAN_NARRATIVE_REQUIRED', 'MODEL_OUTPUT_INVALID', 'PROVIDER_TEMPORARY_ERROR', 'PROVIDER_RATE_LIMITED'])('accepts v2 %s while retaining optional legacy category context', async (code) => {
+    const failure = { code, message: 'safe message', retryable: true }
+    const response = { ...basicFailed, categoryIds: ['55555555-5555-4555-8555-555555555555'], failure }
+    expect(ReferenceAnalysisStatusResponseSchema.parse(response)).toEqual(response)
+    expect(ReferenceAnalysisStatusResponseSchema.parse({ ...basicFailed, failure }).categoryIds).toBeUndefined()
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(response))
+    await expect(getReferenceAnalysis(basicFailed.referenceAnalysisId)).resolves.toEqual(response)
+    expect(mocks.apiFetch).toHaveBeenCalledWith(`/api/v1/reference-analyses/${basicFailed.referenceAnalysisId}?errorContract=v2`, { cache: 'no-store' })
+  })
+
+  it('opts into v2 create without requiring category context in the accepted response', async () => {
+    mocks.apiFetch.mockResolvedValueOnce(responseJson(basicCompleted))
+    const request = { sourceUrl: basicCompleted.sourceUrl, title: null, memo: null, categoryIds: [] }
+    await expect(createReferenceAnalysis(request, 'intent-key')).resolves.toEqual(basicCompleted)
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?errorContract=v2', expect.objectContaining({ method: 'POST', body: JSON.stringify(request), headers: expect.objectContaining({ 'Idempotency-Key': 'intent-key' }) }))
+  })
 
   it('strictly parses canonical public v3 basic responses', () => {
     expect(ReferenceAnalysisStatusResponseSchema.parse(basicCompleted)).toEqual(basicCompleted)
@@ -125,7 +142,7 @@ describe('reference intelligence transport', () => {
     mocks.apiFetch.mockResolvedValueOnce(responseJson(referenceHistoryResponse))
 
     await expect(getReferenceHistory()).resolves.toEqual(referenceHistoryResponse)
-    expect(mocks.apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?page=0&size=20&sort=CREATED_AT_DESC')
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/api/v1/reference-analyses?errorContract=v2&page=0&size=20&sort=CREATED_AT_DESC')
     expect(() => ReferenceHistoryResponseSchema.parse({
       ...referenceHistoryResponse,
       items: [{ ...referenceHistoryResponse.items[0], unexpected: true }],

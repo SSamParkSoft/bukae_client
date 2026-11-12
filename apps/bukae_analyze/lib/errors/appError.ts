@@ -1,3 +1,5 @@
+import { ZodError } from 'zod'
+
 export type AppErrorKind =
   | 'auth_expired'
   | 'forbidden'
@@ -8,6 +10,8 @@ export type AppErrorKind =
   | 'invalid_project_state'
   | 'project_expired'
   | 'missing_result'
+  | 'result_not_found'
+  | 'invalid_response'
   | 'server_error'
   | 'network_error'
   | 'unknown'
@@ -38,48 +42,56 @@ const DEFAULT_ERROR_COPY_BY_KIND: Record<AppErrorKind, Omit<AppErrorCopy, 'kind'
     message: '다시 로그인한 뒤 진행 중이던 작업을 이어가 주세요.',
   },
   forbidden: {
-    title: '접근할 수 없는 프로젝트입니다',
-    message: '권한이 없거나 더 이상 접근할 수 없는 작업입니다.',
+    title: '이 결과에 접근할 수 없어요',
+    message: '이 작업을 확인할 권한이 없어요. 목록에서 다른 작업을 선택해 주세요.',
   },
   beta_trial_exhausted: {
-    title: 'Beta 체험을 모두 사용했습니다',
+    title: 'Beta 체험을 모두 사용했어요',
     message: '계속 이용하려면 Pro 요금제를 시작해 주세요.',
   },
   pro_subscription_required: {
-    title: 'Pro 구독이 필요한 기능입니다',
-    message: 'Pro 요금제에서 분석부터 기획까지 제한 없이 이용할 수 있어요.',
+    title: 'Pro 구독이 필요한 기능이에요',
+    message: '이 기능은 Pro 구독으로 이용할 수 있어요. 요금제와 제공 기능을 확인해 보세요.',
   },
   plan_access_pending: {
-    title: '요금제 상태를 확인하고 있습니다',
-    message: '결제 처리가 끝난 뒤 다시 시도해 주세요.',
+    title: '요금제 상태를 확인하고 있어요',
+    message: '요금제 상태가 확인되면 다시 이용할 수 있어요. 잠시 후 확인해 주세요.',
   },
   plan_operation_conflict: {
-    title: '이미 처리 중인 요청입니다',
-    message: '진행 중인 작업 상태를 확인한 뒤 다시 시도해 주세요.',
+    title: '요청 상태를 확인해 주세요',
+    message: '같은 요청을 바로 다시 보내기 전에 목록에서 작업 상태를 확인해 주세요.',
   },
   invalid_project_state: {
     title: '현재 프로젝트 상태로는 진행할 수 없습니다',
     message: '분석이 만료되었거나 이전 단계 정보가 부족합니다. 새로운 프로젝트로 다시 시작해주세요.',
   },
   project_expired: {
-    title: '프로젝트가 만료되었습니다',
-    message: '보관기간이 만료되어 삭제된 프로젝트입니다.',
+    title: '보관 기간이 지난 결과예요',
+    message: '보관 기간이 만료되어 이 결과를 확인할 수 없어요.',
   },
   missing_result: {
-    title: '결과를 불러오지 못했습니다',
-    message: '작업은 완료되었지만 화면에 표시할 결과 데이터가 없습니다.',
+    title: '결과를 표시하지 못했어요',
+    message: '화면에 표시할 결과 데이터가 없어요. 목록에서 다른 작업을 확인해 주세요.',
+  },
+  result_not_found: {
+    title: '결과를 찾을 수 없어요',
+    message: '요청한 결과를 찾을 수 없어요. 목록에서 작업을 확인해 주세요.',
+  },
+  invalid_response: {
+    title: '결과를 표시하지 못했어요',
+    message: '결과가 필요한 형식을 갖추지 못했어요. 목록에서 다른 작업을 확인해 주세요.',
   },
   server_error: {
-    title: '일시적인 서버 오류가 발생했습니다',
-    message: '잠시 후 화면을 새로고침해 주세요. 문제가 반복되면 처음 화면에서 다시 시작해주세요.',
+    title: '결과를 가져오지 못했어요',
+    message: '일시적인 문제가 발생했어요. 잠시 후 다시 시도해 주세요.',
   },
   network_error: {
-    title: '연결 상태를 확인해주세요',
-    message: '네트워크 문제이거나 일시적인 오류일 수 있습니다. 잠시 후 화면을 새로고침해 주세요.',
+    title: '결과를 가져오지 못했어요',
+    message: '연결 상태를 확인한 뒤 다시 시도해 주세요.',
   },
   unknown: {
-    title: '요청을 처리하지 못했습니다',
-    message: '예상하지 못한 오류가 발생했습니다. 화면을 새로고침해 주세요.',
+    title: '작업을 완료하지 못했어요',
+    message: '요청을 처리하는 중 문제가 발생했어요. 목록에서 작업 상태를 확인해 주세요.',
   },
 }
 
@@ -147,8 +159,8 @@ function isNetworkError(error: unknown): boolean {
   const message = getErrorMessage(error).toLowerCase()
 
   return (
-    error instanceof TypeError ||
     message.includes('failed to fetch') ||
+    message.includes('load failed') ||
     message.includes('network') ||
     message.includes('fetch failed')
   )
@@ -191,6 +203,11 @@ export function resolveAppError(
   error: unknown,
   context: AppErrorContext = 'unknown'
 ): ResolvedAppError {
+  // A successful HTTP response with invalid data cannot be repaired by a GET retry.
+  // Check before legacy message parsing: validation messages may contain numbers.
+  if (error instanceof ZodError || error instanceof SyntaxError) {
+    return createResolvedAppError('invalid_response', context, null)
+  }
   const status = getErrorStatus(error)
   const planErrorKind = getPlanErrorKind(error)
 
@@ -210,11 +227,15 @@ export function resolveAppError(
     return createResolvedAppError('project_expired', context, status)
   }
 
-  if (status === 400 || status === 404 || status === 409) {
+  if (status === 404) {
+    return createResolvedAppError('result_not_found', context, status)
+  }
+
+  if (status === 400 || status === 409) {
     return resolveBadRequestError(context, status)
   }
 
-  if (status && status >= 500) {
+  if (status === 408 || status === 429 || (status && status >= 500 && status <= 599)) {
     return createResolvedAppError('server_error', context, status)
   }
 
@@ -223,6 +244,12 @@ export function resolveAppError(
   }
 
   return createResolvedAppError('unknown', context, status)
+}
+
+/** Allows re-reading an existing resource, never starting another analysis. */
+export function isRetryableReadError(error: unknown): boolean {
+  const resolved = resolveAppError(error)
+  return resolved.kind === 'network_error' || resolved.kind === 'server_error'
 }
 
 export function createAppError(

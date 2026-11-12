@@ -18,43 +18,17 @@ function getAnalysisErrorActions(
   appError: ResolvedAppError | null,
   refresh: () => void
 ) {
-  if (!appError && errorType === 'failed') {
-    return [
-      { label: '새로고침', onClick: refresh },
-      { label: '새 프로젝트 시작', href: '/', variant: 'secondary' as const },
-    ]
-  }
-
-  switch (appError?.kind) {
-    case 'auth_expired':
-      return [{ label: '다시 로그인', href: '/login' }]
-    case 'forbidden':
-      return [{ label: '처음으로', href: '/' }]
-    case 'invalid_project_state':
-      return [{ label: '새 프로젝트 시작', href: '/' }]
-    case 'server_error':
-      return [
-        { label: '새로고침', onClick: refresh },
-        { label: '처음으로', href: '/', variant: 'secondary' as const },
-      ]
-    case 'network_error':
-      return [
-        { label: '새로고침', onClick: refresh },
-        { label: '처음으로', href: '/', variant: 'secondary' as const },
-      ]
-    case 'missing_result':
-    case 'unknown':
-    default:
-      return [
-        { label: '새로고침', onClick: refresh },
-        { label: '새 프로젝트 시작', href: '/', variant: 'secondary' as const },
-      ]
-  }
+  if (appError?.kind === 'auth_expired') return [{ label: '다시 로그인', href: '/login?notice=session-expired' }]
+  const canRetry = appError?.kind === 'network_error' || appError?.kind === 'server_error' || (appError?.status != null && (appError.status === 408 || appError.status === 429 || (appError.status >= 500 && appError.status <= 599)))
+  return [
+    ...(canRetry ? [{ label: '다시 시도', onClick: refresh }] : []),
+    { label: '목록으로', href: '/projects', variant: 'secondary' as const },
+  ]
 }
 
 function getErrorTitle(errorType: AnalysisResourceErrorType | null): string {
-  if (errorType === 'missing_result') return '분석 결과를 불러오지 못했습니다'
-  return '분석에 실패했습니다'
+  if (errorType === 'missing_result') return '결과를 표시하지 못했어요'
+  return '작업을 완료하지 못했어요'
 }
 
 function getErrorDescription(
@@ -63,9 +37,9 @@ function getErrorDescription(
 ): string {
   if (errorMessage) return errorMessage
   if (errorType === 'missing_result') {
-    return '분석은 완료되었지만 화면에 표시할 결과가 없습니다. 화면을 새로고침하거나 처음 화면에서 분석을 다시 시작해주세요.'
+    return '분석은 완료되었지만 화면에 표시할 결과가 없습니다. 목록에서 작업 상태를 확인해 주세요.'
   }
-  return '분석 상태를 확인하는 중 문제가 발생했습니다. 화면을 새로고침하거나 처음 화면에서 분석을 다시 시작해주세요.'
+  return '분석 상태를 확인하는 중 문제가 발생했습니다. 목록에서 작업 상태를 확인해 주세요.'
 }
 
 export function AnalysisErrorView({ errorType, errorMessage, appError }: Props) {
