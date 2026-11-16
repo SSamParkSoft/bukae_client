@@ -17,7 +17,7 @@ vi.mock('./ReferenceIdeationActionSidebar', () => ({ ReferenceIdeationActionSide
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }), useSearchParams: () => mocks.searchParams }))
 vi.mock('@/components/loading/AnalysisLoadingOverlay', () => ({ AnalysisLoadingOverlay: () => null }))
 vi.mock('./ReferenceSubmissionModal', () => ({ ReferenceSubmissionModal: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? createElement('div', { role: 'dialog', 'aria-label': '새 분석 입력' }, createElement('button', { type: 'button', onClick: onClose }, '입력 닫기')) : null }))
-vi.mock('./ReferenceEmbed', () => ({ ReferenceEmbed: () => createElement('div') }))
+vi.mock('./ReferenceEmbed', async (importOriginal) => ({ ...await importOriginal<typeof import('./ReferenceEmbed')>(), ReferenceEmbed: () => createElement('div') }))
 vi.mock('./ReferenceActionSidebar', () => ({
   ReferenceActionSidebar: () => createElement('div', null,
     createElement('button', { 'aria-label': '프롬프트 만들기' }),
@@ -65,6 +65,23 @@ describe('ReferenceIntelligencePage', () => {
     render(createElement(ReferenceIntelligencePage))
     expect(screen.getByLabelText('프롬프트 만들기')).toBeTruthy()
     expect(screen.getByLabelText('레퍼런스 리포트 생성하기')).toBeTruthy()
+  })
+
+  it('resets tabs, scroll and disclosures when switching to another analysis', () => {
+    mocks.searchParams = new URLSearchParams(`referenceAnalysisId=${basicResponse.referenceAnalysisId}`)
+    const view = render(createElement(ReferenceIntelligencePage))
+    const analysisTab = screen.getByRole('tab', { name: '분석' })
+    const analysisPanel = document.getElementById(analysisTab.getAttribute('aria-controls')!)!
+    fireEvent.click(screen.getByRole('button', { name: /사용된 스크립트/ }))
+    analysisPanel.scrollTop = 200
+    fireEvent.scroll(analysisPanel)
+    fireEvent.click(screen.getByRole('tab', { name: '전체 스크립트' }))
+    mocks.searchParams = new URLSearchParams('referenceAnalysisId=another-analysis')
+    view.rerender(createElement(ReferenceIntelligencePage))
+    const newAnalysisTab = screen.getByRole('tab', { name: '분석' })
+    expect(newAnalysisTab.getAttribute('aria-selected')).toBe('true')
+    expect(document.getElementById(newAnalysisTab.getAttribute('aria-controls')!)!.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: /사용된 스크립트/ }).getAttribute('aria-expanded')).toBe('false')
   })
 
   it('connects the new URL to its data hook without reusing the old result UI', () => {

@@ -15,6 +15,9 @@ beforeEach(() => {
     observe() {}
     disconnect() {}
   })
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+    return (this.closest('[hidden]') ? [] : [new DOMRect(0, 0, 320, contentHeight)]) as unknown as DOMRectList
+  })
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => contentHeight)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(26)
   const getComputedStyle = window.getComputedStyle.bind(window)
@@ -78,6 +81,29 @@ describe('ReferenceSourceMetadata', () => {
   it('does not offer expansion for long text that fits the rendered area', () => {
     render(createElement(ReferenceSourceMetadata, { ...base, sourceMetadata: { caption: '긴 원문 '.repeat(100) } }))
     expect(screen.queryByRole('button', { name: '더보기' })).toBeNull()
+  })
+
+  it('preserves expanded caption when its tab is hidden and measured with zero height', () => {
+    contentHeight = 78
+    const props = { ...base, sourceMetadata: { caption: '여러 줄 원본 캡션' } }
+    const view = render(createElement('div', { hidden: false }, createElement(ReferenceSourceMetadata, props)))
+    fireEvent.click(screen.getByRole('button', { name: '더보기' }))
+    const button = screen.getByRole('button', { name: '접기' })
+    const caption = document.getElementById(button.getAttribute('aria-controls')!)!
+    expect(caption.style.height).toBe('78px')
+
+    view.rerender(createElement('div', { hidden: true }, createElement(ReferenceSourceMetadata, props)))
+    contentHeight = 0
+    act(() => resize())
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(caption.style.height).toBe('78px')
+
+    contentHeight = 78
+    view.rerender(createElement('div', { hidden: false }, createElement(ReferenceSourceMetadata, props)))
+    act(() => resize())
+    expect(screen.getByRole('button', { name: '접기' })).toBe(button)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(caption.style.height).toBe('78px')
   })
 
   it('uses measured overflow, resets on text/source changes, and removes disclosure when resize fits', () => {
