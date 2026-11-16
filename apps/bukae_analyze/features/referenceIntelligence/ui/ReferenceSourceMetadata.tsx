@@ -19,6 +19,8 @@ function SourceCaption({ caption }: { caption: string }) {
     const paragraph = ref.current
     if (!paragraph) return
     const measure = () => {
+      // Hidden tab panels have no layout; zero measurements must not collapse their saved caption.
+      if (paragraph.getClientRects().length === 0) return
       // Measure the unclipped paragraph so both directions animate to real heights.
       const lineHeight = Number.parseFloat(window.getComputedStyle(paragraph).lineHeight)
       const limit = Number.isFinite(lineHeight) ? lineHeight : paragraph.clientHeight

@@ -1,221 +1,188 @@
 // @vitest-environment jsdom
 
 import { createElement, Fragment, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import basicResponse from '@/e2e/mock-api/src/fixtures/reference-analysis-common-insights-20260827/basic-v3-public-completed.json'
 import { ReferenceAnalysisStatusResponseSchema } from '@/lib/types/api/referenceIntelligence'
 import { toReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { ReferenceIndividualView } from './ReferenceIndividualView'
 
-const mocks = vi.hoisted(() => ({
-  reducedMotion: false,
-  motionProps: [] as Array<Record<string, unknown>>,
-}))
-
+const mocks = vi.hoisted(() => ({ reducedMotion: false, motionProps: [] as Array<Record<string, unknown>> }))
 vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children?: ReactNode }) => createElement(Fragment, null, children),
-  motion: {
-    div: ({ children, initial, animate, exit, transition, ...props }: { children?: ReactNode; [key: string]: unknown }) => {
-      mocks.motionProps.push({ initial, animate, exit, transition, ...props })
-      return createElement('div', props, children)
-    },
-  },
+  motion: { div: ({ children, initial, animate, exit, transition, ...props }: { children?: ReactNode; [key: string]: unknown }) => {
+    mocks.motionProps.push({ initial, animate, exit, transition, ...props })
+    return createElement('div', props, children)
+  } },
   useReducedMotion: () => mocks.reducedMotion,
 }))
 
 afterEach(cleanup)
-beforeEach(() => {
-  mocks.reducedMotion = false
-  mocks.motionProps = []
-})
+beforeEach(() => { mocks.reducedMotion = false; mocks.motionProps = [] })
+const makeAnalysis = () => toReferenceAnalysisView(ReferenceAnalysisStatusResponseSchema.parse(structuredClone(basicResponse)))
+const controlledContent = (button: HTMLElement) => document.getElementById(button.getAttribute('aria-controls')!)
 
 describe('ReferenceIndividualView', () => {
-  it('projects source metadata above the completed core summary', () => {
-    const response = ReferenceAnalysisStatusResponseSchema.parse({ ...basicResponse, sourceMetadata: { description: '원본 캡션', likeCount: 0 } })
-    const analysis = toReferenceAnalysisView(response)
-    expect(analysis.sourceMetadata).toEqual(response.sourceMetadata)
+  it('retains source metadata and every summary field', () => {
+    const analysis = makeAnalysis()
+    analysis.sourceMetadata = { description: '원본 캡션', likeCount: 0 }
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
-    const metadata = screen.getByRole('region', { name: '원본 콘텐츠' })
-    expect(metadata.textContent).toContain('원본 캡션')
-    expect(metadata.nextElementSibling?.getAttribute('aria-labelledby')).toBe('reference-summary-title')
+    expect(screen.getByRole('region', { name: '원본 콘텐츠' }).textContent).toContain('원본 캡션')
     expect(screen.getByLabelText('좋아요 0')).toBeTruthy()
-    expect(toReferenceAnalysisView(ReferenceAnalysisStatusResponseSchema.parse(basicResponse)).sourceMetadata).toBeUndefined()
-    expect(toReferenceAnalysisView(ReferenceAnalysisStatusResponseSchema.parse({ ...basicResponse, sourceMetadata: null })).sourceMetadata).toBeNull()
+    for (const text of [analysis.result!.videoSummary.content, analysis.result!.videoSummary.flow, ...analysis.result!.videoSummary.threeLineSummary]) expect(screen.getByText(text)).toBeTruthy()
   })
 
-  it('animates independent directing and scene disclosures while preserving their content', () => {
-    const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
-    const analysis = toReferenceAnalysisView(response)
+  it('opens first stage with interpretation and evidence before collapsed transcript and scenes', () => {
+    const analysis = makeAnalysis()
+    const stage = analysis.result!.frameworkStages[0]!
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
-    const frameworkButton = screen.getByRole('button', { name: '영상 프레임워크' })
-    const transcriptButton = screen.getByRole('button', { name: '전체 스크립트' })
-
-    expect(frameworkButton.getAttribute('aria-expanded')).toBe('false')
-    expect(transcriptButton.getAttribute('aria-expanded')).toBe('false')
-    expect(document.getElementById('reference-framework-content')).toBeNull()
-    expect(document.getElementById('reference-transcript-content')).toBeNull()
-
-    fireEvent.click(frameworkButton)
-    expect(frameworkButton.getAttribute('aria-expanded')).toBe('true')
-    expect(document.getElementById('reference-framework-content')).toBeTruthy()
-    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
-      id: 'reference-framework-content',
-      className: 'space-y-4 overflow-hidden',
-      initial: { height: 0, opacity: 0, y: -4 },
-      animate: { height: 'auto', opacity: 1, y: 0 },
-      exit: { height: 0, opacity: 0, y: -4 },
-      transition: { duration: 0.2, ease: 'easeOut' },
-    }))
-
-    const stageName = screen.getByRole('heading', { name: '도입' })
-    const stageHeader = stageName.parentElement!
-    const stageRole = analysis.result!.frameworkStages[0]!.role
-    const directingButton = screen.getByRole('button', { name: '연출 해석' })
-    const sceneButton = screen.getByRole('button', { name: '사용된 장면 해석' })
-    const directingId = directingButton.getAttribute('aria-controls')!
-    const sceneId = sceneButton.getAttribute('aria-controls')!
-
-    expect(stageHeader.children).toHaveLength(2)
-    expect(stageHeader.children[1]?.textContent).toBe(stageRole)
-    expect(stageHeader.children[1]?.classList.contains('font-14-rg')).toBe(true)
-    expect(stageHeader.children[1]?.classList.contains('text-white/55')).toBe(true)
-    expect(directingButton.getAttribute('aria-expanded')).toBe('false')
-    expect(sceneButton.getAttribute('aria-expanded')).toBe('false')
-    expect(document.getElementById(directingId)).toBeNull()
-    expect(document.getElementById(sceneId)).toBeNull()
-    expect(screen.queryByText(analysis.result!.frameworkStages[0]!.integratedInterpretation)).toBeNull()
-    expect(screen.queryByText(analysis.result!.frameworkStages[0]!.videoEvidence[0]!.observation)).toBeNull()
-    expect(screen.queryByText('장면 내용')).toBeNull()
-    expect(screen.queryByText('장면 구성 1개')).toBeNull()
-    const linkedTranscript = analysis.result!.transcriptSegments.find((segment) => analysis.result!.frameworkStages[0]!.transcriptSegmentIds.includes(segment.id))!
-    expect(screen.getByText(linkedTranscript.text)).toBeTruthy()
-
-    fireEvent.click(directingButton)
-    expect(directingButton.getAttribute('aria-expanded')).toBe('true')
-    expect(document.getElementById(directingId)).toBeTruthy()
-    const integratedInterpretation = screen.getByText(analysis.result!.frameworkStages[0]!.integratedInterpretation)
-    expect(integratedInterpretation.classList.contains('max-w-none')).toBe(true)
-    expect(integratedInterpretation.classList.contains('max-w-2xl')).toBe(false)
-    const evidenceCards = document.getElementById(directingId)!.querySelectorAll('article')
-    expect(evidenceCards).toHaveLength(analysis.result!.frameworkStages[0]!.videoEvidence.length)
-    expect(evidenceCards[0]?.textContent).toContain('근거 1')
-    expect(evidenceCards[0]?.textContent).toContain('[00:00 ~ 00:01]')
-    expect(evidenceCards[0]?.textContent).toContain(analysis.result!.frameworkStages[0]!.videoEvidence[0]!.observation)
-    expect(evidenceCards[0]?.classList.contains('border')).toBe(false)
-    expect(evidenceCards[0]?.classList.contains('border-white/10')).toBe(false)
-    expect(evidenceCards[0]?.classList.contains('bg-white/[0.03]')).toBe(false)
-    expect(evidenceCards[0]?.classList.contains('border-highlight/20')).toBe(false)
-    expect(evidenceCards[0]?.classList.contains('bg-highlight/[0.07]')).toBe(false)
-    expect(evidenceCards[0]?.firstElementChild?.classList.contains('font-12-md')).toBe(true)
-    expect(evidenceCards[0]?.firstElementChild?.classList.contains('font-11-md')).toBe(false)
-    expect(evidenceCards[0]?.firstElementChild?.classList.contains('font-13-md')).toBe(false)
-    expect(evidenceCards[0]?.parentElement?.classList.contains('flex')).toBe(true)
-    expect(evidenceCards[0]?.parentElement?.classList.contains('flex-col')).toBe(true)
-    expect(screen.queryByText('영상 근거')).toBeNull()
-    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
-      id: directingId,
-      className: 'overflow-hidden',
-      initial: { height: 0, opacity: 0, y: -4 },
-      animate: { height: 'auto', opacity: 1, y: 0 },
-      exit: { height: 0, opacity: 0, y: -4 },
-      transition: { duration: 0.2, ease: 'easeOut' },
-    }))
-
-    fireEvent.click(sceneButton)
-    expect(sceneButton.getAttribute('aria-expanded')).toBe('true')
-    expect(directingButton.getAttribute('aria-expanded')).toBe('true')
-    expect(document.getElementById(sceneId)).toBeTruthy()
-    expect(screen.queryByText(/장면\s+0\d/)).toBeNull()
-    expect(screen.getByText('장면 내용')).toBeTruthy()
-    const subjectRow = screen.getByText(/인물.*설명.*제품/)
-    expect(subjectRow.classList.contains('font-14-rg')).toBe(true)
-    expect(screen.getByText('장면 내용').classList.contains('font-14-md')).toBe(true)
-    expect(screen.getByText('촬영 방식')).toBeTruthy()
-    expect(screen.getByText(/고정.*클로즈업.*중앙/)).toBeTruthy()
-    expect(screen.queryByText('자막')).toBeNull()
-    expect(screen.queryByText('오디오')).toBeNull()
-    expect(screen.getByText('서사 역할')).toBeTruthy()
-    expect(screen.getAllByText('도입').length).toBeGreaterThan(0)
-    expect(screen.queryByText('영상 근거')).toBeNull()
-    expect(screen.queryAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(0)
-    expect(screen.queryByText('전체 스타일')).toBeNull()
-    expect(screen.queryByText(/export prompt/i)).toBeNull()
-
-    fireEvent.click(directingButton)
-    expect(directingButton.getAttribute('aria-expanded')).toBe('false')
-    expect(document.getElementById(directingId)).toBeNull()
-    expect(sceneButton.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('장면 내용')).toBeTruthy()
-
-    fireEvent.click(transcriptButton)
-    expect(transcriptButton.getAttribute('aria-expanded')).toBe('true')
-    expect(frameworkButton.getAttribute('aria-expanded')).toBe('true')
-    expect(document.getElementById('reference-transcript-content')).toBeTruthy()
-    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
-      id: 'reference-transcript-content',
-      className: 'space-y-3 overflow-hidden',
-      initial: { height: 0, opacity: 0, y: -4 },
-      animate: { height: 'auto', opacity: 1, y: 0 },
-      exit: { height: 0, opacity: 0, y: -4 },
-      transition: { duration: 0.2, ease: 'easeOut' },
-    }))
-    expect(screen.getAllByLabelText('타임스탬프 0:00–0:01')).toHaveLength(1)
-
-    fireEvent.click(frameworkButton)
-    expect(frameworkButton.getAttribute('aria-expanded')).toBe('false')
-    expect(document.getElementById('reference-framework-content')).toBeNull()
-    expect(transcriptButton.getAttribute('aria-expanded')).toBe('true')
-    expect(document.getElementById('reference-transcript-content')).toBeTruthy()
+    const button = screen.getByRole('button', { name: new RegExp(stage.name) })
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(button.textContent).toContain('01')
+    expect(button.textContent).toContain(stage.role)
+    const body = controlledContent(button)!
+    expect(within(body).getByText(stage.contentSummary)).toBeTruthy()
+    expect(within(body).getByText(stage.integratedInterpretation)).toBeTruthy()
+    expect(within(body).getByText(stage.videoEvidence[0]!.observation)).toBeTruthy()
+    const script = within(body).getByRole('button', { name: /사용된 스크립트/ })
+    const scenes = within(body).getByRole('button', { name: /장면 세부정보/ })
+    expect(script.textContent).toContain(`${stage.transcriptSegmentIds.length}개 대사`)
+    expect(script.getAttribute('aria-expanded')).toBe('false')
+    expect(scenes.getAttribute('aria-expanded')).toBe('false')
+    expect(controlledContent(script)).toBeNull()
+    expect(controlledContent(scenes)).toBeNull()
+    fireEvent.click(script)
+    const segment = analysis.result!.transcriptSegments[0]!
+    expect(within(controlledContent(script)!).getByText(segment.text)).toBeTruthy()
+    expect(within(controlledContent(script)!).getByLabelText('타임스탬프 0:00–0:01')).toBeTruthy()
+    fireEvent.click(scenes)
+    expect(within(controlledContent(scenes)!).getByText('촬영 방식')).toBeTruthy()
+    fireEvent.click(button)
+    expect(controlledContent(button)).toBeNull()
   })
 
-  it('uses zero-duration motion when reduced motion is requested', () => {
-    mocks.reducedMotion = true
-    const response = ReferenceAnalysisStatusResponseSchema.parse(basicResponse)
-    const analysis = toReferenceAnalysisView(response)
+  it('toggles each stage and all stages without opening nested transcripts', () => {
+    const analysis = makeAnalysis()
+    const first = analysis.result!.frameworkStages[0]!
+    analysis.result!.frameworkStages.push({ ...first, id: 'second', name: '두 번째 구간' })
     render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
-    const frameworkButton = screen.getByRole('button', { name: '영상 프레임워크' })
-    const transcriptButton = screen.getByRole('button', { name: '전체 스크립트' })
-    fireEvent.click(frameworkButton)
-    const directingButton = screen.getByRole('button', { name: '연출 해석' })
-    const directingId = directingButton.getAttribute('aria-controls')!
-
-    fireEvent.click(directingButton)
-    fireEvent.click(transcriptButton)
-
-    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
-      id: 'reference-framework-content',
-      initial: false,
-      exit: undefined,
-      transition: { duration: 0, ease: 'easeOut' },
-    }))
-    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
-      id: directingId,
-      initial: false,
-      exit: undefined,
-      transition: { duration: 0, ease: 'easeOut' },
-    }))
-    expect(mocks.motionProps).toContainEqual(expect.objectContaining({
-      id: 'reference-transcript-content',
-      initial: false,
-      exit: undefined,
-      transition: { duration: 0, ease: 'easeOut' },
-    }))
+    const second = screen.getByRole('button', { name: /두 번째 구간/ })
+    expect(second.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: '모두 펼치기' }))
+    expect(second.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getAllByRole('button', { name: /사용된 스크립트/ }).every((button) => button.getAttribute('aria-expanded') === 'false')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '모두 접기' }))
+    expect(second.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(second)
+    expect(second.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('renders caption and audio scene rows when signals exist', () => {
-    const response = ReferenceAnalysisStatusResponseSchema.parse(structuredClone(basicResponse))
-    response.result!.scenes[0]!.captionSignals = ['상단 고정 자막']
-    response.result!.scenes[0]!.audioSignals = ['경쾌한 효과음']
-    const analysis = toReferenceAnalysisView(response)
-    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
-    fireEvent.click(screen.getByRole('button', { name: '영상 프레임워크' }))
-    fireEvent.click(screen.getByRole('button', { name: '사용된 장면 해석' }))
+  it('keeps a long single-stage transcript collapsed and seeks from linked timecodes', () => {
+    const analysis = makeAnalysis()
+    const segment = analysis.result!.transcriptSegments[0]!
+    analysis.result!.transcriptSegments = Array.from({ length: 20 }, (_, index) => ({ ...segment, id: `segment-${index}`, text: `대사 ${index}`, startSec: index, endSec: index + 1 }))
+    analysis.result!.frameworkStages[0]!.transcriptSegmentIds = analysis.result!.transcriptSegments.map((item) => item.id)
+    analysis.platform = 'YOUTUBE'
+    const onSeek = vi.fn()
+    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false, onSeek }))
+    const analysisPanel = screen.getByRole('tabpanel')
+    expect(within(analysisPanel).queryByText('대사 19')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /사용된 스크립트.*20개 대사/ }))
+    expect(within(analysisPanel).getByText('대사 19')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '타임스탬프 0:19–0:20로 이동' }))
+    expect(onSeek).toHaveBeenCalledWith(19)
+    fireEvent.click(screen.getByRole('tab', { name: '전체 스크립트' }))
+    expect(within(screen.getByRole('tabpanel')).getByText('대사 19')).toBeTruthy()
+  })
 
-    expect(screen.getByText('자막').classList.contains('font-14-md')).toBe(true)
+  it('preserves scene, camera, caption, audio, and narrative fields', () => {
+    const analysis = makeAnalysis()
+    const scene = analysis.result!.scenes[0]!
+    scene.captionSignals = ['상단 고정 자막']
+    scene.audioSignals = ['경쾌한 효과음']
+    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
+    fireEvent.click(screen.getByRole('button', { name: /장면 세부정보/ }))
+    expect(screen.getByText(`${scene.subject} · ${scene.action} · ${scene.visibleContent}`)).toBeTruthy()
+    expect(screen.getByText(`${scene.camera} · ${scene.framing} · ${scene.composition}`)).toBeTruthy()
     expect(screen.getByText('상단 고정 자막')).toBeTruthy()
-    expect(screen.getByText('오디오').classList.contains('font-14-md')).toBe(true)
     expect(screen.getByText('경쾌한 효과음')).toBeTruthy()
-    expect(screen.queryByText(/장면\s+0\d/)).toBeNull()
+    expect(screen.getAllByText(scene.narrativeFunction).length).toBeGreaterThan(0)
+  })
+
+  it('keeps unique tab and panel IDs across instances', () => {
+    const analysis = makeAnalysis()
+    const { container } = render(createElement(Fragment, null, createElement(ReferenceIndividualView, { analysis, showEmbed: false }), createElement(ReferenceIndividualView, { analysis, showEmbed: false })))
+    const ids = [...container.querySelectorAll('[id]')].map((element) => element.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const tab of screen.getAllByRole('tab')) expect(controlledContent(tab)).toBeTruthy()
+  })
+
+  it('preserves disclosures, scroll positions and the mounted embed across tab switches', () => {
+    render(createElement(ReferenceIndividualView, { analysis: makeAnalysis() }))
+    const embed = screen.getByTitle('공식 플랫폼 레퍼런스 영상')
+    const analysisTab = screen.getByRole('tab', { name: '분석' })
+    const transcriptTab = screen.getByRole('tab', { name: '전체 스크립트' })
+    const analysisPanel = controlledContent(analysisTab)!
+    const transcriptPanel = controlledContent(transcriptTab)!
+    fireEvent.click(screen.getByRole('button', { name: /사용된 스크립트/ }))
+    fireEvent.click(screen.getByRole('button', { name: /장면 세부정보/ }))
+    analysisPanel.scrollTop = 320
+    fireEvent.scroll(analysisPanel)
+    fireEvent.click(transcriptTab)
+    expect(transcriptTab.getAttribute('aria-selected')).toBe('true')
+    expect(analysisPanel.hidden).toBe(true)
+    expect(screen.getByRole('tabpanel')).toBe(transcriptPanel)
+    transcriptPanel.scrollTop = 170
+    fireEvent.scroll(transcriptPanel)
+    // Simulate browsers resetting the offset while a panel is display:none.
+    analysisPanel.scrollTop = 0
+    fireEvent.click(analysisTab)
+    expect(analysisPanel.scrollTop).toBe(320)
+    expect(screen.getByRole('button', { name: /사용된 스크립트/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /장면 세부정보/ }).getAttribute('aria-expanded')).toBe('true')
+    transcriptPanel.scrollTop = 0
+    fireEvent.click(transcriptTab)
+    expect(transcriptPanel.scrollTop).toBe(170)
+    expect(screen.getByTitle('공식 플랫폼 레퍼런스 영상')).toBe(embed)
+  })
+
+  it('supports arrow, Home and End tab navigation without moving focus into the panel', () => {
+    render(createElement(ReferenceIndividualView, { analysis: makeAnalysis(), showEmbed: false }))
+    const analysisTab = screen.getByRole('tab', { name: '분석' })
+    const transcriptTab = screen.getByRole('tab', { name: '전체 스크립트' })
+    analysisTab.focus()
+    fireEvent.keyDown(analysisTab, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(transcriptTab)
+    expect(transcriptTab.getAttribute('aria-selected')).toBe('true')
+    expect(analysisTab.tabIndex).toBe(-1)
+    fireEvent.keyDown(transcriptTab, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(analysisTab)
+    fireEvent.keyDown(analysisTab, { key: 'End' })
+    expect(document.activeElement).toBe(transcriptTab)
+    fireEvent.keyDown(transcriptTab, { key: 'Home' })
+    expect(document.activeElement).toBe(analysisTab)
+    fireEvent.keyDown(analysisTab, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(transcriptTab)
+  })
+
+  it('shows an explicit empty transcript state', () => {
+    const analysis = makeAnalysis()
+    analysis.result!.transcriptSegments = []
+    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
+    fireEvent.click(screen.getByRole('tab', { name: '전체 스크립트' }))
+    expect(screen.getByRole('tabpanel').textContent).toContain('스크립트가 없습니다.')
+  })
+
+  it('respects reduced motion for every expanded panel', () => {
+    mocks.reducedMotion = true
+    render(createElement(ReferenceIndividualView, { analysis: makeAnalysis(), showEmbed: false }))
+    fireEvent.click(screen.getByRole('button', { name: /사용된 스크립트/ }))
+    expect(mocks.motionProps.length).toBeGreaterThan(0)
+    for (const props of mocks.motionProps) {
+      expect(props.initial).toBe(false)
+      expect(props.exit).toBeUndefined()
+      expect(props.transition).toEqual({ duration: 0, ease: 'easeOut' })
+    }
   })
 })
