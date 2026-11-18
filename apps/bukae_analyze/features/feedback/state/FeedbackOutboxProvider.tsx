@@ -14,7 +14,7 @@ import {
   type FeedbackOutboxItem,
 } from '@/lib/storage/feedbackOutbox'
 import type { FeedbackPayload } from '@/lib/types/domain/feedback'
-import { useAuthStore } from '@/store/useAuthStore'
+import { useAuthStore, type SessionBootstrapStatus } from '@/store/useAuthStore'
 
 const SEND_TIMEOUT_MS = 20_000
 const SHOW_DELAY_MS = 2_500
@@ -30,6 +30,7 @@ interface QueueStatus {
 }
 
 interface FeedbackOutboxState extends QueueStatus {
+  access: SessionBootstrapStatus
   userId: string | null
   generation: number
   save: (payload: FeedbackPayload, replaceKey?: string) => Promise<void>
@@ -48,12 +49,13 @@ export function useFeedbackOutbox() {
 
 export function FeedbackOutboxProvider({ children }: { children: ReactNode }) {
   const generation = useAuthStore((state) => state.sessionGeneration)
+  const bootstrapStatus = useAuthStore((state) => state.sessionBootstrapStatus)
   const storeUserId = useAuthStore((state) => state.sessionInvalidated ? null : state.user?.id ?? null)
   const [sessionNotice, setSessionNotice] = useState<{ generation: number; userId: string | null }>()
   const sessionNoticeRef = useRef<typeof sessionNotice>(undefined)
-  const userId = !NATIVE_FEEDBACK_ENABLED || (sessionNotice?.generation === generation && sessionNotice.userId !== storeUserId)
-    ? null
-    : storeUserId
+  const accountChanged = sessionNotice?.generation === generation && sessionNotice.userId !== storeUserId
+  const access = accountChanged ? (sessionNotice.userId ? 'unavailable' : 'guest') : bootstrapStatus
+  const userId = NATIVE_FEEDBACK_ENABLED && access === 'authenticated' ? storeUserId : null
   const [snapshot, setSnapshot] = useState<{ userId: string; generation: number; status: QueueStatus }>()
   const wakeRef = useRef<() => void>(() => {})
   const abortRef = useRef<() => void>(() => {})
@@ -95,7 +97,7 @@ export function FeedbackOutboxProvider({ children }: { children: ReactNode }) {
   const isCurrentOwner = (owner: string, session: number) => {
     const current = useAuthStore.getState()
     const notice = sessionNoticeRef.current
-    return !current.sessionInvalidated && current.user?.id === owner &&
+    return current.sessionBootstrapStatus === 'authenticated' && !current.sessionInvalidated && current.user?.id === owner &&
       current.sessionGeneration === session && (notice?.generation !== session || notice.userId === owner) &&
       !isFeedbackWithdrawalPending(owner)
   }
@@ -298,7 +300,7 @@ export function FeedbackOutboxProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <FeedbackOutboxContext.Provider value={{ ...status, userId, generation, save, retry, remove }}>
+    <FeedbackOutboxContext.Provider value={{ ...status, access, userId, generation, save, retry, remove }}>
       {children}
     </FeedbackOutboxContext.Provider>
   )

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import type { CurrentUser } from '@/lib/services/auth'
-import { refreshToken } from '@/lib/services/auth'
+import { ApiResponseError, refreshToken } from '@/lib/services/auth'
 import { clearServerAccessToken, syncServerAccessToken } from '@/lib/services/authSession'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -14,6 +15,7 @@ interface SessionPayload {
 type BootstrapOutcome =
   | { kind: 'user'; user: CurrentUser }
   | { kind: 'clear' }
+  | { kind: 'unavailable' }
   | { kind: 'none' }
 
 interface BootstrapTask {
@@ -34,43 +36,38 @@ async function runBootstrapTask(task: BootstrapTask): Promise<BootstrapOutcome> 
     const state = useAuthStore.getState()
     return task.activeConsumers > 0 &&
       !state.sessionInvalidated &&
+      state.sessionBootstrapStatus === 'checking' &&
       state.sessionGeneration === task.generation
   }
 
   try {
     const res = await fetch('/api/auth/session', { cache: 'no-store' })
 
-    if (!res.ok) {
-      if (res.status === 401) {
-        try {
-          if (!canRun()) return { kind: 'none' }
-          const refreshed = await refreshToken()
-          const user = await syncServerAccessToken(refreshed.accessToken, {
-            generation: task.generation,
-            canRun,
-          })
-          return user ? { kind: 'user', user } : { kind: 'none' }
-        } catch {
-          if (!canRun()) return { kind: 'none' }
-          let clearResult: boolean | undefined
-          try {
-            clearResult = await clearServerAccessToken({
-              generation: task.generation,
-              canRun,
-            })
-          } catch {
-            clearResult = undefined
-          }
-          return clearResult !== false ? { kind: 'clear' } : { kind: 'none' }
-        }
-      }
-      return { kind: 'clear' }
+    if (res.ok) {
+      const { user } = await res.json() as SessionPayload
+      return user?.id ? { kind: 'user', user } : { kind: 'unavailable' }
     }
+    if (res.status !== 401) return { kind: 'unavailable' }
+    if (!canRun()) return { kind: 'none' }
 
-    const { user } = await res.json() as SessionPayload
-    return { kind: 'user', user }
-  } catch {
-    return canRun() ? { kind: 'clear' } : { kind: 'none' }
+    const refreshed = await refreshToken()
+    const user = await syncServerAccessToken(refreshed.accessToken, {
+      generation: task.generation,
+      canRun,
+    })
+    if (user?.id) return { kind: 'user', user }
+    return canRun() ? { kind: 'unavailable' } : { kind: 'none' }
+  } catch (error) {
+    if (!canRun()) return { kind: 'none' }
+
+    // Refresh can return 403 for an origin rejection even with valid credentials.
+    const denied = (error instanceof ApiResponseError || error instanceof ServiceResponseError) &&
+      error.status === 401
+    if (!denied) return { kind: 'unavailable' }
+
+    const cleared = await clearServerAccessToken({ generation: task.generation, canRun })
+      .catch(() => undefined)
+    return cleared === false ? { kind: 'none' } : { kind: 'clear' }
   }
 }
 
@@ -87,6 +84,9 @@ function applyBootstrapOutcome(
     return null
   }
 
+  // A foreground request can renew the same generation while bootstrap is pending.
+  if (state.sessionBootstrapStatus === 'authenticated') return state.user
+
   if (outcome.kind === 'user') {
     return state.syncUserIfCurrent(outcome.user, task.generation)
       ? outcome.user
@@ -96,11 +96,14 @@ function applyBootstrapOutcome(
   if (outcome.kind === 'clear') {
     state.clearUserIfCurrent(task.generation)
   }
+  if (outcome.kind === 'unavailable') {
+    useAuthStore.setState({ sessionBootstrapStatus: 'unavailable' })
+  }
   return null
 }
 
 export function acquireAuthSessionBootstrap(): AuthSessionBootstrapLease {
-  const generation = useAuthStore.getState().sessionGeneration
+  const { sessionGeneration: generation, sessionInvalidated } = useAuthStore.getState()
   let task = pendingTask
 
   if (!task || task.generation !== generation) {
@@ -114,6 +117,7 @@ export function acquireAuthSessionBootstrap(): AuthSessionBootstrapLease {
       if (pendingTask === createdTask) pendingTask = null
     })
     pendingTask = createdTask
+    if (!sessionInvalidated) useAuthStore.setState({ sessionBootstrapStatus: 'checking' })
   }
 
   task.activeConsumers += 1

@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
+import Link from 'next/link'
+import type { SessionBootstrapStatus } from '@/store/useAuthStore'
 import { ArrowUpRight, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ModalPortal } from '@/components/overlay/ModalPortal'
@@ -27,13 +29,14 @@ function RequiredMark() {
 }
 
 interface FeedbackDialogProps {
+  access: SessionBootstrapStatus
   sourcePage: FeedbackSourcePage
   initialItemKey?: string
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
 }
 
-export function FeedbackDialog({ sourcePage, initialItemKey, onClose, returnFocusRef }: FeedbackDialogProps) {
+export function FeedbackDialog({ access, sourcePage, initialItemKey, onClose, returnFocusRef }: FeedbackDialogProps) {
   const outbox = useFeedbackOutbox()
   const [selectedKey, setSelectedKey] = useState(initialItemKey)
   const busyRef = useRef(false)
@@ -52,9 +55,7 @@ export function FeedbackDialog({ sourcePage, initialItemKey, onClose, returnFocu
     inertBackground: true,
   })
 
-  if (!outbox) return null
-
-  const selected = outbox.items.find((item) => item.requestKey === selectedKey)
+  const selected = outbox?.items.find((item) => item.requestKey === selectedKey)
   const focusHeading = () => closeButton.current?.focus()
   return (
     <ModalPortal>
@@ -85,33 +86,50 @@ export function FeedbackDialog({ sourcePage, initialItemKey, onClose, returnFocu
               <X size={19} aria-hidden="true" />
             </button>
           </header>
-          {outbox.accepted && !selected ? <p className={styles.accepted}>최근 보낸 의견이 접수됐어요.</p> : null}
-          {outbox.items.length > 0 && !selected ? (
-            <div className={styles.saved}>
-              <p>이 기기에 보관 중인 의견</p>
-              <ul>
-                {outbox.items.map((item) => (
-                  <li key={item.requestKey}>
-                    <span>{FEEDBACK_CATEGORIES[item.payload.category]}</span>
-                    <button className={styles.textAction} type="button" onClick={() => {
-                      setSelectedKey(item.requestKey)
-                      focusHeading()
-                    }}>
-                      {item.blocked === 'invalid' ? '내용 수정' : '내용 확인'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          {access === 'authenticated' && outbox ? (
+            <>
+              {outbox.accepted && !selected ? <p className={styles.accepted}>최근 보낸 의견이 접수됐어요.</p> : null}
+              {outbox.items.length > 0 && !selected ? (
+                <div className={styles.saved}>
+                  <p>이 기기에 보관 중인 의견</p>
+                  <ul>
+                    {outbox.items.map((item) => (
+                      <li key={item.requestKey}>
+                        <span>{FEEDBACK_CATEGORIES[item.payload.category]}</span>
+                        <button className={styles.textAction} type="button" onClick={() => {
+                          setSelectedKey(item.requestKey)
+                          focusHeading()
+                        }}>
+                          {item.blocked === 'invalid' ? '내용 수정' : '내용 확인'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <FeedbackFields
+                key={selected?.requestKey ?? 'new'}
+                sourcePage={sourcePage}
+                item={selected}
+                busyRef={busyRef}
+                onSaved={() => {
+                  // A local write can finish after an account change replaced this dialog.
+                  if (closeButton.current) onClose()
+                }}
+                onBack={() => { setSelectedKey(undefined); focusHeading() }}
+              />
+            </>
+          ) : (
+            <div className={styles.footer}>
+              <p role="status">{access === 'checking' ? '로그인 상태를 확인하고 있어요.'
+                : access === 'guest' ? '로그인하면 의견을 보낼 수 있어요.'
+                : '지금은 로그인 상태를 확인할 수 없어요.'}</p>
+              {access === 'guest' && <Link href="/login" prefetch={false} className={styles.submit}>로그인하기</Link>}
+              {access === 'unavailable' && (
+                <button type="button" className={styles.submit} onClick={() => window.location.reload()}>다시 시도</button>
+              )}
             </div>
-          ) : null}
-          <FeedbackFields
-            key={selected?.requestKey ?? 'new'}
-            sourcePage={sourcePage}
-            item={selected}
-            busyRef={busyRef}
-            onSaved={onClose}
-            onBack={() => { setSelectedKey(undefined); focusHeading() }}
-          />
+          )}
         </motion.div>
       </motion.div>
     </ModalPortal>

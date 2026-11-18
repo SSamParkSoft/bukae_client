@@ -41,6 +41,14 @@ function createAuthFailureResponse(message: string) {
   )
 }
 
+function createAuthUnavailableResponse() {
+  // The bootstrap only refreshes after a confirmed credential failure (401).
+  return NextResponse.json(
+    { message: '사용자 정보를 불러오지 못했습니다.' },
+    { status: 503, headers: { 'cache-control': 'no-store' } },
+  )
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   const accessToken =
@@ -87,10 +95,7 @@ export async function POST(request: Request) {
         status: getErrorStatus(error) ?? null,
       },
     })
-    return NextResponse.json(
-      { message: '사용자 정보를 불러오지 못했습니다.' },
-      { status: 401 }
-    )
+    return createAuthUnavailableResponse()
   }
 }
 
@@ -138,10 +143,7 @@ export async function GET() {
         status: getErrorStatus(error) ?? null,
       },
     })
-    return NextResponse.json(
-      { message: '사용자 정보를 불러오지 못했습니다.' },
-      { status: 401 }
-    )
+    return createAuthUnavailableResponse()
   }
 }
 
