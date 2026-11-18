@@ -3,7 +3,8 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { createElement, StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CurrentUser } from '@/lib/services/auth'
+import { ApiResponseError, type CurrentUser } from '@/lib/services/auth'
+import { ServiceResponseError } from '@/lib/services/apiError'
 import { useAuthStore } from '@/store/useAuthStore'
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +15,10 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('next/navigation', () => ({ usePathname: () => mocks.pathname }))
-vi.mock('@/lib/services/auth', () => ({ refreshToken: mocks.refreshToken }))
+vi.mock('@/lib/services/auth', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/services/auth')>(),
+  refreshToken: mocks.refreshToken,
+}))
 vi.mock('@/lib/services/authSession', () => ({
   syncServerAccessToken: mocks.syncServerAccessToken,
   clearServerAccessToken: mocks.clearServerAccessToken,
@@ -186,6 +190,92 @@ describe('AuthSessionBootstrap', () => {
       'renewed-token',
       expect.objectContaining({ generation: expect.any(Number) }),
     )
+  })
+
+  it('stays checking until rejected refresh credentials confirm a guest session', async () => {
+    const refresh = deferred<{ accessToken: string }>()
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }))
+    mocks.refreshToken.mockReturnValue(refresh.promise)
+    useAuthStore.setState({ user: null, sessionInvalidated: false, sessionBootstrapStatus: 'checking' })
+
+    render(createElement(AuthSessionBootstrap))
+    await waitFor(() => expect(mocks.refreshToken).toHaveBeenCalledOnce())
+    expect(useAuthStore.getState().sessionBootstrapStatus).toBe('checking')
+
+    refresh.reject(new ApiResponseError('Expired refresh token', 401))
+
+    await waitFor(() => expect(useAuthStore.getState().sessionBootstrapStatus).toBe('guest'))
+    expect(useAuthStore.getState().sessionInvalidated).toBe(true)
+    expect(mocks.clearServerAccessToken).toHaveBeenCalledOnce()
+  })
+
+  it('leaves a verified user intact when the automatic session request is unavailable', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 503 }))
+    useAuthStore.getState().setUser(userA)
+
+    render(createElement(AuthSessionBootstrap))
+
+    await waitFor(() => expect(useAuthStore.getState().sessionBootstrapStatus).toBe('unavailable'))
+    expect(useAuthStore.getState()).toMatchObject({ user: userA, sessionInvalidated: false })
+    expect(mocks.refreshToken).not.toHaveBeenCalled()
+    expect(mocks.clearServerAccessToken).not.toHaveBeenCalled()
+  })
+
+  it('preserves a same-generation renewal when an older bootstrap fails', async () => {
+    const pending = deferred<Response>()
+    globalThis.fetch = vi.fn().mockReturnValue(pending.promise)
+    useAuthStore.getState().setUser(userA)
+
+    const lease = acquireAuthSessionBootstrap()
+    const state = useAuthStore.getState()
+    state.syncUserIfCurrent(userB, state.sessionGeneration)
+    pending.resolve(new Response(null, { status: 503 }))
+
+    await expect(lease.promise).resolves.toEqual(userB)
+    expect(useAuthStore.getState().sessionBootstrapStatus).toBe('authenticated')
+    lease.release()
+  })
+
+  it('keeps a newer guest state after a stale session request fails', async () => {
+    const sessionResponse = deferred<Response>()
+    globalThis.fetch = vi.fn().mockReturnValue(sessionResponse.promise)
+    useAuthStore.getState().setUser(userA)
+
+    const lease = acquireAuthSessionBootstrap()
+    useAuthStore.getState().clearUser()
+    sessionResponse.resolve(new Response(null, { status: 503 }))
+
+    await expect(lease.promise).resolves.toBeNull()
+    lease.release()
+    expect(useAuthStore.getState().sessionBootstrapStatus).toBe('guest')
+  })
+
+  it.each([
+    ['network failure', new TypeError('Network unavailable')],
+    ['refresh server failure', new ApiResponseError('Refresh unavailable', 503)],
+    ['refresh origin rejection', new ApiResponseError('Origin rejected', 403)],
+  ])('reports %s as unavailable without clearing the session', async (_label, error) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }))
+    mocks.refreshToken.mockRejectedValue(error)
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    render(createElement(AuthSessionBootstrap))
+
+    await waitFor(() => expect(useAuthStore.getState().sessionBootstrapStatus).toBe('unavailable'))
+    expect(useAuthStore.getState().sessionInvalidated).toBe(false)
+    expect(mocks.clearServerAccessToken).not.toHaveBeenCalled()
+  })
+
+  it('reports a transient server session sync failure as unavailable', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }))
+    mocks.refreshToken.mockResolvedValue({ accessToken: 'renewed-token' })
+    mocks.syncServerAccessToken.mockRejectedValue(new ServiceResponseError('Sync unavailable', 503))
+    useAuthStore.setState({ user: null, sessionInvalidated: false })
+
+    render(createElement(AuthSessionBootstrap))
+
+    await waitFor(() => expect(useAuthStore.getState().sessionBootstrapStatus).toBe('unavailable'))
+    expect(mocks.clearServerAccessToken).not.toHaveBeenCalled()
   })
 
   it('does not apply a stale refreshed session after logout and a new login', async () => {

@@ -1,4 +1,5 @@
 import type { CurrentUser } from './auth'
+import { throwServiceResponseError } from './apiError'
 import { useAuthStore } from '@/store/useAuthStore'
 
 export interface AuthSessionMutationGuard {
@@ -18,13 +19,6 @@ function enqueueAuthSessionMutation<T>(mutation: () => Promise<T>): Promise<T> {
     () => undefined,
   )
   return run
-}
-
-async function throwIfNotOk(res: Response, label: string): Promise<void> {
-  if (res.ok) return
-
-  const body = await res.text().catch(() => '')
-  throw new Error(`${label} (${res.status})${body ? `: ${body}` : ''}`)
 }
 
 export function syncServerAccessToken(accessToken: string): Promise<CurrentUser>
@@ -51,7 +45,7 @@ export function syncServerAccessToken(
       body: JSON.stringify({ accessToken }),
     })
 
-    await throwIfNotOk(res, '서버 세션 동기화 실패')
+    await throwServiceResponseError(res, '서버 세션 동기화 실패')
     const { user } = await res.json() as { user: CurrentUser }
     return user
   })
@@ -77,7 +71,7 @@ export function clearServerAccessToken(
       method: 'DELETE',
     })
 
-    await throwIfNotOk(res, '서버 세션 정리 실패')
+    await throwServiceResponseError(res, '서버 세션 정리 실패')
     return options ? true : undefined
   })
 }

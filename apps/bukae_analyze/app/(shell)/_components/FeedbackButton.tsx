@@ -12,8 +12,6 @@ import { useFeedbackUrl } from '@/lib/hooks/useFeedbackUrl'
 import type { CurrentUser } from '@/lib/services/auth'
 import { feedbackSourcePage } from '@/lib/types/domain/feedback'
 
-type Outbox = NonNullable<ReturnType<typeof useFeedbackOutbox>>
-
 export function FeedbackButton({ user }: { user: CurrentUser | null }) {
   return NATIVE_FEEDBACK_ENABLED ? <NativeFeedbackButton user={user} /> : <LegacyFeedbackButton user={user} />
 }
@@ -26,22 +24,21 @@ function LegacyFeedbackButton({ user }: { user: CurrentUser | null }) {
 function NativeFeedbackButton({ user }: { user: CurrentUser | null }) {
   const outbox = useFeedbackOutbox()
 
-  // Wait for the cookie-backed client session before opening an owner's outbox.
-  if (!outbox?.userId || user?.id !== outbox.userId) return null
-  return <FeedbackLauncher key={`${outbox.userId}:${outbox.generation}`} outbox={outbox} />
-}
-
-function FeedbackLauncher({ outbox }: { outbox: Outbox }) {
+  // Opening only reads the session already being resolved by AuthSessionBootstrap.
+  const access = outbox?.access === 'authenticated' && (!outbox.userId || user?.id !== outbox.userId)
+    ? 'unavailable'
+    : outbox?.access ?? 'unavailable'
+  const ownerKey = access === 'authenticated' ? `${outbox?.generation}:${outbox?.userId}` : 'public'
   const pathname = usePathname()
   const button = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<{ itemKey?: string }>()
-  const [closing, setClosing] = useState(false)
+  const [closingOwner, setClosingOwner] = useState<string>()
   const close = useCallback(() => {
-    setClosing(true)
+    setClosingOwner(ownerKey)
     setDialog(undefined)
-  }, [])
-  const newest = outbox.items.at(-1)
-  const delivering = newest && outbox.sending === newest.requestKey && !outbox.delayed
+  }, [ownerKey])
+  const newest = access === 'authenticated' ? outbox?.items.at(-1) : undefined
+  const delivering = newest && outbox?.sending === newest.requestKey && !outbox.delayed
   const title = newest
     ? delivering ? '함께해 주셔서 고마워요' : '의견은 이 기기에 보관했어요'
     : '소중한 의견을 접수했어요'
@@ -53,7 +50,7 @@ function FeedbackLauncher({ outbox }: { outbox: Outbox }) {
     else if (newest.nextRetryAt === null) detail = '아직 접수되지 않았어요. 내용을 확인하고 다시 시도해 주세요.'
     else detail = '아직 접수되지 않았어요. 연결되면 다시 시도할게요.'
   }
-  const showNotice = !dialog && !closing && (newest || outbox.showReceipt)
+  const showNotice = access === 'authenticated' && !dialog && closingOwner !== ownerKey && (newest || outbox?.showReceipt)
 
   return (
     <div className="relative">
@@ -64,7 +61,7 @@ function FeedbackLauncher({ outbox }: { outbox: Outbox }) {
         aria-label="피드백 남기기"
         aria-haspopup="dialog"
         aria-expanded={Boolean(dialog)}
-        onClick={() => setDialog({})}
+        onClick={() => { setClosingOwner(undefined); setDialog({}) }}
       >
         <MessageSquareText size={18} strokeWidth={2} aria-hidden="true" />
       </button>
@@ -91,9 +88,9 @@ function FeedbackLauncher({ outbox }: { outbox: Outbox }) {
           </div>
         </div>
       </div>
-      <AnimatePresence onExitComplete={() => setClosing(false)}>
+      <AnimatePresence key={ownerKey} onExitComplete={() => setClosingOwner(undefined)}>
         {dialog ? (
-          <FeedbackDialog key="feedback" sourcePage={feedbackSourcePage(pathname)} initialItemKey={dialog.itemKey}
+          <FeedbackDialog key="feedback" access={access} sourcePage={feedbackSourcePage(pathname)} initialItemKey={dialog.itemKey}
             onClose={close} returnFocusRef={button} />
         ) : null}
       </AnimatePresence>

@@ -35,6 +35,7 @@ describe('useAuthStore session generation', () => {
       user: null,
       sessionInvalidated: true,
       sessionGeneration: initialGeneration + 2,
+      sessionBootstrapStatus: 'guest',
     })
   })
 

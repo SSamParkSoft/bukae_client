@@ -7,10 +7,13 @@ interface AuthUser {
   profileImageUrl: string | null
 }
 
+export type SessionBootstrapStatus = 'checking' | 'authenticated' | 'guest' | 'unavailable'
+
 interface AuthStore {
   user: AuthUser | null
   sessionInvalidated: boolean
   sessionGeneration: number
+  sessionBootstrapStatus: SessionBootstrapStatus
   setUser: (user: AuthUser) => void
   clearUser: () => void
   syncUserIfCurrent: (user: AuthUser, capturedGeneration: number) => boolean
@@ -21,8 +24,10 @@ export const useAuthStore = create<AuthStore>()((set) => ({
   user: null,
   sessionInvalidated: false,
   sessionGeneration: 0,
+  sessionBootstrapStatus: 'checking',
   setUser: (user) => set((state) => ({
     user,
+    sessionBootstrapStatus: 'authenticated',
     sessionInvalidated: false,
     sessionGeneration: state.sessionGeneration + 1,
   })),
@@ -30,6 +35,7 @@ export const useAuthStore = create<AuthStore>()((set) => ({
     user: null,
     sessionInvalidated: true,
     sessionGeneration: state.sessionGeneration + 1,
+    sessionBootstrapStatus: 'guest',
   })),
   syncUserIfCurrent: (user, capturedGeneration) => {
     let applied = false
@@ -39,7 +45,7 @@ export const useAuthStore = create<AuthStore>()((set) => ({
       }
 
       applied = true
-      return { user }
+      return { user, sessionBootstrapStatus: 'authenticated' }
     })
     return applied
   },
@@ -55,6 +61,7 @@ export const useAuthStore = create<AuthStore>()((set) => ({
         user: null,
         sessionInvalidated: true,
         sessionGeneration: state.sessionGeneration + 1,
+        sessionBootstrapStatus: 'guest',
       }
     })
     return applied
