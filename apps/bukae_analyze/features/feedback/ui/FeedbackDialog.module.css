@@ -1,0 +1,224 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 64%);
+  padding: 20px;
+}
+
+.panel {
+  width: 100%;
+  max-width: 470px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #39393f;
+  border-radius: 24px;
+  background: #17171b;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 40%);
+  padding: 28px;
+  color: #f6f6f8;
+  color-scheme: dark;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.eyebrow {
+  color: #a6a6b1;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+
+.header h2 {
+  margin: 8px 0;
+  font-size: 23px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: -.05em;
+}
+
+.panel p {
+  margin: 0;
+  color: #a6a6b1;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.close {
+  display: grid;
+  min-width: 32px;
+  height: 32px;
+  place-items: center;
+  align-self: start;
+  border-radius: 8px;
+  color: #a6a6b1;
+}
+
+.panel button:not(:disabled), .panel label:has(input:enabled) { cursor: pointer }
+.panel button:focus-visible, .panel textarea:focus-visible, .panel input:focus-visible {
+  outline: 2px solid #aefffa;
+  outline-offset: 2px;
+}
+.close:hover { background: rgb(255 255 255 / 8%) }
+
+.form {
+  display: grid;
+  gap: 23px;
+}
+
+.form fieldset { min-width: 0 }
+.form legend, .messageLabel {
+  display: block;
+  width: 100%;
+  margin-bottom: 11px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hint {
+  display: inline-block;
+  margin-left: 6px;
+  color: #a6a6b1;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.star {
+  display: inline;
+  margin-left: 3px;
+  color: #ffad66;
+  font-size: 16px;
+  vertical-align: middle;
+}
+
+.types, .areas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.types { gap: 8px }
+.areas { gap: 3px 14px }
+
+.types label, .areas label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.types label {
+  min-height: 47px;
+  border: 1px solid #39393f;
+  border-radius: 11px;
+  padding: 10px;
+  background: #222227;
+  line-height: 1.35;
+}
+
+.types label:has(input:checked) {
+  border-color: #aefffa;
+  background: #203333;
+}
+
+.areas label { min-height: 36px }
+
+.form input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  accent-color: #aefffa;
+}
+
+.form textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid #39393f;
+  border-radius: 11px;
+  background: #222227;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.form textarea::placeholder { color: #a6a6b1 }
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  color: #a6a6b1;
+  font-size: 11px;
+}
+
+.meta span:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.panel .error { color: #ffacb7 }
+
+.footer {
+  display: grid;
+  gap: 11px;
+  padding-top: 17px;
+  border-top: 1px solid #39393f;
+  text-align: center;
+}
+.footer p { font-size: 12px }
+.submit {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-radius: 11px;
+  background: #aefffa;
+  color: #17171b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.submit:disabled, .textAction:disabled { opacity: .4; cursor: not-allowed }
+
+.saved, .itemHeader {
+  border: 1px solid #39393f;
+  border-radius: 11px;
+  background: #222227;
+  padding: 10px 12px;
+}
+
+.saved, .panel .accepted { margin-bottom: 14px }
+.panel .accepted { color: #aefffa }
+
+.saved ul { margin-top: 6px; max-height: 128px; overflow: auto }
+.saved li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13px }
+.saved li + li { margin-top: 4px }
+.textAction { color: #aefffa; font-size: 12px; padding: 5px 0; text-decoration: underline }
+
+@media (width < 640px) {
+  .overlay { align-items: end; padding: 0 }
+  .panel {
+    max-width: 100%;
+    max-height: calc(100dvh - 16px);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+  }
+  .header h2 { font-size: 21px }
+}
+
+@media (width < 420px) {
+  .types label { font-size: 12px }
+  .form legend .hint { display: block; margin: 3px 0 0 }
+}

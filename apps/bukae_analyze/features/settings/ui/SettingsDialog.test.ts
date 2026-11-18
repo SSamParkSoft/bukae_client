@@ -40,6 +40,7 @@ vi.mock('@/features/settings/hooks/useAccountWithdrawal', () => ({
     isError: false,
     refetch: vi.fn(),
     isSubmitting: false,
+    canSubmit: true,
     submit: vi.fn(),
     submitError: null,
     resetSubmit: vi.fn(),

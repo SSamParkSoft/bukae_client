@@ -21,8 +21,12 @@ export async function getWithdrawalCheck(): Promise<AccountWithdrawalCheck> {
   return mapAccountWithdrawalCheck(AccountWithdrawalCheckSchema.parse(await res.json()))
 }
 
-export async function withdrawAccount(): Promise<void> {
-  const res = await apiFetch(API_ENDPOINTS.users.me, { method: 'DELETE' })
+export async function withdrawAccount(expectedUserId: string): Promise<void> {
+  // The API compares this owner with its authenticated principal before withdrawal.
+  const res = await apiFetch(API_ENDPOINTS.users.me, {
+    method: 'DELETE',
+    headers: { 'X-Expected-User-Id': expectedUserId },
+  })
   if (res.status === 204) return
 
   if (res.status === 409) {

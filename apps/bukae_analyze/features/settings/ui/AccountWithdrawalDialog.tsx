@@ -6,6 +6,7 @@ import type { RefObject } from 'react'
 
 export interface AccountWithdrawalDialogProps {
   open: boolean
+  expectedUserId: string | null
   onClose: () => void
   returnFocusRef: RefObject<HTMLElement | null>
   onWithdrawn?: () => void
@@ -13,12 +14,13 @@ export interface AccountWithdrawalDialogProps {
 
 export function AccountWithdrawalDialog({
   open,
+  expectedUserId,
   onClose,
   returnFocusRef,
   onWithdrawn = onClose,
 }: AccountWithdrawalDialogProps) {
   const dialogRef = useDialogFocus({ open, onClose, returnFocusRef })
-  const withdrawal = useAccountWithdrawal(open)
+  const withdrawal = useAccountWithdrawal(open, expectedUserId)
   const latestCheck = withdrawal.latestCheck ?? withdrawal.check
   const blocked = latestCheck ? !latestCheck.allowed || latestCheck.blockers.length > 0 : false
   const submitError = Boolean(withdrawal.submitError && !blocked)
@@ -26,7 +28,7 @@ export function AccountWithdrawalDialog({
   if (!open) return null
 
   const submit = async () => {
-    if (withdrawal.isSubmitting || withdrawal.isPending || withdrawal.isError || blocked) return
+    if (!withdrawal.canSubmit || withdrawal.isSubmitting || withdrawal.isPending || withdrawal.isError || blocked) return
     await withdrawal.submit()
     onWithdrawn()
   }
@@ -104,7 +106,7 @@ export function AccountWithdrawalDialog({
           <button
             type="button"
             onClick={() => { void submit().catch(() => undefined) }}
-            disabled={withdrawal.isPending || withdrawal.isError || submitError || blocked || withdrawal.isSubmitting || !latestCheck}
+            disabled={!withdrawal.canSubmit || withdrawal.isPending || withdrawal.isError || submitError || blocked || withdrawal.isSubmitting || !latestCheck}
             className="inline-flex h-10 items-center justify-center rounded-full bg-red-400/80 px-5 font-14-md text-white transition-colors hover:bg-red-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {withdrawal.isSubmitting ? '탈퇴 처리 중' : '회원탈퇴'}

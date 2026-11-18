@@ -33,15 +33,16 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [installGuide, setInstallGuide] = useState<'unavailable' | 'failed' | null>(null)
   const closeInstallGuide = useCallback(() => setInstallGuide(null), [])
-  const [withdrawalOpen, setWithdrawalOpen] = useState(false)
+  const [withdrawalOwner, setWithdrawalOwner] = useState<string | null>(null)
+  const withdrawalOpen = withdrawalOwner !== null
   const withdrawalTriggerRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   const withdrawalOpenRef = useRef(withdrawalOpen)
-  const openWithdrawal = useCallback(() => setWithdrawalOpen(true), [])
-  const closeWithdrawal = useCallback(() => setWithdrawalOpen(false), [])
+  const openWithdrawal = useCallback(() => setWithdrawalOwner(currentUser.id), [currentUser.id])
+  const closeWithdrawal = useCallback(() => setWithdrawalOwner(null), [])
   const closeSettingsOrWithdrawal = useCallback(() => {
     if (withdrawalOpenRef.current) {
-      setWithdrawalOpen(false)
+      setWithdrawalOwner(null)
       return
     }
     onCloseRef.current()
@@ -58,7 +59,7 @@ export function SettingsDialog({
   useEffect(() => {
     if (!open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setWithdrawalOpen(false)
+      setWithdrawalOwner(null)
       setInstallGuide(null)
     }
   }, [open])
@@ -99,6 +100,7 @@ export function SettingsDialog({
       <ModalPortal>
         <AccountWithdrawalDialog
           open={open && withdrawalOpen}
+          expectedUserId={withdrawalOwner}
           onClose={closeWithdrawal}
           returnFocusRef={withdrawalTriggerRef}
           onWithdrawn={closeWithdrawal}

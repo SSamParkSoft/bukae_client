@@ -33,6 +33,7 @@ function state(overrides: Record<string, unknown> = {}) {
     isError: false,
     refetch: vi.fn(),
     isSubmitting: false,
+    canSubmit: true,
     submit: vi.fn().mockResolvedValue(undefined),
     submitError: null,
     resetSubmit: vi.fn(),
@@ -46,6 +47,7 @@ function renderDialog(overrides: Record<string, unknown> = {}) {
   useAccountWithdrawal.mockReturnValue(state(overrides))
   render(createElement(AccountWithdrawalDialog, {
     open: true,
+    expectedUserId: '99999999-9999-4999-8999-999999999990',
     onClose,
     onWithdrawn,
     returnFocusRef: { current: null },
@@ -112,6 +114,7 @@ describe('AccountWithdrawalDialog', () => {
     })
     render(createElement(AccountWithdrawalDialog, {
       open: true,
+      expectedUserId: '99999999-9999-4999-8999-999999999990',
       onClose: vi.fn(),
       onWithdrawn,
       returnFocusRef: { current: null },
@@ -147,6 +150,7 @@ describe('AccountWithdrawalDialog', () => {
     })
     const view = render(createElement(AccountWithdrawalDialog, {
       open: true,
+      expectedUserId: '99999999-9999-4999-8999-999999999990',
       onClose,
       onWithdrawn,
       returnFocusRef: { current: null },
@@ -159,12 +163,14 @@ describe('AccountWithdrawalDialog', () => {
 
     view.rerender(createElement(AccountWithdrawalDialog, {
       open: false,
+      expectedUserId: '99999999-9999-4999-8999-999999999990',
       onClose,
       onWithdrawn,
       returnFocusRef: { current: null },
     }))
     view.rerender(createElement(AccountWithdrawalDialog, {
       open: true,
+      expectedUserId: '99999999-9999-4999-8999-999999999990',
       onClose,
       onWithdrawn,
       returnFocusRef: { current: null },

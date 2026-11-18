@@ -1,0 +1,1 @@
+export const NATIVE_FEEDBACK_ENABLED = process.env.NEXT_PUBLIC_NATIVE_FEEDBACK_ENABLED === 'true'

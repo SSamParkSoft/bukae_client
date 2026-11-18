@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
+import { FeedbackOutboxProvider } from '@/features/feedback/state/FeedbackOutboxProvider'
 import { AuthSessionBootstrap } from './AuthSessionBootstrap'
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
@@ -10,7 +11,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthSessionBootstrap />
-      {children}
+      <FeedbackOutboxProvider>{children}</FeedbackOutboxProvider>
     </QueryClientProvider>
   )
 }
