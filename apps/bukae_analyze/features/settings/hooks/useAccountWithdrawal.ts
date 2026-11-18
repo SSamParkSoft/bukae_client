@@ -10,6 +10,7 @@ import {
 } from '@/lib/services/accountWithdrawal'
 import { clearServerAccessToken } from '@/lib/services/authSession'
 import { clearAnalyzeWorkflowStorage } from '@/lib/storage/analyzeWorkflowStorage'
+import { cleanupWithdrawnFeedback } from '@/lib/storage/feedbackOutbox'
 import type { AccountWithdrawalCheck } from '@/lib/types/domain/accountWithdrawal'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -21,14 +22,16 @@ function latestCheckFromError(error: unknown): AccountWithdrawalCheck | null {
   return error instanceof AccountWithdrawalConflictError ? error.check : null
 }
 
-export function useAccountWithdrawal(open: boolean) {
+export function useAccountWithdrawal(open: boolean, expectedUserId?: string | null) {
   const user = useAuthStore((state) => state.user)
+  const owner = expectedUserId === undefined ? user?.id : expectedUserId
+  const canSubmit = Boolean(owner && owner === user?.id)
   const queryClient = useQueryClient()
   const router = useRouter()
   const checkQuery = useQuery({
-    queryKey: accountWithdrawalQueryKey(user?.id ?? null),
+    queryKey: accountWithdrawalQueryKey(owner ?? null),
     queryFn: getWithdrawalCheck,
-    enabled: open && user?.id !== undefined,
+    enabled: open && canSubmit,
     retry: false,
   })
   const {
@@ -44,14 +47,29 @@ export function useAccountWithdrawal(open: boolean) {
   const submit = async () => {
     if (submitFlightRef.current) return submitFlightRef.current
 
+    const currentAuth = useAuthStore.getState()
+    if (!open || !owner || currentAuth.sessionInvalidated || currentAuth.user?.id !== owner) {
+      throw new Error('탈퇴할 계정이 변경되었습니다.')
+    }
     setIsCleanupPending(true)
     let deleteSucceeded = false
     const flight = (async () => {
       try {
-        await mutateAsync()
+        await mutateAsync(owner)
         deleteSucceeded = true
+        const active = useAuthStore.getState()
+        if (active.sessionGeneration !== currentAuth.sessionGeneration || active.user?.id !== owner) {
+          await cleanupWithdrawnFeedback(owner).catch(() => undefined)
+          submitFlightRef.current = null
+          setIsCleanupPending(false)
+          return
+        }
         useAuthStore.getState().clearUser()
-        await clearServerAccessToken().catch(() => undefined)
+        // Invalidate the sender before deleting this account's local pending feedback.
+        await Promise.all([
+          clearServerAccessToken().catch(() => undefined),
+          cleanupWithdrawnFeedback(owner).catch(() => undefined),
+        ])
         useAuthStore.getState().clearUser()
         queryClient.clear()
         clearAnalyzeWorkflowStorage()
@@ -81,6 +99,7 @@ export function useAccountWithdrawal(open: boolean) {
     latestCheck,
     submit,
     isSubmitting,
+    canSubmit,
     submitError,
     resetSubmit,
   }

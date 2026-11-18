@@ -27,6 +27,7 @@ const { AccountWithdrawalConflictError, getWithdrawalCheck, withdrawAccount } = 
 const cleanupMocks = vi.hoisted(() => ({
   clearServerAccessToken: vi.fn(),
   clearAnalyzeWorkflowStorage: vi.fn(),
+  cleanupWithdrawnFeedback: vi.fn(),
   router: {
     replace: vi.fn(),
     refresh: vi.fn(),
@@ -43,6 +44,9 @@ vi.mock('@/lib/services/authSession', () => ({
 }))
 vi.mock('@/lib/storage/analyzeWorkflowStorage', () => ({
   clearAnalyzeWorkflowStorage: cleanupMocks.clearAnalyzeWorkflowStorage,
+}))
+vi.mock('@/lib/storage/feedbackOutbox', () => ({
+  cleanupWithdrawnFeedback: cleanupMocks.cleanupWithdrawnFeedback,
 }))
 vi.mock('next/navigation', () => ({
   useRouter: () => cleanupMocks.router,
@@ -68,6 +72,7 @@ describe('useAccountWithdrawal', () => {
     withdrawAccount.mockReset()
     cleanupMocks.clearServerAccessToken.mockReset().mockResolvedValue(undefined)
     cleanupMocks.clearAnalyzeWorkflowStorage.mockReset()
+    cleanupMocks.cleanupWithdrawnFeedback.mockReset().mockResolvedValue(undefined)
     cleanupMocks.router.replace.mockReset()
     cleanupMocks.router.refresh.mockReset()
     useAuthStore.getState().clearUser()
@@ -121,7 +126,61 @@ describe('useAccountWithdrawal', () => {
 
     await act(async () => { await result.current.submit() })
     expect(withdrawAccount).toHaveBeenCalledOnce()
+    expect(withdrawAccount.mock.lastCall?.[0]).toBe('99999999-9999-4999-8999-999999999989')
+    expect(cleanupMocks.cleanupWithdrawnFeedback).toHaveBeenLastCalledWith('99999999-9999-4999-8999-999999999989')
     expect(result.current.isSubmitting).toBe(true)
+  })
+
+  it('blocks a dialog confirmed under another account', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    useAuthStore.getState().setUser({
+      id: '99999999-9999-4999-8999-999999999982',
+      email: null,
+      name: 'New account',
+      profileImageUrl: null,
+    })
+    const { result } = renderHook(
+      () => useAccountWithdrawal(true, '99999999-9999-4999-8999-999999999981'),
+      { wrapper: wrapper(queryClient) },
+    )
+
+    expect(result.current.canSubmit).toBe(false)
+    await expect(result.current.submit()).rejects.toThrow('탈퇴할 계정이 변경되었습니다.')
+    expect(getWithdrawalCheck).not.toHaveBeenCalled()
+    expect(withdrawAccount).not.toHaveBeenCalled()
+    expect(cleanupMocks.cleanupWithdrawnFeedback).not.toHaveBeenCalled()
+  })
+
+  it('purges the confirmed owner after a late 204 and releases the dialog for the new account', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const firstOwner = { id: '99999999-9999-4999-8999-999999999981', name: 'First', email: null, profileImageUrl: null }
+    const nextOwner = { id: '99999999-9999-4999-8999-999999999982', name: 'Next', email: null, profileImageUrl: null }
+    useAuthStore.getState().setUser(firstOwner)
+    getWithdrawalCheck.mockResolvedValue(allowed)
+    let finishFirst!: () => void
+    const lateResponse = new Promise<void>((resolve) => { finishFirst = resolve })
+    withdrawAccount.mockReturnValueOnce(lateResponse).mockResolvedValueOnce(undefined)
+
+    const { result, rerender } = renderHook(
+      ({ open, owner }) => useAccountWithdrawal(open, owner),
+      { initialProps: { open: true, owner: firstOwner.id }, wrapper: wrapper(queryClient) },
+    )
+    let first!: Promise<void>
+    act(() => { first = result.current.submit() })
+    await waitFor(() => expect(withdrawAccount.mock.lastCall?.[0]).toBe(firstOwner.id))
+    act(() => useAuthStore.getState().setUser(nextOwner))
+    await act(async () => { finishFirst(); await first })
+
+    expect(cleanupMocks.cleanupWithdrawnFeedback).toHaveBeenCalledExactlyOnceWith(firstOwner.id)
+    expect(cleanupMocks.clearServerAccessToken).not.toHaveBeenCalled()
+    expect(useAuthStore.getState().user).toEqual(nextOwner)
+    expect(result.current.isSubmitting).toBe(false)
+
+    rerender({ open: false, owner: firstOwner.id })
+    rerender({ open: true, owner: nextOwner.id })
+    await act(async () => { await result.current.submit() })
+    expect(withdrawAccount.mock.lastCall?.[0]).toBe(nextOwner.id)
+    expect(cleanupMocks.cleanupWithdrawnFeedback).toHaveBeenLastCalledWith(nextOwner.id)
   })
 
   it('keeps one submit flight through delayed cookie cleanup and close-reopen', async () => {
