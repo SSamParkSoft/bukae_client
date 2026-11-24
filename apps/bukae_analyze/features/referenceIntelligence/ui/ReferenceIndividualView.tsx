@@ -8,6 +8,25 @@ import type { ReferenceAnalysisView } from '../lib/referenceViewTypes'
 import { ReferenceEmbed, ReferenceTimecode } from './ReferenceEmbed'
 import { ReferenceSourceMetadata } from './ReferenceSourceMetadata'
 
+const sentenceSegmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('ko', { granularity: 'sentence' })
+  : undefined
+
+function withSentenceBreaks(text: string) {
+  if (!sentenceSegmenter) return text
+  // Format each existing line separately so authored paragraphs and blank lines survive.
+  return text.replace(/[^\r\n\u0085\u2028\u2029]+/g, (line) => {
+    let formatted = ''
+    for (const { segment, index } of sentenceSegmenter.segment(line)) {
+      // ICU can split before an attached Korean particle in phrases like “왜?”라는 의문.
+      const continuesQuote = /["'”’」』]$/.test(formatted) && /^[가-힣]/.test(segment)
+      if (index > 0 && !continuesQuote) formatted = formatted.trimEnd() + '\n'
+      formatted += segment
+    }
+    return formatted
+  })
+}
+
 function DisclosureContent({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
   const reducedMotion = useReducedMotion() === true
   return <AnimatePresence initial={false}>{open ? (
@@ -72,10 +91,10 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
       <section id={summaryId} aria-labelledby={`${summaryId}-title`} className="scroll-mt-6">
         <h2 id={`${summaryId}-title`} className="flex items-center gap-2 font-18-bd text-white"><ClipboardList aria-hidden size={18} className="text-highlight" />핵심 요약</h2>
         <div className="mt-4 rounded-xl border border-white/15 bg-[#202326] p-5 sm:p-6">
-          <p className="whitespace-pre-wrap font-16-md leading-relaxed text-white">{result.videoSummary.content}</p>
-          <p className="mt-4 whitespace-pre-wrap border-t border-white/10 pt-4 font-14-rg leading-relaxed text-white/70">{result.videoSummary.flow}</p>
+          <p className="whitespace-pre-wrap font-16-md leading-relaxed text-white">{withSentenceBreaks(result.videoSummary.content)}</p>
+          <p className="mt-4 whitespace-pre-wrap border-t border-white/10 pt-4 font-14-rg leading-relaxed text-white/70">{withSentenceBreaks(result.videoSummary.flow)}</p>
           <ol className="mt-4 space-y-2 font-14-rg leading-relaxed text-white/80">
-            {result.videoSummary.threeLineSummary.map((line, index) => <li key={`${index}-${line}`} className="flex gap-3"><span className="text-highlight">{index + 1}.</span><span>{line}</span></li>)}
+            {result.videoSummary.threeLineSummary.map((line, index) => <li key={`${index}-${line}`} className="flex gap-3"><span className="text-highlight">{index + 1}.</span><span className="whitespace-pre-wrap">{withSentenceBreaks(line)}</span></li>)}
           </ol>
         </div>
       </section>
@@ -111,7 +130,7 @@ export function ReferenceIndividualView({ analysis, showEmbed = true, onSeek }: 
                 <p className="whitespace-pre-wrap font-14-rg leading-relaxed text-white/75">{stage.contentSummary}</p>
                 <div className="mt-5 border-l-2 border-highlight/60 pl-4">
                   <h4 className="font-13-md text-highlight">연출 해석</h4>
-                  <p className="mt-2 whitespace-pre-wrap font-14-rg leading-relaxed text-white/90">{stage.integratedInterpretation}</p>
+                  <p className="mt-2 whitespace-pre-wrap font-14-rg leading-relaxed text-white/90">{withSentenceBreaks(stage.integratedInterpretation)}</p>
                   <div className="mt-4 space-y-3">
                     {stage.videoEvidence.map((evidence, evidenceIndex) => <div key={`${evidence.referenceAnalysisId}-${evidence.frameworkStageId}-${evidence.startSec}-${evidence.endSec}-${evidenceIndex}`}>
                       <p className="font-12-md text-white/55">근거 {evidenceIndex + 1} · {timecode(evidence.startSec, evidence.endSec)}</p>

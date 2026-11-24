@@ -24,6 +24,24 @@ const makeAnalysis = () => toReferenceAnalysisView(ReferenceAnalysisStatusRespon
 const controlledContent = (button: HTMLElement) => document.getElementById(button.getAttribute('aria-controls')!)
 
 describe('ReferenceIndividualView', () => {
+  it('starts each sentence on a new line in the summary and interpretation', () => {
+    const analysis = makeAnalysis()
+    const { videoSummary, frameworkStages } = analysis.result!
+    const source = '먼저 들어보세요. 차이가 느껴지나요?\n\n10.5초부터 시작해요!\u2029\u2029끝.'
+    const lines = '먼저 들어보세요.\n차이가 느껴지나요?\n\n10.5초부터 시작해요!\u2029\u2029끝.'
+    videoSummary.content = videoSummary.flow = videoSummary.threeLineSummary[0] = source
+    frameworkStages[0]!.integratedInterpretation = source
+    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
+    expect(screen.getAllByText(lines, { normalizer: (text) => text })).toHaveLength(4)
+  })
+
+  it('keeps an inline quoted question attached to the Korean that follows it', () => {
+    const analysis = makeAnalysis()
+    analysis.result!.frameworkStages[0]!.integratedInterpretation = "시청자에게 '왜 자연스러워졌지?'라는 의문을 유발합니다. 반전을 강조합니다."
+    render(createElement(ReferenceIndividualView, { analysis, showEmbed: false }))
+    expect(screen.getByText("시청자에게 '왜 자연스러워졌지?'라는 의문을 유발합니다.\n반전을 강조합니다.", { normalizer: (text) => text })).toBeTruthy()
+  })
+
   it('retains source metadata and every summary field', () => {
     const analysis = makeAnalysis()
     analysis.sourceMetadata = { description: '원본 캡션', likeCount: 0 }
