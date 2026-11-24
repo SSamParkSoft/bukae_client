@@ -30,7 +30,7 @@ describe('plan service', () => {
       ...plan,
       entitlements: { ...plan.entitlements, adminAccess: false },
     })
-    expect(apiFetch).toHaveBeenCalledWith('/api/v1/user/plan', { cache: 'no-store' })
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/user/plan?includeGift=true', { cache: 'no-store' })
   })
 
   it('preserves explicit admin access from the plan contract', async () => {
@@ -40,6 +40,14 @@ describe('plan service', () => {
     }
     apiFetch.mockResolvedValue(Response.json(adminPlan))
     await expect(getUserPlan()).resolves.toEqual(adminPlan)
+  })
+
+  it('preserves the gift period without requiring a paid subscription', async () => {
+    const gift = { startsAt: '2026-11-24T12:00:00', endsAt: '2026-12-24T12:00:00' }
+    apiFetch.mockResolvedValue(Response.json({ ...plan, planName: 'pro', membershipState: 'PRO', gift }))
+
+    await expect(getUserPlan()).resolves.toMatchObject({ membershipState: 'PRO', currentSubscription: null, gift })
+    expect(UserPlanSchema.safeParse({ ...plan, gift: null }).success).toBe(true)
   })
 
   it('rejects removed ledger and period fields', () => {

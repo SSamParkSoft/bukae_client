@@ -5,6 +5,7 @@ import { isRetryableReadError } from '@/lib/errors/appError'
 import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
+import { getPlanGift } from '@/features/plan/viewmodel/planGift'
 import { useTossCheckout } from '@/features/billing/hooks/useTossCheckout'
 import { formatTossCheckoutError } from '@/features/billing/lib/formatTossCheckoutError'
 import type { PlanProduct } from '@/lib/types/domain/plan'
@@ -30,12 +31,15 @@ export function PricingPage() {
   const checkoutMutation = useTossCheckout()
   // const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly')
   const plan = planQuery.data
+  const gift = getPlanGift(plan)
   const isAdmin = plan?.entitlements.adminAccess === true
   const isCurrentPro = plan?.membershipState === 'PRO'
   const isRecoveryPending = plan?.membershipState === 'RECOVERY_PENDING'
-  const checkoutBlocked = !isAdmin && (isCurrentPro || isRecoveryPending)
+  const checkoutBlocked = gift?.onlyGift || (!isAdmin && (isCurrentPro || isRecoveryPending))
   const proActionLabel = checkoutMutation.isPending
     ? '결제 처리 중'
+    : gift?.onlyGift
+      ? '선물 이용 중'
     : isAdmin
       ? '결제창 열기'
       : isCurrentPro
@@ -117,6 +121,7 @@ export function PricingPage() {
                 plan="Pro"
                 price={monthlyPriceLabel(plan.catalog.proMonthly)}
                 highlighted
+                actionNotice={gift?.periodLabel}
                 description="Pro 구독은 추가금 없는 무제한 이용 가능"
                 features={[
                   '유튜브, 인스타, 틱톡 - 영상 분석 기능 무제한 제공',

@@ -18,7 +18,7 @@ function sourceAnalysis(source: typeof completedIdeation.sources[number]) {
 }
 
 test('pricing shows the unlimited monthly catalog price', async ({ page }) => {
-  await page.route('**/api/v1/user/plan', async (route) => {
+  await page.route(url => url.pathname === '/api/v1/user/plan', async (route) => {
     const request = route.request()
     await route.continue({ headers: { ...request.headers(), 'x-e2e-plan-scenario': 'checkout-beta' } })
   })
@@ -35,7 +35,7 @@ test('a past Pro ideation stays usable and records the actual prompt copy', asyn
   const ideationId = ideation.referenceIdeationId
   const artifactRequests: Array<{ body: unknown; key: string | undefined }> = []
 
-  await page.route('**/api/v1/user/plan', async (route) => {
+  await page.route(url => url.pathname === '/api/v1/user/plan', async (route) => {
     const request = route.request()
     await route.continue({ headers: { ...request.headers(), 'x-e2e-plan-scenario': 'beta-exhausted' } })
   })
@@ -114,7 +114,7 @@ for (const resource of ['analysis', 'ideation'] as const) {
     test(`Pro feature dialogs guide locked ${resource} actions at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       const artifactRequests: string[] = []
-      await page.route('**/api/v1/user/plan', async (route) => {
+      await page.route(url => url.pathname === '/api/v1/user/plan', async (route) => {
         await route.continue({ headers: { ...route.request().headers(), 'x-e2e-plan-scenario': 'beta-exhausted' } })
       })
       await page.route('**/artifacts/use', async (route) => {

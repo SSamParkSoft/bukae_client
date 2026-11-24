@@ -36,7 +36,9 @@ const TEST_USER = {
 const MANUAL_TRANSACTION_ID = '11111111-1111-4111-8111-111111111141'
 const PG_TRANSACTION_ID = '11111111-1111-4111-8111-111111111142'
 
-type SubscriptionScenario = 'beta' | 'active-monthly' | 'monthly-eligible' | 'six-eligible' | 'six-ineligible' | 'ended'
+const GIFT_PERIOD = { startsAt: '2026-11-24T12:00:00', endsAt: '2026-12-24T12:00:00' }
+
+type SubscriptionScenario = 'beta' | 'active-monthly' | 'monthly-eligible' | 'six-eligible' | 'six-ineligible' | 'ended' | 'active-gift' | 'cancelled-gift'
 type SubscriptionStatus = 'ACTIVE' | 'CANCEL_SCHEDULED' | 'REFUND_PENDING' | 'REVIEW_REQUIRED' | 'ENDED' | 'REFUNDED'
 
 type MockSubscription = {
@@ -80,14 +82,16 @@ function completedReferenceAnalysisFixture(referenceAnalysisId: string, sourceId
 }
 
 function subscriptionScenario(value?: string): SubscriptionScenario {
-  if (value === 'active-monthly' || value === 'monthly-eligible' || value === 'six-eligible' || value === 'six-ineligible' || value === 'ended') {
+  if (value === 'active-monthly' || value === 'monthly-eligible' || value === 'six-eligible' || value === 'six-ineligible' || value === 'ended' || value === 'active-gift' || value === 'cancelled-gift') {
     return value
   }
   return 'beta'
 }
 
 function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
-  const productCode = scenario === 'active-monthly' || scenario === 'monthly-eligible' ? 'PRO_MONTHLY' : 'PRO_SIX_MONTH'
+  const withGift = scenario === 'active-gift' || scenario === 'cancelled-gift'
+  const cancelled = scenario === 'cancelled-gift'
+  const productCode = scenario === 'active-monthly' || scenario === 'monthly-eligible' || withGift ? 'PRO_MONTHLY' : 'PRO_SIX_MONTH'
   const subscriptionId = scenario === 'active-monthly'
     ? '11111111-1111-4111-8111-111111111161'
     : scenario === 'monthly-eligible'
@@ -96,16 +100,17 @@ function subscriptionFixture(scenario: SubscriptionScenario): MockSubscription {
       ? '11111111-1111-4111-8111-111111111165'
       : '11111111-1111-4111-8111-111111111162'
   const ended = scenario === 'ended'
+  const serviceEndAt = withGift ? GIFT_PERIOD.endsAt : ended ? '2026-07-14T12:30:00' : '2026-08-14T12:30:00'
   return {
     subscriptionId,
     productCode,
-    status: ended ? 'ENDED' : 'ACTIVE',
+    status: cancelled ? 'CANCEL_SCHEDULED' : ended ? 'ENDED' : 'ACTIVE',
     membershipState: ended ? 'BETA' : 'PRO',
-    serviceEndAt: ended ? '2026-07-14T12:30:00' : '2026-08-14T12:30:00',
-    nextBillingAt: ended ? null : '2026-08-14T12:30:00',
-    cancellationScheduled: false,
-    cancellationRequestedAt: null,
-    cancellationEffectiveAt: null,
+    serviceEndAt,
+    nextBillingAt: ended || cancelled ? null : serviceEndAt,
+    cancellationScheduled: cancelled,
+    cancellationRequestedAt: cancelled ? '2026-11-20T12:00:00' : null,
+    cancellationEffectiveAt: cancelled ? serviceEndAt : null,
     paymentMethod: {
       paymentMethodId: ended
         ? '22222222-2222-4222-8222-222222222265'
@@ -387,6 +392,9 @@ type PlanScenario =
   | 'checkout-beta'
   | 'checkout-active'
   | 'checkout-admin'
+  | 'gift-only'
+  | 'active-gift'
+  | 'cancelled-gift'
 
 const PLAN_CATALOG = {
   policyVersion: 'unlimited-v1',
@@ -407,34 +415,41 @@ function planScenario(value?: string): PlanScenario {
     case 'checkout-beta':
     case 'checkout-active':
     case 'checkout-admin':
+    case 'gift-only':
+    case 'active-gift':
+    case 'cancelled-gift':
       return value
     default:
       return 'beta'
   }
 }
 
-function userPlanFixture(scenario: PlanScenario) {
+function userPlanFixture(scenario: PlanScenario, includeGift: boolean) {
   const isAdmin = scenario === 'checkout-admin'
-  const isPro = scenario === 'active' || scenario === 'checkout-active' || scenario === 'cancel-scheduled' || isAdmin
+  const giftOnly = scenario === 'gift-only'
+  const withPaidGift = scenario === 'active-gift' || scenario === 'cancelled-gift'
+  const cancelled = scenario === 'cancel-scheduled' || scenario === 'cancelled-gift'
+  const isPro = scenario === 'active' || scenario === 'checkout-active' || cancelled || scenario === 'active-gift' || giftOnly || isAdmin
   const isRestricted = scenario === 'restricted'
-  const currentSubscription = isPro || isRestricted ? {
+  const currentSubscription = (isPro && !giftOnly) || isRestricted ? {
     subscriptionId: isRestricted
       ? '11111111-1111-4111-8111-111111111123'
       : '11111111-1111-4111-8111-111111111121',
     productCode: scenario === 'cancel-scheduled' || isRestricted ? 'PRO_SIX_MONTH' : 'PRO_MONTHLY',
-    status: isRestricted ? 'REVIEW_REQUIRED' : scenario === 'cancel-scheduled' ? 'CANCEL_SCHEDULED' : 'ACTIVE',
+    status: isRestricted ? 'REVIEW_REQUIRED' : cancelled ? 'CANCEL_SCHEDULED' : 'ACTIVE',
     termMonths: scenario === 'cancel-scheduled' || isRestricted ? 6 : 1,
     serviceStartAt: '2026-07-14T12:00:00',
-    serviceEndAt: scenario === 'cancel-scheduled' || isRestricted ? '2027-01-14T12:00:00' : '2026-08-14T12:00:00',
-    cancellationScheduled: scenario === 'cancel-scheduled',
-    cancellationRequestedAt: scenario === 'cancel-scheduled' ? '2026-07-20T12:00:00' : null,
-    cancellationEffectiveAt: scenario === 'cancel-scheduled' ? '2027-01-14T12:00:00' : null,
+    serviceEndAt: withPaidGift ? GIFT_PERIOD.endsAt : scenario === 'cancel-scheduled' || isRestricted ? '2027-01-14T12:00:00' : '2026-08-14T12:00:00',
+    cancellationScheduled: cancelled,
+    cancellationRequestedAt: scenario === 'cancelled-gift' ? '2026-11-20T12:00:00' : cancelled ? '2026-07-20T12:00:00' : null,
+    cancellationEffectiveAt: scenario === 'cancelled-gift' ? GIFT_PERIOD.endsAt : cancelled ? '2027-01-14T12:00:00' : null,
   } : null
   return {
     planName: isPro || isRestricted ? 'pro' : 'beta',
     membershipState: isRestricted ? 'RECOVERY_PENDING' : isPro ? 'PRO' : 'BETA',
     purchaseEnabled: scenario === 'checkout-beta' || isAdmin,
     currentSubscription,
+    ...(includeGift ? { gift: giftOnly || withPaidGift ? GIFT_PERIOD : null } : {}),
     catalog: PLAN_CATALOG,
     betaTrial: {
       limit: 2,
@@ -1081,7 +1096,7 @@ class MockApiController {
   }
 
   @Get('api/v1/user/plan')
-  async userPlan(@Headers('x-e2e-plan-scenario') value?: string) {
+  async userPlan(@Headers('x-e2e-plan-scenario') value?: string, @Query('includeGift') includeGift?: string) {
     const scenario = planScenario(value)
     if (scenario === 'error') {
       throw new HttpException('E2E plan failure', HttpStatus.INTERNAL_SERVER_ERROR)
@@ -1089,7 +1104,7 @@ class MockApiController {
     if (scenario === 'delayed') {
       await new Promise((resolve) => setTimeout(resolve, 500))
     }
-    return userPlanFixture(scenario)
+    return userPlanFixture(scenario, includeGift === 'true')
   }
 
   @Get('api/v1/history')

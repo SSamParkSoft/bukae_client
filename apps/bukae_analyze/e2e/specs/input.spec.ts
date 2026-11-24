@@ -99,7 +99,7 @@ for (const [platform, sourceUrl] of [
 }
 
 test('shows Beta exhaustion guidance when the server denies a new analysis', async ({ page }) => {
-  await page.route('**/api/v1/user/plan', async (route) => {
+  await page.route(url => url.pathname === '/api/v1/user/plan', async (route) => {
     const request = route.request()
     await route.continue({ headers: { ...request.headers(), 'x-e2e-plan-scenario': 'beta-exhausted' } })
   })

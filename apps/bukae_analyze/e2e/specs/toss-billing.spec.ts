@@ -5,7 +5,7 @@ type CheckoutOutcome = 'success' | 'fail' | 'pending' | 'review'
 type CheckoutPayload = { amount: number }
 
 async function routePlanScenario(page: Page, scenario: PlanScenario) {
-  await page.route('**/api/v1/user/plan', async (route) => {
+  await page.route(url => url.pathname === '/api/v1/user/plan', async (route) => {
     await route.continue({
       headers: {
         ...route.request().headers(),

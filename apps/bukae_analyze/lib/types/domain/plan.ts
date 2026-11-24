@@ -32,6 +32,7 @@ export interface UserPlan {
   membershipState: MembershipState
   purchaseEnabled: boolean
   currentSubscription: PlanSubscription | null
+  gift?: { startsAt: string; endsAt: string } | null
   catalog: {
     policyVersion: 'unlimited-v1'
     beta: { analysisLimit: number }

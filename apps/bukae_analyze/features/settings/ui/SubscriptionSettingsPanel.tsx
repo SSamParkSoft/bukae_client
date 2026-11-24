@@ -5,6 +5,7 @@ import { isRetryableReadError } from '@/lib/errors/appError'
 import { useState } from 'react'
 import { useUserPlan } from '@/features/plan/hooks/useUserPlan'
 import { PlanCard, type PlanCardState } from '@/features/plan/ui/PlanCard'
+import { getPlanGift } from '@/features/plan/viewmodel/planGift'
 import { useBillingSubscription } from '@/features/billing/hooks/useBillingSubscription'
 import { useBillingSubscriptionMutations } from '@/features/billing/hooks/useBillingSubscriptionMutations'
 import { useBillingRefundQuote } from '@/features/billing/hooks/useBillingRefundQuote'
@@ -114,18 +115,28 @@ function SubscriptionActions({
 export function SubscriptionSettingsPanel() {
   const planQuery = useUserPlan()
   const subscriptionQuery = useBillingSubscription()
-  const refundQuoteQuery = useBillingRefundQuote(subscriptionQuery.data)
   const pending = planQuery.isPending || subscriptionQuery.isPending
   const error = planQuery.isError || subscriptionQuery.isError
   const plan = planQuery.data
+  const gift = getPlanGift(plan)
   const subscription = subscriptionQuery.data ?? null
-  const endAt = formatDate(subscription?.serviceEndAt ?? plan?.currentSubscription?.serviceEndAt ?? null)
-  const title = subscription?.productCode === 'PRO_SIX_MONTH' ? 'Pro 6개월' : plan?.membershipState === 'BETA' ? 'Beta' : 'Pro 월간'
+  const refundQuoteQuery = useBillingRefundQuote(gift?.onlyGift ? null : subscription)
+  const historicalSubscription = subscription?.status === 'ENDED' || subscription?.status === 'REFUNDED'
+  const showManagement = subscription && (!gift?.onlyGift || historicalSubscription)
+  const currentBilling = gift?.onlyGift ? null : subscription
+  const endAt = formatDate(currentBilling?.serviceEndAt ?? plan?.currentSubscription?.serviceEndAt ?? null)
+  const title = gift?.onlyGift ? 'Pro 선물 이용권' : subscription?.productCode === 'PRO_SIX_MONTH' ? 'Pro 6개월' : plan?.membershipState === 'BETA' ? 'Beta' : 'Pro 월간'
+  const nextBillingDate = formatDate(currentBilling?.nextBillingAt ?? null)
+  const noNextBilling = gift && plan?.membershipState !== 'RECOVERY_PENDING' && (
+    gift.onlyGift || (currentBilling ? currentBilling.nextBillingAt === null : plan?.currentSubscription?.cancellationScheduled)
+  )
   const description = plan?.membershipState === 'RECOVERY_PENDING'
     ? '구독 상태를 확인하고 있어요.'
     : plan?.membershipState === 'BETA'
       ? `영상 분석을 ${plan.betaTrial.limit}회 체험할 수 있어요. 남은 횟수 ${plan.betaTrial.available}회.`
-      : endAt ? `${endAt}까지 Pro 구독을 이용할 수 있어요.` : 'Pro 구독을 이용 중이에요.'
+      : gift?.onlyGift
+        ? '선물 이용 기간이 끝나면 Beta 플랜으로 전환돼요.'
+        : endAt ? `${endAt}까지 Pro 구독을 이용할 수 있어요.` : 'Pro 구독을 이용 중이에요.'
 
   return (
     <section aria-labelledby="subscription-settings-title" className="space-y-5">
@@ -143,16 +154,17 @@ export function SubscriptionSettingsPanel() {
         <div className="space-y-4">
           {error ? <p role="alert" className="font-13-rg text-white/70">최신 상태를 확인하지 못했어요. <button hidden={!isRetryableReadError(planQuery.error) && !isRetryableReadError(subscriptionQuery.error)} type="button" onClick={() => { void Promise.all([planQuery.refetch(), subscriptionQuery.refetch()]) }} className="text-highlight underline">다시 시도</button></p> : null}
           <PlanCard
-            state={planCardState(plan, subscription)}
+            state={planCardState(plan, currentBilling)}
             title={title}
             description={description}
             servicePeriodLabel={endAt ? `이용 기간 종료 ${endAt}` : null}
+            giftPeriodLabel={gift?.periodLabel}
             action={plan.membershipState === 'BETA' && plan.purchaseEnabled ? { href: '/pricing', label: 'Pro 구독하기' } : null}
-            nextBillingLabel={subscription?.nextBillingAt ? `다음 결제일 ${formatDate(subscription.nextBillingAt)}` : null}
-            paymentMethodLabel={subscription?.paymentMethod ? `결제수단 ${[subscription.paymentMethod.cardCompany, subscription.paymentMethod.cardNumberMasked].filter(Boolean).join(' ') || '등록된 카드'}` : null}
-            statusLabel={subscription ? statusLabel(subscription.status) : undefined}
+            nextBillingLabel={nextBillingDate ? `다음 결제일 ${nextBillingDate}` : noNextBilling ? '다음 결제 예정 없음' : null}
+            paymentMethodLabel={currentBilling?.paymentMethod ? `결제수단 ${[currentBilling.paymentMethod.cardCompany, currentBilling.paymentMethod.cardNumberMasked].filter(Boolean).join(' ') || '등록된 카드'}` : null}
+            statusLabel={currentBilling ? statusLabel(currentBilling.status) : undefined}
           />
-          {subscription ? <SubscriptionActions plan={plan} subscription={subscription} quote={refundQuoteQuery.data} quotePending={refundQuoteQuery.isPending} /> : null}
+          {showManagement ? <SubscriptionActions plan={plan} subscription={subscription} quote={refundQuoteQuery.data} quotePending={!gift?.onlyGift && refundQuoteQuery.isPending} /> : null}
         </div>
       ) : null}
     </section>
