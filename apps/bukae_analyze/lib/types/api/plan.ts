@@ -40,6 +40,10 @@ export const UserPlanSchema = z.object({
   membershipState: MembershipStateSchema,
   purchaseEnabled: z.boolean(),
   currentSubscription: PlanSubscriptionSchema.nullable(),
+  gift: z.object({
+    startsAt: LocalDateTimeSchema,
+    endsAt: LocalDateTimeSchema,
+  }).strict().nullish(),
   catalog: z.object({
     policyVersion: z.literal('unlimited-v1'),
     beta: z.object({ analysisLimit: z.number().int().nonnegative() }).strict(),

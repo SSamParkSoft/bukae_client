@@ -7,6 +7,7 @@ interface PlanCardProps {
   title: string
   description: string
   servicePeriodLabel?: string | null
+  giftPeriodLabel?: string | null
   action?: { href: string; label: string } | null
   nextBillingLabel?: string | null
   paymentMethodLabel?: string | null
@@ -18,6 +19,7 @@ export function PlanCard({
   title,
   description,
   servicePeriodLabel = null,
+  giftPeriodLabel = null,
   action = null,
   nextBillingLabel = null,
   paymentMethodLabel = null,
@@ -44,6 +46,7 @@ export function PlanCard({
       </div>
       <p className="mt-4 font-14-rg leading-6 text-white/65">{description}</p>
       {servicePeriodLabel ? <p className="mt-2 font-13-md text-white/45">{servicePeriodLabel}</p> : null}
+      {giftPeriodLabel ? <p className="mt-2 font-13-md text-white/45">{giftPeriodLabel}</p> : null}
       {nextBillingLabel ? <p className="mt-2 font-13-md text-white/45">{nextBillingLabel}</p> : null}
       {paymentMethodLabel ? <p className="mt-2 font-13-md text-white/45">{paymentMethodLabel}</p> : null}
       {action ? (

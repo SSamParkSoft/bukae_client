@@ -1,14 +1,14 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 
 type WithdrawalScenario = 'allowed' | 'blocked' | 'stale'
-type SettingsSubscriptionScenario = 'beta' | 'active-monthly' | 'monthly-eligible' | 'six-eligible' | 'six-ineligible' | 'ended'
+type SettingsSubscriptionScenario = 'beta' | 'active-monthly' | 'monthly-eligible' | 'six-eligible' | 'six-ineligible' | 'ended' | 'active-gift' | 'cancelled-gift'
 
 async function routeSettingsScenario(
   page: Page,
   subscriptionScenario: SettingsSubscriptionScenario,
   planScenario: string,
 ) {
-  await page.route('**/api/v1/user/plan', async (route) => {
+  await page.route(url => url.pathname === '/api/v1/user/plan', async (route) => {
     const request = route.request()
     await route.continue({
       headers: {
@@ -175,6 +175,44 @@ test('Beta 204 keeps the pricing CTA and hides refund controls', async ({ page }
   await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveAttribute('href', '/pricing')
   await expect(dialog.getByRole('button', { name: /환불/ })).toHaveCount(0)
 })
+
+test('gift-only Pro shows the gift period and does not start checkout or subscription management', async ({ page }) => {
+  await routeSettingsScenario(page, 'beta', 'gift-only')
+  const refundQuotes: string[] = []
+  page.on('request', request => {
+    if (request.url().endsWith('/refund-quote')) refundQuotes.push(request.url())
+  })
+
+  const dialog = await openSubscriptionSettings(page)
+  await expect(dialog.getByRole('heading', { name: 'Pro 선물 이용권' })).toBeVisible()
+  await expect(dialog.getByText('선물 이용 기간 2026.11.24 ~ 2026.12.24')).toBeVisible()
+  await expect(dialog.getByText('다음 결제 예정 없음')).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'Pro 구독하기' })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: /해지|환불/ })).toHaveCount(0)
+  expect(refundQuotes).toHaveLength(0)
+
+  await page.goto('/pricing')
+  await expect(page.getByRole('button', { name: '선물 이용 중' })).toBeDisabled()
+  await expect(page.getByText('선물 이용 기간 2026.11.24 ~ 2026.12.24')).toBeVisible()
+})
+
+for (const scenario of ['active-gift', 'cancelled-gift'] as const) {
+  test(`${scenario} shows the gift period and actual renewal status`, async ({ page }) => {
+    await routeSettingsScenario(page, scenario, scenario)
+    const dialog = await openSubscriptionSettings(page)
+
+    await expect(dialog.getByRole('heading', { name: 'Pro 월간' })).toBeVisible()
+    await expect(dialog.getByText('선물 이용 기간 2026.11.24 ~ 2026.12.24')).toBeVisible()
+    await expect(dialog.getByText('이용 기간 종료 2026.12.24')).toBeVisible()
+    if (scenario === 'active-gift') {
+      await expect(dialog.getByText('다음 결제일 2026.12.24')).toBeVisible()
+      await expect(dialog.getByRole('button', { name: '구독 해지 예약' })).toBeVisible()
+    } else {
+      await expect(dialog.getByText('다음 결제 예정 없음')).toBeVisible()
+      await expect(dialog.getByRole('button', { name: '해지 철회' })).toBeVisible()
+    }
+  })
+}
 
 test('active monthly subscription shows next billing and cancel/resume without refund CTA', async ({ page }) => {
   await routeSettingsScenario(page, 'active-monthly', 'active')
