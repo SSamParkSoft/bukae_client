@@ -35,7 +35,14 @@ function mapHistoryItem(dto: HistoryItemDto): HistoryItem {
       itemId: dto.itemId,
       status: dto.status,
       occurredAt: dto.occurredAt,
-      common: { ...dto.common, thumbnailMosaic: dto.common.thumbnailMosaic.map((slot) => ({ ...slot, thumbnailUrl: null })), memo: dto.common.memo ?? null },
+      common: {
+        ...dto.common,
+        thumbnailMosaic: dto.common.thumbnailMosaic.map((slot) => ({
+          ...slot,
+          thumbnailUrl: null,
+        })),
+        memo: dto.common.memo ?? null,
+      },
       href: `/reference?${hrefQuery}=${encodeURIComponent(dto.common.commonAnalysisId)}`,
     }
     return item
