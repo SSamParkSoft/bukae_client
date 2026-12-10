@@ -107,7 +107,11 @@ function InstallCard({ install, mobile, initialGuide = false, initialError = fal
   const safariGuide = showGuide && install.platform === 'mac-safari'
   const guideDialog = initialGuide || safariGuide
   const modal = mobile || guideDialog
-  const guideTitle = safariGuide ? 'Dock에 추가하기' : (install.platform === 'ios' || install.platform === 'ios-safari') ? '홈 화면에 추가하기' : '앱 설치 안내'
+  const guideTitle = safariGuide
+    ? 'Dock에 추가하기'
+    : (install.platform === 'ios' || install.platform === 'ios-safari')
+      ? '홈 화면에 추가하기'
+      : '앱 설치 안내'
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
